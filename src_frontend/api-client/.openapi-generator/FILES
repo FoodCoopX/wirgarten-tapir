@@ -20,6 +20,9 @@ apis/WaitingListApi.ts
 apis/index.ts
 index.ts
 models/ActionEnum.ts
+models/AdminImportMemberPersonalDataRequest.ts
+models/AdminImportMemberRequestRequest.ts
+models/AdminImportMemberResponse.ts
 models/AdminSetAssociationMembershipRequestRequest.ts
 models/AdminSizeChangeRequest.ts
 models/AdminStartDateOption.ts

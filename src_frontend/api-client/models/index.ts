@@ -1,6 +1,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export * from "./ActionEnum";
+export * from "./AdminImportMemberPersonalDataRequest";
+export * from "./AdminImportMemberRequestRequest";
+export * from "./AdminImportMemberResponse";
 export * from "./AdminSetAssociationMembershipRequestRequest";
 export * from "./AdminSizeChangeRequest";
 export * from "./AdminStartDateOption";
