@@ -737,8 +737,11 @@ class Payment(TapirModel):
     """
 
     class PaymentStatus(models.TextChoices):
+        OPEN = "OPEN", _("Offen")
+        EXPORTED = "EXPORTED", _("An Bank gemeldet")
+        # Reserved for the payment reconciliation: a payment that was actually paid. Nothing sets
+        # it yet, so the feature can arrive without another migration.
         PAID = "PAID", _("Bezahlt")
-        DUE = "DUE", _("Offen")
 
     due_date = models.DateField()
     mandate_ref = models.ForeignKey(MandateReference, on_delete=models.DO_NOTHING)
@@ -746,7 +749,7 @@ class Payment(TapirModel):
     status = models.CharField(
         max_length=8,
         choices=PaymentStatus.choices,
-        default=PaymentStatus.DUE,
+        default=PaymentStatus.OPEN,
     )
     transaction = models.ForeignKey(
         PaymentTransaction, on_delete=models.DO_NOTHING, null=True
