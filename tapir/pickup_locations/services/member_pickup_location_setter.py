@@ -100,7 +100,7 @@ class MemberPickupLocationSetter:
                     member=member, reference_date=valid_from, cache=cache
                 )
                 MemberCreditCreator.save_credits_with_log_entries(
-                    refund_credits, actor=actor
+                    refund_credits, actor=actor, cache=cache
                 )
 
             TransactionalTrigger.fire_action(

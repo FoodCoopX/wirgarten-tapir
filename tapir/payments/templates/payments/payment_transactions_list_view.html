@@ -4,7 +4,7 @@
   {% vite_asset 'payment_transactions/payment_transactions_list_view_entry.tsx' %}
 {% endblock head %}
 {% block title %}
-  Lastschriften - {{ block.super }}
+  {% if invoices_enabled %}Lastschriften & Überweisungen{% else %}Lastschriften{% endif %} - {{ block.super }}
 {% endblock title %}
 {% block content %}
   {% csrf_token %}

@@ -1,6 +1,21 @@
 PAYMENT_TYPE_COOP_SHARES = "Genossenschaftsanteile"
 PAYMENT_TYPE_ASSOCIATION_DEPOSIT = "payment_type_association_deposit"
-ONE_OFF_TRANSACTION_TYPES = (PAYMENT_TYPE_COOP_SHARES, PAYMENT_TYPE_ASSOCIATION_DEPOSIT)
+
+# Credits are paid out as a negative Payment of this type. The direction is the negative amount;
+# the type keeps the payout separable from the direct debits in the lists and the export.
+PAYMENT_TYPE_CREDIT_PAYOUT = "Auszahlung"
+
+ONE_OFF_TRANSACTION_TYPES = (
+    PAYMENT_TYPE_COOP_SHARES,
+    PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
+)
+
+# A MemberCredit's source: who created the credit. The invoice builder and the credit producers
+# share these values so a credit is labelled consistently in the credit note.
+CREDIT_SOURCE_JOKER = "Joker"
+CREDIT_SOURCE_ADMIN = "Admin"
+PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT = "Auszahlungen"
 
 
 class IntendedUseTokens:
@@ -10,6 +25,9 @@ class IntendedUseTokens:
     MEMBER_NUMBER_SHORT = "mitgliedsnummer_kurz"
     MEMBER_NUMBER_LONG = "mitgliedsnummer_lang"
     MEMBER_NUMBER_WITHOUT_PREFIX = "mitgliedsnummer_ohne_prefix"
+    CREDIT_PAYOUT_MONTH = "monat"
+    CREDIT_PAYOUT_YEAR = "jahr"
+    CREDIT_PAYOUT_DESCRIPTION = "gutschrift"
     NUMBER_OF_COOP_SHARES = "anzahl_geno_anteile"
     COOP_ENTRY_DATE = "beitrittsdatum"
     COOP_SHARE_VALID_AT = "geno_anteilte_gueltigkeitsdatum"
@@ -67,3 +85,7 @@ class IntendedUseTokens:
     )
 
     JOKER_TOKENS = sorted([NUMBER_OF_JOKERS, VALUES_OF_JOKERS, DATES_OF_JOKERS])
+
+    CREDIT_PAYOUT_TOKENS = sorted(
+        [CREDIT_PAYOUT_MONTH, CREDIT_PAYOUT_YEAR, CREDIT_PAYOUT_DESCRIPTION]
+    )

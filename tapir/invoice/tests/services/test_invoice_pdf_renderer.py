@@ -2,15 +2,20 @@
 
 The template reads a fixed set of context keys. The behaviour of the values it prints as text (the
 split of the frozen item description, the gross unit price, the payment sentence, the salutation)
-is asserted here as well.
+and of a credit note is asserted here as well.
 """
 
 import datetime
 from decimal import Decimal
 
-from tapir.invoice.config import INVOICE_PURPOSE_PRODUCT_CONTRACTS
+from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_PURPOSE_CREDITS,
+    INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+)
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
+from tapir.payments.models import MemberPaymentRhythm
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory
@@ -24,6 +29,8 @@ CONTEXT_KEYS = [
     "company",
     "member",
     "title",
+    "is_credit_note",
+    "reference_invoice",
     "pdf_title",
     "intro_text",
     "footer_text",
@@ -170,6 +177,37 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
             context["payment_terms"],
         )
         self.assertNotIn("15", context["payment_terms"])
+
+    def test_buildContext_creditNote_isTitledGutschriftAndShowsPositiveAmounts(self):
+        reference = self._build_invoice()
+        credit_note = Invoice.objects.create(
+            member=reference.member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            references_invoice=reference,
+            period_start=datetime.date(year=2026, month=2, day=1),
+            period_end=datetime.date(year=2026, month=2, day=28),
+            invoice_date=datetime.date(year=2026, month=2, day=1),
+            number="GU-20260001",
+        )
+        InvoiceItem.objects.create(
+            invoice=credit_note,
+            product_name="Gutschrift Joker",
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("-10.00"),
+            tax_rate=Decimal("0.00"),
+            amount_net=Decimal("-10.00"),
+            amount_gross=Decimal("-10.00"),
+        )
+
+        context = InvoicePdfRenderer.build_context(invoice=credit_note, cache={})
+
+        self.assertTrue(context["is_credit_note"])
+        self.assertEqual("Gutschrift", context["title"])
+        self.assertEqual(reference, context["reference_invoice"])
+        self.assertEqual(Decimal("10.00"), context["totals"]["gross"])
+        self.assertEqual(Decimal("10.00"), context["items"][0]["amount_gross"])
+        self.assertEqual("Gutschrift GU-20260001", context["pdf_title"])
 
     def test_renderInvoice_storesThePdf(self):
         invoice = self._build_invoice()

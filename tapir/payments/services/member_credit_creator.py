@@ -9,6 +9,7 @@ from tapir.utils.services.calculation_explanation_builder import (
     CalculationExplanationBuilder,
 )
 from tapir.payments.models import MemberCredit, MemberCreditCreatedLogEntry
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
@@ -81,7 +82,7 @@ class MemberCreditCreator:
             due_date=get_last_day_of_month(reference_date),
             member=member,
             amount=amount_to_credit,
-            purpose=MemberCredit.PLACEHOLDER_PURPOSE,
+            purpose="Guthaben aus Überzahlung",
             comment=comment,
             source=source,
         )
@@ -89,18 +90,23 @@ class MemberCreditCreator:
         MemberCreditCreatedLogEntry().populate(
             user=member, actor=actor, model=member_credit
         ).save()
+        CreditPayoutService.create_payout(credit=member_credit, cache=cache)
 
         return member_credit
 
     @classmethod
     def save_credits_with_log_entries(
-        cls, member_credits: list[MemberCredit], actor: TapirUser | None
+        cls,
+        member_credits: list[MemberCredit],
+        actor: TapirUser | None,
+        cache: dict,
     ) -> None:
         for member_credit in member_credits:
             member_credit.save()
             MemberCreditCreatedLogEntry().populate(
                 user=member_credit.member, actor=actor, model=member_credit
             ).save()
+            CreditPayoutService.create_payout(credit=member_credit, cache=cache)
 
     @classmethod
     def get_credit_calculation(
@@ -148,13 +154,30 @@ class MemberCreditCreator:
                 cache=cache, product_type_id=product_type_id_or_soli
             ).name
 
-        already_paid = MonthPaymentBuilderUtils.get_already_paid_amount(
+        already_paid = MonthPaymentBuilderUtils.get_payments_total_for_period(
             range_start=first_day_of_rhythm_period,
             range_end=last_day_of_rhythm_period,
             mandate_ref=mandate_ref,
             payment_type=payment_type,
             cache=cache,
             generated_payments=set(),
+        )
+        # An existing credit must not count as paid here, otherwise every call of this method would
+        # credit the same overpayment again. Every credit of this payment type counts (only_settled
+        # is False); joker and other credits are paid out separately.
+        covered_by_credits = sum(
+            (
+                credit.amount
+                for credit in MonthPaymentBuilderUtils.get_credits_offsetting_payments(
+                    range_start=first_day_of_rhythm_period,
+                    range_end=last_day_of_rhythm_period,
+                    member_id=member.id,
+                    payment_type=payment_type,
+                    cache=cache,
+                    only_settled=False,
+                )
+            ),
+            start=Decimal(0),
         )
 
         if (
@@ -177,9 +200,9 @@ class MemberCreditCreator:
             )
 
         total_to_pay = sum((part.value for part in calculation_parts), Decimal(0))
-        amount_to_credit = max(already_paid - total_to_pay, Decimal(0)).quantize(
-            Decimal("0.01")
-        )
+        amount_to_credit = max(
+            already_paid - covered_by_credits - total_to_pay, Decimal(0)
+        ).quantize(Decimal("0.01"))
         return CreditCalculation(
             amount=amount_to_credit,
             explanation=cls._build_explanation(
@@ -187,6 +210,7 @@ class MemberCreditCreator:
                 total_to_pay=total_to_pay,
                 already_paid=already_paid,
                 amount_to_credit=amount_to_credit,
+                covered_by_credits=covered_by_credits,
             ),
         )
 
@@ -197,11 +221,17 @@ class MemberCreditCreator:
         total_to_pay: Decimal,
         already_paid: Decimal,
         amount_to_credit: Decimal,
+        covered_by_credits: Decimal = Decimal(0),
     ) -> str:
         lines = CalculationExplanationBuilder.build_credit_lines(
             calculation_parts=calculation_parts, total=total_to_pay
         )
         lines.append(f"Bereits bezahlt: {format_currency(already_paid)} €")
+        if covered_by_credits != 0:
+            lines.append(
+                f"Davon durch bestehende Gutschriften abgedeckt: "
+                f"{format_currency(covered_by_credits)} €"
+            )
         lines.append(f"Gutschrift: {format_currency(amount_to_credit)} €")
         return "\n".join(lines)
 

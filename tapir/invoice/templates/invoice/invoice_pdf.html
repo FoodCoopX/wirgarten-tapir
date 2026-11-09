@@ -192,23 +192,29 @@
           </div>
           <table class="meta">
             <tr>
-              <th>Rechnungsdatum</th>
+              <th>{% if is_credit_note %}Gutschriftsdatum{% else %}Rechnungsdatum{% endif %}</th>
               <td>{{ invoice.invoice_date|date:"d.m.Y" }}</td>
             </tr>
             <tr>
               <th>Leistungszeitraum</th>
               <td>{{ invoice.period_start|date:"d.m.Y" }} – {{ invoice.period_end|date:"d.m.Y" }}</td>
             </tr>
-            {% if invoice.due_date %}
+            {% if not is_credit_note and invoice.due_date %}
               <tr>
                 <th>Zahlungsziel</th>
                 <td>{{ invoice.due_date|date:"d.m.Y" }}</td>
               </tr>
             {% endif %}
             <tr>
-              <th>Rechnungsnummer</th>
+              <th>{% if is_credit_note %}Gutschriftsnummer{% else %}Rechnungsnummer{% endif %}</th>
               <td>{{ invoice.number|default_if_none:"–" }}</td>
             </tr>
+            {% if is_credit_note and reference_invoice %}
+              <tr>
+                <th>Bezug</th>
+                <td>{{ reference_invoice.number|default_if_none:"–" }} vom {{ reference_invoice.invoice_date|date:"d.m.Y" }}</td>
+              </tr>
+            {% endif %}
           </table>
         </td>
       </tr>
@@ -247,7 +253,9 @@
 
     <table class="totals">
       <tr>
-        <th scope="row" class="label">Gesamtkosten Netto</th>
+        <th scope="row" class="label">
+          {% if is_credit_note %}Nettobetrag{% else %}Gesamtkosten Netto{% endif %}
+        </th>
         <td class="number">{{ totals.net|floatformat:2 }} €</td>
       </tr>
       {% for group in tax_groups %}
@@ -257,7 +265,9 @@
         </tr>
       {% endfor %}
       <tr class="grand">
-        <th scope="row" class="label">Gesamtkosten</th>
+        <th scope="row" class="label">
+          {% if is_credit_note %}Gutschriftsbetrag{% else %}Gesamtkosten{% endif %}
+        </th>
         <td class="number">{{ totals.gross|floatformat:2 }} €</td>
       </tr>
     </table>
@@ -270,7 +280,7 @@
       <div>{{ company.name }}.</div>
     </div>
 
-    <div class="machine-note">Diese Rechnung wurde maschinell erstellt und ist auch ohne Unterschrift gültig.</div>
+    <div class="machine-note">{% if is_credit_note %}Diese Gutschrift wurde maschinell erstellt und ist auch ohne Unterschrift gültig.{% else %}Diese Rechnung wurde maschinell erstellt und ist auch ohne Unterschrift gültig.{% endif %}</div>
 
   </body>
 </html>

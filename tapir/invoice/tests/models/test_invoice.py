@@ -1,8 +1,13 @@
+import datetime
+
 from django.db import IntegrityError
 from django.db.models import ProtectedError
 
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_PURPOSE_COOP_SHARES,
+    INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_STATUS_DRAFT,
 )
@@ -59,3 +64,49 @@ class TestInvoice(TapirIntegrationTest):
 
         with self.assertRaises(ProtectedError):
             member.delete()
+
+    def test_creditNote_withoutReferenceTwicePerPeriod_raisesIntegrityError(self):
+        member = MemberFactory.create()
+        build_invoice(
+            member,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            purpose=INVOICE_PURPOSE_CREDITS,
+        )
+
+        with self.assertRaises(IntegrityError):
+            build_invoice(
+                member,
+                document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+                purpose=INVOICE_PURPOSE_CREDITS,
+            )
+
+    def test_creditNote_differentReference_isAllowed(self):
+        member = MemberFactory.create()
+        reference = build_invoice(member, document_type=INVOICE_DOCUMENT_TYPE_INVOICE)
+        build_invoice(
+            member,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            references_invoice=reference,
+        )
+
+        second_reference = build_invoice(
+            member,
+            document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
+            period_start=datetime.date(year=2026, month=2, day=1),
+            period_end=datetime.date(year=2026, month=2, day=28),
+        )
+        build_invoice(
+            member,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            references_invoice=second_reference,
+            period_start=datetime.date(year=2026, month=2, day=1),
+            period_end=datetime.date(year=2026, month=2, day=28),
+        )
+        self.assertEqual(
+            2,
+            Invoice.objects.filter(
+                member=member, document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+            ).count(),
+        )
