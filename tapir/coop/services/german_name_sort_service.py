@@ -14,7 +14,7 @@ GERMAN_SORT_REPLACEMENTS = (
 class GermanNameSortService:
     @classmethod
     def annotate_queryset_with_sort_keys(
-        cls, queryset: QuerySet, field_names: list[str], cache: dict
+        cls, queryset: QuerySet, field_names: list[str], cache: dict | None = None
     ) -> QuerySet:
         annotations = {
             cls.build_sort_key_annotation_name(
