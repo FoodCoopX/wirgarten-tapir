@@ -20,7 +20,7 @@ from django.db import transaction
 from tapir.configuration.parameter import get_parameter_value
 from tapir.invoice.models import Invoice
 from tapir.invoice.services.invoice_builder import InvoiceBuilder
-from tapir.invoice.services.invoice_log_service import InvoiceLogService
+from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import format_currency, get_today
 
@@ -146,9 +146,8 @@ class Command(BaseCommand):
                 self.stdout.write("Aborting")
                 return
 
-        for invoice in invoices:
-            InvoiceLogService.log_deleted(invoice=invoice)
-        invoices.delete()
+        for invoice in list(invoices):
+            InvoiceDeletionService.delete_invoice(invoice=invoice)
         self.stdout.write(f"Deleted {invoice_count} invoices.")
 
     def _get_invoices_of_the_period(self, reference_date: datetime.date):

@@ -37,6 +37,10 @@ class TestCreateCreditAndLogEntry(TapirIntegrationTest):
             datetime.date(year=2027, month=6, day=30), member_credit.due_date
         )
         self.assertEqual("test name", member_credit.source)
+        self.assertIsNotNone(member_credit.settled_on)
+        self.assertIsNotNone(member_credit.payout_payment)
+        self.assertEqual(Decimal("-12.70"), member_credit.payout_payment.amount)
+        self.assertEqual("Auszahlung", member_credit.payout_payment.type)
 
         log_entry = MemberCreditCreatedLogEntry.objects.get()
         self.assertTrue(

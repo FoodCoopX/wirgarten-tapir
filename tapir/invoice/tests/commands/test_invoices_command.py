@@ -12,6 +12,8 @@ from unittest.mock import patch
 from django.core.management import CommandError, call_command
 
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_STATUS_CREATED,
 )
@@ -125,6 +127,32 @@ class TestInvoicesCommand(TapirIntegrationTest):
         self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
         self.assertTrue(Invoice.objects.filter(id=other_invoice.id).exists())
         self.assertIn("Deleted 1 invoices", output.getvalue())
+
+    def test_delete_withReferencingCreditNote_deletesTheCreditNoteToo(self):
+        invoice = self.build_invoice()
+        credit_note = Invoice.objects.create(
+            member=invoice.member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            references_invoice=invoice,
+            period_start=JANUARY_2026,
+            period_end=JANUARY_2026.replace(day=28),
+            invoice_date=JANUARY_2026,
+            number="GU-20260001",
+            status=INVOICE_STATUS_CREATED,
+        )
+
+        call_command(
+            "invoices",
+            "delete",
+            "--reference-date",
+            "2026-01-01",
+            "--no-confirm",
+            stdout=io.StringIO(),
+        )
+
+        self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertFalse(Invoice.objects.filter(id=credit_note.id).exists())
 
     @patch("builtins.input")
     def test_delete_withoutConfirmation_aborts(self, mock_input):

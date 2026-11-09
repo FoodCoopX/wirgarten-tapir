@@ -11,7 +11,6 @@ import io
 import zipfile
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
@@ -24,7 +23,7 @@ from rest_framework.views import APIView
 from tapir.configuration.parameter import get_parameter_value
 from tapir.invoice.models import Invoice
 from tapir.invoice.serializers import InvoiceSerializer
-from tapir.invoice.services.invoice_log_service import InvoiceLogService
+from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
 from tapir.wirgarten.constants import Permission
 
@@ -124,9 +123,7 @@ class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
             raise PermissionDenied
 
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        with transaction.atomic():
-            InvoiceLogService.log_deleted(invoice=invoice, actor=request.user)
-            invoice.delete()
+        InvoiceDeletionService.delete_invoice(invoice=invoice, actor=request.user)
         return Response(status=204)
 
     def post(self, request, invoice_id):

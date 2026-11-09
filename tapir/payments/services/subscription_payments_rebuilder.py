@@ -1,7 +1,10 @@
 import datetime
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.payments.config import ONE_OFF_TRANSACTION_TYPES
+from tapir.payments.config import (
+    ONE_OFF_TRANSACTION_TYPES,
+    PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT,
+)
 from tapir.payments.tasks import (
     create_payments_for_this_month,
     export_payments_for_this_month,
@@ -16,7 +19,10 @@ class SubscriptionPaymentsRebuilder:
     @classmethod
     def rebuild_subscription_payments(cls, from_date: datetime.date, cache: dict):
         transactions = PaymentTransaction.objects.exclude(
-            type__in=ONE_OFF_TRANSACTION_TYPES
+            type__in=[
+                *ONE_OFF_TRANSACTION_TYPES,
+                PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT,
+            ]
         ).filter(
             month__gte=from_date.replace(day=1),
         )

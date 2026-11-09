@@ -4,7 +4,9 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.deliveries.models import Joker
 from tapir.deliveries.services.joker_management_service import JokerManagementService
 from tapir.deliveries.services.joker_value_service import JokerValueService
+from tapir.payments.config import CREDIT_SOURCE_JOKER
 from tapir.payments.models import MemberCredit
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.payments.services.intended_use_pattern_expander import (
     IntendedUsePatternExpander,
 )
@@ -31,6 +33,7 @@ class JokerCreditCreator:
             )
         ]
         MemberCredit.objects.bulk_create(member_credits)
+        CreditPayoutService.create_payouts(credits=member_credits, cache=cache)
 
     @classmethod
     def _build_credit_for_joker(
@@ -59,5 +62,5 @@ class JokerCreditCreator:
             purpose=purpose,
             comment=f"Joker eingesetzt für die Abholung/Lieferung am {format_date(delivery_date)}\n"
             f"{JokerValueService.build_explanation(value_parts)}",
-            source="Joker",
+            source=CREDIT_SOURCE_JOKER,
         )
