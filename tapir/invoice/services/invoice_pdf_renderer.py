@@ -195,8 +195,12 @@ class InvoicePdfRenderer:
         cls,
         invoice: Invoice,
         cache: dict,
+        items: list[InvoiceItem] | None = None,
+        is_preview: bool = False,
     ) -> dict:
-        items = list(invoice.items.all())
+        """``items`` lets the caller pass the positions of an invoice that is not stored yet."""
+        if items is None:
+            items = list(invoice.items.all())
         is_credit_note = invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
         item_contexts = [
             cls._build_item_context(item=item, is_credit_note=is_credit_note)
@@ -229,7 +233,26 @@ class InvoicePdfRenderer:
                 key=ParameterKeys.INVOICE_PDF_LEGAL_FOOTER_TEXT, cache=cache
             ),
             "payment_terms": cls._build_payment_terms(invoice=invoice, cache=cache),
+            "is_preview": is_preview,
         }
+
+    @classmethod
+    def render_preview_pdf(
+        cls, invoice: Invoice, items: list[InvoiceItem], cache: dict
+    ) -> bytes:
+        """
+        The PDF of an invoice that does not exist yet: no number, no ZUGFeRD part, no files.
+
+        The member page uses it for the invoices that are still to come: the positions are the ones
+        the builder would produce for the estimated payments, the document carries a "VORSCHAU" mark
+        and nothing is written to the database.
+        """
+        context = cls.build_context(
+            invoice=invoice, cache=cache, items=items, is_preview=True
+        )
+        html = render_to_string(INVOICE_PDF_TEMPLATE_NAME, context)
+        document = weasyprint.HTML(string=html, url_fetcher=TapirUrlFetcher()).render()
+        return document.write_pdf(**cls._build_pdf_options(cache=cache))
 
     @classmethod
     def _build_title(cls, invoice: Invoice, cache: dict) -> str:

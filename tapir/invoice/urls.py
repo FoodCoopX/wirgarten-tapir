@@ -5,6 +5,7 @@ from tapir.invoice import views
 app_name = "invoice"
 
 urlpatterns = [
+    path("", views.InvoiceListView.as_view(), name="invoice_list"),
     path("admin/", views.InvoiceAdminListView.as_view(), name="invoice_admin_list"),
     path(
         "admin/month.zip",
@@ -17,6 +18,11 @@ urlpatterns = [
         name="invoice_export_csv",
     ),
     path(
+        "t/<str:token>",
+        views.InvoiceTokenDownloadView.as_view(),
+        name="invoice_token_download",
+    ),
+    path(
         "<str:invoice_id>/file",
         views.InvoiceDownloadView.as_view(),
         name="invoice_download",
@@ -25,6 +31,11 @@ urlpatterns = [
         "<str:invoice_id>/preview",
         views.InvoicePreviewView.as_view(),
         name="invoice_preview",
+    ),
+    path(
+        "preview/<str:member_id>/<str:purpose>/<str:period_start>",
+        views.InvoicePotentialPreviewView.as_view(),
+        name="invoice_potential_preview",
     ),
     path(
         "<str:invoice_id>/recreate",

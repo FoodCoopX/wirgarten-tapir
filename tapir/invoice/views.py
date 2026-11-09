@@ -1,8 +1,16 @@
-"""Admin access to invoices.
+"""Member and admin access to invoices.
 
-The admin pages authorise through the logged-in user and the payments permissions. The whole app
-sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and endpoint answers
-404.
+Two access paths:
+
+* the member area and the admin pages authorise through the **logged in user** (no token at all),
+* the link from the mail carries a **signed token** and needs no login; it is valid for 30 days
+  and is bound to exactly one invoice.
+
+The whole app sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and
+every endpoint answers 404, so an installation that does not invoice exposes nothing.
+
+The pages are server rendered (they work without JavaScript); the interactive table islands come
+with the frontend layer and use the same API.
 """
 
 import csv
@@ -14,6 +22,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
+from django.template.response import TemplateResponse
 from django.views.generic import TemplateView, View
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import permissions, status
@@ -21,6 +30,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.invoice.config import OPTIONS_INVOICE_PURPOSE
 from tapir.invoice.models import Invoice
 from tapir.invoice.serializers import (
     InvoiceCancelRequestSerializer,
@@ -30,9 +40,16 @@ from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionServi
 from tapir.invoice.services.invoice_cancellation_service import (
     InvoiceCancellationService,
 )
+from tapir.invoice.services.invoice_download_token_service import (
+    build_download_token,
+    parse_download_token,
+)
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
+from tapir.invoice.services.member_invoice_overview_service import (
+    MemberInvoiceOverviewService,
+)
 from tapir.wirgarten.constants import Permission
-
+from tapir.wirgarten.models import Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 PDF_CONTENT_TYPE = "application/pdf"
@@ -50,8 +67,6 @@ def get_boolean_request_value(request, key: str) -> bool:
 
 
 class InvoiceFeatureFlagMixin:
-    """While the feature flag is off, the invoice pages and endpoints do not exist."""
-
     def dispatch(self, request, *args, **kwargs):
         self.cache = {}
         if not get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache):
@@ -61,6 +76,35 @@ class InvoiceFeatureFlagMixin:
 
 def is_invoice_admin(user) -> bool:
     return user.has_perm(Permission.Payments.VIEW)
+
+
+def member_may_see_own_invoices(user, cache: dict) -> bool:
+    return is_invoice_admin(user) or bool(
+        get_parameter_value(key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=cache)
+    )
+
+
+class InvoiceListView(InvoiceFeatureFlagMixin, LoginRequiredMixin, TemplateView):
+    """The member area page: the member's own invoices with a direct PDF download."""
+
+    template_name = "invoice/invoice_list.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        member = self.request.user
+
+        if not is_invoice_admin(member) and not get_parameter_value(
+            key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=self.cache
+        ):
+            raise PermissionDenied
+
+        context["invoices"] = (
+            Invoice.objects.filter(member=member)
+            .annotate(total_gross=Sum("items__amount_gross"))
+            .order_by("-period_start", "purpose")
+        )
+        context["is_admin"] = is_invoice_admin(member)
+        return context
 
 
 class InvoiceAdminListView(
@@ -100,10 +144,31 @@ class InvoiceDownloadView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
     def get(self, request, invoice_id):
         invoice = get_object_or_404(Invoice, id=invoice_id)
 
-        if not (is_invoice_admin(request.user) or invoice.member_id == request.user.pk):
+        if not invoice.member_id == request.user.pk and not is_invoice_admin(
+            request.user
+        ):
+            raise PermissionDenied
+        if not member_may_see_own_invoices(request.user, cache=self.cache):
             raise PermissionDenied
 
-        return build_pdf_response(invoice=invoice)
+        return build_pdf_response(invoice=invoice, cache=self.cache)
+
+
+class InvoiceTokenDownloadView(InvoiceFeatureFlagMixin, View):
+    """Download through the link from the mail: no login, signed token, 30 days."""
+
+    def get(self, request, token):
+        try:
+            invoice = parse_download_token(token=token)
+        except Http404 as error:
+            # An expired link delivers no PDF, only a hint towards the member area.
+            return TemplateResponse(
+                request,
+                "invoice/token_invalid.html",
+                {"reason": str(error)},
+                status=404,
+            )
+        return build_pdf_response(invoice=invoice, cache=self.cache)
 
 
 class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
@@ -111,9 +176,55 @@ class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
 
     def get(self, request, invoice_id):
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        if not (is_invoice_admin(request.user) or invoice.member_id == request.user.pk):
+        if not invoice.member_id == request.user.pk and not is_invoice_admin(
+            request.user
+        ):
             raise PermissionDenied
-        return build_pdf_response(invoice=invoice, as_attachment=False)
+        if not member_may_see_own_invoices(request.user, cache=self.cache):
+            raise PermissionDenied
+        return build_pdf_response(
+            invoice=invoice, cache=self.cache, as_attachment=False
+        )
+
+
+class InvoicePotentialPreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
+    """Inline preview of an invoice that does not exist yet.
+
+    The member page links the invoices that are still to come here: their period has no stored
+    invoice (and no stored payments), so the preview is built from the payments
+    ``MonthPaymentBuilder`` estimates and rendered with a "VORSCHAU" mark. Nothing is stored.
+    """
+
+    def get(self, request, member_id, purpose, period_start):
+        member = get_object_or_404(Member, id=member_id)
+        if not member.pk == request.user.pk and not is_invoice_admin(request.user):
+            raise PermissionDenied
+        if not member_may_see_own_invoices(request.user, cache=self.cache):
+            raise PermissionDenied
+        if purpose not in dict(OPTIONS_INVOICE_PURPOSE):
+            raise Http404("Unknown invoice purpose.")
+        try:
+            period_start_date = datetime.date.fromisoformat(period_start)
+        except ValueError as error:
+            raise Http404("The period start is not a date.") from error
+
+        invoice, items = MemberInvoiceOverviewService.build_preview_invoice(
+            member=member,
+            purpose=purpose,
+            period_start=period_start_date,
+            cache=self.cache,
+        )
+        if invoice is None:
+            raise Http404(
+                "There is no invoice to preview for this member, purpose and period."
+            )
+
+        pdf_bytes = InvoicePdfRenderer.render_preview_pdf(
+            invoice=invoice, items=items, cache=self.cache
+        )
+        response = HttpResponse(pdf_bytes, content_type=PDF_CONTENT_TYPE)
+        response["Content-Disposition"] = 'inline; filename="Vorschau-Rechnung.pdf"'
+        return response
 
 
 class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):
@@ -259,10 +370,17 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
         return response
 
 
-def build_pdf_response(invoice: Invoice, as_attachment: bool = True) -> HttpResponse:
+def build_pdf_response(
+    invoice: Invoice, cache: dict, as_attachment: bool = True
+) -> HttpResponse:
+    if invoice.zugferd_file is None and invoice.pdf_file is None:
+        # The invoice is the source of truth and its file is derived from it: render it on first
+        # access instead of answering 404 for an invoice that has not been rendered yet.
+        InvoicePdfRenderer.render_invoice(invoice=invoice, cache=cache)
+        invoice.refresh_from_db()
     # Every download path delivers the ZUGFeRD file when one was created: it is the same visible
-    # PDF with the machine readable e-invoice part attached. Only when no ZUGFeRD file exists -
-    # mandatory settings missing, or the "minimal" kind - the plain PDF is delivered.
+    # PDF with the machine readable e-invoice part attached. When the mandatory settings for the
+    # e-invoice are missing, only the plain PDF exists and that is what gets delivered.
     file = invoice.zugferd_file or invoice.pdf_file
     if file is None:
         raise Http404("The invoice has no PDF yet.")
