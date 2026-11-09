@@ -9,8 +9,9 @@ Two access paths:
 The whole app sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and
 every endpoint answers 404, so an installation that does not invoice exposes nothing.
 
-The pages are server rendered (they work without JavaScript); the interactive table is rendered by
-a React island that calls the same API.
+The admin views render their tables on the server. The member page is a template shell whose table
+the invoice list island fills from the invoice API; it has no server rendered fallback and needs
+JavaScript like the other React islands.
 """
 
 import csv
@@ -124,11 +125,6 @@ class InvoiceListView(InvoiceFeatureFlagMixin, LoginRequiredMixin, TemplateView)
         ):
             raise PermissionDenied
 
-        context["invoices"] = (
-            Invoice.objects.filter(member=member)
-            .annotate(total_gross=Sum("items__amount_gross"))
-            .order_by("-period_start", "purpose")
-        )
         context["is_admin"] = is_invoice_admin(member)
         return context
 
@@ -429,6 +425,27 @@ class InvoicePotentialPreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, V
         response = HttpResponse(pdf_bytes, content_type=PDF_CONTENT_TYPE)
         response["Content-Disposition"] = 'inline; filename="Vorschau-Rechnung.pdf"'
         return response
+
+
+class InvoiceListApiView(InvoiceFeatureFlagMixin, APIView):
+    """The list the frontend table uses; the member only ever sees their own invoices."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(responses={200: InvoiceSerializer(many=True)})
+    def get(self, request):
+        member = request.user
+        if not is_invoice_admin(member) and not get_parameter_value(
+            key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=self.cache
+        ):
+            raise PermissionDenied
+
+        invoices = (
+            Invoice.objects.filter(member=member)
+            .prefetch_related("items")
+            .order_by("-period_start")
+        )
+        return Response(InvoiceSerializer(invoices, many=True).data)
 
 
 class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):

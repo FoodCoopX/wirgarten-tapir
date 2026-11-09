@@ -4855,6 +4855,26 @@ paths:
           description: ''
         '400':
           description: The document date is outside the retry window.
+  /invoices/api/list:
+    get:
+      operationId: invoices_api_list_list
+      description: The list the frontend table uses; the member only ever sees their
+        own invoices.
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+          description: ''
   /payments/api/can_logged_in_user_change_targets_payment_rhythm:
     get:
       operationId: payments_api_can_logged_in_user_change_targets_payment_rhythm_retrieve

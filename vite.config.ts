@@ -104,6 +104,7 @@ export default defineConfig(() => {
             INPUT_DIR,
             "bakery/entries/weekly_plan_breads_entry.tsx",
           ),
+          invoice_list: resolve(INPUT_DIR, "invoice/invoice_list_entry.tsx"),
         },
       },
     },
