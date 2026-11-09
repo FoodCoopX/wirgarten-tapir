@@ -135,7 +135,7 @@ class TestBuildRefundCreditsForPickupLocationChange(TapirIntegrationTest):
             due_date=datetime.date(year=2026, month=5, day=1),
             amount=Decimal("5.00"),
             mandate_ref=mandate_ref,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             type=MonthPaymentBuilderDeliveryCharges.PAYMENT_TYPE_DELIVERY_CHARGE,
             subscription_payment_range_start=datetime.date(year=2026, month=5, day=6),
             subscription_payment_range_end=datetime.date(year=2026, month=5, day=27),
