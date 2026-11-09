@@ -67,3 +67,5 @@ class Events:
 
     # Bid changed in a bidding round
     BIDDING_ROUND_BID_UPDATED = "bidding_round_bid_updated"
+
+    INVOICE_CREATED = "invoice_created"

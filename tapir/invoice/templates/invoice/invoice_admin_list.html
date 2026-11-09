@@ -1,5 +1,6 @@
 {% extends "core/base.html" %}
 {% load i18n %}
+{% load invoice %}
 {% block title %}{% translate "Rechnungen" %} - {{ block.super }}{% endblock title %}
 {% block content %}
   <div class="card">
@@ -46,6 +47,7 @@
               <th>{% translate "Leistungszeitraum" %}</th>
               <th>{% translate "Mitglied" %}</th>
               <th class="text-end">{% translate "Betrag" %}</th>
+              <th>{% translate "Status" %}</th>
               <th></th>
             </tr>
           </thead>
@@ -57,6 +59,13 @@
                 <td>{{ invoice.period_start|date:"d.m.Y" }} – {{ invoice.period_end|date:"d.m.Y" }}</td>
                 <td>{{ invoice.member.get_display_name }}</td>
                 <td class="text-end">{{ invoice.total_gross|floatformat:2 }} €</td>
+                <td>
+                  {% if invoice.sent_at %}
+                    {{ invoice.sent_at|date:"d.m.Y" }}
+                  {% else %}
+                    {% translate "nicht versendet" %}
+                  {% endif %}
+                </td>
                 <td class="text-end text-nowrap">
                   <a href="{% url 'invoice:invoice_preview' invoice.id %}"
                      target="_blank">{% translate "Vorschau" %}</a>
@@ -67,6 +76,23 @@
                     {% csrf_token %}
                     <button type="submit" class="btn btn-link p-0">{% translate "Neu erstellen" %}</button>
                   </form>
+                  {% if invoice.sent_at %}
+                    <span class="text-muted">{% translate "bereits versendet" %}</span>
+                  {% elif invoice|invoice_mailable %}
+                    <form method="post"
+                          action="{% url 'invoice:invoice_send' invoice.id %}"
+                          class="d-inline">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-link p-0">{% translate "Per E-Mail senden" %}</button>
+                    </form>
+                  {% else %}
+                    <button type="button"
+                            class="btn btn-link p-0"
+                            disabled
+                            title="{% blocktranslate with days=mail_retry_window_days %}Außerhalb des {{ days }}-Tage-Fensters{% endblocktranslate %}">
+                      {% translate "Per E-Mail senden" %}
+                    </button>
+                  {% endif %}
                   <form method="post"
                         action="{% url 'invoice:invoice_delete' invoice.id %}"
                         class="d-inline"
