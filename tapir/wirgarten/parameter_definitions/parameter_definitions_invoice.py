@@ -72,6 +72,30 @@ class ParameterDefinitionsInvoice:
         order_priority -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
+            label="Gutschriftsnummer-Muster",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
+            description="Muster, aus dem die Gutschriftsnummer gebaut wird. Gutschriften haben "
+            "einen eigenen Nummernkreis. Tokens: {YEAR} (vierstellig), {MONTH} (zweistellig), "
+            "{DAY} (zweistellig), {INVOICE_NUMBER} (laufende Nummer, aufgefüllt auf die "
+            "Stellenzahl). {INVOICE_NUMBER} ist Pflicht. Beispiel: "
+            "'GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}' ergibt GU-2026-01-0001.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                vars_hint=InvoiceNumberPatternValidator.ALL_TOKENS,
+                validators=[
+                    InvoiceNumberPatternValidator.validate_pattern,
+                    MaxLengthValidator(
+                        limit_value=InvoiceNumberPatternValidator.MAX_PATTERN_LENGTH
+                    ),
+                ],
+            ),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH,
             label="Stellenzahl der laufenden Nummer",
             datatype=TapirParameterDatatype.INTEGER,
@@ -164,6 +188,41 @@ class ParameterDefinitionsInvoice:
             datatype=TapirParameterDatatype.STRING,
             initial_value="Der Betrag wird zum vereinbarten Zahlungsziel per SEPA-Lastschriftmandat von uns eingezogen.",
             description="Satz unter der Rechnungssumme, der auf das Zahlungsziel hinweist.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(textarea=True),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_PDF_CREDIT_TITLE,
+            label="Titel auf der Gutschrift",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Gutschrift",
+            description="Überschrift oben auf einer Gutschrift (Rechnungsgutschrift).",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_PDF_CREDIT_INTRO_TEXT,
+            label="Einleitungstext auf der Gutschrift",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="anbei erhältst du eine Gutschrift zur Rechnung {rechnungsnummer} vom {rechnungsdatum} für die genannten Leistungszeiträume.",
+            description="Text oberhalb der Gutschriftspositionen. Verfügbare Token: {vorname}, {rechnungsnummer}, {rechnungsdatum} (der korrigierten Rechnung).",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(textarea=True),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_PDF_CREDIT_PAYMENT_TERMS_TEXT,
+            label="Zahlungssatz auf der Gutschrift",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Der Gutschriftsbetrag wird auf das hinterlegte Konto ausgezahlt.",
+            description="Satz unter der Gutschriftssumme; eine Gutschrift wird ausgezahlt und nicht per SEPA eingezogen.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
             meta=ParameterMeta(textarea=True),

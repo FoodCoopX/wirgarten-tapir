@@ -6,7 +6,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.views.generic import TemplateView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -25,7 +24,7 @@ from tapir.deliveries.models import Joker
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.log.util import freeze_for_log
 from tapir.payments import config as payments_config
-from tapir.payments.config import IntendedUseTokens
+from tapir.payments.config import CREDIT_SOURCE_ADMIN, IntendedUseTokens
 from tapir.payments.permissions import IsPaymentExportExclusionEnabled
 from tapir.payments.models import (
     MemberPaymentRhythm,
@@ -64,6 +63,7 @@ from tapir.payments.services.payments_help_text_settings_builder import (
 from tapir.payments.services.payment_export_exclusion_period_validator import (
     PaymentExportExclusionPeriodValidator,
 )
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.payments.services.intended_use_pattern_expander import (
     IntendedUsePatternExpander,
 )
@@ -633,11 +633,13 @@ class MemberCreditCreateApiView(APIView):
             amount=serializer.validated_data["amount"],
             purpose=serializer.validated_data["purpose"],
             comment=serializer.validated_data["comment"],
+            source=CREDIT_SOURCE_ADMIN,
         )
 
         MemberCreditCreatedLogEntry().populate(
             model=member_credit, user=member, actor=request.user
         ).save()
+        CreditPayoutService.create_payout(credit=member_credit, cache=self.cache)
 
         return Response("OK")
 
@@ -659,14 +661,13 @@ class MemberCreditSettleApiView(APIView):
         credits_to_account = list(
             MemberCredit.objects.filter(id__in=credit_ids, settled_on__isnull=True)
         )
-        now = timezone.now()
+        cache = {}
         for credit in credits_to_account:
-            credit.settled_on = now
-            credit.save()
+            CreditPayoutService.create_payout(credit=credit, cache=cache)
             MemberCreditSettledLogEntry().populate(
                 model=credit, user=credit.member, actor=request.user
             ).save()
-        return Response(f"OK ({len(credits_to_account)} gebucht)")
+        return Response(f"OK ({len(credits_to_account)} ausgezahlt)")
 
 
 class CabLoggedInUserChangeTargetsPaymentRhythm(APIView):
@@ -1238,6 +1239,9 @@ class PaymentTransactionsListView(PermissionRequiredMixin, TemplateView):
         context["payment_export_exclusion_enabled"] = get_parameter_value(
             key=ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, cache={}
         )
+        context["invoices_enabled"] = bool(
+            get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
+        )
         return context
 
 
@@ -1263,7 +1267,7 @@ class PaymentTransactionDetailsView(APIView):
 
         payments = transaction.payment_set.select_related(
             "mandate_ref__member", "coop_share_transaction"
-        ).prefetch_related("coop_share_transaction__payments")
+        ).prefetch_related("coop_share_transaction__payments", "member_credit")
 
         payments_by_mandate_ref = {}
         members_by_mandate_ref = {}
@@ -1279,7 +1283,26 @@ class PaymentTransactionDetailsView(APIView):
 
         for mandate_ref in list(payments_by_mandate_ref.keys()):
             payments = payments_by_mandate_ref[mandate_ref]
-            if transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
+            if (
+                transaction.type
+                == payments_config.PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT
+            ):
+                combined = PaymentExportBuilder.combine_payout_payments_by_mandate_ref(
+                    payments=payments
+                )
+                if mandate_ref not in combined:
+                    del payments_by_mandate_ref[mandate_ref]
+                    del members_by_mandate_ref[mandate_ref]
+                    continue
+                intended_use_by_mandate_ref[mandate_ref] = (
+                    PaymentExportIntendedUseBuilder.build_intended_use(
+                        payment=combined[mandate_ref],
+                        is_contracts=False,
+                        cache=cache,
+                        is_payout=True,
+                    )
+                )
+            elif transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
                 intended_use_by_mandate_ref[mandate_ref] = (
                     PaymentExportIntendedUseBuilder.build_intended_use(
                         payment=payments[0], is_contracts=False, cache=cache

@@ -184,7 +184,7 @@ class TestBuildRefundCreditsForPickupLocationChange(TapirIntegrationTest):
         )
         from tapir.payments.services.member_credit_creator import MemberCreditCreator
 
-        MemberCreditCreator.save_credits_with_log_entries(credits, actor=None)
+        MemberCreditCreator.save_credits_with_log_entries(credits, actor=None, cache={})
 
         # After the credit is persisted, the daily builder must not bill A again:
         # A owes 7.00, already paid 14.00 minus the 7.00 credit = 7.00, delta 0.

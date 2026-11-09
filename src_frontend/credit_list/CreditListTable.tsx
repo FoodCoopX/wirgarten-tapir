@@ -31,7 +31,7 @@ const CreditListTable: React.FC<CreditListTableProps> = ({
           <th>Wert</th>
           <th>Kommentar</th>
           <th>Datum</th>
-          <th>Beglichen am</th>
+          <th>Ausgezahlt am</th>
         </tr>
       </thead>
       <tbody>

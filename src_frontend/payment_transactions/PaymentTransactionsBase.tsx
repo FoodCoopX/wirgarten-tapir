@@ -50,7 +50,7 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
       .catch((error) =>
         handleRequestError(
           error,
-          "Fehler beim Laden der Lastschriften",
+          "Fehler beim Laden der Zahlungstransaktionen",
           setToastDatas,
         ),
       )
@@ -64,7 +64,7 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
           <div
             className={"d-flex justify-content-between align-items-center mb-0"}
           >
-            <h5 className={"mb-0"}>Zahlungseingang</h5>
+            <h5 className={"mb-0"}>Zahlungstransaktionen</h5>
             <div className={"d-flex gap-2"}>
               <MembersNeedingBankingDataButton setToastDatas={setToastDatas} />
               {paymentExportExclusionEnabled && (
@@ -74,7 +74,7 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
               )}
               <TapirButton
                 variant={"outline-primary"}
-                text={"Lastschriften neu erzeugen"}
+                text={"Zahlungen neu erzeugen"}
                 icon={"redo"}
                 onClick={() => setShowRebuildModal(true)}
               />
