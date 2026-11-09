@@ -1,0 +1,37 @@
+{% load i18n %}
+{% if rows %}
+  <table class="table table-sm mb-0 member-invoice-table">
+    <thead>
+      <tr>
+        <th>{% translate "Rechnung" %}</th>
+        <th>{% translate "Datum" %}</th>
+        <th>{% translate "Zeitraum" %}</th>
+        <th>{% translate "Anlass" %}</th>
+        <th>{% translate "Status" %}</th>
+        <th class="text-end">{% translate "Betrag" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td data-label="{% translate 'Rechnungsnummer' %}">
+            <a href="{{ row.url }}" target="_blank" rel="noreferrer">
+              {% if row.is_preview %}<span class="badge text-bg-warning">{% translate "VORSCHAU" %}</span>{% else %}{{ row.number|default_if_none:"–" }}{% endif %}
+            </a>
+          </td>
+          <td data-label="{% translate 'Datum' %}">{{ row.invoice_date|date:"d.m.Y" }}</td>
+          <td data-label="{% translate 'Zeitraum' %}">{{ row.period_start|date:"d.m.Y" }} – {{ row.period_end|date:"d.m.Y" }}</td>
+          <td data-label="{% translate 'Anlass' %}">{{ row.purpose_label }}</td>
+          <td data-label="{% translate 'Status' %}">
+            {% if row.status == "cancelled" %}
+              <span class="badge text-bg-secondary">{% translate "Storniert" %}</span>
+            {% endif %}
+          </td>
+          <td data-label="{% translate 'Betrag' %}" class="text-end">{{ row.total_gross|floatformat:2 }} €</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="mb-0 text-muted">{% translate "Keine Rechnungen in dieser Vertragsperiode." %}</p>
+{% endif %}
