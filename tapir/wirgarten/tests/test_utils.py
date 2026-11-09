@@ -12,7 +12,9 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
+from tapir.configuration.models import TapirParameter
 from tapir.utils.shortcuts import get_monday, get_next_sunday
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tapirmail import configure_mail_module
 from tapir.wirgarten.tests.factories import MemberFactory
 
@@ -51,10 +53,13 @@ class TapirIntegrationTest(TapirFactoryMixin, TestCase):
         self.mock_get_keycloak_client = None
         self.mock_keycloak_client = None
         mock_keycloak(self)
+        # Invoicing is on for every integration test: the feature is only interesting when it runs.
+        # A test that needs it off sets the parameter itself.
+
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
 
     @staticmethod
     def _set_parameter(key: str, value) -> None:
-        from tapir.configuration.models import TapirParameter
 
         TapirParameter.objects.filter(key=key).update(value=str(value))
 

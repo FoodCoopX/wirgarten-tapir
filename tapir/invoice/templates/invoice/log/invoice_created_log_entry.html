@@ -1,0 +1,7 @@
+Rechnung erstellt:<br />
+<ul>
+    <li>Nummer: {{ values.number|default:"-" }}</li>
+    <li>Zeitraum: {{ values.period_start }} - {{ values.period_end }}</li>
+    <li>Rechnungsdatum: {{ values.invoice_date }}</li>
+    <li>Fällig am: {{ values.due_date|default:"-" }}</li>
+</ul>

@@ -145,6 +145,12 @@ def add_admin_links(groups, request, cache: dict):
             material_icon="euro",
             url=reverse_lazy("payments:credit_list"),
         )
+        if get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache):
+            admin_group.add_link(
+                display_name=_("Rechnungen"),
+                material_icon="receipt_long",
+                url=reverse_lazy("invoice:invoice_admin_list"),
+            )
 
     if request.user.has_perm(Permission.Coop.MANAGE):
         admin_group.add_link(

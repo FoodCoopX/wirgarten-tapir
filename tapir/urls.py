@@ -39,6 +39,7 @@ urlpatterns = [
     path("core/", include("tapir.core.urls")),
     path("deliveries/", include("tapir.deliveries.urls")),
     path("generic_exports/", include("tapir.generic_exports.urls")),
+    path("invoices/", include("tapir.invoice.urls")),
     path("log/", include("tapir.log.urls")),
     path("payments/", include("tapir.payments.urls")),
     path("pickup_locations/", include("tapir.pickup_locations.urls")),
