@@ -180,6 +180,19 @@ getrennt bleiben, aber lückenlos verknüpft sein. Die SEPA-Formate sind die von
 unterstützten ISO-20022-Versionen; ein separater Auszahlungsexport wäre ein zweiter Pfad. Die alte
 `settled_on`-Logik hätte Gutschriften ohne Auszahlung und Auszahlungen ohne Beleg erlaubt.
 
+### E11 — Zahlungsstatus und eine gemeinsame Zahlungsliste
+
+`PaymentStatus` lautet `OPEN`, `EXPORTED`, `PAID`. Die Migration mappt altes `DUE` auf `OPEN` und
+altes `PAID` auf `EXPORTED`; `PAID` bleibt als neuer, tatsächlich bezahlter Zustand reserviert. Der
+Export setzt `EXPORTED`, „Als bezahlt markieren“ setzt `PAID` und `paid_on`. Die frühere
+Gutschriftliste entfällt; `/payments/payment_list` heißt „Zahlungen & Auszahlungen“ und zeigt
+Zahlungen und Gutschrift-Auszahlungen zusammen. Die Credit-Aktionen (erstellen, bearbeiten,
+löschen, als bezahlt markieren) arbeiten auf der `MemberCredit`; `/payments/credit_list` leitet auf
+die gemeinsame Liste um.
+
+*Begründung:* Ein exportierter Lastschrifteinzug ist nicht „bezahlt“. Die gemeinsame Liste zeigt
+den tatsächlichen Geldfluss und vermeidet eine zweite, parallele Gutschriftansicht.
+
 ### E12 — Admin-Liste und Aktionen
 
 Die Admin-Liste heißt „Rechnungen & Gutschriften“, filtert nach Mitglied, Zeitraum, Monat, Jahr,

@@ -17770,12 +17770,14 @@ components:
         * `yearly` - Jährlich
     PaymentStatusEnum:
       enum:
+      - OPEN
+      - EXPORTED
       - PAID
-      - DUE
       type: string
       description: |-
+        * `OPEN` - Offen
+        * `EXPORTED` - An Bank gemeldet
         * `PAID` - Bezahlt
-        * `DUE` - Offen
     PaymentTransaction:
       type: object
       properties:

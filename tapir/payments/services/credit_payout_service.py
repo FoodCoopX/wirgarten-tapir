@@ -51,7 +51,7 @@ class CreditPayoutService:
             mandate_ref=mandate_ref,
             amount=-credit.amount,
             due_date=credit.due_date,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             type=PAYMENT_TYPE_CREDIT_PAYOUT,
         )
         credit.payout_payment = payment
