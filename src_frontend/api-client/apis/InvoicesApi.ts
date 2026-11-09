@@ -45,6 +45,55 @@ export interface InvoicesSendCreateRequest {
  */
 export class InvoicesApi extends runtime.BaseAPI {
   /**
+   * The list the frontend table uses; the member only ever sees their own invoices.
+   */
+  async invoicesApiListListRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<Array<Invoice>>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/api/list`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      jsonValue.map(InvoiceFromJSON),
+    );
+  }
+
+  /**
+   * The list the frontend table uses; the member only ever sees their own invoices.
+   */
+  async invoicesApiListList(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<Array<Invoice>> {
+    const response = await this.invoicesApiListListRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
    * Cancels a document, optionally with the credit note that corrects it.
    */
   async invoicesCancelCreateRaw(
