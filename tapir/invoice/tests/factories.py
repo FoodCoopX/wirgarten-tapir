@@ -4,8 +4,10 @@ from decimal import Decimal
 import factory
 
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_ITEM_KIND_PRODUCT,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_STATUS_CREATED,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.wirgarten.tests.factories import MemberFactory
@@ -21,10 +23,12 @@ class InvoiceFactory(factory.django.DjangoModelFactory[Invoice]):
 
     member = factory.SubFactory(MemberFactory)
     purpose = INVOICE_PURPOSE_PRODUCT_CONTRACTS
+    document_type = INVOICE_DOCUMENT_TYPE_INVOICE
     period_start = PERIOD_START
     period_end = PERIOD_END
     invoice_date = INVOICE_DATE
     number = "RE-20260001"
+    status = INVOICE_STATUS_CREATED
 
 
 class InvoiceItemFactory(factory.django.DjangoModelFactory[InvoiceItem]):

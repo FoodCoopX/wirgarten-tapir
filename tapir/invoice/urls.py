@@ -43,6 +43,11 @@ urlpatterns = [
         name="invoice_recreate",
     ),
     path(
+        "<str:invoice_id>/send",
+        views.InvoiceSendView.as_view(),
+        name="invoice_send",
+    ),
+    path(
         "<str:invoice_id>/cancel",
         views.InvoiceCancelView.as_view(),
         name="invoice_cancel",
