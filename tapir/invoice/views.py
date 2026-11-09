@@ -17,12 +17,17 @@ import csv
 import datetime
 import io
 import zipfile
+from decimal import ROUND_HALF_UP, Decimal
+from urllib.parse import parse_qs, urlencode
+
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.template.response import TemplateResponse
+from django.urls import reverse
+from django_filters.views import FilterView
 from django.views.generic import TemplateView, View
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import permissions, status
@@ -30,7 +35,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.invoice.config import INVOICE_MAIL_RETRY_WINDOW_DAYS, OPTIONS_INVOICE_PURPOSE
+from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_DOCUMENT_TYPE_INVOICE,
+    OPTIONS_INVOICE_PURPOSE,
+)
+from tapir.invoice.filters import InvoiceFilter
 from tapir.invoice.models import Invoice
 from tapir.invoice.serializers import (
     InvoiceCancelRequestSerializer,
@@ -46,11 +56,14 @@ from tapir.invoice.services.invoice_download_token_service import (
 )
 from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
+from tapir.invoice.services.invoice_reconciliation_service import (
+    InvoiceReconciliationService,
+)
 from tapir.invoice.services.member_invoice_overview_service import (
     MemberInvoiceOverviewService,
 )
 from tapir.wirgarten.constants import Permission
-from tapir.wirgarten.models import Member
+from tapir.wirgarten.models import GrowingPeriod, Member, ProductType
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 PDF_CONTENT_TYPE = "application/pdf"
@@ -70,9 +83,21 @@ def get_boolean_request_value(request, key: str) -> bool:
 class InvoiceFeatureFlagMixin:
     def dispatch(self, request, *args, **kwargs):
         self.cache = {}
-        if not get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache):
+        if not self._feature_enabled():
             raise Http404()
         return super().dispatch(request, *args, **kwargs)
+
+    def _feature_enabled(self) -> bool:
+        return get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache)
+
+
+class InvoiceReconciliationFlagMixin(InvoiceFeatureFlagMixin):
+    """The payment reconciliation is optional and off by default outside of tests."""
+
+    def _feature_enabled(self) -> bool:
+        return super()._feature_enabled() and get_parameter_value(
+            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=self.cache
+        )
 
 
 def is_invoice_admin(user) -> bool:
@@ -109,36 +134,216 @@ class InvoiceListView(InvoiceFeatureFlagMixin, LoginRequiredMixin, TemplateView)
 
 
 class InvoiceAdminListView(
-    InvoiceFeatureFlagMixin, PermissionRequiredMixin, TemplateView
+    InvoiceFeatureFlagMixin, PermissionRequiredMixin, FilterView
 ):
-    """The global "Zahlungen / Rechnungen" view: every invoice of the selected month."""
+    """
+    The global "Zahlungen / Rechnungen" view, built like the contract list: a filter form, a
+    paginated table and a button bar that works on the selected rows.
+    """
 
     permission_required = Permission.Payments.VIEW
     template_name = "invoice/invoice_admin_list.html"
+    filterset_class = InvoiceFilter
+    # The same page size as the payments list, so both lists page the same way: Django's
+    # ``Paginator``, the widget of the shared filter-list template and ``filter_query`` keeping the
+    # filters in the page links.
+    paginate_by = 50
+    model = Invoice
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-
-        invoices = (
-            Invoice.objects.annotate(total_gross=Sum("items__amount_gross"))
-            .select_related("member")
+    def get_queryset(self):
+        return (
+            Invoice.objects.annotate(
+                invoice_total=Sum(
+                    "items__amount_gross",
+                    filter=Q(document_type=INVOICE_DOCUMENT_TYPE_INVOICE),
+                ),
+                credit_note_total=Sum(
+                    "items__amount_gross",
+                    filter=Q(document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE),
+                ),
+                item_count=Count("items", distinct=True),
+            )
+            .select_related("member", "growing_period")
+            .prefetch_related("items__payment")
             .order_by("-period_start", "member__last_name")
         )
 
-        month_filter = self.request.GET.get("month_filter")
-        year_filter = self.request.GET.get("year_filter")
-        if month_filter and int(month_filter) > 0:
-            invoices = invoices.filter(period_start__month=int(month_filter))
-        if year_filter:
-            invoices = invoices.filter(period_start__year=int(year_filter))
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        queryset = self.filterset.qs
+        context["invoice_count"] = queryset.count()
+        context["invoice_total_sum"] = (
+            queryset.aggregate(total=Sum("invoice_total"))["total"] or 0
+        )
+        context["credit_note_total_sum"] = abs(
+            queryset.aggregate(total=Sum("credit_note_total"))["total"] or 0
+        )
 
-        context["invoices"] = invoices
-        context["month_filter"] = month_filter or ""
-        context["year_filter"] = year_filter or ""
-        context["month_options"] = [(str(month), month) for month in range(1, 13)]
-        context["year_options"] = list(range(2020, datetime.date.today().year + 2))
-        context["mail_retry_window_days"] = INVOICE_MAIL_RETRY_WINDOW_DAYS
+        query_dict = parse_qs(self.request.GET.urlencode())
+        query_dict.pop("page", None)
+        context["filter_query"] = urlencode(query_dict, doseq=True)
+
+        product_type_ids_by_name = self._get_product_type_ids_by_name(
+            object_list=context["object_list"]
+        )
+        context["invoice_rows"] = [
+            self._build_row(
+                invoice=invoice, product_type_ids_by_name=product_type_ids_by_name
+            )
+            for invoice in context["object_list"]
+        ]
         return context
+
+    @classmethod
+    def _build_row(cls, invoice: Invoice, product_type_ids_by_name: dict) -> dict:
+        items = list(invoice.items.all())
+        is_credit_note = invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+        return {
+            "invoice": invoice,
+            "is_credit_note": is_credit_note,
+            "invoice_amount": (
+                None if is_credit_note else invoice.invoice_total or Decimal(0)
+            ),
+            "credit_note_amount": (
+                abs(invoice.credit_note_total or Decimal(0)) if is_credit_note else None
+            ),
+            "items": [
+                {
+                    "description": item.description,
+                    "quantity": item.quantity,
+                    "unit_price_gross": cls._get_unit_price_gross(item=item),
+                }
+                for item in items
+            ],
+            "contract_links": cls._build_contract_links(
+                invoice=invoice,
+                items=items,
+                product_type_ids_by_name=product_type_ids_by_name,
+            ),
+        }
+
+    @staticmethod
+    def _get_unit_price_gross(item) -> Decimal:
+        if not item.quantity:
+            return Decimal(0)
+        return (item.unit_price_net * (1 + item.tax_rate / 100)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+
+    @staticmethod
+    def _get_product_type_ids_by_name(object_list) -> dict:
+        """
+        A position carries the payment type, which is the product type name for product contracts.
+
+        Resolved once per page instead of once per position, and only for the types that actually
+        appear.
+        """
+        payment_types = {
+            item.payment.type
+            for invoice in object_list
+            for item in invoice.items.all()
+            if item.payment is not None
+        }
+        if not payment_types:
+            return {}
+        return {
+            product_type.name: product_type.id
+            for product_type in ProductType.objects.filter(name__in=payment_types)
+        }
+
+    @classmethod
+    def _build_contract_links(
+        cls, invoice: Invoice, items: list, product_type_ids_by_name: dict
+    ) -> list[dict]:
+        """
+        The links to the contract list of that member, filtered by member and period.
+
+        One link per billed product type: a product contract carries the product type name as its
+        payment type, and the variant is not part of the invoice snapshot - so the link shows every
+        variant of that product type instead of guessing one. An invoice without a resolvable
+        product type (coop shares, credits, a deleted payment) still links to the member's contracts
+        of that period.
+        """
+        links: dict[str, str | None] = {}
+        for item in items:
+            payment_type = item.payment.type if item.payment is not None else None
+            product_type_id = product_type_ids_by_name.get(payment_type, "")
+            links.setdefault(
+                cls._build_contract_url(
+                    invoice=invoice, product_type_id=product_type_id
+                ),
+                payment_type if product_type_id else None,
+            )
+        if not links:
+            links[cls._build_contract_url(invoice=invoice, product_type_id="")] = None
+        return [{"label": label, "url": url} for url, label in links.items()]
+
+    @staticmethod
+    def _build_contract_url(invoice: Invoice, product_type_id: str) -> str:
+        parameters = {
+            "member": invoice.member_id,
+            "period": invoice.growing_period_id or "",
+            "product__type": product_type_id,
+            "o": "",
+        }
+        return f"{reverse('wirgarten:subscription_list')}?{urlencode(parameters)}"
+
+
+class InvoiceReconciliationView(
+    InvoiceReconciliationFlagMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    """Reconciliation table: invoices, credit notes and payments per member.
+
+    One row per member, with the difference between the invoiced amount (invoices plus credit
+    notes) and the debited amount (direct debits minus credit payouts). A difference is a candidate
+    for an error in the data or in the builders; ``InvoiceReconciliationService`` documents the
+    rule and its known, intentional exceptions.
+    """
+
+    permission_required = Permission.Payments.VIEW
+    template_name = "invoice/invoice_reconciliation.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        growing_period = self._get_growing_period()
+        only_mismatches = self.request.GET.get("only_mismatches") == "1"
+
+        rows = InvoiceReconciliationService.build_rows(
+            growing_period=growing_period,
+            only_mismatches=only_mismatches,
+            cache=self.cache,
+        )
+        context["rows"] = rows
+        context["mismatch_count"] = sum(1 for row in rows if row["is_mismatch"])
+        context["totals"] = self._build_totals(rows=rows)
+        context["growing_periods"] = GrowingPeriod.objects.order_by("-start_date")
+        context["selected_period_id"] = (
+            growing_period.id if growing_period is not None else ""
+        )
+        context["only_mismatches"] = only_mismatches
+        return context
+
+    def _get_growing_period(self) -> GrowingPeriod | None:
+        period_id = self.request.GET.get("period")
+        if not period_id:
+            return None
+        return get_object_or_404(GrowingPeriod, id=period_id)
+
+    @staticmethod
+    def _build_totals(rows: list[dict]) -> dict:
+        def total_of(key: str) -> Decimal:
+            return sum((row[key] for row in rows), Decimal(0)).quantize(Decimal("0.01"))
+
+        return {
+            "invoices_total": total_of("invoices_total"),
+            "credit_notes_total": total_of("credit_notes_total"),
+            "debits_total": total_of("debits_total"),
+            "payouts_total": total_of("payouts_total"),
+            "credits_total": total_of("credits_total"),
+            "difference": total_of("difference"),
+        }
 
 
 class InvoiceDownloadView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
@@ -328,23 +533,18 @@ class InvoiceSendView(InvoiceFeatureFlagMixin, APIView):
 
 
 class InvoiceMonthZipView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View):
-    """Batch download: all invoices of one month in a single ZIP."""
+    """Batch download: the filtered invoices in a single ZIP."""
 
     permission_required = Permission.Payments.VIEW
 
     def get(self, request):
-        month = int(request.GET.get("month_filter") or datetime.date.today().month)
-        year = int(request.GET.get("year_filter") or datetime.date.today().year)
-
-        invoices = Invoice.objects.filter(
-            period_start__month=month, period_start__year=year
-        ).select_related("pdf_file", "zugferd_file")
+        invoices = InvoiceFilter(request.GET, queryset=Invoice.objects.all()).qs
 
         buffer = io.BytesIO()
         with zipfile.ZipFile(
             buffer, mode="w", compression=zipfile.ZIP_DEFLATED
         ) as archive:
-            for invoice in invoices:
+            for invoice in invoices.select_related("pdf_file", "zugferd_file"):
                 file = invoice.zugferd_file or invoice.pdf_file
                 if file is None:
                     continue
@@ -354,9 +554,7 @@ class InvoiceMonthZipView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View
                 )
 
         response = HttpResponse(buffer.getvalue(), content_type="application/zip")
-        response["Content-Disposition"] = (
-            f'attachment; filename="Rechnungen-{year}-{month:02d}.zip"'
-        )
+        response["Content-Disposition"] = 'attachment; filename="Rechnungen.zip"'
         return response
 
 
@@ -366,6 +564,12 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
     permission_required = Permission.Payments.VIEW
 
     def get(self, request):
+        invoices = (
+            InvoiceFilter(request.GET, queryset=Invoice.objects.all())
+            .qs.prefetch_related("items")
+            .select_related("member")
+        )
+
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = 'attachment; filename="Rechnungen.csv"'
 
@@ -382,9 +586,7 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
                 "Brutto",
             ]
         )
-        for invoice in Invoice.objects.prefetch_related("items").select_related(
-            "member"
-        ):
+        for invoice in invoices:
             net = sum(item.amount_net for item in invoice.items.all())
             gross = sum(item.amount_gross for item in invoice.items.all())
             writer.writerow(

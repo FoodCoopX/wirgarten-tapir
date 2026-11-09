@@ -13,7 +13,7 @@ class TestInvoiceMonthZipViewGet(InvoiceViewsTestBase):
 
         response = self.client.get(
             reverse("invoice:invoice_month_zip"),
-            {"month_filter": "1", "year_filter": "2026"},
+            {"month": "1", "year": "2026"},
         )
 
         # Not assertStatusCode: the ZIP body is binary and that helper decodes it as UTF-8.

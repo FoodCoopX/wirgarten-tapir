@@ -1,0 +1,86 @@
+{% extends 'wirgarten/generic/filter-list.html' %}
+{% load i18n %}
+{% block title %}{% translate "Zahlungskontrolle" %} - {{ block.super }}{% endblock title %}
+{% block card_header %}
+  <h4 class="mb-0">
+    {{ rows|length }} {% translate "Mitglieder" %} ·
+    {% if mismatch_count %}
+      <span class="text-danger">{{ mismatch_count }} {% translate "Abweichungen" %}</span>
+    {% else %}
+      <span class="text-success">{% translate "keine Abweichung" %}</span>
+    {% endif %}
+  </h4>
+  <form method="get" class="d-flex align-items-center gap-2">
+    <select name="period"
+            class="form-select form-select-sm"
+            onchange="this.form.submit()">
+      <option value="">{% translate "Alle Vertragsperioden" %}</option>
+      {% for period in growing_periods %}
+        <option value="{{ period.id }}"
+                {% if period.id == selected_period_id %}selected{% endif %}>
+          {{ period.start_date|date:"d.m.Y" }} – {{ period.end_date|date:"d.m.Y" }}
+        </option>
+      {% endfor %}
+    </select>
+    <div class="form-check form-switch text-nowrap">
+      <input class="form-check-input"
+             type="checkbox"
+             name="only_mismatches"
+             value="1"
+             id="only_mismatches"
+             {% if only_mismatches %}checked{% endif %}
+             onchange="this.form.submit()">
+      <label class="form-check-label" for="only_mismatches">{% translate "nur Abweichungen" %}</label>
+    </div>
+  </form>
+{% endblock %}
+{% block table_head %}
+  <tr>
+    <th>{% translate "Mitglied" %}</th>
+    <th style="text-align: right">{% translate "Rechnungen" %}</th>
+    <th style="text-align: right">{% translate "Gutschriftsbelege" %}</th>
+    <th style="text-align: right">{% translate "Lastschriften" %}</th>
+    <th style="text-align: right">{% translate "Auszahlungen" %}</th>
+    <th style="text-align: right">{% translate "Gutschriften" %}</th>
+    <th style="text-align: right">{% translate "Differenz" %}</th>
+    <th>{% translate "Status" %}</th>
+  </tr>
+{% endblock %}
+{% block table_body %}
+  {% for row in rows %}
+    <tr {% if row.is_mismatch %}class="table-danger"{% endif %}>
+      <td>
+        <a href="{{ row.member.get_absolute_url }}">{{ row.member.get_display_name }}</a>
+      </td>
+      <td style="text-align: right">{{ row.invoices_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ row.credit_notes_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ row.debits_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ row.payouts_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ row.credits_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ row.difference|floatformat:2 }} €</td>
+      <td>
+        {% if row.is_mismatch %}
+          <span class="text-danger">{% translate "Abweichung" %}</span>
+        {% else %}
+          <span class="text-success">OK</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr>
+      <td colspan="8">{% translate "Keine Daten für diesen Zeitraum." %}</td>
+    </tr>
+  {% endfor %}
+  {% if rows %}
+    <tr class="fw-bold">
+      <td>{% translate "Summe" %}</td>
+      <td style="text-align: right">{{ totals.invoices_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ totals.credit_notes_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ totals.debits_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ totals.payouts_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ totals.credits_total|floatformat:2 }} €</td>
+      <td style="text-align: right">{{ totals.difference|floatformat:2 }} €</td>
+      <td></td>
+    </tr>
+  {% endif %}
+{% endblock %}
