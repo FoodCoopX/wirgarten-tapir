@@ -211,6 +211,7 @@ class InvoiceAdminListView(
                     "description": item.description,
                     "quantity": item.quantity,
                     "unit_price_gross": cls._get_unit_price_gross(item=item),
+                    "payments_url": cls._build_payments_url(invoice=invoice, item=item),
                 }
                 for item in items
             ],
@@ -286,6 +287,23 @@ class InvoiceAdminListView(
             "o": "",
         }
         return f"{reverse('wirgarten:subscription_list')}?{urlencode(parameters)}"
+
+    @staticmethod
+    def _build_payments_url(invoice: Invoice, item) -> str:
+        """The payments behind this position, filtered by member, period, month and payment type.
+
+        The invoice is only a snapshot of the payments: the payments list is where an administrator
+        sees what the position is made of and which export it ended up in.
+        """
+        parameters = {
+            "member": invoice.member_id,
+            "period": invoice.growing_period_id or "",
+            # The payments list filters by the month of the due date, so the position shows only
+            # the payments of the invoice's month.
+            "month": invoice.period_start.month,
+            "type": item.payment.type if item.payment is not None else "",
+        }
+        return f"{reverse('payments:payment_list')}?{urlencode(parameters)}"
 
 
 class InvoiceReconciliationView(

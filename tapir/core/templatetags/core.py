@@ -73,7 +73,7 @@ def add_admin_links(groups, request, cache: dict):
     admin_group = _build_administration_group(request, cache=cache)
 
     if request.user.has_perm(Permission.Accounts.VIEW):
-        groups.append(_build_members_group())
+        groups.append(_build_members_group(request, cache))
 
     if request.user.has_perm(Permission.Coop.MANAGE) and settings.BAKERY_ENABLED:
         groups.append(_build_bakery_group())
@@ -191,6 +191,7 @@ def _add_payments_links(group, request, cache: dict):
         material_icon="euro",
         url=reverse_lazy("payments:payment_transaction_list"),
     )
+<<<<<<< HEAD
     group.add_link(
         display_name=_("Gutschriften"),
         material_icon="euro",
@@ -212,6 +213,12 @@ def _add_payments_links(group, request, cache: dict):
                 material_icon="balance",
                 url=reverse_lazy("invoice:invoice_reconciliation"),
             )
+=======
+        if not request.user.has_perm(Permission.Accounts.VIEW):
+            # A payments user who cannot see the member area finds the lists here instead of
+            # under "Zeichn. und Künd." (see add_money_links).
+            add_money_links(group=group, request=request, cache=cache)
+>>>>>>> 8a563eb2b (feat(payments): combine the payment and credit lists (#1327))
 
 
 def _add_export_links(group, request):
@@ -229,7 +236,7 @@ def _add_export_links(group, request):
     )
 
 
-def _build_members_group() -> SidebarLinkGroup:
+def _build_members_group(request, cache: dict) -> SidebarLinkGroup:
     members_group = SidebarLinkGroup(name=_("Mitglieder"))
     members_group.add_link(
         display_name=(_("Mitglieder")),
@@ -249,6 +256,7 @@ def _build_members_group() -> SidebarLinkGroup:
         url=reverse_lazy("wirgarten:contract_updates"),
         notification_count=UnconfirmedChangesProvider.get_number_of_members_with_pending_changes(),
     )
+    add_money_links(group=members_group, request=request, cache=cache)
 
     waitlist_entries = WaitingListEntry.objects.count()
     members_group.add_link(
@@ -280,6 +288,34 @@ def _build_bakery_group() -> SidebarLinkGroup:
         url=reverse_lazy("bakery:ingredients-labels-breads"),
     )
     return bakery_group
+
+
+def add_money_links(group, request, cache: dict):
+    """The lists that belong to a member's contracts - payments, invoices and the reconciliation
+    table that puts them next to each other."""
+    if not request.user.has_perm(Permission.Payments.VIEW):
+        return
+    group.add_link(
+        display_name=_("Zahlungen & Auszahlungen"),
+        material_icon="payments",
+        url=reverse_lazy("payments:payment_list"),
+    )
+    if settings.INVOICE_MODULE_ENABLED and get_parameter_value(
+        key=ParameterKeys.INVOICE_ENABLED, cache=cache
+    ):
+        group.add_link(
+            display_name=_("Rechnungen & Gutschriften"),
+            material_icon="receipt_long",
+            url=reverse_lazy("invoice:invoice_admin_list"),
+        )
+        if get_parameter_value(
+            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
+        ):
+            group.add_link(
+                display_name=_("Zahlungskontrolle"),
+                material_icon="balance",
+                url=reverse_lazy("invoice:invoice_reconciliation"),
+            )
 
 
 @register.inclusion_tag(

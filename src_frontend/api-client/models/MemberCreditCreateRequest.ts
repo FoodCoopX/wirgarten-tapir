@@ -13,7 +13,7 @@
  */
 
 /**
- *
+ * Shared fields and validation for credit create and update requests.
  * @export
  * @interface MemberCreditCreateRequest
  */
@@ -24,12 +24,6 @@ export interface MemberCreditCreateRequest {
    * @memberof MemberCreditCreateRequest
    */
   dueDate: string;
-  /**
-   *
-   * @type {string}
-   * @memberof MemberCreditCreateRequest
-   */
-  memberId: string;
   /**
    *
    * @type {number}
@@ -48,6 +42,12 @@ export interface MemberCreditCreateRequest {
    * @memberof MemberCreditCreateRequest
    */
   comment: string;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberCreditCreateRequest
+   */
+  memberId: string;
 }
 
 /**
@@ -57,10 +57,10 @@ export function instanceOfMemberCreditCreateRequest(
   value: object,
 ): value is MemberCreditCreateRequest {
   if (!("dueDate" in value) || value["dueDate"] === undefined) return false;
-  if (!("memberId" in value) || value["memberId"] === undefined) return false;
   if (!("amount" in value) || value["amount"] === undefined) return false;
   if (!("purpose" in value) || value["purpose"] === undefined) return false;
   if (!("comment" in value) || value["comment"] === undefined) return false;
+  if (!("memberId" in value) || value["memberId"] === undefined) return false;
   return true;
 }
 
@@ -79,10 +79,10 @@ export function MemberCreditCreateRequestFromJSONTyped(
   }
   return {
     dueDate: json["due_date"],
-    memberId: json["member_id"],
     amount: json["amount"],
     purpose: json["purpose"],
     comment: json["comment"],
+    memberId: json["member_id"],
   };
 }
 
@@ -102,9 +102,9 @@ export function MemberCreditCreateRequestToJSONTyped(
 
   return {
     due_date: value["dueDate"],
-    member_id: value["memberId"],
     amount: value["amount"],
     purpose: value["purpose"],
     comment: value["comment"],
+    member_id: value["memberId"],
   };
 }

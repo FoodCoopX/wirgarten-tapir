@@ -82,7 +82,6 @@ export default defineConfig(() => {
             INPUT_DIR,
             "subscription_list/subscription_list_entry.tsx",
           ),
-          credit_list: resolve(INPUT_DIR, "credit_list/credit_list_entry.tsx"),
           configuration: resolve(
             INPUT_DIR,
             "configuration/configuration_entry.tsx",

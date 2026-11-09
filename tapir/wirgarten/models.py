@@ -739,8 +739,7 @@ class Payment(TapirModel):
     class PaymentStatus(models.TextChoices):
         OPEN = "OPEN", _("Offen")
         EXPORTED = "EXPORTED", _("An Bank gemeldet")
-        # Reserved for the payment reconciliation: a payment that was actually paid. Nothing sets
-        # it yet, so the feature can arrive without another migration.
+        # A payment that was actually paid; the payment reconciliation / mark-paid action sets it.
         PAID = "PAID", _("Bezahlt")
 
     due_date = models.DateField()
@@ -751,6 +750,8 @@ class Payment(TapirModel):
         choices=PaymentStatus.choices,
         default=PaymentStatus.OPEN,
     )
+    # Set together with status=PAID: the day the money was actually received or paid out.
+    paid_on = models.DateField(null=True, blank=True)
     transaction = models.ForeignKey(
         PaymentTransaction, on_delete=models.DO_NOTHING, null=True
     )
