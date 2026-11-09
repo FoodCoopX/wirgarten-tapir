@@ -8,6 +8,7 @@ from django.core.validators import (
 
 from tapir.configuration.models import TapirParameterDatatype
 from tapir.configuration.parameter import ParameterMeta
+from tapir.invoice.config import INVOICE_PDF_KIND_MINIMAL, INVOICE_PDF_KIND_ZUGFERD
 from tapir.invoice.services.invoice_number_pattern_validator import (
     InvoiceNumberPatternValidator,
 )
@@ -18,6 +19,12 @@ if typing.TYPE_CHECKING:
     from tapir.wirgarten.parameters import (
         ParameterDefinitions,
     )
+
+
+OPTIONS_INVOICE_PDF_KIND = [
+    (INVOICE_PDF_KIND_ZUGFERD, "ZUGFeRD (PDF/A-3b mit E-Rechnungsdaten)"),
+    (INVOICE_PDF_KIND_MINIMAL, "Minimal (nur PDF, ohne E-Rechnungsdaten)"),
+]
 
 
 class ParameterDefinitionsInvoice:
@@ -246,7 +253,7 @@ class ParameterDefinitionsInvoice:
             label="USt-IdNr. der Organisation",
             datatype=TapirParameterDatatype.STRING,
             initial_value="",
-            description="Wird auf der Rechnung ausgewiesen.",
+            description="Wird auf der Rechnung ausgewiesen und ist für ZUGFeRD/Factur-X erforderlich.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
         )
@@ -262,3 +269,53 @@ class ParameterDefinitionsInvoice:
             order_priority=order_priority,
         )
         order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_PDF_KIND,
+            label="Rechnungsformat",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value=INVOICE_PDF_KIND_ZUGFERD,
+            description="ZUGFeRD erzeugt zusätzlich eine PDF/A-3b mit eingebetteten E-Rechnungsdaten; minimal erzeugt nur das normale PDF.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_INVOICE_PDF_KIND),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF,
+            label="Gerenderte Rechnungen validieren",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=False,
+            description="Wenn aktiv, wird jede gerenderte Rechnung an den Mustang-Validator geschickt und das Ergebnis geloggt. Braucht einen erreichbaren Mustang (siehe docker/mustang); ohne ihn wird nur gewarnt.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_BUYER_REFERENCE_ENABLED,
+            label="Käuferreferenz (Buyer reference, BT-10) ausgeben",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=False,
+            description="Die Käuferreferenz ist in EN 16931 optional, XRechnung/PEPPOL verlangen sie "
+            "aber (BR-DE-15, PEPPOL-EN16931-R003). Sie benennt die Bestellung oder das Konto des "
+            "Käufers und erleichtert dem Empfänger die Zuordnung. Ist der Parameter aktiv, wird der "
+            "Wert aus dem Parameter 'Buyer reference' unten als ram:BuyerReference in die "
+            "ZUGFeRD-Datei geschrieben; das sichtbare PDF bleibt unverändert.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_BUYER_REFERENCE,
+            label="Buyer reference (BT-10)",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="{mitgliedsnummer}",
+            description="Wert der Käuferreferenz; wirkt nur zusammen mit dem Parameter "
+            "'Käuferreferenz (Buyer reference, BT-10) ausgeben'. Verfügbare Token: "
+            "{mitgliedsnummer}, {rechnungsnummer}. Beispiel: '108-2026-0123'.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )

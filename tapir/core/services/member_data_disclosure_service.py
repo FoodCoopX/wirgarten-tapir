@@ -299,7 +299,7 @@ DATA_SOURCES = [
         retention=RETENTION_BOOKKEEPING,
         model=Invoice,
         member_lookup="member",
-        exclude=frozenset({"pdf_file"}),
+        exclude=frozenset({"pdf_file", "zugferd_file"}),
         is_enabled=lambda cache: get_parameter_value(
             key=ParameterKeys.INVOICE_ENABLED, cache=cache
         ),
