@@ -1,0 +1,434 @@
+{% extends 'wirgarten/generic/filter-list.html' %}
+{% load i18n %}
+{% load l10n %}
+{% load wirgarten %}
+{% block title %}{% translate "Zahlungen & Auszahlungen" %} - {{ block.super }}{% endblock title %}
+{% block card_header %}
+  <h4 class="mb-0">
+    {{ payment_count }} {% translate "Zahlungen & Auszahlungen" %},
+    {% translate "Zahlungen" %}: {{ payment_sum|floatformat:2 }} €,
+    {% translate "Auszahlungen" %}: {{ payout_sum|floatformat:2 }} €
+  </h4>
+  <span style="display: flex; flex-direction: row; align-items: center;">
+    <div class="form-check form-switch mx-2"
+         data-bs-toggle="tooltip"
+         title="{% translate 'Spalte E-Mail-Adresse einblenden' %}">
+      <input class="form-check-input"
+             type="checkbox"
+             id="show_email"
+             onchange="toggleEmailColumn(this.checked)">
+      <label class="form-check-label" for="show_email">{% translate "E-Mail-Adresse" %}</label>
+    </div>
+    <div class="form-check form-switch mx-2"
+         data-bs-toggle="tooltip"
+         title="{% translate 'Spalte IBAN einblenden' %}">
+      <input class="form-check-input"
+             type="checkbox"
+             id="show_iban"
+             onchange="toggleIbanColumn(this.checked)">
+      <label class="form-check-label" for="show_iban">{% translate "IBAN" %}</label>
+    </div>
+    <div style="width: 1em"></div>
+    {% include 'wirgarten/generic/action-button.html' with id='credit_paid_button' onclick='handleMarkPaid()' title='Ausgewählte Auszahlungen als bezahlt markieren' icon='task_alt' disabled=True %}
+    {% include 'wirgarten/generic/action-button.html' with id='credit_edit_button' onclick='showEditCreditModalForSelected()' title='Ausgewählte Gutschrift bearbeiten' icon='edit' type='secondary' disabled=True %}
+    {% include 'wirgarten/generic/action-button.html' with id='credit_delete_button' onclick='handleDeleteSelectedCredit()' title='Ausgewählte Gutschrift löschen' icon='delete' type='danger' disabled=True %}
+    {% include 'wirgarten/generic/action-button.html' with id='credit_create_button' onclick='showCreateCreditModal()' title='Gutschrift erstellen' icon='redeem' overlay_icon='add' %}
+    <div style="width: 1em"></div>
+    <a class="btn btn-outline-secondary d-flex mx-1"
+       href="{% url 'payments:payment_transaction_list' %}"
+       data-bs-toggle="tooltip"
+       title="{% translate 'Zu den Lastschriften & Überweisungen (Export-Ebene)' %}"><span class="material-icons">receipt_long</span></a>
+  </span>
+{% endblock %}
+{% block table_head %}
+  <tr>
+    <th style="width: 2em">
+      <input type="checkbox"
+             id="select_all"
+             onchange="handleSelectAll(this.checked)"
+             data-bs-toggle="tooltip"
+             title="{% translate 'Alle auswählen' %}">
+    </th>
+    {% if invoices_enabled %}
+      <th class="sort-header" data-sort="invoice_number">{% translate "Rechnungsnr." %}</th>
+      <th class="sort-header" data-sort="credit_note_number">{% translate "Gutschriftsnr." %}</th>
+    {% endif %}
+    <th class="sort-header" data-sort="mandate_ref__member__last_name">{% translate "Mitglied" %}</th>
+    <th class="email-column sort-header" data-sort="mandate_ref__member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
+    <th class="iban-column sort-header" data-sort="mandate_ref__member__iban" style="display: none">{% translate "IBAN" %}</th>
+    <th class="sort-header" data-sort="due_date" style="text-align: center">{% translate "Fällig am" %}</th>
+    <th class="sort-header" data-sort="transaction__month" style="text-align: center">{% translate "Export" %}</th>
+    <th class="sort-header" data-sort="subscription_payment_range_start" style="text-align: center">{% translate "Zeitraum" %}</th>
+    <th class="sort-header" data-sort="type" style="text-align: center">{% translate "Zahlungstyp" %}</th>
+    <th class="sort-header" data-sort="credit_purpose">{% translate "Verwendungszweck" %}</th>
+    {% if invoices_enabled %}
+      <th class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Zahlungsbetrag" %}</th>
+    {% endif %}
+    <th class="sort-header" data-sort="credit_total" style="text-align: right">{% translate "Auszahlungsbetrag" %}</th>
+    <th class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
+    <th class="sort-header" data-sort="mandate_ref__ref">{% translate "Mandatsreferenz" %}</th>
+    <th>{% translate "Verträge" %}</th>
+  </tr>
+{% endblock %}
+{% block table_body %}
+  {% for row in payment_rows %}
+    <tr id="payment-{{ row.payment.id }}"
+        data-payment-id="{{ row.payment.id }}"
+        data-status="{{ row.payment.status }}"
+        data-exported="{% if row.payment.transaction_id %}1{% else %}0{% endif %}"
+        data-has-credit-note="{% if row.credit_notes %}1{% else %}0{% endif %}"
+        {% if row.credit %}
+          data-credit-id="{{ row.credit.id }}"
+          data-credit-due-date="{{ row.credit.due_date|date:'Y-m-d' }}"
+          data-credit-amount="{{ row.credit.amount|unlocalize }}"
+          data-credit-purpose="{{ row.credit.purpose }}"
+          data-credit-comment="{{ row.credit.comment }}"
+        {% endif %}>
+      <td>
+        <input type="checkbox"
+               class="payment-checkbox"
+               value="{{ row.payment.id }}"
+               onchange="handleSelectionChanged()">
+      </td>
+      {% if invoices_enabled %}
+        <td>
+          {% if row.invoice %}
+            <a href="{% url 'invoice:invoice_preview' row.invoice.id %}"
+               target="_blank">{{ row.invoice.number|default_if_none:"–" }}</a>
+          {% else %}
+            –
+          {% endif %}
+        </td>
+        <td>
+          {% for credit_note in row.credit_notes %}
+            <div>
+              <a href="{% url 'invoice:invoice_preview' credit_note.id %}"
+                 target="_blank">{{ credit_note.number|default_if_none:"–" }}</a>
+            </div>
+          {% empty %}
+            –
+          {% endfor %}
+        </td>
+      {% endif %}
+      <td><a href="{{ row.payment.mandate_ref.member.get_absolute_url }}">{{ row.payment.mandate_ref.member.get_display_name }}</a></td>
+      <td class="email-column" style="display: none">{{ row.payment.mandate_ref.member.email }}</td>
+      <td class="iban-column" style="display: none">{{ row.payment.mandate_ref.member.iban }}</td>
+      <td style="text-align: center">{{ row.payment.due_date|format_date }}</td>
+      <td style="text-align: center">
+        {% if row.payment.transaction %}
+          {{ row.payment.transaction.month|date:"m/Y" }}
+        {% else %}
+          –
+        {% endif %}
+      </td>
+      <td style="text-align: center">
+        {% if row.payment.subscription_payment_range_start %}
+          {{ row.payment.subscription_payment_range_start|format_date }} - {{ row.payment.subscription_payment_range_end|format_date }}
+        {% else %}
+          –
+        {% endif %}
+      </td>
+      <td style="text-align: center">{{ row.type_label }}</td>
+      <td>
+        {% if row.purpose %}
+          <span {% if row.comment %}data-bs-toggle="tooltip" title="{{ row.comment }}"{% endif %}>{{ row.purpose }}</span>
+        {% else %}
+          –
+        {% endif %}
+      </td>
+      {% if invoices_enabled %}
+        <td style="text-align: right">{{ row.invoice_total|floatformat:2 }} €</td>
+      {% endif %}
+      <td style="text-align: right">{{ row.credit_total|floatformat:2 }} €</td>
+      <td style="text-align: center">{{ row.payment.get_status_display }}</td>
+      <td>{{ row.payment.mandate_ref.ref }}</td>
+      <td>
+        {% for link in row.contract_links %}
+          <div>
+            <a href="{{ link.url }}">{% if link.label %}{{ link.label }}{% else %}{% translate "Verträge" %}{% endif %}</a>
+          </div>
+        {% empty %}
+          –
+        {% endfor %}
+      </td>
+    </tr>
+  {% endfor %}
+{% endblock %}
+{% block script %}
+  <script>
+    const csrfToken = "{{ csrf_token }}";
+    const markPaidUrl = "{% url 'payments:member_credit_mark_paid' %}";
+    const createUrl = "{% url 'payments:member_credit_create' %}";
+    const updateUrl = "{% url 'payments:member_credit_update' %}";
+    const deleteUrl = "{% url 'payments:member_credit_delete' %}";
+
+    const selectedRows = () =>
+      Array.from(document.querySelectorAll(".payment-checkbox:checked")).map((box) =>
+        box.closest("tr"),
+      );
+
+    const postJson = async (url, body) =>
+      fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify(body),
+      });
+
+    const fieldLabels = {
+      due_date: "Datum",
+      amount: "Gutschrift",
+      purpose: "Verwendungszweck",
+      comment: "Kommentar",
+      member_id: "Mitglied",
+      credit_id: "Gutschrift",
+    };
+
+    const describeError = async (response) => {
+      const text = await response.text();
+      if (text.trim().startsWith("<")) {
+        return `HTTP ${response.status}`;
+      }
+      try {
+        const data = JSON.parse(text);
+        if (typeof data === "string") {
+          return data;
+        }
+        if (data.detail) {
+          return data.detail;
+        }
+        const lines = Object.entries(data).map(
+          ([field, messages]) =>
+            `${fieldLabels[field] || field}: ${[].concat(messages).join(" ")}`,
+        );
+        return lines.length > 0 ? lines.join("\n") : `HTTP ${response.status}`;
+      } catch {
+        return text || `HTTP ${response.status}`;
+      }
+    };
+
+    const showError = async (prefix, response) => {
+      alert(`${prefix}: ${await describeError(response)}`);
+    };
+
+    const handleSelectionChanged = () => {
+      const rows = selectedRows();
+      const canMarkPaid =
+        rows.length > 0 &&
+        rows.every((row) => row.dataset.creditId && row.dataset.status !== "PAID");
+      const canModify =
+        rows.length === 1 &&
+        rows[0].dataset.creditId &&
+        rows[0].dataset.status === "OPEN" &&
+        rows[0].dataset.exported === "0" &&
+        rows[0].dataset.hasCreditNote === "0";
+      document.getElementById("credit_paid_button").disabled = !canMarkPaid;
+      document.getElementById("credit_edit_button").disabled = !canModify;
+      document.getElementById("credit_delete_button").disabled = !canModify;
+    };
+
+    const handleSelectAll = (checked) => {
+      document
+        .querySelectorAll(".payment-checkbox")
+        .forEach((box) => (box.checked = checked));
+      handleSelectionChanged();
+    };
+
+    const toggleEmailColumn = (show) => {
+      document.querySelectorAll(".email-column").forEach((cell) => {
+        cell.style.display = show ? "" : "none";
+      });
+    };
+
+    const toggleIbanColumn = (show) => {
+      document.querySelectorAll(".iban-column").forEach((cell) => {
+        cell.style.display = show ? "" : "none";
+      });
+    };
+
+    const handleMarkPaid = async () => {
+      const creditIds = selectedRows()
+        .map((row) => row.dataset.creditId)
+        .filter(Boolean);
+      if (creditIds.length === 0) {
+        return;
+      }
+      const response = await postJson(markPaidUrl, { credit_ids: creditIds });
+      if (!response.ok) {
+        await showError(
+          "{% translate 'Die Gutschriften konnten nicht als bezahlt markiert werden' %}",
+          response,
+        );
+        return;
+      }
+      window.location.reload();
+    };
+
+    const showCreateCreditModal = () => {
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("create_credit_modal"),
+      ).show();
+    };
+
+    const handleCreateCredit = async () => {
+      const response = await postJson(createUrl, {
+        member_id: document.getElementById("create_credit_member").value,
+        due_date: document.getElementById("create_credit_due_date").value,
+        amount: document.getElementById("create_credit_amount").value,
+        purpose: document.getElementById("create_credit_purpose").value,
+        comment: document.getElementById("create_credit_comment").value,
+      });
+      if (!response.ok) {
+        await showError(
+          "{% translate 'Die Gutschrift konnte nicht erstellt werden' %}",
+          response,
+        );
+        return;
+      }
+      window.location.reload();
+    };
+
+    const showEditCreditModalForSelected = () => {
+      const row = selectedRows()[0];
+      if (!row) {
+        return;
+      }
+      document.getElementById("edit_credit_id").value = row.dataset.creditId;
+      document.getElementById("edit_credit_due_date").value =
+        row.dataset.creditDueDate;
+      document.getElementById("edit_credit_amount").value =
+        row.dataset.creditAmount;
+      document.getElementById("edit_credit_purpose").value =
+        row.dataset.creditPurpose;
+      document.getElementById("edit_credit_comment").value =
+        row.dataset.creditComment;
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("edit_credit_modal"),
+      ).show();
+    };
+
+    const handleUpdateCredit = async () => {
+      const response = await postJson(updateUrl, {
+        credit_id: document.getElementById("edit_credit_id").value,
+        due_date: document.getElementById("edit_credit_due_date").value,
+        amount: document.getElementById("edit_credit_amount").value,
+        purpose: document.getElementById("edit_credit_purpose").value,
+        comment: document.getElementById("edit_credit_comment").value,
+      });
+      if (!response.ok) {
+        await showError(
+          "{% translate 'Die Gutschrift konnte nicht gespeichert werden' %}",
+          response,
+        );
+        return;
+      }
+      window.location.reload();
+    };
+
+    const handleDeleteSelectedCredit = async () => {
+      const row = selectedRows()[0];
+      if (!row) {
+        return;
+      }
+      if (!confirm("{% translate 'Gutschrift wirklich löschen?' %}")) {
+        return;
+      }
+      const response = await postJson(deleteUrl, {
+        credit_id: row.dataset.creditId,
+      });
+      if (!response.ok) {
+        await showError(
+          "{% translate 'Die Gutschrift konnte nicht gelöscht werden' %}",
+          response,
+        );
+        return;
+      }
+      window.location.reload();
+    };
+
+    handleSelectionChanged();
+  </script>
+  <div class="modal fade" id="create_credit_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{% translate "Gutschrift erstellen" %}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"
+                  aria-label="{% translate 'Schließen' %}"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label" for="create_credit_member">{% translate "Mitglied" %}</label>
+            <select id="create_credit_member" class="form-select">
+              {% for member in members %}
+                <option value="{{ member.id }}">
+                  {{ member.member_no|default_if_none:"–" }} {{ member.get_display_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="create_credit_due_date">{% translate "Datum" %}</label>
+            <input type="date"
+                   id="create_credit_due_date"
+                   class="form-control"
+                   value="{{ today }}"
+                   min="{{ today }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="create_credit_amount">{% translate "Gutschrift" %}</label>
+            <input type="number" step="0.01" id="create_credit_amount" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="create_credit_purpose">{% translate "Verwendungszweck" %}</label>
+            <input type="text" id="create_credit_purpose" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="create_credit_comment">{% translate "Kommentar" %}</label>
+            <textarea id="create_credit_comment" class="form-control"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Abbrechen" %}</button>
+          <button type="button" class="btn btn-primary" onclick="handleCreateCredit()">{% translate "Erstellen" %}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal fade" id="edit_credit_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{% translate "Gutschrift bearbeiten" %}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"
+                  aria-label="{% translate 'Schließen' %}"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="edit_credit_id">
+          <div class="mb-3">
+            <label class="form-label" for="edit_credit_due_date">{% translate "Datum" %}</label>
+            <input type="date" id="edit_credit_due_date" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="edit_credit_amount">{% translate "Gutschrift" %}</label>
+            <input type="number" step="0.01" id="edit_credit_amount" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="edit_credit_purpose">{% translate "Verwendungszweck" %}</label>
+            <input type="text" id="edit_credit_purpose" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="edit_credit_comment">{% translate "Kommentar" %}</label>
+            <textarea id="edit_credit_comment" class="form-control"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Abbrechen" %}</button>
+          <button type="button" class="btn btn-primary" onclick="handleUpdateCredit()">{% translate "Speichern" %}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
