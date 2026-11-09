@@ -7,6 +7,7 @@
 {% load wirgarten %}
 {% load configuration %}
 {% load member_list %}
+{% load invoice %}
 {% block head %}
   {{ block.super }}
   <title>
@@ -15,6 +16,11 @@
   </title>
   <link rel="stylesheet"
         href="{% static 'wirgarten/css/member_detail.css' %}">
+  {% invoice_feature_enabled cache as invoices_enabled_for_styles %}
+  {% if invoices_enabled_for_styles %}
+    <link rel="stylesheet"
+          href="{% static 'invoice/member_invoice_card.css' %}">
+  {% endif %}
   {% vite_asset 'member_profile/member_profile_entry.tsx' %}
 {% endblock head %}
 {% block content %}
@@ -68,6 +74,46 @@
           </div>
         {% endif %}
       </div>
+      {% if show_payments_card %}
+        <div id="future_payments_card" data-member-id="{{ object.pk }}"
+             data-delivery-charge-enabled="{{ delivery_charge_enabled }}">
+          {% include "wirgarten/member/loading_spinner.html" %}
+        </div>
+      {% endif %}
+      {% if show_invoice_card %}
+        {% member_invoice_overview object cache is_invoice_admin as invoice_overview %}
+        <div id="member-invoices" class="card">
+          <h5 class="card-header">{% translate "Rechnungen" %}</h5>
+          <div class="card-body">
+            {% if invoice_overview.past_periods %}
+              <details class="member-invoice-toggle mt-3">
+                <summary>
+                  <span class="material-icons" aria-hidden="true">expand_more</span>{% translate "Vergangene Vertragsperioden" %}
+                </summary>
+                {% for past_period in invoice_overview.past_periods %}
+                  <h6 class="mt-2">{{ past_period.title }}</h6>
+                  {% include "invoice/member_invoice_rows.html" with rows=past_period.rows %}
+                {% endfor %}
+              </details>
+            {% endif %}
+            {% if invoice_overview.current_period %}
+              <h6 class="mt-2">{{ invoice_overview.current_period.title }}</h6>
+              {% include "invoice/member_invoice_rows.html" with rows=invoice_overview.current_period.rows %}
+            {% else %}
+              <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
+            {% endif %}
+            {% if invoice_overview.next_period %}
+              <details class="member-invoice-toggle mt-3">
+                <summary>
+                  <span class="material-icons" aria-hidden="true">expand_more</span>{% translate "Nächste Vertragsperiode" %}
+                </summary>
+                <h6 class="mt-2">{{ invoice_overview.next_period.title }}</h6>
+                {% include "invoice/member_invoice_rows.html" with rows=invoice_overview.next_period.rows %}
+              </details>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
     </div>
     <div id="member-detail-middle-column">
       <div id="delivery_list_card"
@@ -80,12 +126,6 @@
            data-pickup-location-label="{{ pickupLocationLabel }}">
         {% include "wirgarten/member/loading_spinner.html" %}
       </div>
-      {% if show_payments_card %}
-        <div id="future_payments_card" data-member-id="{{ object.pk }}"
-             data-delivery-charge-enabled="{{ delivery_charge_enabled }}">
-          {% include "wirgarten/member/loading_spinner.html" %}
-        </div>
-      {% endif %}
       <div id="member-personal-data" class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h5 class="mb-0">{% translate "Persönliche Daten" %}</h5>

@@ -230,10 +230,22 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
         )
 
-        context["show_payments_card"] = self.request.user.has_perm(
-            Permission.Coop.MANAGE
-        ) or get_parameter_value(
+        invoice_enabled = get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+        )
+        members_can_see_own_payments = get_parameter_value(
             key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=cache
+        )
+        is_invoice_admin = self.request.user.has_perm(Permission.Payments.VIEW)
+        context["is_invoice_admin"] = is_invoice_admin
+        context["show_invoice_card"] = invoice_enabled and (
+            is_invoice_admin or members_can_see_own_payments
+        )
+        # With invoicing on, an admin still gets the invoice card. The payments card would only
+        # duplicate it for members (it lists the payments of the older periods itself).
+        context["show_payments_card"] = not invoice_enabled and (
+            self.request.user.has_perm(Permission.Coop.MANAGE)
+            or members_can_see_own_payments
         )
 
         context["show_contract_edit"] = self.request.user.has_perm(
