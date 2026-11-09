@@ -53,6 +53,7 @@ SMALL_VARIANTS = [
 ]
 SMALL_TOTAL_MEMBER_COUNT = 40
 SMALL_SHARE_MEMBER_COUNT = sum(variant["count"] for variant in SMALL_VARIANTS)
+NUMBER_OF_GROWING_PERIODS = 3
 
 
 class TestVierlandeGenerator(TapirIntegrationTest):
@@ -125,7 +126,10 @@ class TestVierlandeGenerator(TapirIntegrationTest):
             ).exists()
         )
 
-        self.assertEqual(SMALL_SHARE_MEMBER_COUNT, Subscription.objects.count())
+        self.assertEqual(
+            SMALL_SHARE_MEMBER_COUNT * NUMBER_OF_GROWING_PERIODS,
+            Subscription.objects.count(),
+        )
         self.assertEqual(SMALL_SHARE_MEMBER_COUNT, MemberPickupLocation.objects.count())
 
     def test_distributeEntriesByCityLand_givenEqualCapacities_splitsByCityShare(

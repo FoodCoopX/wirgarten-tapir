@@ -6,10 +6,10 @@ from keycloak import KeycloakError
 from tapir.mail.models import EmailConfiguration, EmailConfigurationVersion
 
 from tapir.accounts.models import EmailChangeRequest
-from tapir.accounts.services.keycloak_theme_service import KeycloakThemeService
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
+from tapir.accounts.services.keycloak_theme_service import KeycloakThemeService
 from tapir.associations.models import AssociationMembership, AssociationMembershipType
 from tapir.bakery.models import (
     AvailableBreadsForDeliveryDay,
@@ -29,8 +29,12 @@ from tapir.log.models import LogEntry
 from tapir.payments.models import MemberCredit
 from tapir.utils.config import Organization
 from tapir.utils.services.test_data_generation.bakery_generator import BakeryGenerator
+from tapir.invoice.models import Invoice, InvoiceNumberSequence
 from tapir.utils.services.test_data_generation.configuration_generator import (
     ConfigurationGenerator,
+)
+from tapir.utils.services.test_data_generation.invoice_generator import (
+    InvoiceGenerator,
 )
 from tapir.utils.services.test_data_generation.joker_generator import JokerGenerator
 from tapir.utils.services.test_data_generation.mail_trigger_generator import (
@@ -117,6 +121,8 @@ class DataGenerator:
             MandateReference,
             EmailChangeRequest,
             OrderFeedback,
+            Invoice,
+            InvoiceNumberSequence,
             AssociationMembership,
             AssociationMembershipType,
             EmailConfigurationVersion,
@@ -147,7 +153,7 @@ class DataGenerator:
         )
 
         print(f"Generating test data for {generate_test_data_for}...")
-        cls.generate_growing_periods(generate_test_data_for)
+        cls.generate_growing_periods()
         print("Creating products...")
         ProductGenerator.generate_product_data(generate_test_data_for)
         print("Creating pickup locations...")
@@ -160,6 +166,7 @@ class DataGenerator:
                 generate_test_data_for, cache={}
             )
         except KeycloakError as error:
+            # A theming failure must not block populate: the login page keeps its current theme.
             print(
                 f"Warning: could not update the Keycloak realm theme ({error}). "
                 "The login page keeps its current theme."
@@ -179,6 +186,8 @@ class DataGenerator:
         MemberCreditGenerator.generate_member_credits()
         print("Creating payment history...")
         call_command("rebuild_payment_history", "--no-confirm")
+        print("Creating invoices...")
+        InvoiceGenerator.generate_invoices()
         print("Creating required mail triggers...")
         MailTriggerGenerator.generate_required_triggers()
         print("Creating mailing lists...")
@@ -188,37 +197,14 @@ class DataGenerator:
         print("Test data generation done")
 
     @classmethod
-    def generate_growing_periods(cls, generate_test_data_for: Organization):
-        today = datetime.date.today()
-        start_date_current_period = today.replace(
-            day=1,
-            month=cls.get_starting_month_for_growing_period(generate_test_data_for),
-        )
-        if start_date_current_period > today:
-            start_date_current_period = start_date_current_period.replace(
-                year=start_date_current_period.year - 1
-            )
-
-        end_date_current_period = start_date_current_period.replace(
-            year=start_date_current_period.year + 1
-        ) - datetime.timedelta(days=1)
-
+    def generate_growing_periods(cls):
+        current_year = datetime.date.today().year
         GrowingPeriod.objects.bulk_create(
             [
                 GrowingPeriod(
-                    start_date=start_date_current_period.replace(
-                        year=start_date_current_period.year + year_offset
-                    ),
-                    end_date=end_date_current_period.replace(
-                        year=end_date_current_period.year + year_offset
-                    ),
+                    start_date=datetime.date(year=year, month=1, day=1),
+                    end_date=datetime.date(year=year, month=12, day=31),
                 )
-                for year_offset in (-1, 0, 1)
+                for year in [current_year - 1, current_year, current_year + 1]
             ]
         )
-
-    @classmethod
-    def get_starting_month_for_growing_period(cls, organization: Organization) -> int:
-        if organization is Organization.VIERLANDE:
-            return VierlandeGenerator.STARTING_MONTH
-        return 1
