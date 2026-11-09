@@ -110,6 +110,10 @@ class ParameterKeys:
     )
     INVOICE_VAT_ID = f"{PREFIX}.invoice.vat_id"
     INVOICE_TAX_NUMBER = f"{PREFIX}.invoice.tax_number"
+    INVOICE_PDF_KIND = f"{PREFIX}.invoice.pdf.kind"
+    INVOICE_VALIDATE_RENDERED_PDF = f"{PREFIX}.invoice.pdf.validate_rendered_pdf"
+    INVOICE_BUYER_REFERENCE_ENABLED = f"{PREFIX}.invoice.buyer_reference.enabled"
+    INVOICE_BUYER_REFERENCE = f"{PREFIX}.invoice.buyer_reference"
     MEMBERS_CAN_SEE_OWN_PAYMENTS = (
         f"{PREFIX}.member.dashboard.members_can_see_own_payments"
     )

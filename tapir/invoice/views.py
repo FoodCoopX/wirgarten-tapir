@@ -195,18 +195,19 @@ class InvoiceMonthZipView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View
 
         invoices = Invoice.objects.filter(
             period_start__month=month, period_start__year=year
-        ).select_related("pdf_file")
+        ).select_related("pdf_file", "zugferd_file")
 
         buffer = io.BytesIO()
         with zipfile.ZipFile(
             buffer, mode="w", compression=zipfile.ZIP_DEFLATED
         ) as archive:
             for invoice in invoices:
-                if invoice.pdf_file is None:
+                file = invoice.zugferd_file or invoice.pdf_file
+                if file is None:
                     continue
                 archive.writestr(
                     f"Rechnung-{invoice.number or invoice.id}.pdf",
-                    bytes(invoice.pdf_file.file),
+                    bytes(file.file),
                 )
 
         response = HttpResponse(buffer.getvalue(), content_type="application/zip")
@@ -259,9 +260,13 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
 
 
 def build_pdf_response(invoice: Invoice, as_attachment: bool = True) -> HttpResponse:
-    if invoice.pdf_file is None:
+    # Every download path delivers the ZUGFeRD file when one was created: it is the same visible
+    # PDF with the machine readable e-invoice part attached. Only when no ZUGFeRD file exists -
+    # mandatory settings missing, or the "minimal" kind - the plain PDF is delivered.
+    file = invoice.zugferd_file or invoice.pdf_file
+    if file is None:
         raise Http404("The invoice has no PDF yet.")
-    response = HttpResponse(bytes(invoice.pdf_file.file), content_type=PDF_CONTENT_TYPE)
+    response = HttpResponse(bytes(file.file), content_type=PDF_CONTENT_TYPE)
     disposition = "attachment" if as_attachment else "inline"
     response["Content-Disposition"] = (
         f'{disposition}; filename="Rechnung-{invoice.number or invoice.id}.pdf"'

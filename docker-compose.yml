@@ -14,6 +14,10 @@ x-tapir-environment: &tapir_environment
   EMAIL_HOST_PASSWORD: test
   EMAIL_BOUNCE_ADDRESS: tapir@example.com
   ENABLE_JASMIN: ${ENABLE_JASMIN:-0}
+  # Invoice conformance tests talk to the local Mustang container over the compose network.
+  # With INVOICE_VALIDATION=1 an unreachable validator fails the conformance test.
+  INVOICE_VALIDATION: "1"
+  MUSTANG_URL: http://mustang:8090
 
 services:
   keycloak:
@@ -70,6 +74,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      mustang:
+        condition: service_healthy
     ports:
       - "8000:8000"
 
@@ -162,6 +168,26 @@ services:
         aliases:
           - example.com
           - list.example.com
+
+  # Local Mustang server for the invoice conformance tests and the optional post-render check.
+  # It validates the embedded XML/ZUGFeRD profile *and* the PDF/A-3 container in one call (Mustang
+  # embeds veraPDF). The file is uploaded with the request, so web and mustang share no volume.
+  # The web service waits for its health check; INVOICE_VALIDATION=1 makes an unavailable validator
+  # a test failure instead of a skip.
+  mustang:
+    build:
+      context: ./docker/mustang
+      dockerfile: Dockerfile
+    environment:
+      MUSTANG_PORT: "8090"
+    ports:
+      - "8090:8090"
+    healthcheck:
+      test: [ "CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/ping', timeout=2)" ]
+      interval: 10s
+      start_period: 20s
+      timeout: 5s
+      retries: 30
 
 volumes:
   media-volume:

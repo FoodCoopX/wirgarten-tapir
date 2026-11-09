@@ -54,6 +54,24 @@ class TestInvoiceParameters(TapirIntegrationTest):
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
         )
 
+    def test_validateRenderedPdf_isOnInTests_andCanBeTurnedOff(self):
+        # The parameter's own initial value stays False (see parameter_definitions_invoice), so a
+        # production installation does not depend on a reachable validator; TapirIntegrationTest turns
+        # it on, so every invoice an integration test renders is validated. This asserts both halves.
+        self.assertTrue(
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, cache={}
+            )
+        )
+
+        self._set_parameter(ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, False)
+
+        self.assertFalse(
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, cache={}
+            )
+        )
+
     def test_invoiceNumberPrefix_defaultPattern(self):
         self.assertEqual(
             "RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
