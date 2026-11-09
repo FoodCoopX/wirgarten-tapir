@@ -27,6 +27,7 @@ class TestInvoiceFeatureFlag(InvoiceViewsTestBase):
             ),
             reverse("invoice:invoice_export_csv"),
             reverse("invoice:invoice_month_zip"),
+            reverse("invoice:invoice_send", args=[self.invoice.id]),
             reverse(
                 "invoice:invoice_token_download",
                 args=[build_download_token(self.invoice)],

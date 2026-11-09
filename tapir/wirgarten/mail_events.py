@@ -61,3 +61,5 @@ class Events:
     CANCELLATION_OF_COOP_SHARES = "cancellation_of_coop_shares"
 
     EXISTING_MEMBER_BUYS_COOP_SHARES = "existing_member_buys_coop_shares"
+
+    INVOICE_CREATED = "invoice_created"

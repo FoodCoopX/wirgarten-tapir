@@ -412,6 +412,22 @@ def _register_triggers():
         required=lambda cache: legal_status_is_cooperative(cache=cache),
     )
 
+    register_transactional_trigger(
+        name="Rechnung",
+        key=Events.INVOICE_CREATED,
+        tokens={
+            "Rechnungsnummer": "invoice_number",
+            "Rechnungsdatum": "invoice_date",
+            "Leistungszeitraum": "period",
+            "Betrag": "amount",
+            "Fällig am": "due_date",
+            "Download-Link": "download_link",
+        },
+        required=lambda cache: get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+        ),
+    )
+
 
 def register_transactional_trigger(
     name: str, key: str, tokens: dict = None, required: bool | Callable = False
