@@ -1,8 +1,11 @@
-"""Guards the contract between the renderer and the PDF template.
+"""Guards the contract between the renderer, the ZUGFeRD builder and the PDF template.
 
-The template reads a fixed set of context keys. The behaviour of the values it prints as text (the
+The builder and the template read a fixed set of context keys
+(``context["member"]["mandate_reference"]`` and friends). A missing key used to surface as a
+``KeyError`` only inside the conformance test, which skips itself without the Mustang container — so
+the keys are asserted here, always. The behaviour of the values the template prints as text (the
 split of the frozen item description, the gross unit price, the payment sentence, the salutation)
-and of a credit note is asserted here as well.
+and the options of the two PDF kinds are asserted here as well.
 """
 
 import datetime
@@ -10,12 +13,19 @@ from decimal import Decimal
 
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_ITEM_KIND_DELIVERY_CHARGE,
+    INVOICE_ITEM_KIND_PRODUCT,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
+from tapir.invoice.services.zugferd_metadata_builder import ZugferdMetadataBuilder
 from tapir.payments.models import MemberPaymentRhythm
+from tapir.wirgarten.parameter_definitions.parameter_definitions_invoice import (
+    INVOICE_PDF_KIND_MINIMAL,
+    INVOICE_PDF_KIND_ZUGFERD,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory
@@ -32,10 +42,12 @@ CONTEXT_KEYS = [
     "is_credit_note",
     "reference_invoice",
     "pdf_title",
+    "producer",
     "intro_text",
     "footer_text",
     "legal_footer_text",
     "payment_terms",
+    "buyer_reference",
 ]
 COMPANY_KEYS = [
     "name",
@@ -43,22 +55,29 @@ COMPANY_KEYS = [
     "postcode",
     "city",
     "email",
+    "phone",
     "website",
     "contact_name",
     "contact_phone",
+    "contact_email",
     "vat_id",
     "tax_number",
     "iban",
     "bic",
     "bank_name",
+    "creditor_identifier",
 ]
 MEMBER_KEYS = [
     "name",
+    "first_name",
     "street",
     "street_2",
     "postcode",
     "city",
     "member_number",
+    "email",
+    "iban",
+    "mandate_reference",
 ]
 ITEM_KEYS = [
     "description",
@@ -111,6 +130,13 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         self.assertEqual(Decimal("0.00"), context["totals"]["net"])
         self.assertEqual(Decimal("0.00"), context["totals"]["tax"])
         self.assertEqual(Decimal("0.00"), context["totals"]["gross"])
+
+    def test_buildContext_buyerReference_isEmptyWhenItsParameterIsOff(self):
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(), cache={}
+        )
+
+        self.assertEqual("", context["buyer_reference"])
 
     def test_buildContext_pdfTitle_isTitlePlusInvoiceNumber(self):
         context = InvoicePdfRenderer.build_context(
@@ -209,14 +235,160 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         self.assertEqual(Decimal("10.00"), context["items"][0]["amount_gross"])
         self.assertEqual("Gutschrift GU-20260001", context["pdf_title"])
 
+    def test_buildFacturXXml_invoice_hasTheInvoiceTypeAndNamespaces(self):
+        invoice = self._build_invoice()
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        xml = ZugferdMetadataBuilder.build_factur_x_xml(
+            invoice=invoice, context=context
+        ).decode()
+
+        self.assertIn("CrossIndustryInvoice", xml)
+        self.assertIn(">380<", xml)
+        self.assertIn("ReusableAggregateBusinessInformationEntity", xml)
+
+    def test_buildFacturXXml_creditNote_isType381WithReferenceAndAllowance(self):
+        reference = self._build_invoice()
+        credit_note = Invoice.objects.create(
+            member=reference.member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            references_invoice=reference,
+            period_start=datetime.date(year=2026, month=2, day=1),
+            period_end=datetime.date(year=2026, month=2, day=28),
+            invoice_date=datetime.date(year=2026, month=2, day=1),
+            number="GU-20260001",
+        )
+        InvoiceItem.objects.create(
+            invoice=credit_note,
+            description="Gutschrift Joker",
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("-10.00"),
+            tax_rate=Decimal("0.00"),
+            amount_net=Decimal("-10.00"),
+            amount_gross=Decimal("-10.00"),
+        )
+        context = InvoicePdfRenderer.build_context(invoice=credit_note, cache={})
+
+        xml = ZugferdMetadataBuilder.build_factur_x_xml(
+            invoice=credit_note, context=context
+        ).decode()
+
+        self.assertIn(">381<", xml)
+        self.assertIn("InvoiceReferencedDocument", xml)
+        self.assertIn(reference.number, xml)
+        self.assertIn(">10.00<", xml)
+
+    def test_buildFacturXXml_negativePosition_isADocumentLevelAllowance(self):
+        invoice = self._build_invoice()
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            description="Solidaritätsbeitrag",
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("-10.00"),
+            tax_rate=Decimal("0.00"),
+            amount_net=Decimal("-10.00"),
+            amount_gross=Decimal("-10.00"),
+        )
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        xml = ZugferdMetadataBuilder.build_factur_x_xml(
+            invoice=invoice, context=context
+        ).decode()
+
+        self.assertIn(">380<", xml)
+        self.assertIn("SpecifiedTradeAllowanceCharge", xml)
+
+    def test_buildFacturXXml_monthBasedPosition_writesTheMonthUnitCode(self):
+        invoice = self._build_invoice()
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            description="Ernteanteile, 01.01.2026 – 30.06.2026",
+            kind=INVOICE_ITEM_KIND_PRODUCT,
+            quantity=Decimal("6.00"),
+            unit_price_net=Decimal("33.33"),
+            tax_rate=Decimal("7.00"),
+            amount_net=Decimal("200.00"),
+            amount_gross=Decimal("214.00"),
+        )
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        xml = ZugferdMetadataBuilder.build_factur_x_xml(
+            invoice=invoice, context=context
+        ).decode()
+
+        self.assertIn('unitCode="MON"', xml)
+        self.assertIn(">6.00<", xml)
+        self.assertIn(">33.33<", xml)
+        self.assertIn(">200.00<", xml)
+
+    def test_buildFacturXXml_oneOffPosition_keepsThePieceUnitCode(self):
+        invoice = self._build_invoice()
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            description="Lieferzuschlag",
+            kind=INVOICE_ITEM_KIND_DELIVERY_CHARGE,
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("5.00"),
+            tax_rate=Decimal("0.00"),
+            amount_net=Decimal("5.00"),
+            amount_gross=Decimal("5.00"),
+        )
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        xml = ZugferdMetadataBuilder.build_factur_x_xml(
+            invoice=invoice, context=context
+        ).decode()
+
+        self.assertNotIn('unitCode="MON"', xml)
+
+    def test_buildRdfMetadata_hasNoXmlDeclaration(self):
+        invoice = self._build_invoice()
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        rdf = ZugferdMetadataBuilder.build_rdf_metadata(context=context).decode()
+
+        self.assertNotIn("<?xml", rdf)
+        self.assertIn("fx:ConformanceLevel", rdf)
+
     def test_renderInvoice_storesThePdf(self):
         invoice = self._build_invoice()
 
-        pdf_file = InvoicePdfRenderer.render_invoice(invoice=invoice, cache={})
+        pdf_file, _ = InvoicePdfRenderer.render_invoice(invoice=invoice, cache={})
 
         self.assertIsNotNone(pdf_file)
         invoice.refresh_from_db()
         self.assertEqual(pdf_file, invoice.pdf_file)
+
+    def test_buildPdfOptions_minimalKind_optimisesTheImages(self):
+        self._set_parameter(ParameterKeys.INVOICE_PDF_KIND, INVOICE_PDF_KIND_MINIMAL)
+
+        self.assertEqual(
+            {"optimize_images": True, "jpeg_quality": 60},
+            InvoicePdfRenderer._build_pdf_options(cache={}),
+        )
+
+    def test_buildPdfOptions_zugferdKind_keepsTheWeasyPrintDefaults(self):
+        self._set_parameter(ParameterKeys.INVOICE_PDF_KIND, INVOICE_PDF_KIND_ZUGFERD)
+
+        self.assertEqual({}, InvoicePdfRenderer._build_pdf_options(cache={}))
+
+    def test_renderInvoice_minimalKind_writesOnlyTheSmallPdf(self):
+        # Validation would run for real here and needs the Mustang container; the options are the
+        # subject of this test, not the validator.
+        self._set_parameter(ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, False)
+        self._set_parameter(ParameterKeys.INVOICE_PDF_KIND, INVOICE_PDF_KIND_MINIMAL)
+        invoice = self._build_invoice()
+
+        pdf_file, zugferd_file = InvoicePdfRenderer.render_invoice(
+            invoice=invoice, cache={}
+        )
+
+        self.assertIsNotNone(pdf_file)
+        self.assertIsNone(zugferd_file)
+        invoice.refresh_from_db()
+        self.assertIsNotNone(invoice.pdf_file)
+        self.assertIsNone(invoice.zugferd_file)
 
     def _build_invoice(
         self,
