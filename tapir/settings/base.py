@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "tapir.pickup_locations",
     "tapir.waiting_list",
     "tapir.payments",
+    "tapir.invoice",
     "tapir.products",
     "tapir.bestell_wizard",
     "tapir.solidarity_contribution",

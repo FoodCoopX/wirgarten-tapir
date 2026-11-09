@@ -137,6 +137,17 @@ class ParameterDefinitionsPayments:
         order_priority -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.PAYMENT_ORGANISATION_BANK_NAME,
+            label="Name der Bank der Organisation",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description="Erscheint auf der Rechnung in der Fußzeile über IBAN und BIC; darf leer bleiben.",
+            category=ParameterCategory.PAYMENT,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER,
             label="Gläubiger-Identifikationsnummer",
             datatype=TapirParameterDatatype.STRING,

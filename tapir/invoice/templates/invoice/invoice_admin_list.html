@@ -1,0 +1,87 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Rechnungen" %} - {{ block.super }}{% endblock title %}
+{% block content %}
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">{% translate "Zahlungen / Rechnungen" %}</h4>
+      <div>
+        <a class="btn btn-sm btn-outline-secondary"
+           href="{% url 'invoice:invoice_export_csv' %}?month_filter={{ month_filter }}&year_filter={{ year_filter }}">{% translate "CSV" %}</a>
+        <a class="btn btn-sm btn-outline-secondary"
+           href="{% url 'invoice:invoice_month_zip' %}?month_filter={{ month_filter }}&year_filter={{ year_filter }}">{% translate "Alle als ZIP" %}</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+          <label class="form-label" for="month_filter">{% translate "Monat" %}</label>
+          <select name="month_filter" id="month_filter" class="form-select">
+            <option value="">–</option>
+            {% for value, label in month_options %}
+              <option value="{{ value }}" {% if value == month_filter %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-auto">
+          <label class="form-label" for="year_filter">{% translate "Jahr" %}</label>
+          <select name="year_filter" id="year_filter" class="form-select">
+            <option value="">–</option>
+            {% for year in year_options %}
+              <option value="{{ year }}" {% if year|stringformat:"s" == year_filter %}selected{% endif %}>{{ year }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-auto align-self-end">
+          <button type="submit" class="btn btn-primary">{% translate "Filtern" %}</button>
+        </div>
+      </form>
+
+      {% if invoices %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{% translate "Rechnungsnummer" %}</th>
+              <th>{% translate "Datum" %}</th>
+              <th>{% translate "Leistungszeitraum" %}</th>
+              <th>{% translate "Mitglied" %}</th>
+              <th class="text-end">{% translate "Betrag" %}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for invoice in invoices %}
+              <tr>
+                <td>{{ invoice.number|default_if_none:"–" }}</td>
+                <td>{{ invoice.invoice_date|date:"d.m.Y" }}</td>
+                <td>{{ invoice.period_start|date:"d.m.Y" }} – {{ invoice.period_end|date:"d.m.Y" }}</td>
+                <td>{{ invoice.member.get_display_name }}</td>
+                <td class="text-end">{{ invoice.total_gross|floatformat:2 }} €</td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'invoice:invoice_preview' invoice.id %}"
+                     target="_blank">{% translate "Vorschau" %}</a>
+                  <a class="ms-1" href="{% url 'invoice:invoice_download' invoice.id %}">{% translate "PDF" %}</a>
+                  <form method="post"
+                        action="{% url 'invoice:invoice_recreate' invoice.id %}"
+                        class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link p-0">{% translate "Neu erstellen" %}</button>
+                  </form>
+                  <form method="post"
+                        action="{% url 'invoice:invoice_delete' invoice.id %}"
+                        class="d-inline"
+                        onsubmit="return confirm('{% translate "Rechnung wirklich löschen?" %}')">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link p-0 text-danger">{% translate "Löschen" %}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="mb-0 text-muted">{% translate "Keine Rechnungen im gewählten Zeitraum." %}</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock content %}

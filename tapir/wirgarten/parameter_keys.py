@@ -62,6 +62,7 @@ class ParameterKeys:
     )
     PAYMENT_ORGANISATION_IBAN = f"{PREFIX}.payment.organisation_iban"
     PAYMENT_ORGANISATION_BIC = f"{PREFIX}.payment.organisation_bic"
+    PAYMENT_ORGANISATION_BANK_NAME = f"{PREFIX}.payment.organisation_bank_name"
     PAYMENT_CREDITOR_IDENTIFIER = f"{PREFIX}.payment.creditor_identifier"
     PAYMENT_MANDATE_REFERENCE_PATTERN = f"{PREFIX}.payment.mandate_reference.pattern"
     PAYMENT_INTENDED_USE_ENABLE_CUSTOM = f"{PREFIX}.payment.intended_use.enable_custom"
@@ -86,6 +87,22 @@ class ParameterKeys:
     PAYMENT_SEND_CSV_FILE_PER_MAIL = f"{PREFIX}.payment.send_csv_file_per_mail"
     PAYMENT_SEND_XML_FILE_PER_MAIL = f"{PREFIX}.payment.send_xml_file_per_mail"
     PAYMENT_EXPORT_EXCLUSION_ENABLED = f"{PREFIX}.payment.export_exclusion_enabled"
+    INVOICE_ENABLED = f"{PREFIX}.invoice.enabled"
+    INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE = (
+        f"{PREFIX}.invoice.association_membership_separate_invoice"
+    )
+    INVOICE_NUMBER_PREFIX = f"{PREFIX}.invoice.number.prefix"
+    INVOICE_NUMBER_ZERO_PAD_LENGTH = f"{PREFIX}.invoice.number.zero_pad_length"
+    INVOICE_NUMBER_START_VALUE = f"{PREFIX}.invoice.number.start_value"
+    INVOICE_NUMBER_RESET_YEARLY = f"{PREFIX}.invoice.number.reset_yearly"
+    INVOICE_PAYMENT_TERM_DAYS = f"{PREFIX}.invoice.payment_term_days"
+    INVOICE_PDF_TITLE = f"{PREFIX}.invoice.pdf.title"
+    INVOICE_PDF_INTRO_TEXT = f"{PREFIX}.invoice.pdf.intro_text"
+    INVOICE_PDF_FOOTER_TEXT = f"{PREFIX}.invoice.pdf.footer_text"
+    INVOICE_PDF_LEGAL_FOOTER_TEXT = f"{PREFIX}.invoice.pdf.legal_footer_text"
+    INVOICE_PDF_PAYMENT_TERMS_TEXT = f"{PREFIX}.invoice.pdf.payment_terms_text"
+    INVOICE_VAT_ID = f"{PREFIX}.invoice.vat_id"
+    INVOICE_TAX_NUMBER = f"{PREFIX}.invoice.tax_number"
     MEMBERS_CAN_SEE_OWN_PAYMENTS = (
         f"{PREFIX}.member.dashboard.members_can_see_own_payments"
     )
