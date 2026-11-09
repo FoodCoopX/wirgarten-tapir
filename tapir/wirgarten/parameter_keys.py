@@ -90,6 +90,7 @@ class ParameterKeys:
     PAYMENT_SEND_XML_FILE_PER_MAIL = f"{PREFIX}.payment.send_xml_file_per_mail"
     PAYMENT_EXPORT_EXCLUSION_ENABLED = f"{PREFIX}.payment.export_exclusion_enabled"
     INVOICE_ENABLED = f"{PREFIX}.invoice.enabled"
+    INVOICE_RECONCILIATION_ENABLED = f"{PREFIX}.invoice.reconciliation.enabled"
     INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE = (
         f"{PREFIX}.invoice.association_membership_separate_invoice"
     )
