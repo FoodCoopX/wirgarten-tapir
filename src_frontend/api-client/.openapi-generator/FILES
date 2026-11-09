@@ -119,7 +119,6 @@ models/ExistingMemberPurchasesSharesRequestRequest.ts
 models/ExistingMemberUpdatesAssociationMembershipRequestRequest.ts
 models/ExportSegment.ts
 models/ExportSegmentColumn.ts
-models/ExtendedMemberCredit.ts
 models/ExtendedPayment.ts
 models/ExtendedProduct.ts
 models/ExtendedProductType.ts
@@ -172,7 +171,9 @@ models/MemberBankDataResponse.ts
 models/MemberChangesSelectionRequest.ts
 models/MemberCredit.ts
 models/MemberCreditCreateRequest.ts
-models/MemberCreditSettleRequest.ts
+models/MemberCreditDeleteRequest.ts
+models/MemberCreditMarkPaidRequest.ts
+models/MemberCreditUpdateRequest.ts
 models/MemberDataDisclosure.ts
 models/MemberDataField.ts
 models/MemberDataLogOverview.ts
