@@ -91,6 +91,36 @@ class TestBuildPaymentsForAssociationMembershipsWithProducts(TapirIntegrationTes
         )
         self.assertEqual(Decimal("10.00"), payments[0].amount)
 
+    def test_memberWithTrialSubscription_getsNoMembershipPayment(self):
+        member = MemberFactory.create()
+        self.create_membership(member)
+        SubscriptionFactory.create(
+            member=member,
+            period=self.growing_period,
+            start_date=self.growing_period.start_date,
+            end_date=self.growing_period.end_date,
+            trial_end_date_override=datetime.date(year=2026, month=2, day=15),
+        )
+
+        payments = self.build()
+
+        self.assertEqual([], payments)
+
+    def test_productContractStartsMidRhythmPeriod_waivesWholeRhythmPeriod(self):
+        member = MemberFactory.create()
+        self.create_membership(member)
+        # The contract covers 12 of the 31 days, the waiver has no pro-rata rule.
+        SubscriptionFactory.create(
+            member=member,
+            period=self.growing_period,
+            start_date=datetime.date(year=2026, month=1, day=20),
+            end_date=self.growing_period.end_date,
+        )
+
+        payments = self.build()
+
+        self.assertEqual([], payments)
+
     def test_parameterOff_memberWithProductContract_getsMembershipPayment(self):
         self._set_parameter(
             key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS,

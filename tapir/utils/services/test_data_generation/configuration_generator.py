@@ -86,6 +86,10 @@ class ConfigurationGenerator:
             key=ParameterKeys.SUPPLIER_LIST_PRODUCT_TYPES
         ).update(value="Hühneranteil")
 
+        TapirParameter.objects.filter(
+            key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS
+        ).update(value=organization == Organization.VIERLANDE)
+
         delivery_day = {
             Organization.BIOTOP: 4,
             Organization.WIRGARTEN: 2,

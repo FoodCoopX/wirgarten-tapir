@@ -103,6 +103,7 @@ that references the cancelled invoice.
 | Models, parameters | `tapir/invoice/models.py`, `tapir/invoice/config.py` |
 | Numbering | `tapir/invoice/services/invoice_number_service.py` |
 | Building invoices from payments | `tapir/invoice/services/invoice_builder.py` |
+| Membership fee waiver | `tapir/payments/services/month_payment_builder_association_membership.py` |
 | Settings an e-invoice needs | `tapir/invoice/services/invoice_settings_validator.py` |
 | PDF + ZUGFeRD | `tapir/invoice/services/invoice_pdf_renderer.py`, `zugferd_metadata_builder.py` |
 | The "Rechnungen" card (incl. previews) | `tapir/invoice/services/member_invoice_overview_service.py` |
@@ -243,6 +244,35 @@ padding are read for each assigned number, so changing them affects the next num
 stored on a document keep their value. With `reset_yearly` on, the pattern must contain `{YEAR}`,
 otherwise the first invoice of the new year collides with the previous year (the unique constraint
 on `Invoice.number` rejects it).
+
+## Membership fees for members with products
+
+The parameter `wirgarten.associations.membership_fee_waived_with_products` ("Vereinsbeiträge mit
+Produkten verrechnen") waives the association membership fee for a member who has at least one
+product contract. The waiver applies per billed payment rhythm period and is all-or-nothing: any
+overlap between a product contract and the rhythm period waives the membership fee for the whole
+period, not only for the overlapping days. It is a rule of the payment generation
+(`MonthPaymentBuilderAssociationMembership`), not of the invoice builder: when the member has a
+subscription that overlaps the billed payment rhythm period, no membership `Payment` is created for
+that period. Because invoices are built from the stored payments, no membership invoice and no
+membership position on the product invoice follow from it. With
+`INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE` on, no association invoice is created for such a
+member; off, the product invoice simply has no membership position.
+
+Example: a member with a monthly payment rhythm and a membership from 1 January has a product
+contract that starts on 20 January. The contract covers 12 of the 31 days of the January rhythm
+period, yet the whole January membership fee is waived. With a yearly rhythm, the same overlap
+would waive the entire yearly rhythm period.
+
+Trial subscriptions count as product contracts: a member in the trial period has products and pays
+no membership fee for that rhythm period. The rule is evaluated when a payment is generated;
+payments that already exist stay, and so do the invoices built from them. To bring an existing data
+set in line after enabling the parameter, rebuild the payments
+(`manage.py rebuild_payment_history`) or regenerate the demo data (`populate --reset_all`;
+`--org=vierlande` enables the parameter as part of that profile).
+
+The BestellWizard still displays the membership price: the waiver is a billing rule, not a price
+shown to the member.
 
 ## Access
 
