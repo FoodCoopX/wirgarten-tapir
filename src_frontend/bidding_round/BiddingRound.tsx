@@ -42,6 +42,7 @@ const EMPTY_TEXTS: RoundTexts = {
   loginTitle: "",
   loginText: "",
   summaryTitle: "",
+  pickupLocationTitle: "",
   submitLabel: "",
   bid: {
     amountLabel: "",
@@ -395,6 +396,7 @@ const BiddingRound: React.FC = () => {
           requiredAmountLevels={requiredAmountLevels}
           isBidRange={isBidRange}
           texts={texts}
+          currentPickupLocation={data.currentPickupLocation ?? null}
           submitting={submitting}
           onSubmit={submitBid}
         />
@@ -440,6 +442,7 @@ const BiddingRound: React.FC = () => {
         onQuantityChange={setQuantity}
         amounts={amounts}
         onAmountChange={updateAmount}
+        currentPickupLocation={data.currentPickupLocation ?? null}
         goToNextStep={goToSummary}
         stepActive={step === currentStep}
       />
