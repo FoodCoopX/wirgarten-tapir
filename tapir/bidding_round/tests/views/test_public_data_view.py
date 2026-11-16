@@ -6,6 +6,11 @@ from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.associations.tests.factories import (
+    AssociationMembershipFactory,
+    AssociationMembershipTypeFactory,
+    AssociationMembershipTypePriceFactory,
+)
 from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
     BiddingRoundDeliveryChargeService,
 )
@@ -152,6 +157,100 @@ class TestPublicDataView(TapirIntegrationTest):
         self.assertEqual("Test Owner", response.data["account_owner"])
         self.assertEqual("DE89370400440532013000", response.data["iban"])
         self.assertEqual("quarterly", response.data["payment_rhythm"])
+
+    def test_get_withMember_returnsFirstName(self):
+        create_open_round()
+        member = MemberFactory.create(first_name="Jana")
+        self.client.force_login(member)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual("Jana", response.data["first_name"])
+
+    def test_get_anonymous_returnsNoFirstName(self):
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIsNone(response.data["first_name"])
+
+    def test_get_withActiveAssociationMembership_returnsNameAndPrice(self):
+        bidding_round = create_open_round()
+        membership_type = AssociationMembershipTypeFactory.create(name="Fördermitglied")
+        AssociationMembershipTypePriceFactory.create(
+            type=membership_type,
+            valid_from=bidding_round.growing_period.start_date,
+            price=Decimal("12.00"),
+        )
+        member = MemberFactory.create()
+        AssociationMembershipFactory.create(
+            member=member,
+            type=membership_type,
+            start_date=bidding_round.growing_period.start_date,
+            end_date=None,
+        )
+        self.client.force_login(member)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(
+            {"name": "Fördermitglied", "price": "12.00"},
+            response.data["association_membership"],
+        )
+
+    def test_get_withoutActiveAssociationMembership_returnsNull(self):
+        bidding_round = create_open_round()
+        membership_type = AssociationMembershipTypeFactory.create()
+        member = MemberFactory.create()
+        AssociationMembershipFactory.create(
+            member=member,
+            type=membership_type,
+            start_date=bidding_round.growing_period.start_date
+            - datetime.timedelta(days=100),
+            end_date=bidding_round.growing_period.start_date
+            - datetime.timedelta(days=1),
+        )
+        self.client.force_login(member)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIsNone(response.data["association_membership"])
+
+    def test_get_feedbackEnabledByDefault(self):
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.data["feedback_enabled"])
+
+    def test_get_feedbackDisabled_returnsFalse(self):
+        create_open_round()
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_FEEDBACK_ENABLED, False)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(response.data["feedback_enabled"])
+
+    def test_get_textsContainPersonalizedSummaryTitleAndFinalSubmitLabel(self):
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(
+            "{vorname}, hier nochmal dein Gebot auf einen Blick",
+            response.data["texts"]["summary_title"],
+        )
+        self.assertEqual(
+            "Gebot kostenpflichtig abgeben",
+            response.data["texts"]["final_submit_label"],
+        )
 
     def test_get_bidOptionsDefaultToOff(self):
         self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED, False)

@@ -159,6 +159,9 @@ class PublicDataView(BiddingRoundFeatureFlagMixin, APIView):
             ),
             "bid_options": BiddingRoundViewService.build_bid_options(cache),
             "sepa_enabled": BiddingRoundViewService.is_sepa_enabled(cache),
+            "feedback_enabled": BiddingRoundViewService.is_feedback_enabled(cache),
+            "first_name": member.first_name if member is not None else None,
+            "association_membership": None,
         }
 
         if bidding_round and member:
@@ -544,6 +547,7 @@ class MemberBidView(BiddingRoundFeatureFlagMixin, APIView):
                 ),
                 contract_accepted=validated.get("contract_accepted", False),
                 enforce_consents=True,
+                feedback=validated.get("feedback"),
             )
         except ValidationError as error:
             return Response(
