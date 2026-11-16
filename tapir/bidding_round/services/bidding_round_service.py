@@ -44,6 +44,7 @@ class BiddingRoundService:
         prices: list[RoundPriceInput] | None = None,
         bidding_procedure: str = BIDDING_ROUND_PROCEDURE_SIMPLE,
         bid_levels: int = 1,
+        include_auto_renewed: bool = True,
     ) -> BiddingRound:
         BiddingRoundValidator.validate_product_type(product_type_id)
         BiddingRoundValidator.validate_procedure(bidding_procedure, bid_levels)
@@ -61,6 +62,7 @@ class BiddingRoundService:
             comment=comment,
             bidding_procedure=bidding_procedure,
             bid_levels=bid_levels,
+            include_auto_renewed=include_auto_renewed,
         )
         cls._apply_target_amount_per_year(bidding_round, target_amount_per_year)
         if prices is not None:
@@ -175,6 +177,7 @@ class BiddingRoundService:
             )
         bidding_round.delete()
 
+    @classmethod
     @classmethod
     def get_current_open_round(cls, cache: dict) -> BiddingRound | None:
         now = get_now(cache=cache)
