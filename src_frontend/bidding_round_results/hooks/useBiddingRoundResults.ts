@@ -491,6 +491,9 @@ export function useBiddingRoundResults() {
   );
 
   return {
+    api,
+    reload: loadResults,
+    setResultMessage,
     roundId,
     data,
     loading,
