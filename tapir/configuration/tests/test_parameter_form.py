@@ -42,3 +42,14 @@ class TestParameterForm(TapirIntegrationTest):
             "a\nb\nc\nd",
             form.cleaned_data[ParameterKeys.SITE_NAME],
         )
+
+    def test_init_biddingRoundBidSwitches_showCapacityWarning(self):
+        form = ParameterForm()
+
+        for key in [
+            ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED,
+            ParameterKeys.BIDDING_ROUND_BID_CAROUSEL_ENABLED,
+        ]:
+            with self.subTest(key=key):
+                self.assertIn("alert alert-warning", form.fields[key].help_text)
+                self.assertIn("Kapazitätsprüfung", form.fields[key].help_text)
