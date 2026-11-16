@@ -152,6 +152,7 @@ class BiddingRoundValidator:
             changes.product_type_id != bidding_round.product_type_id
             or changes.bidding_procedure != bidding_round.bidding_procedure
             or changes.bid_levels != bidding_round.bid_levels
+            or changes.include_auto_renewed != bidding_round.include_auto_renewed
             or changes.target_amount_per_year != bidding_round.target_amount_per_year
             or price_signature(changes.prices) != stored_price_signature(bidding_round)
         )
