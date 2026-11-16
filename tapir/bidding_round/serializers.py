@@ -61,6 +61,40 @@ class BidSubmitSerializer(serializers.Serializer):
     amount_3 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
 
 
+class BidAdminSerializer(serializers.Serializer):
+    product_id = serializers.CharField(required=False)
+    quantity = serializers.IntegerField(required=False, min_value=1, max_value=5)
+    amount_1 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    amount_2 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    amount_3 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    entered_by_admin = serializers.BooleanField(required=False)
+    admin_confirmed = serializers.BooleanField(required=False)
+
+
+class BidAdminCreateSerializer(BidAdminSerializer):
+    member_id = serializers.CharField()
+    product_id = serializers.CharField()
+
+
+class ConfirmBidsSerializer(serializers.Serializer):
+    bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
+
+
+class LockAverageBidSerializer(serializers.Serializer):
+    position = serializers.FloatField(min_value=0, max_value=100)
+    surcharge_percent = serializers.FloatField(
+        required=False, min_value=0, max_value=100, default=0
+    )
+    surcharge_on_bids = serializers.BooleanField(required=False, default=False)
+    surcharge_on_average = serializers.BooleanField(required=False, default=False)
+
+
+class MemberOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    name = serializers.CharField()
+    email = serializers.CharField()
+
+
 class CreateContractsSerializer(serializers.Serializer):
     bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
     bid_level = serializers.IntegerField(required=False, min_value=1, max_value=3)
@@ -136,6 +170,12 @@ class RoundSerializer(serializers.ModelSerializer):
     bidding_procedure = serializers.CharField()
     bid_levels = serializers.IntegerField()
     include_auto_renewed = serializers.BooleanField()
+    average_bid_locked_at = serializers.DateTimeField(allow_null=True)
+    locked_bid_range_position = serializers.CharField(allow_null=True)
+    locked_bidder_average_per_share_per_month = serializers.CharField(allow_null=True)
+    locked_surcharge_percent = serializers.CharField()
+    locked_surcharge_on_bids = serializers.BooleanField()
+    locked_surcharge_on_average = serializers.BooleanField()
     start_at = serializers.DateTimeField()
     end_at = serializers.DateTimeField()
     contracts_created_at = serializers.DateTimeField(allow_null=True)
@@ -153,6 +193,12 @@ class RoundSerializer(serializers.ModelSerializer):
             "bidding_procedure",
             "bid_levels",
             "include_auto_renewed",
+            "average_bid_locked_at",
+            "locked_bid_range_position",
+            "locked_bidder_average_per_share_per_month",
+            "locked_surcharge_percent",
+            "locked_surcharge_on_bids",
+            "locked_surcharge_on_average",
             "start_at",
             "end_at",
             "contracts_created_at",
@@ -172,6 +218,8 @@ class RoundSerializer(serializers.ModelSerializer):
 class BidSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
     member_id = serializers.CharField()
+    entered_by_admin = serializers.BooleanField()
+    admin_confirmed = serializers.DateTimeField(allow_null=True)
     pickup_location_id = serializers.SerializerMethodField()
     product_id = serializers.CharField()
     product_name = serializers.CharField(source="product.name")
@@ -188,6 +236,8 @@ class BidSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "member_id",
+            "entered_by_admin",
+            "admin_confirmed",
             "pickup_location_id",
             "updated_at",
             "product_id",
@@ -340,6 +390,9 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
     amount_1 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
     amount_2 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
     amount_3 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
+    entered_by_admin = serializers.BooleanField()
+    admin_confirmed = serializers.DateTimeField(allow_null=True)
+    updated_at = serializers.DateTimeField(allow_null=True)
     amount_per_month = serializers.SerializerMethodField()
     amount_per_year = serializers.SerializerMethodField()
 
@@ -356,6 +409,9 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
             "amount_1",
             "amount_2",
             "amount_3",
+            "entered_by_admin",
+            "admin_confirmed",
+            "updated_at",
             "amount_per_month",
             "amount_per_year",
         ]
@@ -435,6 +491,7 @@ class ExtraPositionsSerializer(serializers.Serializer):
 
 
 class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
+    round_product_type_id = serializers.CharField(allow_null=True)
     include_auto_renewed = serializers.BooleanField()
     auto_renewed_per_year = serializers.CharField()
     auto_renewed = AutoRenewedMemberSerializer(many=True)
@@ -442,6 +499,13 @@ class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
     non_bidder_rate_per_share = serializers.CharField()
     reached_per_year = serializers.CharField()
     bidder_count = serializers.IntegerField()
+    bidder_average_per_month = serializers.CharField()
+    unconfirmed_bid_count = serializers.IntegerField()
+    average_bid_locked_at = serializers.DateTimeField(allow_null=True)
+    locked_bid_range_position = serializers.CharField(allow_null=True)
+    locked_surcharge_percent = serializers.CharField()
+    locked_surcharge_on_bids = serializers.BooleanField()
+    locked_surcharge_on_average = serializers.BooleanField()
     bids = RoundStatsBidSerializer(many=True)
 
 
