@@ -240,6 +240,7 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
                 ),
                 bidding_procedure=bidding_procedure,
                 bid_levels=bid_levels,
+                include_auto_renewed=validated.get("include_auto_renewed", True),
                 cache=cache,
             )
         except ValidationError as error:
@@ -338,6 +339,7 @@ class RoundDetailView(BiddingRoundFeatureFlagMixin, APIView):
             product_type_id=validated["product_type_id"],
             bidding_procedure=validated["bidding_procedure"],
             bid_levels=validated["bid_levels"],
+            include_auto_renewed=validated["include_auto_renewed"],
             target_amount_per_year=AmountParser.parse_optional(
                 validated["target_amount_per_year"]
             ),
@@ -537,6 +539,9 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
                 bidding_round,
                 bid_ids=serializer.validated_data.get("bid_ids"),
                 bid_level=serializer.validated_data.get("bid_level"),
+                create_auto_renewed_contracts=serializer.validated_data.get(
+                    "create_auto_renewed_contracts", False
+                ),
                 actor=request.user,
                 cache=cache,
             )

@@ -33,6 +33,7 @@ export function roundToForm(round: Round): RoundFormState {
     targetAmountPerYear: round.product?.targetAmountPerYear ?? "",
     biddingProcedure: round.biddingProcedure,
     bidLevels: String(round.bidLevels),
+    includeAutoRenewed: round.includeAutoRenewed,
     prices,
   };
 }
@@ -60,6 +61,7 @@ export function buildCreateRequest(form: RoundFormState): RoundCreateRequest {
     biddingProcedure: form.biddingProcedure as BiddingProcedureEnum,
     bidLevels:
       form.biddingProcedure === "bid_range" ? 2 : Number(form.bidLevels) || 1,
+    includeAutoRenewed: form.includeAutoRenewed,
     prices: buildPrices(form),
   };
 }
@@ -77,6 +79,7 @@ export function buildUpdateRequest(
     biddingProcedure: form.biddingProcedure as BiddingProcedureEnum,
     bidLevels:
       form.biddingProcedure === "bid_range" ? 2 : Number(form.bidLevels) || 1,
+    includeAutoRenewed: form.includeAutoRenewed,
     prices: buildPrices(form),
   };
 }
