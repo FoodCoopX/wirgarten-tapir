@@ -33,17 +33,29 @@ class InvoiceItemQuantityService:
     }
 
     @classmethod
-    def get_quantity(cls, payment: Payment, kind: str) -> Decimal:
-        """The months a recurring payment bills; 1 for every one-off position."""
+    def get_quantity_for_range(
+        cls,
+        range_start: datetime.date | None,
+        range_end: datetime.date | None,
+        kind: str,
+    ) -> Decimal:
+        """The months a recurring range bills; 1 for every one-off position."""
         if kind not in cls.MONTH_BASED_ITEM_KINDS:
             return ONE
-        range_start = payment.subscription_payment_range_start
-        range_end = payment.subscription_payment_range_end
         if range_start is None or range_end is None:
             return ONE
         return cls.get_number_of_months(
             range_start=range_start, range_end=range_end
         ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+    @classmethod
+    def get_quantity(cls, payment: Payment, kind: str) -> Decimal:
+        """The months a recurring payment bills; 1 for every one-off position."""
+        return cls.get_quantity_for_range(
+            range_start=payment.subscription_payment_range_start,
+            range_end=payment.subscription_payment_range_end,
+            kind=kind,
+        )
 
     @classmethod
     def get_unit_price_net(cls, amount_net: Decimal, quantity: Decimal) -> Decimal:

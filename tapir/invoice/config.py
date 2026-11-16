@@ -1,16 +1,21 @@
-from decimal import Decimal
-
 INVOICE_PURPOSE_PRODUCT_CONTRACTS = "product_contracts"
 # Recurring association membership fee. Only used as its own purpose while the parameter
 # INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE is on, otherwise it is billed with the contracts.
 INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP = "association_membership"
 # Coop shares are one-time capital contributions and always get their own invoice.
 INVOICE_PURPOSE_COOP_SHARES = "coop_shares"
+# The part of a solidarity contribution billed while the member has no product contract. It is
+# out of scope (O), so it cannot share a document with a taxable invoice.
+INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT = "solidarity_without_product"
 INVOICE_PURPOSE_CREDITS = "credits"
 OPTIONS_INVOICE_PURPOSE = [
     (INVOICE_PURPOSE_PRODUCT_CONTRACTS, "Produktverträge und laufende Beiträge"),
     (INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP, "Vereinsbeiträge"),
     (INVOICE_PURPOSE_COOP_SHARES, "Genossenschaftsanteile"),
+    (
+        INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT,
+        "Solidarbeitrag ohne Produktvertrag",
+    ),
     (INVOICE_PURPOSE_CREDITS, "Rechnungsgutschriften"),
 ]
 
@@ -51,9 +56,17 @@ INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP = "association_membership"
 INVOICE_ITEM_KIND_COOP_SHARES = "coop_shares"
 INVOICE_ITEM_KIND_CREDIT = "credit"
 
-# Tax rate in percent that is used when no product type (and therefore no TaxRate) can be
-# determined for a position. 0 % means "no VAT is claimed on the invoice", which is the safe
-# direction: an invoice must never show more VAT than is actually owed (§ 14c UStG).
-# Gap, to be confirmed with the tax advisor: coop shares and association memberships have no
-# product type and always end up here.
-INVOICE_FALLBACK_TAX_RATE_PERCENT = Decimal("0.00")
+# EN 16931 VAT categories. ``S`` is standard rated (7 %/19 %), ``Z`` is zero rated (0 %
+# taxable), ``E`` is exempt (§ 4 UStG, 0 % with an exemption reason) and ``O`` is not subject
+# to VAT (no rate, exclusive on a document).
+INVOICE_TAX_CATEGORY_STANDARD = "S"
+INVOICE_TAX_CATEGORY_ZERO_RATED = "Z"
+INVOICE_TAX_CATEGORY_EXEMPT = "E"
+INVOICE_TAX_CATEGORY_OUT_OF_SCOPE = "O"
+OPTIONS_INVOICE_TAX_CATEGORY = [
+    (INVOICE_TAX_CATEGORY_STANDARD, "Regelsteuersatz"),
+    (INVOICE_TAX_CATEGORY_ZERO_RATED, "Nullsatz"),
+    (INVOICE_TAX_CATEGORY_EXEMPT, "Steuerfrei"),
+    (INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, "Nicht steuerbar"),
+]
+VATEX_EU_O = "VATEX-EU-O"

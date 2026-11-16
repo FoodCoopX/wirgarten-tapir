@@ -94,12 +94,12 @@
       </td>
       {% if invoices_enabled %}
         <td>
-          {% if row.invoice %}
-            <a href="{% url 'invoice:invoice_preview' row.invoice.id %}"
-               target="_blank">{{ row.invoice.number|default_if_none:"–" }}</a>
-          {% else %}
+          {% for invoice in row.invoices %}
+            <a href="{% url 'invoice:invoice_preview' invoice.id %}"
+               target="_blank">{{ invoice.number|default_if_none:"–" }}</a>{% if not forloop.last %}, {% endif %}
+          {% empty %}
             –
-          {% endif %}
+          {% endfor %}
         </td>
         <td>
           {% for credit_note in row.credit_notes %}

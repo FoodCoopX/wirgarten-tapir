@@ -85,6 +85,9 @@ class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
                     item.quantity,
                     item.unit_price_net,
                     item.tax_rate,
+                    item.tax_category,
+                    item.tax_exemption_reason,
+                    item.tax_exemption_reason_code,
                     item.amount_net,
                     item.amount_gross,
                 )
@@ -96,6 +99,11 @@ class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
         self,
     ):
         subscription = SubscriptionFactory.create(period__start_date=JANUARY_2017)
+        TaxRate.objects.create(
+            product_type=subscription.product.type,
+            tax_rate=0.07,
+            valid_from=JANUARY_2017,
+        )
         ProductPriceFactory.create(
             product=subscription.product, valid_from=subscription.start_date
         )
@@ -125,6 +133,11 @@ class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
         self,
     ):
         subscription = SubscriptionFactory.create(period__start_date=JANUARY_2017)
+        TaxRate.objects.create(
+            product_type=subscription.product.type,
+            tax_rate=0.07,
+            valid_from=JANUARY_2017,
+        )
         ProductPriceFactory.create(
             product=subscription.product, valid_from=subscription.start_date
         )

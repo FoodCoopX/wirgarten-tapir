@@ -13,6 +13,7 @@ from tapir.invoice.services.invoice_number_pattern_validator import (
     InvoiceNumberPatternValidator,
 )
 from tapir.wirgarten.constants import ParameterCategory
+from tapir.wirgarten.models import ProductType
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 if typing.TYPE_CHECKING:
@@ -25,6 +26,25 @@ OPTIONS_INVOICE_PDF_KIND = [
     (INVOICE_PDF_KIND_ZUGFERD, "ZUGFeRD (PDF/A-3b mit E-Rechnungsdaten)"),
     (INVOICE_PDF_KIND_MINIMAL, "Minimal (nur PDF, ohne E-Rechnungsdaten)"),
 ]
+
+OPTIONS_PRODUCT_TAX_CATEGORY = [
+    ("TAX_RATE", "Satz aus TaxRate (7 %/19 %)"),
+    ("O", "O – nicht steuerbar (ideeller Bereich)"),
+]
+
+OPTIONS_ZERO_TAX_CATEGORY = [
+    ("O", "O – nicht steuerbar"),
+    ("E", "E – steuerfrei (§ 4 UStG)"),
+    ("S_7", "S 7 %"),
+    ("S_19", "S 19 %"),
+]
+
+
+def _product_type_options(cache):
+    return [("", "Kein fester Produkttyp (höchster Satz der Verträge)")] + [
+        (product_type.id, product_type.name)
+        for product_type in ProductType.objects.order_by("name")
+    ]
 
 
 class ParameterDefinitionsInvoice:
@@ -58,7 +78,104 @@ class ParameterDefinitionsInvoice:
             label="Vereinsbeiträge als Einzelrechnung",
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=False,
-            description="Wenn aktiv, bekommen Vereinsbeiträge eine eigene Rechnung; sonst stehen sie mit den Produktverträgen auf einer Rechnung. Genossenschaftsanteile haben immer eine eigene Rechnung.",
+            description="Wenn aktiv, bekommen Vereinsbeiträge eine eigene Rechnung; sonst stehen sie mit den Produktverträgen auf einer Rechnung. Bei der Kategorie O (nicht steuerbar) wird die eigene Rechnung immer erzeugt. Genossenschaftsanteile haben immer eine eigene Rechnung.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY,
+            label="Steuerkategorie der Produktverträge",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="TAX_RATE",
+            description="TAX_RATE verwendet den Steuersatz des jeweiligen Produkttyps aus "
+            "TaxRate (7 %/19 %). O behandelt die Gemüseproduktion als ideellen Bereich "
+            "(nicht steuerbar, kein Leistungsaustausch). Bei O sind Produktrechnung, "
+            "Lieferzuschlag und Solidarbeitrag mit Produktvertrag O.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_PRODUCT_TAX_CATEGORY),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
+            label="Steuerkategorie der Vereinsbeiträge",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="O",
+            description="O = nicht steuerbar (echter Mitgliedsbeitrag, eigene Rechnung), "
+            "E = steuerfrei nach § 4 UStG, S_7/S_19 = steuerpflichtig mit 7 %/19 %. "
+            "Gemeinnützigkeit allein entscheidet die Kategorie nicht.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            label="Steuerkategorie der Genossenschaftsanteile",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="O",
+            description="O = nicht steuerbar (Einlage/Geschäftsguthaben), E = steuerfrei "
+            "nach § 4 UStG, S_7/S_19 = steuerpflichtig. Ein Genossenschaftsanteil ist "
+            "regelmäßig eine Einlage und damit O.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+            label="Steuerkategorie des Solidarbeitrags ohne Produktvertrag",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="O",
+            description="O = nicht steuerbar (Spende/echter Beitrag, eigene O-Rechnung), "
+            "E = steuerfrei nach § 4 UStG, S_7/S_19 = steuerpflichtig mit 7 %/19 %. "
+            "O darf nicht mit S/E auf einer Rechnung stehen.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE,
+            label="Produkttyp für den Steuersatz des Solidarbeitrags",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description="Produkttyp, auf den sich der Solidarbeitrag steuerlich bezieht "
+            "(in der Regel der Ernteanteil). Ist der Parameter leer oder hat das Mitglied "
+            "keinen Vertrag dieses Typs, gilt der höchste Steuersatz unter den "
+            "Produktverträgen des Mitglieds. Ohne Produktvertrag gilt die Kategorie "
+            "'Solidarbeitrag ohne Produktvertrag'.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options_callable=_product_type_options),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_TAX_EXEMPTION_REASON,
+            label="Freistellungsgrund für steuerfreie Positionen (E)",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Steuerfrei nach § 4 UStG",
+            description="Text (BT-120) für Positionen der Kategorie E. Der konkrete "
+            "§ 4-Tatbestand kann hier nachgetragen werden, ohne Code zu ändern.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_TAX_EXEMPTION_REASON_CODE,
+            label="VATEX-Code für steuerfreie Positionen (E)",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description="Optionaler Code (BT-121) aus der CEF-VATEX-Liste, z. B. "
+            "VATEX-EU-132-1L. Leer lassen, wenn der Freistellungsgrund als Text genügt.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
         )

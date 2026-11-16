@@ -63,8 +63,9 @@ Rechnungen folgen dem Zahlungsrhythmus des Mitglieds: monatlich, vierteljährlic
 jährlich, jeweils auf die Vertragsperiode begrenzt. Eine erste, mitten in der Periode beginnende
 Rhythm wird an ihrem Start abgeschnitten, damit die Perioden lückenlos bleiben. Gutschriften sind
 immer monatlich, unabhängig vom Zahlungsrhythmus. Die Anlässe sind Produktverträge und laufende
-Beiträge, Vereinsbeiträge (nur mit `INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE` als eigenes
-Dokument), Genossenschaftsanteile und Rechnungsgutschriften.
+Beiträge, Vereinsbeiträge (eigenes Dokument bei `INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE`
+oder wenn die Kategorie O ist), Genossenschaftsanteile, der Solidarbeitrag ohne Produktvertrag
+(eigene O-Rechnung, wenn die Produktverträge nicht O sind) und Rechnungsgutschriften.
 
 *Begründung:* Die Periode muss zur Zahlung passen, die sie abbildet. Gutschriften sind monatliche
 Korrekturen; sie dürfen nicht an einen längeren Zahlungsrhythmus gebunden werden.
@@ -95,11 +96,9 @@ Mitgliedsadresse, E-Mail, SEPA-Mandatsreferenz), entsteht kein ZUGFeRD-File, das
 schon. Downloads bevorzugen die ZUGFeRD-Datei; der Monats-ZIP enthält nur Dokumente, die bereits
 eine Datei haben.
 
-Der 05:10-Cron rendert die Dokumente der neu erzeugten Rechnungen; der Download rendert nur als
-Fallback, wenn die Datei fehlt (Tests, Demo-Daten, manuelle Erzeugung).
-
 Die Bytes liegen in `ExportedFile.file` (`BinaryField`), verknüpft über `Invoice.pdf_file` und
-`Invoice.zugferd_file`; der Cron schreibt sie für neue Dokumente, der Download nur als Fallback.
+`Invoice.zugferd_file`; der 05:10-Cron schreibt sie für neue Dokumente, der Download nur als
+Fallback (Tests, Demo-Daten, manuelle Erzeugung).
 
 *Begründung:* Die Buchhaltung kann die maschinenlesbare Rechnung direkt importieren, ohne dass eine
 halb konfigurierte Instanz ein formal ungültiges E-Rechnungsdokument ausliefert. Das normale PDF
@@ -248,7 +247,7 @@ zeigt keine halbe Rechnungsfunktion.
 
 `populate` erzeugt Demo-Rechnungen für alle wachsenden Perioden, markiert vergangene Dokumente als
 um 07:00 versendet und richtet für den `invoice_created`-Trigger eine freigegebene Mailvorlage ein.
-Das Vierlande-Profil bringt eigene Mitglieder, Verträge, Abholorte und Rechnungen mit. Die
+Ein Demo-Profil bringt eigene Mitglieder, Verträge, Abholorte und Rechnungen mit. Die
 Dokumentation [`docs/dev/invoice.md`](../dev/invoice.md) beschreibt Ablauf, Datenmodell,
 Berechtigungen und offene Punkte und enthält eine Gesamtübersicht des Flusses. Die Mustang-Suite
 prüft echte Rechnungen, negative Positionen, Gutschriften und die Ablehnung eines PDFs ohne XML;
@@ -261,9 +260,8 @@ E-Rechnung ist das Feature im Betrieb nicht beurteilbar.
 
 Die Menge einer Position ist bei Produktverträgen und beim Solidarbeitrag die Anzahl der Monate,
 die der Zahlungszeitraum abdeckt; ein angebrochener Monat zählt mit seinen Tagen (halber Februar =
-"Löschen" only works for a draft or created document without a credit note - a sent or already
-cancelled document is cancelled instead (the endpoint answers 409 with `invoice_sent`,
-`invoice_cancelled` or `invoice_has_credit_note`).
+0,5). Einmalige Positionen (Genossenschaftsanteile, Vereinsbeitrag, Lieferzuschlag, Gutschriften)
+bleiben bei 1. Die Anteile stehen nicht in der Menge, sondern im abgeleiteten Einzelpreis: bei zwei
 Anteilen zeigt die Zeile „6 Monate“ mit dem Monatspreis für beide Anteile. Der Einzelpreis wird aus
 dem Betrag abgeleitet (Betrag ÷ Menge) und auf zwei Nachkommastellen gerundet; das Produkt aus
 Menge und Einzelpreis kann daher um Cents vom Betrag abweichen. `amount_net` und `amount_gross`
@@ -321,6 +319,65 @@ wird nicht automatisch gemailt, sondern über die reguläre Sendeaktion innerhal
 ist der Zeitpunkt, an dem die Korrektur entstanden ist; das Periodenende der stornierten Rechnung
 wäre dagegen bereits vorbei und würde die Gutschrift fälschlich blockieren.
 
+### E21 — Umsatzsteuer: Kategorien, O-Dokumente und Steuerkennung
+
+Die Umsatzsteuer ist pro Positionsart konfigurierbar, nicht als globaler Schalter:
+
+| Position | Werte | Rechtsgrundlage |
+|---|---|---|
+| Produktverträge | `TAX_RATE`, `O` | O: § 1 Abs. 1 Nr. 1 UStG (ideeller Bereich); TAX_RATE: § 12 UStG |
+| Lieferzuschlag | folgt Produkt | § 1 Abs. 1 Nr. 1 UStG / § 12 UStG |
+| Genossenschaftsanteile | `O`, `E`, `S_7`, `S_19` | § 1 Abs. 1 Nr. 1 UStG / § 4 UStG / § 12 UStG |
+| Vereinsbeiträge | `O`, `E`, `S_7`, `S_19` | § 1 Abs. 1 Nr. 1 UStG, UStAE 1.4 Abs. 1 / § 4 / § 12 |
+| Soli ohne Produktvertrag | `O`, `E`, `S_7`, `S_19` | § 1 Abs. 1 Nr. 1 / § 4 / § 12 |
+| Soli mit Produktvertrag | folgt Produkt | § 1 Abs. 1 Nr. 1 / § 12 |
+
+Die Kategorie ist eine Auswahlhilfe, kein Automatismus aus „gemeinnützig“: echte Beiträge und
+Spenden sind O, eine individuelle Leistung ist S, E braucht einen konkreten § 4 UStG-Tatbestand.
+Eine Anerkennung des Finanzamts kann KSt/GewSt/Satzung betreffen, nicht USt; die O-Einordnung
+der Gemüseproduktion ist die konfigurierte Rechtsauffassung, `TAX_RATE` bleibt die Alternative.
+
+**O ist exklusiv** (EN 16931 BR-O-11/12): Geno- und Vereinsrechnungen sind bei O immer eigene
+Dokumente; die Vereinsrechnung wird bei O unabhängig vom bestehenden Parameter erzwungen. Ist die
+Produktkategorie O, ist die Produktrechnung O-only und enthält Produkte, Lieferzuschlag und
+Solidarbeitrag. Nur bei `TAX_RATE` und Soli-ohne-Vertrag O wird der O-Anteil auf eine eigene
+Rechnung (`solidarity_without_product`) ausgelagert; der Steueranteil bleibt auf der Produktrechnung.
+Ein gemischter O/S- oder O/E-Beleg ist ein Konfigurationsfehler und wird nicht erzeugt.
+
+O-Dokumente führen keine USt-IdNr. (BR-O-02), sondern die Steuernummer als BT-32 und – für
+BR-CO-26 – als BT-29; das PDF blendet die USt-IdNr. aus. S/E/Z akzeptieren USt-IdNr. oder
+Steuernummer (§ 14 Abs. 4 Nr. 2 UStG). O hat keinen Satz (BR-O-05) und `VATEX-EU-O` (BR-O-10);
+E hat 0 % und einen Freistellungsgrund (BR-E-05/BR-E-10); Z hat 0 % ohne Grund (BR-Z-05/BR-Z-10).
+Negative O-Positionen werden im ZUGFeRD zu O-Allowances ohne Satz.
+
+`PublicProductTypeSerializer.prices_include_vat` steuert die „inkl. MwSt“-Anzeige im
+BestellWizard; bei Produkt O ist sie aus. Der Solidarbeitrag bleibt dort und im Mitgliederbereich
+ein Bruttobetrag ohne Netto-/Brutto-Aufteilung.
+
+Umgesetzt wird das je Position in `InvoiceTaxService`, das eine Zahlung an Intervallgrenzen statt
+tageweise aufteilt: Vertragsbeginn und -ende, Beitragswechsel, Steuersatzwechsel und Monatsanfänge
+bilden homogene Intervalle, deren Tagesgewichte weiterhin als Dezimalsumme aufsummiert werden -
+Segmente, Gewichte und Cent-Anteile bleiben damit unverändert (gemessen: 10,8 ms vorher und 0,47 ms
+nachher für einen 365-Tage-Solidarbeitrag, 31,5 ms gegenüber 1,6 ms für 1096 Tage). `InvoiceItem`
+speichert `tax_category`, `tax_exemption_reason` und `tax_exemption_reason_code` als Snapshot; die
+Migration ordnet bestehende Positionen `Z`/`S` zu. Eine Storno-Gutschrift kopiert die Klassifikation
+der korrigierten Positionen. Die Demo-Daten setzen die Produktkategorie je Organisationsprofil:
+Vierlande rechnet `O`, die übrigen Profile `TAX_RATE`.
+
+Zwei Festlegungen sind vorläufig und bleiben unverändert, bis das Steuerbüro entscheidet:
+
+- **Payment Means 59** (`SEPA direct debit`) steht in jedem Dokument als BT-81, auch bei
+  Gutschriften und Auszahlungen, die nicht per Lastschrift fließen. Die Alternative wäre eine
+  Zahlungsart pro Dokument oder Code 30 (credit transfer) für Auszahlungen.
+- **Der höchste Credit-Satz**: Eine Gutschrift ohne zuordenbaren Produktvertrag (Admin-, Joker-
+  und Lieferzuschlags-Gutschrift) trägt den höchsten aktuell aktiven Steuersatz des Mitglieds
+  (`InvoiceTaxService.get_credit_segment`). Eine eigene Steuerzuordnung pro Gutschrift gibt es
+  nicht.
+
+Beides ist dokumentiert, aber nicht entschieden: Zahlungsart und Steuerzuordnung einer Gutschrift
+sind offene Punkte für das Steuerbüro. Bis dahin bleiben Code und Tests unverändert; eine Änderung
+wäre eine eigene Anpassung von `zugferd_metadata_builder.py` und `invoice_tax_service.py`.
+
 ## Konsequenzen
 
 - Die Rechnungsstellung liegt vollständig in Tapir; ein externes Rechnungswerkzeug und manuelle
@@ -340,7 +397,11 @@ wäre dagegen bereits vorbei und würde die Gutschrift fälschlich blockieren.
 - Stornierte Rechnungen bleiben sichtbar und können mit einer Storno-Gutschrift korrigiert werden;
   hart gelöscht wird nur im Datenreset.
 - Fehlende Auszahlungen werden täglich um 04:45 repariert.
-- Offene Punkte: CSV-Spalten und Umsatzsteuer sind mit dem Steuerbüro abzustimmen; XRechnung ist
-  nicht Ziel; elektronische Adressen und Buyer Reference sind konfigurierbar; die Zahlungskontrolle
-  gleicht noch keine Bankauszüge ab; ein fehlgeschlagener Mail-Dispatch wird nicht automatisch
-  wiederholt; Mahnwesen ist nur als Status reserviert.
+- Offene Punkte: Die USt-Kategorien sind pro Position umsetzbar; O/O/O ist eine mögliche
+  Konfiguration. Die O-Einordnung der Gemüseproduktion ist die konfigurierte Rechtsauffassung;
+  eine KSt/GewSt-Anerkennung ersetzt keinen USt-Freistellungsbescheid. Payment Means 59 und der
+  höchste Credit-Satz sind vorläufig und mit dem Steuerbüro abzustimmen; die CSV-Spalten sind
+  ebenfalls mit dem Steuerbüro abzustimmen; XRechnung ist nicht Ziel; elektronische Adressen und
+  Buyer Reference sind konfigurierbar; die Zahlungskontrolle gleicht noch keine Bankauszüge ab; ein
+  fehlgeschlagener Mail-Dispatch wird nicht automatisch wiederholt; Mahnwesen ist nur als Status
+  reserviert.
