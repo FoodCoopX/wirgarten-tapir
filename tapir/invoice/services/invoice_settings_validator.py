@@ -18,6 +18,7 @@ The site address is split into ``SITE_POSTCODE`` and ``SITE_CITY``.
 """
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.invoice.config import INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
 from tapir.payments.services.mandate_reference_provider import (
     MandateReferenceProvider,
 )
@@ -35,7 +36,10 @@ class InvoiceSettingsValidator:
 
     @classmethod
     def get_missing_zugferd_settings(
-        cls, cache: dict, member: Member | None = None
+        cls,
+        cache: dict,
+        member: Member | None = None,
+        tax_categories: set[str] | None = None,
     ) -> list[str]:
         """All missing mandatory settings, as human readable labels with their parameter key."""
         missing = []
@@ -44,10 +48,25 @@ class InvoiceSettingsValidator:
             if not str(value or "").strip():
                 missing.append(label)
 
-        require(
-            get_parameter_value(key=ParameterKeys.INVOICE_VAT_ID, cache=cache),
-            "USt-IdNr. des Betriebs (wirgarten.invoice.vat_id)",
+        is_out_of_scope = (
+            tax_categories is not None
+            and len(tax_categories) > 0
+            and tax_categories == {INVOICE_TAX_CATEGORY_OUT_OF_SCOPE}
         )
+        vat_id = get_parameter_value(key=ParameterKeys.INVOICE_VAT_ID, cache=cache)
+        tax_number = get_parameter_value(
+            key=ParameterKeys.INVOICE_TAX_NUMBER, cache=cache
+        )
+        if is_out_of_scope:
+            require(
+                tax_number,
+                "Steuernummer des Betriebs (wirgarten.invoice.tax_number)",
+            )
+        elif not str(vat_id or "").strip() and not str(tax_number or "").strip():
+            missing.append(
+                "USt-IdNr. oder Steuernummer des Betriebs "
+                "(wirgarten.invoice.vat_id / wirgarten.invoice.tax_number)"
+            )
         require(
             get_parameter_value(
                 key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, cache=cache
@@ -106,5 +125,19 @@ class InvoiceSettingsValidator:
         return missing
 
     @classmethod
-    def has_zugferd_settings(cls, cache: dict, member: Member | None = None) -> bool:
-        return len(cls.get_missing_zugferd_settings(cache=cache, member=member)) == 0
+    def has_zugferd_settings(
+        cls,
+        cache: dict,
+        member: Member | None = None,
+        tax_categories: set[str] | None = None,
+    ) -> bool:
+        return (
+            len(
+                cls.get_missing_zugferd_settings(
+                    cache=cache,
+                    member=member,
+                    tax_categories=tax_categories,
+                )
+            )
+            == 0
+        )

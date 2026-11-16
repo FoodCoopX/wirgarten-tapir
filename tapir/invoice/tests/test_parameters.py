@@ -16,6 +16,13 @@ class TestInvoiceParameters(TapirIntegrationTest):
             ParameterKeys.INVOICE_ENABLED,
             ParameterKeys.INVOICE_RECONCILIATION_ENABLED,
             ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
+            ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY,
+            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
+            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE,
+            ParameterKeys.INVOICE_TAX_EXEMPTION_REASON,
+            ParameterKeys.INVOICE_TAX_EXEMPTION_REASON_CODE,
             ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PATTERN,
             ParameterKeys.INVOICE_NUMBER_PATTERN,
             ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH,
@@ -133,4 +140,28 @@ class TestInvoiceParameters(TapirIntegrationTest):
         self.assertEqual(
             "Rechnung",
             get_parameter_value(key=ParameterKeys.INVOICE_PDF_TITLE, cache={}),
+        )
+
+    def test_productContractsTaxCategory_defaultIsTaxRate(self):
+        self.assertEqual(
+            "TAX_RATE",
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, cache={}
+            ),
+        )
+
+    def test_zeroTaxCategories_defaultIsOutOfScope(self):
+        for key in (
+            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
+            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+        ):
+            self.assertEqual("O", get_parameter_value(key=key, cache={}))
+
+    def test_taxExemptionReason_hasAGenericDefault(self):
+        self.assertEqual(
+            "Steuerfrei nach § 4 UStG",
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_TAX_EXEMPTION_REASON, cache={}
+            ),
         )

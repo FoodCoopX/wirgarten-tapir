@@ -30,6 +30,10 @@ from tapir.generic_exports.services.tapir_url_fetcher import TapirUrlFetcher
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_PDF_KIND_MINIMAL,
+    INVOICE_TAX_CATEGORY_EXEMPT,
+    INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
+    INVOICE_TAX_CATEGORY_STANDARD,
+    INVOICE_TAX_CATEGORY_ZERO_RATED,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_settings_validator import (
@@ -90,8 +94,9 @@ class InvoicePdfRenderer:
         )
 
         zugferd_file = None
+        tax_categories = {item["tax_category"] for item in context["items"]}
         missing_settings = InvoiceSettingsValidator.get_missing_zugferd_settings(
-            cache=cache, member=invoice.member
+            cache=cache, member=invoice.member, tax_categories=tax_categories
         )
         if with_zugferd and missing_settings:
             # Hard gate: a ZUGFeRD file the validator would reject is worse than none, and the
@@ -205,13 +210,20 @@ class InvoicePdfRenderer:
             for item in items
         ]
         tax_groups = cls._build_tax_groups(items=item_contexts)
+        is_out_of_scope_document = len(item_contexts) > 0 and all(
+            item["tax_category"] == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+            for item in item_contexts
+        )
         title = cls._build_title(invoice=invoice, cache=cache)
         return {
             "invoice": invoice,
             "items": item_contexts,
             "tax_groups": tax_groups,
             "totals": cls._build_totals(items=item_contexts, tax_groups=tax_groups),
-            "company": cls._build_company(cache=cache),
+            "company": cls._build_company(
+                cache=cache, show_vat_id=not is_out_of_scope_document
+            ),
+            "is_out_of_scope_document": is_out_of_scope_document,
             "member": cls._build_member(invoice=invoice, cache=cache),
             "title": title,
             "is_credit_note": is_credit_note,
@@ -275,6 +287,10 @@ class InvoicePdfRenderer:
         # A credit note is printed as a positive amount (a Kaufpreisminderung), while its stored
         # positions are negative; the sign flips the snapshot for the document and the ZUGFeRD.
         sign = -1 if is_credit_note else 1
+        tax_category = item.effective_tax_category
+        tax_rate_label = cls._tax_rate_label(
+            tax_category=tax_category, tax_rate=item.tax_rate
+        )
         return {
             "description": item.description,
             "product_name": item.product_name,
@@ -285,19 +301,36 @@ class InvoicePdfRenderer:
             "unit_price_gross": (
                 sign * (item.unit_price_net * (1 + item.tax_rate / 100))
             ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP),
+            "tax_category": tax_category,
             "tax_rate": item.tax_rate,
+            "tax_rate_label": tax_rate_label,
+            "tax_exemption_reason": item.tax_exemption_reason,
+            "tax_exemption_reason_code": item.tax_exemption_reason_code,
             "amount_net": sign * item.amount_net,
             "amount_gross": sign * item.amount_gross,
         }
 
+    @staticmethod
+    def _tax_rate_label(tax_category: str, tax_rate: Decimal) -> str:
+        rate = f"{tax_rate:.2f}".replace(".", ",")
+        if tax_category == INVOICE_TAX_CATEGORY_EXEMPT:
+            return "steuerfrei"
+        if tax_category == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE:
+            return "nicht steuerbar"
+        return f"{rate} %"
+
     @classmethod
     def _build_tax_groups(cls, items: list[dict]) -> list[dict]:
-        groups: dict[Decimal, dict] = {}
+        groups: dict[tuple[str, Decimal], dict] = {}
         for item in items:
+            key = (item["tax_category"], item["tax_rate"])
             group = groups.setdefault(
-                item["tax_rate"],
+                key,
                 {
+                    "tax_category": item["tax_category"],
                     "tax_rate": item["tax_rate"],
+                    "reason": "",
+                    "reason_code": "",
                     "net": Decimal(0),
                     "tax": Decimal(0),
                     "gross": Decimal(0),
@@ -305,11 +338,37 @@ class InvoicePdfRenderer:
             )
             group["net"] += item["amount_net"]
             group["gross"] += item["amount_gross"]
+            if not group["reason"] and item["tax_exemption_reason"]:
+                group["reason"] = item["tax_exemption_reason"]
+            if not group["reason_code"] and item["tax_exemption_reason_code"]:
+                group["reason_code"] = item["tax_exemption_reason_code"]
+
         for group in groups.values():
             group["tax"] = (group["gross"] - group["net"]).quantize(
                 TWO_PLACES, rounding=ROUND_HALF_UP
             )
-        return sorted(groups.values(), key=lambda group: group["tax_rate"])
+            rate = f"{group['tax_rate']:.2f}".replace(".", ",")
+            category = group["tax_category"]
+            if category == INVOICE_TAX_CATEGORY_STANDARD:
+                group["label"] = f"zzgl. {rate} % MwSt"
+            elif category == INVOICE_TAX_CATEGORY_ZERO_RATED:
+                group["label"] = f"{rate} % MwSt"
+            elif category == INVOICE_TAX_CATEGORY_EXEMPT:
+                group["label"] = "steuerfrei"
+            else:
+                group["label"] = group["reason"] or "nicht steuerbar"
+                group["reason"] = ""
+
+        order = {
+            INVOICE_TAX_CATEGORY_STANDARD: 0,
+            INVOICE_TAX_CATEGORY_ZERO_RATED: 1,
+            INVOICE_TAX_CATEGORY_EXEMPT: 2,
+            INVOICE_TAX_CATEGORY_OUT_OF_SCOPE: 3,
+        }
+        return sorted(
+            groups.values(),
+            key=lambda group: (order[group["tax_category"]], group["tax_rate"]),
+        )
 
     @classmethod
     def _build_totals(cls, items: list[dict], tax_groups: list[dict]) -> dict:
@@ -326,7 +385,7 @@ class InvoicePdfRenderer:
         }
 
     @classmethod
-    def _build_company(cls, cache: dict) -> dict:
+    def _build_company(cls, cache: dict, show_vat_id: bool = True) -> dict:
         def parameter(key: str) -> str:
             return get_parameter_value(key=key, cache=cache) or ""
 
@@ -344,6 +403,7 @@ class InvoicePdfRenderer:
             "contact_name": parameter(ParameterKeys.SITE_ADMIN_NAME),
             "contact_phone": parameter(ParameterKeys.SITE_ADMIN_TELEPHONE),
             "contact_email": parameter(ParameterKeys.SITE_ADMIN_EMAIL),
+            "show_vat_id": show_vat_id,
             "vat_id": parameter(ParameterKeys.INVOICE_VAT_ID),
             "tax_number": parameter(ParameterKeys.INVOICE_TAX_NUMBER),
             "iban": parameter(ParameterKeys.PAYMENT_ORGANISATION_IBAN),

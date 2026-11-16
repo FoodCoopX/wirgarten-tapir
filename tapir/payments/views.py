@@ -1402,12 +1402,20 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
         return context
 
     @staticmethod
-    def _get_invoice(payment: Payment):
-        """The invoice that bills this payment; a payout only has its credit note."""
-        for item in payment.invoice_items.all():
-            if item.invoice.document_type == INVOICE_DOCUMENT_TYPE_INVOICE:
-                return item.invoice
-        return None
+    def _get_invoices(payment: Payment):
+        """All normal invoices that bill this payment (a split can produce two)."""
+        invoices = {
+            item.invoice
+            for item in payment.invoice_items.all()
+            if item.invoice.document_type == INVOICE_DOCUMENT_TYPE_INVOICE
+        }
+        return sorted(invoices, key=lambda invoice: invoice.number or "")
+
+    @classmethod
+    def _get_invoice(cls, payment: Payment):
+        """The first invoice that bills this payment; a payout only has its credit note."""
+        invoices = cls._get_invoices(payment=payment)
+        return invoices[0] if invoices else None
 
     @classmethod
     def _get_amount_values(cls, payment: Payment) -> dict:
@@ -1467,6 +1475,7 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
             "payment": payment,
             "type_label": get_payment_type_label(payment.type),
             "invoice": cls._get_invoice(payment=payment),
+            "invoices": cls._get_invoices(payment=payment),
             "invoice_total": amounts["invoice_total"],
             "credit_total": amounts["credit_total"],
             # The GU documents of the credits that reduced this payment: the deduction is visible

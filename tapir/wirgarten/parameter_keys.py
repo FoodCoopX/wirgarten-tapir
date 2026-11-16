@@ -94,11 +94,28 @@ class ParameterKeys:
     INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE = (
         f"{PREFIX}.invoice.association_membership_separate_invoice"
     )
+    INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY = (
+        f"{PREFIX}.invoice.product_contracts.tax_category"
+    )
+    INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY = (
+        f"{PREFIX}.invoice.association_membership.tax_category"
+    )
+    INVOICE_COOP_SHARES_TAX_CATEGORY = f"{PREFIX}.invoice.coop_shares.tax_category"
+    INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY = (
+        f"{PREFIX}.invoice.solidarity_contribution.without_product.tax_category"
+    )
+    INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE = (
+        f"{PREFIX}.invoice.solidarity_contribution.tax_product_type"
+    )
+    INVOICE_TAX_EXEMPTION_REASON = f"{PREFIX}.invoice.tax_exemption.reason"
+    INVOICE_TAX_EXEMPTION_REASON_CODE = f"{PREFIX}.invoice.tax_exemption.reason_code"
     INVOICE_NUMBER_PATTERN = f"{PREFIX}.invoice.number.pattern"
     INVOICE_NUMBER_ZERO_PAD_LENGTH = f"{PREFIX}.invoice.number.zero_pad_length"
     INVOICE_NUMBER_START_VALUE = f"{PREFIX}.invoice.number.start_value"
     INVOICE_NUMBER_RESET_YEARLY = f"{PREFIX}.invoice.number.reset_yearly"
-    INVOICE_CREDIT_NOTE_NUMBER_PREFIX = f"{PREFIX}.invoice.credit_note.number.prefix"
+    INVOICE_CREDIT_NOTE_NUMBER_PATTERN = (
+        f"{PREFIX}.invoice.credit_note.number.pattern"
+    )
     INVOICE_PAYMENT_TERM_DAYS = f"{PREFIX}.invoice.payment_term_days"
     INVOICE_PDF_TITLE = f"{PREFIX}.invoice.pdf.title"
     INVOICE_PDF_INTRO_TEXT = f"{PREFIX}.invoice.pdf.intro_text"
