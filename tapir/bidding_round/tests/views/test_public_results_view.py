@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.urls import reverse
 from rest_framework import status
 
@@ -57,7 +59,7 @@ class TestPublicResultsView(TapirIntegrationTest):
         self.assertEqual(96.0, response.data["coverage_percent"])
         self.assertEqual("yellow", response.data["coverage_status"])
         self.assertEqual("100.00", response.data["capacity_shares"])
-        self.assertEqual(1.0, float(response.data["current_shares"]))
+        self.assertEqual(Decimal("1"), Decimal(response.data["current_shares"]))
         self.assertEqual(1.0, response.data["utilization_percent"])
         self.assertEqual("80.00", response.data["bidder_average_per_share_per_month"])
         self.assertEqual(96.0, response.data["levels"]["yellow"]["coverage_percent"])
