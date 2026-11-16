@@ -310,6 +310,7 @@ export * from "./ProductTypeAccordionInBestellWizardRequest";
 export * from "./ProductTypeOption";
 export * from "./ProductTypesAndConfig";
 export * from "./PublicAssociationDepositSettings";
+export * from "./PublicAssociationMembership";
 export * from "./PublicConfirmWaitingListEntryRequestRequest";
 export * from "./PublicDataResponse";
 export * from "./PublicEvaluationResponse";
