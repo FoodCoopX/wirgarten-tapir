@@ -10,6 +10,7 @@ from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
     BiddingRoundDeliveryChargeService,
 )
 from tapir.bidding_round.tests.helpers import create_open_round, get_product_for_round
+from tapir.payments.models import MemberPaymentRhythm
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -131,6 +132,26 @@ class TestPublicDataView(TapirIntegrationTest):
             "https://example.com/share.png",
             response.data["biddable_product"]["products"][0]["image_url"],
         )
+
+    def test_get_withMember_returnsSepaAndBankingData(self):
+        bidding_round = create_open_round()
+        member = MemberFactory.create(
+            account_owner="Test Owner", iban="DE89370400440532013000"
+        )
+        MemberPaymentRhythm.objects.create(
+            member=member,
+            rhythm=MemberPaymentRhythm.Rhythm.QUARTERLY,
+            valid_from=bidding_round.growing_period.start_date,
+        )
+        self.client.force_login(member)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.data["sepa_enabled"])
+        self.assertEqual("Test Owner", response.data["account_owner"])
+        self.assertEqual("DE89370400440532013000", response.data["iban"])
+        self.assertEqual("quarterly", response.data["payment_rhythm"])
 
     def test_get_bidOptionsDefaultToOff(self):
         self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED, False)
