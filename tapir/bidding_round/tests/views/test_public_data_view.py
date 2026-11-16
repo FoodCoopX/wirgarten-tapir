@@ -1,11 +1,23 @@
+import datetime
+from decimal import Decimal
+from unittest.mock import ANY, patch
+
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
+    BiddingRoundDeliveryChargeService,
+)
 from tapir.bidding_round.tests.helpers import create_open_round
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import ProductFactory
+from tapir.wirgarten.tests.factories import (
+    MemberFactory,
+    MemberPickupLocationFactory,
+    PickupLocationFactory,
+    ProductFactory,
+)
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
@@ -35,6 +47,45 @@ class TestPublicDataView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertEqual(1, len(response.data["biddable_product"]["products"]))
+
+    def test_get_withMemberPickupLocation_returnsLocationAndCharge(self):
+        bidding_round = create_open_round()
+        member = MemberFactory.create()
+        pickup_location = PickupLocationFactory.create(name="Testhof")
+        MemberPickupLocationFactory.create(
+            member=member,
+            pickup_location=pickup_location,
+            valid_from=bidding_round.growing_period.start_date
+            - datetime.timedelta(days=1),
+        )
+        self.client.force_login(member)
+
+        with patch.object(
+            BiddingRoundDeliveryChargeService,
+            "get_yearly_delivery_charge",
+            return_value=Decimal("12.00"),
+        ) as mock_charge:
+            response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        location = response.data["current_pickup_location"]
+        self.assertEqual("Testhof", location["name"])
+        self.assertEqual("12.00", location["yearly_delivery_charge"])
+        mock_charge.assert_called_once_with(
+            pickup_location_id=pickup_location.id,
+            product_type=bidding_round.product_type,
+            growing_period=bidding_round.growing_period,
+            cache=ANY,
+        )
+
+    def test_get_withoutPickupLocation_returnsNull(self):
+        create_open_round()
+        self.client.force_login(MemberFactory.create())
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIsNone(response.data["current_pickup_location"])
 
     def test_get_activeRound_returnsRoundAndProduct(self):
         create_open_round()
