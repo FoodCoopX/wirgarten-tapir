@@ -50,8 +50,42 @@ class BiddingRoundBidAmountService:
         return getattr(bid, f"amount_{level}")
 
     @classmethod
+    def get_surcharge_factor(cls, bidding_round: BiddingRound) -> Decimal:
+        if bidding_round.average_bid_locked_at is None:
+            return Decimal("1")
+        return Decimal("1") + Decimal(bidding_round.locked_surcharge_percent) / 100
+
+    @classmethod
+    def _apply_surcharge_and_cap(
+        cls,
+        amount: Decimal,
+        bid: Bid,
+        bidding_round: BiddingRound,
+        factor: Decimal,
+        surcharge_on_bids: bool,
+    ) -> Decimal:
+        if not surcharge_on_bids:
+            return amount
+        amount = amount * factor
+        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
+            red = bid.amount_2 or bid.amount_1 or Decimal("0")
+            amount = min(amount, red)
+        return amount
+
+    @classmethod
     def get_effective_amount(cls, bid: Bid, position: Decimal) -> Decimal:
-        return cls.get_amount_for_position(bid, position)
+        amount = cls.get_amount_for_position(bid, position)
+        bidding_round = bid.round
+        return cls._apply_surcharge_and_cap(
+            amount,
+            bid,
+            bidding_round,
+            cls.get_surcharge_factor(bidding_round),
+            bool(
+                bidding_round.average_bid_locked_at is not None
+                and bidding_round.locked_surcharge_on_bids
+            ),
+        )
 
     @classmethod
     def get_bid_monthly_amount(cls, bid: Bid, position: Decimal) -> Decimal:
