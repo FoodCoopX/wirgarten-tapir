@@ -120,6 +120,16 @@ export interface PublicProductType {
    */
   readonly pricePerDelivery: boolean;
   /**
+   * Whether the public price label includes VAT.
+   *
+   * The product-contract category is shared with the invoice feature: an out-of-scope (O)
+   * product has no VAT to show. The coupling is deliberate; the parameter lives with the
+   * invoice rules.
+   * @type {boolean}
+   * @memberof PublicProductType
+   */
+  readonly pricesIncludeVat: boolean;
+  /**
    *
    * @type {number}
    * @memberof PublicProductType
@@ -140,6 +150,8 @@ export function instanceOfPublicProductType(
   if (!("accordions" in value) || value["accordions"] === undefined)
     return false;
   if (!("pricePerDelivery" in value) || value["pricePerDelivery"] === undefined)
+    return false;
+  if (!("pricesIncludeVat" in value) || value["pricesIncludeVat"] === undefined)
     return false;
   if (!("taxRate" in value) || value["taxRate"] === undefined) return false;
   return true;
@@ -202,6 +214,7 @@ export function PublicProductTypeFromJSONTyped(
         ? undefined
         : json["background_image_in_bestellwizard"],
     pricePerDelivery: json["price_per_delivery"],
+    pricesIncludeVat: json["prices_include_vat"],
     taxRate: json["tax_rate"],
   };
 }
@@ -217,6 +230,7 @@ export function PublicProductTypeToJSONTyped(
     | "no_delivery"
     | "accordions"
     | "price_per_delivery"
+    | "prices_include_vat"
     | "tax_rate"
   > | null,
   ignoreDiscriminator: boolean = false,

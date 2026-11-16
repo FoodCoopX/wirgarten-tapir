@@ -13,6 +13,9 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
             "quantity",
             "unit_price_net",
             "tax_rate",
+            "tax_category",
+            "tax_exemption_reason",
+            "tax_exemption_reason_code",
             "amount_net",
             "amount_gross",
         ]

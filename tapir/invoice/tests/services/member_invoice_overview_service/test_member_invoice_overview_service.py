@@ -28,12 +28,14 @@ from tapir.invoice.services.member_invoice_overview_service import (
 from tapir.payments.config import PAYMENT_TYPE_CREDIT_PAYOUT
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.tests.factories import MemberCreditFactory
+from tapir.wirgarten.models import TaxRate
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
     MandateReferenceFactory,
     MemberFactory,
     PaymentFactory,
+    ProductTypeFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
@@ -42,6 +44,12 @@ class TestMemberInvoiceOverviewService(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
+        cls.product_type = ProductTypeFactory.create(name="Ernteanteile")
+        TaxRate.objects.create(
+            product_type=cls.product_type,
+            tax_rate=0.07,
+            valid_from=datetime.date(year=2025, month=1, day=1),
+        )
         cls.previous_period = GrowingPeriodFactory.create(
             start_date=datetime.date(year=2025, month=1, day=1),
             end_date=datetime.date(year=2025, month=12, day=31),

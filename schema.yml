@@ -14288,6 +14288,16 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        tax_category:
+          oneOf:
+          - $ref: '#/components/schemas/TaxCategoryEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        tax_exemption_reason:
+          type: string
+          maxLength: 256
+        tax_exemption_reason_code:
+          type: string
+          maxLength: 64
         amount_net:
           type: string
           format: decimal
@@ -18288,6 +18298,15 @@ components:
         price_per_delivery:
           type: boolean
           readOnly: true
+        prices_include_vat:
+          type: boolean
+          description: |-
+            Whether the public price label includes VAT.
+
+            The product-contract category is shared with the invoice feature: an out-of-scope (O)
+            product has no VAT to show. The coupling is deliberate; the parameter lives with the
+            invoice rules.
+          readOnly: true
         tax_rate:
           type: number
           format: double
@@ -18297,6 +18316,7 @@ components:
       - name
       - no_delivery
       - price_per_delivery
+      - prices_include_vat
       - products
       - tax_rate
     PublicSubscription:
@@ -18442,12 +18462,14 @@ components:
       - product_contracts
       - association_membership
       - coop_shares
+      - solidarity_without_product
       - credits
       type: string
       description: |-
         * `product_contracts` - Produktverträge und laufende Beiträge
         * `association_membership` - Vereinsbeiträge
         * `coop_shares` - Genossenschaftsanteile
+        * `solidarity_without_product` - Solidarbeitrag ohne Produktvertrag
         * `credits` - Rechnungsgutschriften
     RecipientRequest:
       type: object
@@ -19556,6 +19578,18 @@ components:
       required:
       - subscription_id
       - trial_disabled
+    TaxCategoryEnum:
+      enum:
+      - S
+      - Z
+      - E
+      - O
+      type: string
+      description: |-
+        * `S` - Regelsteuersatz
+        * `Z` - Nullsatz
+        * `E` - Steuerfrei
+        * `O` - Nicht steuerbar
     TemplateTypeEnum:
       enum:
       - start

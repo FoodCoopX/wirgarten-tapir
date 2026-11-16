@@ -7,6 +7,10 @@ from tapir.bestell_wizard.models import ProductTypeAccordionInBestellWizard
 from tapir.deliveries.services.subscription_price_type_decider import (
     SubscriptionPricingStrategyDecider,
 )
+from tapir.invoice.services.invoice_tax_service import (
+    PRODUCT_CATEGORY_OUT_OF_SCOPE,
+    InvoiceTaxService,
+)
 from tapir.pickup_locations.config import OPTIONS_PICKING_MODE
 from tapir.pickup_locations.serializers import ProductBasketSizeEquivalenceSerializer
 from tapir.products.services.tax_rate_service import TaxRateService
@@ -168,6 +172,7 @@ class PublicProductTypeSerializer(serializers.ModelSerializer):
             "icon_link",
             "background_image_in_bestellwizard",
             "price_per_delivery",
+            "prices_include_vat",
             "tax_rate",
         ]
 
@@ -175,7 +180,23 @@ class PublicProductTypeSerializer(serializers.ModelSerializer):
     no_delivery = SerializerMethodField()
     accordions = SerializerMethodField()
     price_per_delivery = SerializerMethodField()
+    prices_include_vat = SerializerMethodField()
     tax_rate = SerializerMethodField()
+
+    def get_prices_include_vat(self, product_type: ProductType) -> bool:
+        """Whether the public price label includes VAT.
+
+        The product-contract category is shared with the invoice feature: an out-of-scope (O)
+        product has no VAT to show. The coupling is deliberate; the parameter lives with the
+        invoice rules.
+        """
+        cache = self.context["cache"]
+        if (
+            InvoiceTaxService.get_product_category(cache=cache)
+            == PRODUCT_CATEGORY_OUT_OF_SCOPE
+        ):
+            return False
+        return self.get_tax_rate(product_type=product_type) > 0
 
     def get_tax_rate(self, product_type: ProductType) -> float:
         cache = self.context["cache"]

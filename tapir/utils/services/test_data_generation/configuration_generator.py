@@ -162,6 +162,7 @@ class ConfigurationGenerator:
             ParameterKeys.INVOICE_ENABLED: True,
             ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF: True,
             ParameterKeys.INVOICE_VAT_ID: "DE123456789",
+            ParameterKeys.INVOICE_TAX_NUMBER: "12/345/67890",
             ParameterKeys.INVOICE_PDF_INTRO_TEXT: (
                 "Moin {vorname},\n"
                 "anbei erhältst du die vereinbarte Rechnung für die genannten Leistungszeiträume."
@@ -177,6 +178,17 @@ class ConfigurationGenerator:
         TapirParameter.objects.filter(
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES
         ).update(value=True)
+
+        product_category = "O" if organization == Organization.VIERLANDE else "TAX_RATE"
+        TapirParameter.objects.filter(
+            key=ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY
+        ).update(value=product_category)
+        for key in (
+            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
+            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+        ):
+            TapirParameter.objects.filter(key=key).update(value="O")
 
         if organization == Organization.VEREIN:
             AssociationMembershipType.objects.create(

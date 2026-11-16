@@ -172,7 +172,7 @@
           {% if company.bic %}<div>BIC: {{ company.bic }}</div>{% endif %}
         </td>
         <td class="right">
-          {% if company.vat_id %}<div>USt-IdNr.: {{ company.vat_id }}</div>{% endif %}
+          {% if company.show_vat_id and company.vat_id %}<div>USt-IdNr.: {{ company.vat_id }}</div>{% endif %}
           {% if company.tax_number %}<div>Steuernummer: {{ company.tax_number }}</div>{% endif %}
           {% if legal_footer_text %}<div>{{ legal_footer_text|linebreaksbr }}</div>{% endif %}
           {% if company.website %}<div>{{ company.website }}</div>{% endif %}
@@ -259,7 +259,7 @@
             <td>{{ item.product_name }}</td>
             <td>{{ item.period_text }}</td>
             <td class="quantity number">{{ item.quantity|floatformat:"-2" }}</td>
-            <td class="tax-rate number">{{ item.tax_rate|floatformat:2 }} %</td>
+            <td class="tax-rate number">{{ item.tax_rate_label }}</td>
             <td class="unit-price number">{{ item.unit_price_gross|floatformat:2 }} €</td>
             <td class="amount number">{{ item.amount_gross|floatformat:2 }} €</td>
           </tr>
@@ -276,7 +276,7 @@
       </tr>
       {% for group in tax_groups %}
         <tr>
-          <th scope="row" class="label">zzgl. {{ group.tax_rate|floatformat:2 }} % MwSt</th>
+          <th scope="row" class="label">{{ group.label }}{% if group.reason %} – {{ group.reason }}{% endif %}</th>
           <td class="number">{{ group.tax|floatformat:2 }} €</td>
         </tr>
       {% endfor %}
