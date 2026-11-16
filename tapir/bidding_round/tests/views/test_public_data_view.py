@@ -9,7 +9,7 @@ from rest_framework import status
 from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
     BiddingRoundDeliveryChargeService,
 )
-from tapir.bidding_round.tests.helpers import create_open_round
+from tapir.bidding_round.tests.helpers import create_open_round, get_product_for_round
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -31,6 +31,8 @@ class TestPublicDataView(TapirIntegrationTest):
         super().setUp()
         self._set_parameter(ParameterKeys.BIDDING_ROUND_ENABLED, True)
         self._set_parameter(ParameterKeys.BIDDING_ROUND_URL_ENABLED, True)
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED, True)
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_CAROUSEL_ENABLED, True)
 
     def test_get_noActiveRound_reportsEnded(self):
         response = self.client.get(reverse("bidding_rounds:public_data"))
@@ -47,6 +49,22 @@ class TestPublicDataView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertEqual(1, len(response.data["biddable_product"]["products"]))
+
+    def test_get_withBidSwitches_returnsTheirValues(self):
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.data["bid_options"]["quantity_enabled"])
+        self.assertTrue(response.data["bid_options"]["carousel_enabled"])
+
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED, False)
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_CAROUSEL_ENABLED, False)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(response.data["bid_options"]["quantity_enabled"])
+        self.assertFalse(response.data["bid_options"]["carousel_enabled"])
 
     def test_get_withMemberPickupLocation_returnsLocationAndCharge(self):
         bidding_round = create_open_round()
@@ -99,3 +117,37 @@ class TestPublicDataView(TapirIntegrationTest):
             "90.00", response.data["biddable_product"]["products"][0]["reference_value"]
         )
         self.assertEqual("Gebot 1", response.data["texts"]["bid"]["level_1_label"])
+
+    def test_get_includesProductImage(self):
+        bidding_round = create_open_round()
+        product = get_product_for_round(bidding_round)
+        product.url_of_image_in_bestellwizard = "https://example.com/share.png"
+        product.save(update_fields=["url_of_image_in_bestellwizard"])
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(
+            "https://example.com/share.png",
+            response.data["biddable_product"]["products"][0]["image_url"],
+        )
+
+    def test_get_bidOptionsDefaultToOff(self):
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED, False)
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_BID_CAROUSEL_ENABLED, False)
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(response.data["bid_options"]["quantity_enabled"])
+        self.assertFalse(response.data["bid_options"]["carousel_enabled"])
+
+    def test_get_bidOptionsEnabled_returnsTrue(self):
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.data["bid_options"]["quantity_enabled"])
+        self.assertTrue(response.data["bid_options"]["carousel_enabled"])
