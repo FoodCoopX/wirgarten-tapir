@@ -1,11 +1,10 @@
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import QuerySet
-
 from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
 from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
 from tapir.bidding_round.serializers import RoundResultsResponseSerializer
 from tapir.bidding_round.services.product_size_service import ProductSizeService
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import Product
 
 BID_RANGE_POSITION_MIN = Decimal("0")
@@ -23,7 +22,7 @@ class BiddingRoundStatsService:
         return bidding_round.target_amount_per_year or Decimal("0")
 
     @classmethod
-    def get_level_position(cls, level: int, bidding_round: BiddingRound) -> Decimal:
+    def get_level_position(cls, level: int, bidding_round) -> Decimal:
         """Position of a bid level on the 0/100 axis.
 
         The bid range has two levels (green at 0, red at 100); the simple
@@ -34,7 +33,7 @@ class BiddingRoundStatsService:
         return Decimal(str((level - 1) * 50))
 
     @classmethod
-    def clamp_position(cls, position: Decimal | float | None) -> Decimal:
+    def clamp_position(cls, position) -> Decimal:
         try:
             value = Decimal(str(position))
         except (TypeError, ValueError, InvalidOperation):
@@ -42,7 +41,7 @@ class BiddingRoundStatsService:
         return min(max(value, BID_RANGE_POSITION_MIN), BID_RANGE_POSITION_MAX)
 
     @classmethod
-    def get_default_position(cls, bidding_round: BiddingRound) -> Decimal:
+    def get_default_position(cls, bidding_round) -> Decimal:
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             return Decimal("50")
         return cls.get_level_position(
@@ -50,16 +49,14 @@ class BiddingRoundStatsService:
         )
 
     @staticmethod
-    def _first_amount(*amounts: Decimal | None) -> Decimal:
+    def _first_amount(*amounts) -> Decimal:
         for amount in amounts:
             if amount is not None:
                 return amount
         return Decimal("0")
 
     @staticmethod
-    def get_counting_amount(
-        bid: Bid, bidding_round: BiddingRound | None = None
-    ) -> Decimal:
+    def get_counting_amount(bid: Bid, bidding_round=None) -> Decimal:
         """The amount that counts for totals: the mid position of the range."""
         if bidding_round is None:
             bidding_round = bid.round
@@ -70,12 +67,7 @@ class BiddingRoundStatsService:
         return bid.amount_2 or bid.amount_1 or bid.amount_3 or Decimal("0")
 
     @classmethod
-    def get_amount_for_position(
-        cls,
-        bid: Bid,
-        position: Decimal | float | None,
-        bidding_round: BiddingRound | None = None,
-    ) -> Decimal:
+    def get_amount_for_position(cls, bid: Bid, position, bidding_round=None) -> Decimal:
         """Amount per share at a position on the 0/100 axis.
 
         The bid range interpolates linearly between green (0) and red (100).
@@ -98,18 +90,11 @@ class BiddingRoundStatsService:
         return yellow + (red - yellow) * ((position - Decimal("50")) / Decimal("50"))
 
     @classmethod
-    def get_effective_amount(
-        cls,
-        bid: Bid,
-        position: Decimal | float | None,
-        bidding_round: BiddingRound | None = None,
-    ) -> Decimal:
+    def get_effective_amount(cls, bid: Bid, position, bidding_round=None) -> Decimal:
         return cls.get_amount_for_position(bid, position, bidding_round)
 
     @classmethod
-    def get_reached_per_year(
-        cls, bidding_round: BiddingRound, position: Decimal | float | None = None
-    ) -> Decimal:
+    def get_reached_per_year(cls, bidding_round, position=None) -> Decimal:
         if position is None:
             position = cls.get_default_position(bidding_round)
         return sum(
@@ -121,9 +106,7 @@ class BiddingRoundStatsService:
         )
 
     @classmethod
-    def get_coverage_percent(
-        cls, bidding_round: BiddingRound, position: Decimal | float | None = None
-    ) -> float:
+    def get_coverage_percent(cls, bidding_round, position=None) -> float:
         target = cls.get_target_per_year(bidding_round)
         if target == 0:
             return 0.0
@@ -161,9 +144,7 @@ class BiddingRoundStatsService:
         return total_amount / total_shares
 
     @classmethod
-    def get_bidder_average_per_month(
-        cls, bidding_round: BiddingRound, position: Decimal | float | None = None
-    ) -> Decimal:
+    def get_bidder_average_per_month(cls, bidding_round, position=None) -> Decimal:
         if position is None:
             position = cls.get_default_position(bidding_round)
         amounts = [
@@ -176,15 +157,12 @@ class BiddingRoundStatsService:
 
     @classmethod
     def get_bid_monthly_amount(
-        cls,
-        bid: Bid,
-        position: Decimal | float | None = None,
-        bidding_round: BiddingRound | None = None,
+        cls, bid: Bid, position=None, bidding_round=None
     ) -> Decimal:
         return cls.get_effective_amount(bid, position, bidding_round) * bid.quantity
 
     @classmethod
-    def get_recommended_level(cls, bidding_round: BiddingRound) -> int:
+    def get_recommended_level(cls, bidding_round) -> int:
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             return 2
         levels = max(1, min(3, bidding_round.bid_levels))
@@ -200,9 +178,7 @@ class BiddingRoundStatsService:
         return levels
 
     @classmethod
-    def get_coverage_status(
-        cls, bidding_round: BiddingRound, position: Decimal | float | None = None
-    ) -> str:
+    def get_coverage_status(cls, bidding_round, position=None) -> str:
         coverage = cls.get_coverage_percent(bidding_round, position)
         if coverage >= COVERAGE_STATUS_GREEN_PERCENT:
             return "green"
@@ -211,7 +187,7 @@ class BiddingRoundStatsService:
         return "red"
 
     @classmethod
-    def build_levels_evaluation(cls, bidding_round: BiddingRound) -> dict:
+    def build_levels_evaluation(cls, bidding_round) -> dict:
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             level_keys = BID_RANGE_LEVEL_KEYS
         else:
@@ -240,6 +216,56 @@ class BiddingRoundStatsService:
                 ),
             }
             for level, level_key in level_keys.items()
+        }
+
+    @classmethod
+    def get_capacity_shares(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
+        capacity = TapirCache.get_product_type_capacity_at_date(
+            cache=cache,
+            product_type=bidding_round.product_type,
+            reference_date=bidding_round.growing_period.start_date,
+        )
+        if capacity is None or capacity.capacity is None:
+            return Decimal("0")
+        return Decimal(capacity.capacity).quantize(Decimal("0.01"))
+
+    @classmethod
+    def get_current_shares(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
+        total = Decimal("0")
+        for bid in cls._bids(bidding_round):
+            total += (
+                cls.get_product_size(bid.product, bidding_round, cache) * bid.quantity
+            )
+        return total
+
+    @classmethod
+    def get_utilization_percent(cls, capacity: Decimal, current: Decimal) -> float:
+        if capacity == 0:
+            return 0.0
+        return float(current / capacity * 100)
+
+    @classmethod
+    def build_public_evaluation(cls, bidding_round: BiddingRound, cache: dict) -> dict:
+        position = cls.get_default_position(bidding_round)
+        capacity_shares = cls.get_capacity_shares(bidding_round, cache)
+        current_shares = cls.get_current_shares(bidding_round, cache)
+        return {
+            "bidding_procedure": bidding_round.bidding_procedure,
+            "bid_levels": bidding_round.bid_levels,
+            "recommended_level": cls.get_recommended_level(bidding_round),
+            "bid_range_position": float(position),
+            "coverage_status": cls.get_coverage_status(bidding_round, position),
+            "target_per_year": str(cls.get_target_per_year(bidding_round)),
+            "capacity_shares": str(capacity_shares),
+            "current_shares": str(current_shares),
+            "utilization_percent": cls.get_utilization_percent(
+                capacity_shares, current_shares
+            ),
+            "coverage_percent": cls.get_coverage_percent(bidding_round, position),
+            "bidder_average_per_month": str(
+                cls.get_bidder_average_per_month(bidding_round, position)
+            ),
+            "levels": cls.build_levels_evaluation(bidding_round),
         }
 
     @classmethod
@@ -272,5 +298,5 @@ class BiddingRoundStatsService:
         return RoundResultsResponseSerializer(data, context={"position": position}).data
 
     @classmethod
-    def _bids(cls, bidding_round: BiddingRound) -> QuerySet:
+    def _bids(cls, bidding_round):
         return bidding_round.bids.select_related("product")
