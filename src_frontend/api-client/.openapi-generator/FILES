@@ -40,10 +40,12 @@ models/AssociationMembershipType.ts
 models/AssociationMembershipTypePrice.ts
 models/AssociationMembershipTypePriceRequest.ts
 models/AssociationMembershipTypeRequest.ts
+models/AutoRenewedItem.ts
 models/AutoRenewedMember.ts
 models/AutomatedExportCycleEnum.ts
 models/AvailableBreadsForDeliveryListResponse.ts
 models/AvailableSegmentsResponse.ts
+models/AverageBid.ts
 models/BestellWizardBaseDataResponse.ts
 models/BestellWizardConfirmOrderRequestRequest.ts
 models/BestellWizardGrowingPeriodChoice.ts
@@ -88,9 +90,12 @@ models/CancelSubscriptionsViewResponse.ts
 models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
+models/CheckContractsRequest.ts
 models/CollectAssociationDepositRequestRequest.ts
 models/ConfirmBidsRequest.ts
 models/ConfirmMemberChangesRequestRequest.ts
+models/ContractItem.ts
+models/ContractRow.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
 models/CopyWeekSettingsRequestRequest.ts
@@ -145,6 +150,9 @@ models/ExtendedProductTypeAndConfig.ts
 models/ExtendedProductTypeRequest.ts
 models/ExtraPosition.ts
 models/ExtraPositions.ts
+models/FinancingProjection.ts
+models/FinancingProjectionLevel.ts
+models/FinancingProjectionLevels.ts
 models/FuturePaymentsResponse.ts
 models/GetCoopShareTransactionsResponse.ts
 models/GetDatesFromCustomCycleDeliveryWeeksResponse.ts
@@ -313,6 +321,8 @@ models/PickupLocationDeliveryDay.ts
 models/PickupLocationOpeningTime.ts
 models/PickupLocationOpeningTimeInputRequest.ts
 models/PickupLocationSaveRequestRequest.ts
+models/PickupLocationUtilization.ts
+models/PickupLocationWithCharge.ts
 models/PickupLocationsByDeliveryDayResponse.ts
 models/PreferenceSatisfactionResponse.ts
 models/PreferredBread.ts
@@ -350,6 +360,9 @@ models/PublicWaitingListProductWish.ts
 models/PurposeEnum.ts
 models/RecipientRequest.ts
 models/RenewalCancellationStatusEnum.ts
+models/ResultsTable.ts
+models/ResultsTableMember.ts
+models/ResultsTablePickupLocation.ts
 models/RevokeMemberChangesRequestRequest.ts
 models/RhythmEnum.ts
 models/Round.ts
@@ -359,6 +372,8 @@ models/RoundProductPrice.ts
 models/RoundProductPriceInputRequest.ts
 models/RoundResultsResponse.ts
 models/RoundStatsBid.ts
+models/RoundStatsEntry.ts
+models/RoundStatsTotals.ts
 models/RoundTexts.ts
 models/SaveExtendedProductTypeRequest.ts
 models/SegmentData.ts
@@ -382,6 +397,8 @@ models/SolverPreviewDetailStoveSession.ts
 models/SolverPreviewRequestRequest.ts
 models/SolverPreviewResponse.ts
 models/SolverPreviewSolutionSummary.ts
+models/StandardPriceAlignResponse.ts
+models/StandardPriceAlignResult.ts
 models/StaticSegment.ts
 models/StaticSegmentRecipient.ts
 models/StaticSegmentRecipientRequest.ts
