@@ -1,3 +1,4 @@
+import { BiddingProcedureEnum } from "../../api-client/models/BiddingProcedureEnum.ts";
 import { PatchedRoundConfigRequest } from "../../api-client/models/PatchedRoundConfigRequest.ts";
 import { Round } from "../../api-client/models/Round.ts";
 import { RoundCreateRequest } from "../../api-client/models/RoundCreateRequest.ts";
@@ -30,6 +31,8 @@ export function roundToForm(round: Round): RoundFormState {
     comment: round.comment,
     productTypeId: round.product?.productTypeId ?? "",
     targetAmountPerYear: round.product?.targetAmountPerYear ?? "",
+    biddingProcedure: round.biddingProcedure,
+    bidLevels: String(round.bidLevels),
     prices,
   };
 }
@@ -54,6 +57,8 @@ export function buildCreateRequest(form: RoundFormState): RoundCreateRequest {
     comment: form.comment,
     productTypeId: form.productTypeId || null,
     targetAmountPerYear: form.targetAmountPerYear || null,
+    biddingProcedure: form.biddingProcedure as BiddingProcedureEnum,
+    bidLevels: Number(form.bidLevels),
     prices: buildPrices(form),
   };
 }
@@ -68,6 +73,8 @@ export function buildUpdateRequest(
     endAt: new Date(form.endAt),
     productTypeId: form.productTypeId,
     targetAmountPerYear: form.targetAmountPerYear || null,
+    biddingProcedure: form.biddingProcedure as BiddingProcedureEnum,
+    bidLevels: Number(form.bidLevels),
     prices: buildPrices(form),
   };
 }

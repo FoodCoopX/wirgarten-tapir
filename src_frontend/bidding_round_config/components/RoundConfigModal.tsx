@@ -137,6 +137,36 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               </Form.Select>
             </Form.Group>
           </Col>
+          <Col md={3}>
+            <Form.Group>
+              <Form.Label>Verfahren</Form.Label>
+              <Form.Select
+                value={form.biddingProcedure}
+                onChange={(event) =>
+                  onFormChange("biddingProcedure", event.target.value)
+                }
+              >
+                <option value="simple">Einfaches Verfahren</option>
+                <option value="bid_range">Gebotsspanne</option>
+              </Form.Select>
+            </Form.Group>
+          </Col>
+          <Col md={3}>
+            <Form.Group>
+              <Form.Label>Gebotsstufen</Form.Label>
+              <Form.Select
+                value={form.bidLevels}
+                disabled={form.biddingProcedure === "bid_range"}
+                onChange={(event) =>
+                  onFormChange("bidLevels", event.target.value)
+                }
+              >
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </Form.Select>
+            </Form.Group>
+          </Col>
           <Col md={12}>
             <Form.Group>
               <Form.Label>Kommentar</Form.Label>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Container, Spinner } from "react-bootstrap";
 
 import { BiddingRoundsApi } from "../api-client/apis/BiddingRoundsApi.ts";
+import { BiddingProcedureEnum } from "../api-client/models/BiddingProcedureEnum.ts";
 import { GrowingPeriodOption } from "../api-client/models/GrowingPeriodOption.ts";
 import { ProductTypeOption } from "../api-client/models/ProductTypeOption.ts";
 import { Round } from "../api-client/models/Round.ts";
@@ -77,6 +78,9 @@ const BiddingRoundConfig: React.FC = () => {
   function updateForm(field: keyof RoundFormState, value: string) {
     setForm((current) => {
       const next = { ...current, [field]: value };
+      if (field === "biddingProcedure" && value === "bid_range") {
+        next.bidLevels = "2";
+      }
       if (field === "productTypeId") {
         const productType = productTypes.find((type) => type.id === value);
         const prices: Record<string, PriceDraft> = {};
