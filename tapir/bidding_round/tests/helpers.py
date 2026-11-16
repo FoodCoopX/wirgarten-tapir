@@ -121,6 +121,9 @@ def bid_range_payload(
         "quantity": quantity,
         "amount_1": amounts[0],
         "amount_2": amounts[1],
+        "cancellation_policy_read": True,
+        "contract_accepted": True,
+        "privacy_policy_read": True,
     }
 
 
@@ -132,4 +135,7 @@ def bid_payload(
         "product_id": product.id,
         "quantity": quantity,
         "amount_1": amount,
+        "cancellation_policy_read": True,
+        "contract_accepted": True,
+        "privacy_policy_read": True,
     }
