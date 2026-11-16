@@ -38,11 +38,67 @@ class BiddingRoundFinancingService:
 
     @classmethod
     def get_default_position(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
+        if bidding_round.average_bid_locked_at is not None:
+            return BiddingRoundBidAmountService.clamp_position(
+                bidding_round.locked_bid_range_position
+            )
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             return Decimal("50")
         return BiddingRoundBidAmountService.get_level_position(
             cls.get_recommended_level(bidding_round, cache), bidding_round
         )
+
+    @classmethod
+    def build_locked_average_bid(
+        cls,
+        bidding_round: BiddingRound,
+        position: Decimal | None,
+        surcharge_percent: Decimal | None,
+        surcharge_on_bids: bool,
+        surcharge_on_average: bool,
+        cache: dict,
+    ) -> dict:
+        factor = (
+            Decimal("1") + Decimal(str(surcharge_percent or 0)) / 100
+            if surcharge_on_bids
+            else Decimal("1")
+        )
+        total_amount = Decimal("0")
+        total_shares = Decimal("0")
+        for bid in cls._bids(bidding_round, cache):
+            amount = BiddingRoundBidAmountService.get_amount_for_position(bid, position)
+            total_amount += (
+                BiddingRoundBidAmountService._apply_surcharge_and_cap(
+                    amount,
+                    bid,
+                    bidding_round,
+                    factor,
+                    bool(surcharge_on_bids),
+                )
+                * bid.quantity
+            )
+            total_shares += (
+                BiddingRoundBidAmountService.get_product_size(
+                    bid.product, bidding_round, cache
+                )
+                * bid.quantity
+            )
+        if total_shares == 0:
+            per_share_month = Decimal("0")
+        else:
+            per_share_month = total_amount / total_shares
+        if surcharge_on_average:
+            per_share_month = per_share_month * (
+                Decimal("1") + Decimal(str(surcharge_percent or 0)) / 100
+            )
+        return {
+            "bidder_amount_per_share_per_month": per_share_month.quantize(
+                Decimal("0.01")
+            ),
+            "bidder_amount_per_share_per_year": (per_share_month * 12).quantize(
+                Decimal("0.01")
+            ),
+        }
 
     @classmethod
     def get_reached_per_year(
@@ -145,6 +201,11 @@ class BiddingRoundFinancingService:
     def build_non_bidder_rate_per_share(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_bidder_average_per_share_per_month is not None
+        ):
+            return bidding_round.locked_bidder_average_per_share_per_month
         position = cls.get_default_position(bidding_round, cache)
         total_amount = Decimal("0")
         total_shares = Decimal("0")
@@ -157,7 +218,15 @@ class BiddingRoundFinancingService:
             )
         if total_shares == 0:
             return Decimal("0")
-        return (total_amount / total_shares).quantize(Decimal("0.01"))
+        rate = total_amount / total_shares
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_surcharge_on_average
+        ):
+            rate = rate * (
+                Decimal("1") + Decimal(bidding_round.locked_surcharge_percent) / 100
+            )
+        return rate.quantize(Decimal("0.01"))
 
     @classmethod
     def build_extra_positions(cls, bidding_round: BiddingRound, cache: dict) -> dict:
@@ -271,6 +340,11 @@ class BiddingRoundFinancingService:
         *,
         cache: dict,
     ) -> Decimal:
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_bidder_average_per_share_per_month is not None
+        ):
+            return bidding_round.locked_bidder_average_per_share_per_month
         if position is None:
             position = cls.get_default_position(bidding_round, cache)
         total_amount = Decimal("0")

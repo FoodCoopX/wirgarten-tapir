@@ -214,6 +214,7 @@ class BiddingRoundStatsService:
         data = {
             "bidding_procedure": bidding_round.bidding_procedure,
             "bid_levels": bidding_round.bid_levels,
+            "round_product_type_id": bidding_round.product_type_id,
             "include_auto_renewed": bidding_round.include_auto_renewed,
             "auto_renewed_per_year": str(
                 sum(
@@ -251,7 +252,21 @@ class BiddingRoundStatsService:
             "coverage_percent": BiddingRoundFinancingService.get_coverage_percent(
                 bidding_round, position, cache=cache
             ),
+            "average_bid_locked_at": (
+                bidding_round.average_bid_locked_at.isoformat()
+                if bidding_round.average_bid_locked_at
+                else None
+            ),
+            "locked_bid_range_position": (
+                str(bidding_round.locked_bid_range_position)
+                if bidding_round.locked_bid_range_position is not None
+                else None
+            ),
+            "locked_surcharge_percent": str(bidding_round.locked_surcharge_percent),
+            "locked_surcharge_on_bids": bidding_round.locked_surcharge_on_bids,
+            "locked_surcharge_on_average": bidding_round.locked_surcharge_on_average,
             "bidder_count": bids.count(),
+            "unconfirmed_bid_count": bids.filter(admin_confirmed__isnull=True).count(),
             "bidder_average_per_month": str(
                 BiddingRoundFinancingService.get_bidder_average_per_month(
                     bidding_round, position, cache=cache
@@ -259,4 +274,10 @@ class BiddingRoundStatsService:
             ),
             "bids": bids,
         }
-        return RoundResultsResponseSerializer(data, context={"position": position}).data
+        serialized = RoundResultsResponseSerializer(
+            data, context={"position": position}
+        ).data
+        serialized["bids"] = sorted(
+            serialized["bids"], key=lambda row: row["member_name"].lower()
+        )
+        return serialized
