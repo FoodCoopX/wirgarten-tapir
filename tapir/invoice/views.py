@@ -16,7 +16,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
 from django.views.generic import TemplateView, View
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -137,7 +137,14 @@ class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):
 class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(responses={204: None})
+    @extend_schema(
+        responses={
+            204: None,
+            409: OpenApiResponse(
+                description="The document is sent or has a credit note; cancel it instead."
+            ),
+        }
+    )
     def delete(self, request, invoice_id):
         if not request.user.has_perm(Permission.Payments.MANAGE):
             raise PermissionDenied
