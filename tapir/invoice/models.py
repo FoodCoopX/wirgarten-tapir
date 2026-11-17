@@ -145,6 +145,10 @@ class InvoiceDeletedLogEntry(ModelLogEntry):
     template_name = "invoice/log/invoice_deleted_log_entry.html"
 
 
+class InvoiceCancelledLogEntry(ModelLogEntry):
+    template_name = "invoice/log/invoice_cancelled_log_entry.html"
+
+
 class InvoiceNumberSequence(TapirModel):
     """The number counter of one document type and year.
 

@@ -41,3 +41,10 @@ class TestInvoiceFeatureFlag(InvoiceViewsTestBase):
         for url in urls:
             with self.subTest(url=url):
                 self.assertStatusCode(self.client.get(url), 404)
+
+    def test_cancel_featureFlagOff_returns404(self):
+        response = self.client.post(
+            reverse("invoice:invoice_cancel", args=[self.invoice.id])
+        )
+
+        self.assertStatusCode(response, 404)
