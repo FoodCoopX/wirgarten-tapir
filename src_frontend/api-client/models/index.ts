@@ -120,6 +120,7 @@ export * from "./IncreaseAssociationDepositRequestRequest";
 export * from "./Ingredient";
 export * from "./IngredientRequest";
 export * from "./Invoice";
+export * from "./InvoiceCancelRequestRequest";
 export * from "./InvoiceItem";
 export * from "./InvoiceStatusEnum";
 export * from "./Joker";

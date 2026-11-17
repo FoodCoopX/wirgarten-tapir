@@ -138,6 +138,7 @@ models/IncreaseAssociationDepositRequestRequest.ts
 models/Ingredient.ts
 models/IngredientRequest.ts
 models/Invoice.ts
+models/InvoiceCancelRequestRequest.ts
 models/InvoiceItem.ts
 models/InvoiceStatusEnum.ts
 models/Joker.ts
