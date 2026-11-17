@@ -107,6 +107,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "tapir.payments.tasks.create_credits_for_jokers",
         "schedule": celery.schedules.crontab(hour="4", minute="0"),
     },
+    "repair_missing_credit_payouts": {
+        "task": "tapir.payments.tasks.repair_missing_credit_payouts",
+        "schedule": celery.schedules.crontab(hour="4", minute="45"),
+    },
     "clean_members_without_subscription_task": {
         "task": "tapir.pickup_locations.tasks.clean_members_without_subscription_task",
         "schedule": celery.schedules.crontab(hour="3", minute="0"),

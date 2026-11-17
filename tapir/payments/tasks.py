@@ -2,6 +2,9 @@ import datetime
 
 from celery import shared_task
 
+from tapir.payments.services.credit_payout_repair_service import (
+    CreditPayoutRepairService,
+)
 from tapir.payments.services.joker_credit_creator import JokerCreditCreator
 from tapir.payments.services.month_payment_builder import MonthPaymentBuilder
 from tapir.payments.services.payment_export_builder import PaymentExportBuilder
@@ -57,3 +60,8 @@ def create_credits_for_jokers(reference_date: datetime.date | None = None):
         reference_date=reference_date,
         cache=cache,
     )
+
+
+@shared_task
+def repair_missing_credit_payouts():
+    CreditPayoutRepairService.repair_missing_payouts(dry_run=False, cache={})
