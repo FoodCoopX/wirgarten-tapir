@@ -230,8 +230,9 @@ class Command(BaseCommand):
         numbers = ", ".join(invoice.number or invoice.id for invoice in blocked)
         raise CommandError(
             f"{len(blocked)} of {len(invoices)} invoices of the period containing "
-            f"{reference_date} cannot be deleted ({numbers}). Sent invoices and invoices with a "
-            f"credit note have to be cancelled instead: 'invoices cancel'."
+            f"{reference_date} cannot be deleted ({numbers}). Sent or already cancelled "
+            f"invoices and invoices with a credit note cannot be deleted; use "
+            f"'invoices cancel' to cancel a sent invoice."
         )
 
     def _get_invoices_of_the_period(
