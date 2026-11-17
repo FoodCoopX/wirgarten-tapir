@@ -57,7 +57,7 @@ class PaymentExportIntendedUseBuilder:
                 ),
                 payment=payment,
                 cache=cache,
-            )
+            ).text
 
         return (
             f"{get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)}, "

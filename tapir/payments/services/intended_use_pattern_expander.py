@@ -12,6 +12,7 @@ from tapir.payments.models import MemberCredit
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
+from tapir.payments.services.sepa_xml_base import SepaXmlGeneratorBase
 from tapir.payments.types import TokenReplacers, ExpandedIntendedUse
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -286,11 +287,7 @@ class IntendedUsePatternExpander:
 
     @staticmethod
     def _sanitize_as_in_export(intended_use: str) -> str:
-        from tapir.payments.services.pain_008_xml_string_generator import (
-            Pain008XmlStringGenerator,
-        )
-
-        return Pain008XmlStringGenerator.sanitize_text(intended_use)
+        return SepaXmlGeneratorBase.sanitize_text(intended_use)
 
     @classmethod
     def _apply_replacements_for_line(
@@ -358,7 +355,7 @@ class IntendedUsePatternExpander:
         payment: Payment,
         cache: dict,
         token_value_overrides: dict[str, str] | None = None,
-    ):
+    ) -> ExpandedIntendedUse:
         if token_value_overrides is None:
             token_value_overrides = {}
 
@@ -375,8 +372,10 @@ class IntendedUsePatternExpander:
             ),
         }
 
-        return cls._apply_replacements(
-            pattern, replacements, token_value_overrides=token_value_overrides
+        return cls._fit_to_max_length(
+            cls._apply_replacements(
+                pattern, replacements, token_value_overrides=token_value_overrides
+            )
         )
 
     @classmethod
