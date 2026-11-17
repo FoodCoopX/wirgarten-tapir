@@ -36,3 +36,10 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "sent_at",
             "items",
         ]
+
+
+class InvoiceCancelRequestSerializer(serializers.Serializer):
+    create_credit_note = serializers.BooleanField(
+        default=False,
+        help_text="Create the credit note that corrects the cancelled document.",
+    )

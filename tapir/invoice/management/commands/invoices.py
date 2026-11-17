@@ -1,8 +1,10 @@
-"""Batch access to invoices: create, list and delete.
+"""Batch access to invoices: create, list, delete and cancel.
 
 It uses the same services as the API, so there is no second code path to keep in sync.
 ``--reference-date`` is what makes backfills possible: the services work on the period
 that contains that date, so a past month is generated exactly like the current one.
+A document that has been sent or that a credit note corrects cannot be deleted; it is cancelled
+instead, optionally with a credit note that reverses every position.
 
 Examples
 --------
@@ -10,6 +12,7 @@ Examples
     manage.py invoices create --reference-date 2026-01-01
     manage.py invoices list --reference-date 2026-01-15
     manage.py invoices delete --reference-date 2026-01-01 --dry-run
+    manage.py invoices cancel --reference-date 2026-01-01 --create-credit-note
 """
 
 import datetime
@@ -18,30 +21,37 @@ from django.core.management import BaseCommand, CommandError
 from django.db import transaction
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.invoice.config import INVOICE_DOCUMENT_TYPE_INVOICE
 from tapir.invoice.models import Invoice
 from tapir.invoice.services.invoice_builder import InvoiceBuilder
 from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
+from tapir.invoice.services.invoice_cancellation_service import (
+    InvoiceCancellationService,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import format_currency, get_today
 
 ACTION_CREATE = "create"
 ACTION_LIST = "list"
 ACTION_DELETE = "delete"
+ACTION_CANCEL = "cancel"
 
 
 class Command(BaseCommand):
     help = (
-        "Create, list or delete invoices in batch. "
+        "Create, list, delete or cancel invoices in batch. "
         "--reference-date (ISO) picks the period that contains that date, which is what backfills "
         "need; without it today is used. "
         "Examples: 'invoices create --reference-date 2026-01-01', "
         "'invoices list --reference-date 2026-01-15', "
-        "'invoices delete --reference-date 2026-01-01 --dry-run'."
+        "'invoices delete --reference-date 2026-01-01 --dry-run', "
+        "'invoices cancel --reference-date 2026-01-01 --create-credit-note'."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "action", choices=[ACTION_CREATE, ACTION_LIST, ACTION_DELETE]
+            "action",
+            choices=[ACTION_CREATE, ACTION_LIST, ACTION_DELETE, ACTION_CANCEL],
         )
         parser.add_argument(
             "--reference-date",
@@ -50,12 +60,17 @@ class Command(BaseCommand):
         parser.add_argument(
             "--dry-run",
             action="store_true",
-            help="Only report what would be deleted",
+            help="Only report what would be deleted or cancelled",
         )
         parser.add_argument(
             "--no-confirm",
             action="store_true",
             help="Don't ask for confirmation before deleting",
+        )
+        parser.add_argument(
+            "--create-credit-note",
+            action="store_true",
+            help="Cancel with a credit note that reverses every position",
         )
 
     def handle(self, *args, **options):
@@ -72,6 +87,12 @@ class Command(BaseCommand):
                 reference_date=reference_date,
                 dry_run=options["dry_run"],
                 no_confirm=options["no_confirm"],
+            )
+        elif action == ACTION_CANCEL:
+            self._cancel(
+                reference_date=reference_date,
+                dry_run=options["dry_run"],
+                create_credit_note=options["create_credit_note"],
             )
 
     def _get_reference_date(self, value) -> datetime.date:
@@ -127,34 +148,93 @@ class Command(BaseCommand):
         dry_run: bool,
         no_confirm: bool,
     ) -> None:
-        invoices = self._get_invoices_of_the_period(reference_date=reference_date)
-        invoice_count = invoices.count()
+        invoices = list(
+            self._get_invoices_of_the_period(
+                reference_date=reference_date,
+                document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
+            )
+        )
+        self._raise_if_a_document_cannot_be_deleted(
+            invoices=invoices, reference_date=reference_date
+        )
 
         if dry_run:
             self.stdout.write(
-                f"Dry run: {invoice_count} invoices would be deleted for the period containing "
+                f"Dry run: {len(invoices)} invoices would be deleted for the period containing "
                 f"{reference_date}."
             )
             return
 
         if not no_confirm:
             answer = input(
-                f"Delete {invoice_count} invoices of the period containing {reference_date}? "
+                f"Delete {len(invoices)} invoices of the period containing {reference_date}? "
                 f"Maybe do a backup first :) [y/N] "
             ).lower()
             if answer not in ["y", "yes"]:
                 self.stdout.write("Aborting")
                 return
 
-        for invoice in list(invoices):
+        for invoice in invoices:
             InvoiceDeletionService.delete_invoice(invoice=invoice)
-        self.stdout.write(f"Deleted {invoice_count} invoices.")
+        self.stdout.write(f"Deleted {len(invoices)} invoices.")
 
-    def _get_invoices_of_the_period(self, reference_date: datetime.date):
-        return (
-            Invoice.objects.filter(
-                period_start__lte=reference_date, period_end__gte=reference_date
+    @transaction.atomic
+    def _cancel(
+        self,
+        reference_date: datetime.date,
+        dry_run: bool,
+        create_credit_note: bool,
+    ) -> None:
+        invoices = list(
+            self._get_invoices_of_the_period(
+                reference_date=reference_date,
+                document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
             )
-            .prefetch_related("items")
-            .order_by("member__last_name")
         )
+
+        if dry_run:
+            with_credit_note = (
+                " with a cancellation credit note" if create_credit_note else ""
+            )
+            self.stdout.write(
+                f"Dry run: {len(invoices)} invoices would be cancelled{with_credit_note} "
+                f"for the period containing {reference_date}."
+            )
+            return
+
+        cache = {}
+        for invoice in invoices:
+            InvoiceCancellationService.cancel(
+                invoice=invoice,
+                create_credit_note=create_credit_note,
+                cache=cache,
+            )
+        self.stdout.write(f"Cancelled {len(invoices)} invoices.")
+
+    def _raise_if_a_document_cannot_be_deleted(
+        self, invoices: list[Invoice], reference_date: datetime.date
+    ) -> None:
+        blocked = [
+            invoice
+            for invoice in invoices
+            if not InvoiceCancellationService.can_delete(invoice)
+        ]
+        if len(blocked) == 0:
+            return
+
+        numbers = ", ".join(invoice.number or invoice.id for invoice in blocked)
+        raise CommandError(
+            f"{len(blocked)} of {len(invoices)} invoices of the period containing "
+            f"{reference_date} cannot be deleted ({numbers}). Sent invoices and invoices with a "
+            f"credit note have to be cancelled instead: 'invoices cancel'."
+        )
+
+    def _get_invoices_of_the_period(
+        self, reference_date: datetime.date, document_type: str | None = None
+    ):
+        queryset = Invoice.objects.filter(
+            period_start__lte=reference_date, period_end__gte=reference_date
+        )
+        if document_type is not None:
+            queryset = queryset.filter(document_type=document_type)
+        return queryset.prefetch_related("items").order_by("member__last_name")
