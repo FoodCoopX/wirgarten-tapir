@@ -11170,6 +11170,10 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
       required:
       - can_be_hard_deleted
       - created_at
@@ -11257,10 +11261,19 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
       required:
       - description_in_bestell_wizard
       - name
       - order_in_bestell_wizard
+    AssociationMembershipTypeTaxCategoryEnum:
+      enum:
+      - O
+      type: string
+      description: '* `O` - Nicht steuerbar'
     AutoRenewedItem:
       type: object
       properties:
@@ -18232,6 +18245,10 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
     PatchedBidAdminRequest:
       type: object
       properties:
@@ -21057,6 +21074,7 @@ components:
     PurposeEnum:
       enum:
       - product_contracts
+      - product_contracts_out_of_scope
       - association_membership
       - coop_shares
       - solidarity_without_product
@@ -21064,6 +21082,7 @@ components:
       type: string
       description: |-
         * `product_contracts` - Produktverträge und laufende Beiträge
+        * `product_contracts_out_of_scope` - Produktverträge (nicht steuerbar)
         * `association_membership` - Vereinsbeiträge
         * `coop_shares` - Genossenschaftsanteile
         * `solidarity_without_product` - Solidarbeitrag ohne Produktvertrag

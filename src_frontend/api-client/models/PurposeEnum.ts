@@ -14,6 +14,7 @@
 
 /**
  * * `product_contracts` - Produktverträge und laufende Beiträge
+ * * `product_contracts_out_of_scope` - Produktverträge (nicht steuerbar)
  * * `association_membership` - Vereinsbeiträge
  * * `coop_shares` - Genossenschaftsanteile
  * * `solidarity_without_product` - Solidarbeitrag ohne Produktvertrag
@@ -22,6 +23,7 @@
  */
 export const PurposeEnum = {
   ProductContracts: "product_contracts",
+  ProductContractsOutOfScope: "product_contracts_out_of_scope",
   AssociationMembership: "association_membership",
   CoopShares: "coop_shares",
   SolidarityWithoutProduct: "solidarity_without_product",
