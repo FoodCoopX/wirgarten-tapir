@@ -114,7 +114,7 @@ class ZugferdMetadataBuilder:
             "{%s}CrossIndustryInvoice" % NAMESPACES["rsm"], nsmap=NAMESPACES
         )
         cls._add_document_context(root)
-        cls._add_exchanged_document(root, invoice=invoice)
+        cls._add_exchanged_document(root, invoice=invoice, context=context)
 
         transaction = cls._sub_element(root, "rsm:SupplyChainTradeTransaction")
         # CII fixes this sequence: all line items, then agreement, delivery, settlement.
@@ -248,7 +248,7 @@ class ZugferdMetadataBuilder:
         )
 
     @classmethod
-    def _add_exchanged_document(cls, root, invoice: Invoice) -> None:
+    def _add_exchanged_document(cls, root, invoice: Invoice, context: dict) -> None:
         document = cls._sub_element(root, "rsm:ExchangedDocument")
         cls._text(document, RAM_ID, invoice.number or "", required=True)
         type_code = (
@@ -262,6 +262,13 @@ class ZugferdMetadataBuilder:
         )
         date_time_string.set("format", "102")
         date_time_string.text = invoice.invoice_date.strftime("%Y%m%d")
+        if context.get("tax_note"):
+            cls._text(
+                cls._sub_element(document, "ram:IncludedNote"),
+                "ram:Content",
+                context["tax_note"],
+                required=True,
+            )
 
     @classmethod
     def _add_header_agreement(cls, transaction, context: dict) -> None:
@@ -279,6 +286,7 @@ class ZugferdMetadataBuilder:
         seller = cls._sub_element(agreement, "ram:SellerTradeParty")
         if (
             context.get("is_out_of_scope_document", False)
+            or context.get("is_section_19_document", False)
             or not context["company"]["vat_id"]
         ) and context["company"]["tax_number"]:
             # BR-CO-26 needs a seller identifier (BT-29), a legal registration identifier
@@ -314,7 +322,9 @@ class ZugferdMetadataBuilder:
     @classmethod
     def _add_seller_tax_registration(cls, seller, context: dict) -> None:
         company = context["company"]
-        if context.get("is_out_of_scope_document", False):
+        if context.get("is_out_of_scope_document", False) or context.get(
+            "is_section_19_document", False
+        ):
             if company["tax_number"]:
                 registration_id = cls._text(
                     cls._sub_element(seller, RAM_SPECIFIED_TAX_REGISTRATION),
