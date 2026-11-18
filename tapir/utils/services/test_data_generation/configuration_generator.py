@@ -179,12 +179,11 @@ class ConfigurationGenerator:
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES
         ).update(value=True)
 
-        product_category = "O" if organization == Organization.VIERLANDE else "TAX_RATE"
-        TapirParameter.objects.filter(
-            key=ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY
-        ).update(value=product_category)
+        ProductType.objects.update(
+            tax_category=("O" if organization == Organization.VIERLANDE else "TAX_RATE")
+        )
+        AssociationMembershipType.objects.update(tax_category="O")
         for key in (
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
             ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
         ):

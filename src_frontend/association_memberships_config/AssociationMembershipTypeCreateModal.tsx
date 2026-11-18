@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Form, Modal } from "react-bootstrap";
-import { AssociationsApi } from "../api-client";
+import {
+  AssociationMembershipTypeTaxCategoryEnum,
+  AssociationsApi,
+} from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
@@ -31,6 +34,10 @@ const AssociationMembershipTypeCreateModal: React.FC<
   const [order, setOrder] = useState(1);
   const [hiddenInBestellWizard, setHiddenInBestellWizard] = useState(false);
   const [isSupportingMembership, setIsSupportingMembership] = useState(false);
+  const [taxCategory, setTaxCategory] =
+    useState<AssociationMembershipTypeTaxCategoryEnum>(
+      AssociationMembershipTypeTaxCategoryEnum.O,
+    );
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -59,6 +66,7 @@ const AssociationMembershipTypeCreateModal: React.FC<
           descriptionInBestellWizard: description,
           hiddenInBestellWizard: hiddenInBestellWizard,
           isSupportingMembership: isSupportingMembership,
+          taxCategory: taxCategory,
         },
       })
       .then(onCreated)
@@ -120,6 +128,25 @@ const AssociationMembershipTypeCreateModal: React.FC<
             <Form.Text>
               Pflichtfeld. Wird im BestellWizard angezeigt, wenn der
               Mitgliedschafttyp aufgeklappt wird. HTML ist erlaubt.
+            </Form.Text>
+          </Form.Group>
+          <Form.Group className={"mt-2"}>
+            <Form.Label>Steuerkategorie</Form.Label>
+            <Form.Select
+              value={taxCategory}
+              onChange={(event) =>
+                setTaxCategory(
+                  event.target
+                    .value as AssociationMembershipTypeTaxCategoryEnum,
+                )
+              }
+            >
+              <option value={"O"}>O – nicht steuerbar</option>
+            </Form.Select>
+            <Form.Text>
+              O = echter Mitgliedsbeitrag ohne individuelle Gegenleistung (UStAE
+              1.4; BFH 13.11.2025 – V R 4/23 prüfen). Weitere Kategorien können
+              später ergänzt werden.
             </Form.Text>
           </Form.Group>
           <Form.Group className={"mt-2"}>

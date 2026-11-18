@@ -22,6 +22,11 @@ if typing.TYPE_CHECKING:
     )
 
 
+OPTIONS_COOP_SHARE_TAX_CATEGORY = [
+    ("O", "O – nicht steuerbar (Einlage)"),
+]
+
+
 class ParameterDefinitionsBusiness:
     @classmethod
     def define_all_member_business(cls, importer: ParameterDefinitions):
@@ -54,6 +59,21 @@ class ParameterDefinitionsBusiness:
                 show_only_when=legal_status_is_cooperative,
             ),
             enabled=is_debug_instance(),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            label="Steuerkategorie der Genossenschaftsanteile",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="O",
+            description="O = nicht steuerbar (Einlage/Geschäftsguthaben); keine USt. "
+            "Weitere Kategorien können später ergänzt werden.",
+            category=ParameterCategory.BUSINESS,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                options=OPTIONS_COOP_SHARE_TAX_CATEGORY,
+                show_only_when=legal_status_is_cooperative,
+            ),
         )
         order_priority -= 1
 
