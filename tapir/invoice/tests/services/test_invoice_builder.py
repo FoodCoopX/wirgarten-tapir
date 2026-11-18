@@ -105,9 +105,11 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
     @staticmethod
     def create_product_type(
-        tax_rate: float | None = 0.07, name: str = PRODUCT_TYPE_NAME
+        tax_rate: float | None = 0.07,
+        name: str = PRODUCT_TYPE_NAME,
+        tax_category: str = "TAX_RATE",
     ):
-        product_type = ProductTypeFactory.create(name=name)
+        product_type = ProductTypeFactory.create(name=name, tax_category=tax_category)
         if tax_rate is not None:
             TaxRate.objects.create(
                 product_type=product_type,
@@ -336,9 +338,6 @@ class TestInvoiceBuilder(TapirIntegrationTest):
     def test_buildInvoicesForMember_associationMembershipSeparate_getsItsOwnInvoice(
         self,
     ):
-        self._set_parameter(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE, True
-        )
         member = MemberFactory.create()
         self.create_product_type()
         create_payment(member, PRODUCT_TYPE_NAME, "107.00", day(1), day(1, 31))
@@ -363,9 +362,8 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         )
 
     def test_buildInvoicesForMember_negativePayment_isANegativePosition(self):
-        self._set_parameter(ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, "O")
         member = MemberFactory.create()
-        product_type = self.create_product_type()
+        product_type = self.create_product_type(tax_rate=None, tax_category="O")
         SubscriptionFactory.create(
             member=member, period=self.growing_period, product__type=product_type
         )
