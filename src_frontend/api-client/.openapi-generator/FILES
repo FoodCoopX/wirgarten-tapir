@@ -40,6 +40,7 @@ models/AssociationMembershipType.ts
 models/AssociationMembershipTypePrice.ts
 models/AssociationMembershipTypePriceRequest.ts
 models/AssociationMembershipTypeRequest.ts
+models/AssociationMembershipTypeTaxCategoryEnum.ts
 models/AutomatedExportCycleEnum.ts
 models/AvailableBreadsForDeliveryListResponse.ts
 models/AvailableSegmentsResponse.ts

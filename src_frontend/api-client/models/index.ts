@@ -21,6 +21,7 @@ export * from "./AssociationMembershipType";
 export * from "./AssociationMembershipTypePrice";
 export * from "./AssociationMembershipTypePriceRequest";
 export * from "./AssociationMembershipTypeRequest";
+export * from "./AssociationMembershipTypeTaxCategoryEnum";
 export * from "./AutomatedExportCycleEnum";
 export * from "./AvailableBreadsForDeliveryListResponse";
 export * from "./AvailableSegmentsResponse";
