@@ -63,9 +63,9 @@ Rechnungen folgen dem Zahlungsrhythmus des Mitglieds: monatlich, vierteljährlic
 jährlich, jeweils auf die Vertragsperiode begrenzt. Eine erste, mitten in der Periode beginnende
 Rhythm wird an ihrem Start abgeschnitten, damit die Perioden lückenlos bleiben. Gutschriften sind
 immer monatlich, unabhängig vom Zahlungsrhythmus. Die Anlässe sind Produktverträge und laufende
-Beiträge, Vereinsbeiträge (eigenes Dokument bei `INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE`
-oder wenn die Kategorie O ist), Genossenschaftsanteile, der Solidarbeitrag ohne Produktvertrag
-(eigene O-Rechnung, wenn die Produktverträge nicht O sind) und Rechnungsgutschriften.
+Beiträge, Vereinsbeiträge (immer ein eigenes Dokument), Genossenschaftsanteile, der Solidarbeitrag
+ohne Produktvertrag (eigene O-Rechnung, wenn die Produktverträge nicht O sind) und
+Rechnungsgutschriften.
 
 *Begründung:* Die Periode muss zur Zahlung passen, die sie abbildet. Gutschriften sind monatliche
 Korrekturen; sie dürfen nicht an einen längeren Zahlungsrhythmus gebunden werden.
@@ -321,16 +321,22 @@ wäre dagegen bereits vorbei und würde die Gutschrift fälschlich blockieren.
 
 ### E21 — Umsatzsteuer: Kategorien, O-Dokumente und Steuerkennung
 
-Die Umsatzsteuer ist pro Positionsart konfigurierbar, nicht als globaler Schalter:
+Die Umsatzsteuer ist pro Positionsart konfiguriert, nicht als globaler Schalter:
 
 | Position | Werte | Rechtsgrundlage |
 |---|---|---|
-| Produktverträge | `TAX_RATE`, `O` | O: § 1 Abs. 1 Nr. 1 UStG (ideeller Bereich); TAX_RATE: § 12 UStG |
-| Lieferzuschlag | folgt Produkt | § 1 Abs. 1 Nr. 1 UStG / § 12 UStG |
-| Genossenschaftsanteile | `O`, `E`, `S_7`, `S_19` | § 1 Abs. 1 Nr. 1 UStG / § 4 UStG / § 12 UStG |
-| Vereinsbeiträge | `O`, `E`, `S_7`, `S_19` | § 1 Abs. 1 Nr. 1 UStG, UStAE 1.4 Abs. 1 / § 4 / § 12 |
+| Produktverträge | `TAX_RATE`, `O` je `ProductType` | O: § 1 Abs. 1 Nr. 1 UStG (kein Leistungsaustausch); TAX_RATE: § 12 UStG |
+| Lieferzuschlag | folgt den aktiven Produkten | § 1 Abs. 1 Nr. 1 UStG / § 12 UStG |
+| Genossenschaftsanteile | `O` | § 1 Abs. 1 Nr. 1 UStG (Einlage) |
+| Vereinsbeiträge | `O` je `AssociationMembershipType` | § 1 Abs. 1 Nr. 1 UStG, UStAE 1.4 Abs. 1 |
 | Soli ohne Produktvertrag | `O`, `E`, `S_7`, `S_19` | § 1 Abs. 1 Nr. 1 / § 4 / § 12 |
-| Soli mit Produktvertrag | folgt Produkt | § 1 Abs. 1 Nr. 1 / § 12 |
+| Soli mit Produktvertrag | folgt den aktiven Produkten | § 1 Abs. 1 Nr. 1 / § 12 |
+
+`INVOICE_TAX_REGIME` wählt die Bewertung steuerbarer Leistungen: `STANDARD` (§ 12, 7 %/19 %),
+`SECTION_24` (§ 24, nur 5,5 %/7,8 %/19 %) oder `SECTION_19` (§ 19, `E / 0 %` mit eigenem
+Freistellungsgrund, ohne USt-IdNr. auf dem Beleg). `Invoice.tax_regime` und `Invoice.tax_note`
+halten Regime und Hinweis am Dokument fest; eine spätere Parameteränderung schreibt bestehende
+Belege nicht um. O bleibt in jedem Regime O.
 
 Die Kategorie ist eine Auswahlhilfe, kein Automatismus aus „gemeinnützig“: echte Beiträge und
 Spenden sind O, eine individuelle Leistung ist S, E braucht einen konkreten § 4 UStG-Tatbestand.
@@ -338,21 +344,25 @@ Eine Anerkennung des Finanzamts kann KSt/GewSt/Satzung betreffen, nicht USt; die
 der Gemüseproduktion ist die konfigurierte Rechtsauffassung, `TAX_RATE` bleibt die Alternative.
 
 **O ist exklusiv** (EN 16931 BR-O-11/12): Geno- und Vereinsrechnungen sind bei O immer eigene
-Dokumente; die Vereinsrechnung wird bei O unabhängig vom bestehenden Parameter erzwungen. Ist die
-Produktkategorie O, ist die Produktrechnung O-only und enthält Produkte, Lieferzuschlag und
-Solidarbeitrag. Nur bei `TAX_RATE` und Soli-ohne-Vertrag O wird der O-Anteil auf eine eigene
-Rechnung (`solidarity_without_product`) ausgelagert; der Steueranteil bleibt auf der Produktrechnung.
-Ein gemischter O/S- oder O/E-Beleg ist ein Konfigurationsfehler und wird nicht erzeugt.
+Dokumente; die Vereinsrechnung ist kein Schalter mehr, sondern existiert, sobald das Feature an
+ist. Produktverträge mit O laufen als `product_contracts_out_of_scope` getrennt von den steuerbaren
+`product_contracts`; ein Mitglied mit beiden Arten bekommt beide Belege, ein Mitglied mit nur
+O-Produkten einen O-Beleg. Lieferzuschlag und Solidarbeitrag folgen den aktiven Produkten. Nur
+wenn ein steuerbarer Produktvertrag existiert und Soli-ohne-Vertrag O ist, wird der O-Anteil auf
+eine eigene Rechnung (`solidarity_without_product`) ausgelagert. Ein gemischter O/S- oder
+O/E-Beleg ist ein Konfigurationsfehler und wird nicht erzeugt; die Validierung prüft zusätzlich
+die § 24-Sätze und den § 19-Freistellungsgrund.
 
 O-Dokumente führen keine USt-IdNr. (BR-O-02), sondern die Steuernummer als BT-32 und – für
 BR-CO-26 – als BT-29; das PDF blendet die USt-IdNr. aus. S/E/Z akzeptieren USt-IdNr. oder
-Steuernummer (§ 14 Abs. 4 Nr. 2 UStG). O hat keinen Satz (BR-O-05) und `VATEX-EU-O` (BR-O-10);
-E hat 0 % und einen Freistellungsgrund (BR-E-05/BR-E-10); Z hat 0 % ohne Grund (BR-Z-05/BR-Z-10).
-Negative O-Positionen werden im ZUGFeRD zu O-Allowances ohne Satz.
+Steuernummer (§ 14 Abs. 4 Nr. 2 UStG); im § 19-Regime entfällt die USt-IdNr. und der § 19-Hinweis
+steht am Dokument. O hat keinen Satz (BR-O-05) und `VATEX-EU-O` (BR-O-10); E hat 0 % und einen
+Freistellungsgrund (BR-E-05/BR-E-10); Z hat 0 % ohne Grund (BR-Z-05/BR-Z-10). Negative
+O-Positionen werden im ZUGFeRD zu O-Allowances ohne Satz.
 
 `PublicProductTypeSerializer.prices_include_vat` steuert die „inkl. MwSt“-Anzeige im
-BestellWizard; bei Produkt O ist sie aus. Der Solidarbeitrag bleibt dort und im Mitgliederbereich
-ein Bruttobetrag ohne Netto-/Brutto-Aufteilung.
+BestellWizard über die Kategorie des Produkttyps; bei O ist sie aus. Der Solidarbeitrag bleibt dort
+und im Mitgliederbereich ein Bruttobetrag ohne Netto-/Brutto-Aufteilung.
 
 Umgesetzt wird das je Position in `InvoiceTaxService`, das eine Zahlung an Intervallgrenzen statt
 tageweise aufteilt: Vertragsbeginn und -ende, Beitragswechsel, Steuersatzwechsel und Monatsanfänge
@@ -361,8 +371,10 @@ Segmente, Gewichte und Cent-Anteile bleiben damit unverändert (gemessen: 10,8 m
 nachher für einen 365-Tage-Solidarbeitrag, 31,5 ms gegenüber 1,6 ms für 1096 Tage). `InvoiceItem`
 speichert `tax_category`, `tax_exemption_reason` und `tax_exemption_reason_code` als Snapshot; die
 Migration ordnet bestehende Positionen `Z`/`S` zu. Eine Storno-Gutschrift kopiert die Klassifikation
-der korrigierten Positionen. Die Demo-Daten setzen die Produktkategorie je Organisationsprofil:
-Vierlande rechnet `O`, die übrigen Profile `TAX_RATE`.
+der korrigierten Positionen. Die Demo-Daten setzen die Produktkategorie je Produkttyp: Vierlande
+rechnet `O`, die übrigen Profile `TAX_RATE`; Vereinsbeiträge und Genossenschaftsanteile sind überall
+O.
+
 
 Zwei Festlegungen sind vorläufig und bleiben unverändert, bis das Steuerbüro entscheidet:
 
@@ -397,9 +409,10 @@ wäre eine eigene Anpassung von `zugferd_metadata_builder.py` und `invoice_tax_s
 - Stornierte Rechnungen bleiben sichtbar und können mit einer Storno-Gutschrift korrigiert werden;
   hart gelöscht wird nur im Datenreset.
 - Fehlende Auszahlungen werden täglich um 04:45 repariert.
-- Offene Punkte: Die USt-Kategorien sind pro Position umsetzbar; O/O/O ist eine mögliche
-  Konfiguration. Die O-Einordnung der Gemüseproduktion ist die konfigurierte Rechtsauffassung;
-  eine KSt/GewSt-Anerkennung ersetzt keinen USt-Freistellungsbescheid. Payment Means 59 und der
+- Offene Punkte: Die USt-Kategorien sind pro Position umsetzbar; Produkttypen tragen
+  `TAX_RATE`/`O`, Vereinsbeiträge und Genossenschaftsanteile sind O, das Regime wählt § 12, § 24
+  oder § 19. Die O-Einordnung der Gemüseproduktion ist die konfigurierte Rechtsauffassung; eine
+  KSt/GewSt-Anerkennung ersetzt keinen USt-Freistellungsbescheid. Payment Means 59 und der
   höchste Credit-Satz sind vorläufig und mit dem Steuerbüro abzustimmen; die CSV-Spalten sind
   ebenfalls mit dem Steuerbüro abzustimmen; XRechnung ist nicht Ziel; elektronische Adressen und
   Buyer Reference sind konfigurierbar; die Zahlungskontrolle gleicht noch keine Bankauszüge ab; ein

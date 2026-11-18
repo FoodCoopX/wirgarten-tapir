@@ -181,16 +181,33 @@ rebuilding payments does not change an existing invoice. "Neu erstellen" only re
 
 The invoice stack has no single "VAT on/off" switch. Each position family has a category:
 
-| Position | Options | Legal basis | Default |
+| Position | Category / rate | Source | Default |
 |---|---|---|---|
-| Product contracts | `O` or `TAX_RATE` | O: § 1 Abs. 1 Nr. 1 UStG (ideeller Bereich, no exchange of services); TAX_RATE: § 12 UStG from `TaxRate` | **TAX_RATE** |
-| Delivery charge | follows the product | O: § 1 Abs. 1 Nr. 1 UStG (ancillary supply); TAX_RATE: § 12 UStG | **TAX_RATE** (follows the product) |
-| Coop shares | O/E/S 7 %/S 19 % | O: § 1 Abs. 1 Nr. 1 UStG (equity contribution); E: § 4 UStG; S: § 12 UStG | **O** |
-| Association membership | O/E/S 7 %/S 19 % | O: § 1 Abs. 1 Nr. 1 UStG; UStAE 1.4 Abs. 1 (real membership fee); E: § 4 UStG; S: § 12 UStG | **O** |
-| Solidarity contribution with a product contract | follows the product | O: § 1 Abs. 1 Nr. 1 UStG (part of the contribution); TAX_RATE: § 12 UStG | **TAX_RATE** (follows the product) |
-| Solidarity contribution without a product contract | O/E/S 7 %/S 19 % | O: § 1 Abs. 1 Nr. 1 UStG (donation/real contribution); E: § 4 UStG; S: § 12 UStG | **O** |
-| Negative solidarity contribution with a contract | follows the product | O: § 1 Abs. 1 Nr. 1 UStG; TAX_RATE: § 12/§ 17 UStG | **TAX_RATE** (follows the product) |
+| Product contract | `TAX_RATE` or `O` | `ProductType.tax_category`; `TAX_RATE` uses the type's `TaxRate` (§ 12 UStG), `O` means no exchange of services (§ 1 Abs. 1 Nr. 1, § 2 Abs. 1 UStG) | **TAX_RATE** |
+| Delivery charge | follows the active products | `O` only when every active subscription is `O`; otherwise the highest rate of the contracts, or `E` in the § 19 regime | follows the products |
+| Coop shares | `O` | equity contribution; the parameter must stay `O` | **O** |
+| Association membership | `O` | `AssociationMembershipType.tax_category`; real membership fee (UStAE 1.4) | **O** |
+| Solidarity contribution with a product contract | follows the active products | `O` when all contracts are `O`, `E` in the § 19 regime, otherwise the configured/highest rate | follows the products |
+| Solidarity contribution without a product contract | `O`, `E`, `S_7`, `S_19` | parameter; § 19 forbids `S_7`/`S_19` | **O** |
+| Negative solidarity contribution with a contract | follows the active products | § 12/§ 17 UStG | follows the products |
 | Negative solidarity contribution without a contract | — | not allowed; `TapirImproperlyConfigured` | error |
+
+The product category is a property of the product type, not a global invoice switch: a catalog can
+mix taxable food, out-of-scope products and a membership, and each document only carries the
+positions that share its category.
+
+### Steuerregime
+
+`INVOICE_TAX_REGIME` selects how a taxable supply is rated:
+
+| Value | Meaning | Code behaviour |
+|---|---|---|
+| `STANDARD` | Regelbesteuerung (§ 12 UStG, 7 %/19 %) | rate from `TaxRate` |
+| `SECTION_24` | Durchschnittssätze (§ 24 UStG) | taxable product rates must be 5,5 %, 7,8 % or 19 %; documents carry the § 24 note; no input tax deduction |
+| `SECTION_19` | Kleinunternehmer (§ 19 UStG) | taxable supplies become `E / 0 %` with `INVOICE_SECTION_19_EXEMPTION_REASON`; documents carry the § 19 note and no VAT identifier |
+
+`Invoice.tax_regime` and `Invoice.tax_note` freeze the regime and the note at build time; a later
+parameter change does not rewrite existing documents. `O` positions stay `O` in every regime.
 
 ### Steuerart und Anerkennung
 
@@ -202,19 +219,22 @@ taxable because there is no exchange of services. The tax advisor confirms the c
 
 ### Categories and parameters
 
-| Parameter | Values | Meaning |
+| Setting | Values | Meaning |
 |---|---|---|
-| `INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY` | `TAX_RATE`, `O` | product contracts and everything that follows them |
-| `INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY` | `O`, `E`, `S_7`, `S_19` | association membership fee |
-| `INVOICE_COOP_SHARES_TAX_CATEGORY` | `O`, `E`, `S_7`, `S_19` | coop shares |
+| `ProductType.tax_category` | `TAX_RATE`, `O` | category of the product contracts of this type |
+| `AssociationMembershipType.tax_category` | `O` | category of the membership fee (only `O` today) |
+| `INVOICE_COOP_SHARES_TAX_CATEGORY` | `O` | coop shares; validation rejects anything else |
 | `INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY` | `O`, `E`, `S_7`, `S_19` | solidarity contribution without a product contract |
 | `INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE` | product type id or empty | product type whose rate the solidarity contribution uses; empty = highest rate of the member's contracts |
-| `INVOICE_TAX_EXEMPTION_REASON` | text | BT-120 for category E |
-| `INVOICE_TAX_EXEMPTION_REASON_CODE` | VATEX code or empty | optional BT-121 for category E |
+| `INVOICE_TAX_REGIME` | `STANDARD`, `SECTION_24`, `SECTION_19` | rating of taxable supplies |
+| `INVOICE_TAX_EXEMPTION_REASON` | text | BT-120 for category `E` after § 4 UStG |
+| `INVOICE_TAX_EXEMPTION_REASON_CODE` | VATEX code or empty | optional BT-121 for category `E` |
+| `INVOICE_SECTION_19_EXEMPTION_REASON` | text | BT-120 for `E` positions in the § 19 regime |
 
 The category is a **decision aid**, not an automatic function of "gemeinnützig": the nature of the
 payment decides. Real membership fees and donations are O; a taxable individual supply is S; E
-requires a concrete § 4 UStG basis. The tax advisor sets the category; the parameter implements it.
+requires a concrete § 4 UStG basis. The tax advisor sets the category; product types and membership
+types carry it, the parameters implement the rest.
 
 ### Segments
 
@@ -231,36 +251,38 @@ versus 1.6 ms for 1096 days). `InvoiceItem.tax_category`, `tax_exemption_reason`
 Category O means the document must not contain any other VAT category (EN 16931 BR-O-11/12).
 Consequences:
 
-- Coop shares and association membership fees in O always get their own invoice. The association
-  invoice is forced when the category is O, regardless of
-  `INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE`.
-- If the product contracts are O, the product invoice is O-only and contains the product lines, the
-  delivery charge and the solidarity contribution (with and without a contract). A period with only
-  O positions therefore produces one O invoice, not a split.
-- Only when the product category is `TAX_RATE` and the solidarity contribution without a contract is
-  O does the O part go to a separate invoice (`solidarity_without_product`). The taxable part stays
-  on the product invoice. A split payment can have items on both invoices; `only_uninvoiced` is
-  evaluated per purpose for that reason.
+- Coop shares and association membership fees in O always get their own invoice. The membership
+  invoice is no longer behind a "separate invoice" switch; it exists whenever the feature is on.
+- Product contracts with `O` are built as `product_contracts_out_of_scope`, separate from the
+  taxable `product_contracts` document. A member with only O products gets one O document; a member
+  with both kinds gets an O document and a taxable one.
+- The delivery charge and the solidarity contribution follow the active products and join the
+  document that matches their category. A member with a taxable contract and an O solidarity
+  contribution without a contract gets the O part on `solidarity_without_product`.
 - The builder validates the final item mix; an O/S or O/E mix raises
-  `TapirImproperlyConfigured` and creates no document.
+  `TapirImproperlyConfigured` and creates no document. Validation also checks the § 24 rates, the
+  § 19 exemption reason and that the optional position parameters fit the regime.
 
 ### Tax identifiers and e-invoice
 
 - S/E/Z documents need a seller VAT identifier or a seller tax registration identifier
-  (§ 14 Abs. 4 Nr. 2 UStG; EN 16931 BR-S-02/BR-E-02/BR-Z-02).
+  (§ 14 Abs. 4 Nr. 2 UStG; EN 16931 BR-S-02/BR-E-02/BR-Z-02). In the § 19 regime the VAT
+  identifier is omitted and the tax number is used instead; the document carries the § 19 note.
 - O documents must not contain a VAT identifier (BR-O-02). They use the tax number as BT-32 and,
   because BR-CO-26 needs a seller identifier, also as BT-29. The PDF hides the VAT identifier and
   shows the tax number.
 - O has no rate (BR-O-05) and carries `VATEX-EU-O` (BR-O-10). E has rate 0 and needs a reason
   (BR-E-05/BR-E-10). Z has rate 0 and no reason (BR-Z-05/BR-Z-10).
+- A § 24 document carries its regime note as `ram:IncludedNote` in the ZUGFeRD XML and in the PDF.
 - Negative O positions become document-level allowances in the ZUGFeRD XML, with the O category and
   no rate.
 
 ### BestellWizard
 
-`PublicProductTypeSerializer.prices_include_vat` is false when the product category is O and true
-when `TAX_RATE` yields a positive rate. The BestellWizard uses it for the "inkl. MwSt" text. The
-solidarity contribution itself is still displayed as a gross amount without a net/gross split.
+`PublicProductTypeSerializer.prices_include_vat` is false when the product type's category is `O`
+and true when `TAX_RATE` yields a positive rate. The BestellWizard uses it for the "inkl. MwSt"
+text. The solidarity contribution itself is still displayed as a gross amount without a net/gross
+split.
 
 ### Provisional decisions
 
@@ -361,9 +383,8 @@ period, not only for the overlapping days. It is a rule of the payment generatio
 (`MonthPaymentBuilderAssociationMembership`), not of the invoice builder: when the member has a
 subscription that overlaps the billed payment rhythm period, no membership `Payment` is created for
 that period. Because invoices are built from the stored payments, no membership invoice and no
-membership position on the product invoice follow from it. With
-`INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE` on, no association invoice is created for such a
-member; off, the product invoice simply has no membership position.
+membership position on the product invoice follow from it: the membership invoice is simply not
+created for such a member.
 
 Example: a member with a monthly payment rhythm and a membership from 1 January has a product
 contract that starts on 20 January. The contract covers 12 of the 31 days of the January rhythm
@@ -580,9 +601,9 @@ growing period** - the previous, current and next season - and each season is fi
 below the harvest share capacity (223 of 230 share units). Together with the backdated invoice dates
 that is what makes the demo show invoices for every season and not only for the current one.
 
-The demo data sets the product tax category per organization profile: the Vierlande profile bills
-as out of scope (`O`), the other profiles from `TaxRate`; association fees, coop shares and the
-solidarity contribution without a contract are `O` in every profile.
+The demo data sets the tax category per product type: the Vierlande profile bills as out of scope
+(`O`), the other profiles from `TaxRate`; every membership type, coop shares and the solidarity
+contribution without a contract are `O` in every profile.
 
 The test suite runs with `INVOICE_ENABLED` on (`TapirIntegrationTest.setUp`), so the feature is
 exercised by default; a test that needs it off sets the parameter itself.
@@ -594,7 +615,7 @@ exercised by default; a test that needs it off sets the parameter itself.
 | Lead time before the period | decided: none, see above |
 | "Minimal PDF" switch, black/white, size options | wired: `kind=minimal` writes one PDF without the e-invoice part with `optimize_images`/`jpeg_quality=60`; a black/white mode is pointless for a text-only template |
 | Invoices that are still to come (previews) | shown on the member page from the estimated payments, marked "VORSCHAU"; normal invoices only for periods that have not ended yet, credit notes also for past periods |
-| VAT treatment | implemented per position (`O`/`E`/`S_7`/`S_19`); the category is chosen by legal basis or assessment. O/O/O is one valid configuration for an organization whose activities are in the ideelle area; `TAX_RATE` is the alternative. |
+| VAT treatment | implemented per position: product types carry `TAX_RATE`/`O`, memberships and coop shares are `O`, the regime parameter selects § 12, § 24 or § 19. The tax advisor confirms the classification. |
 | Product type with `TaxRate` 0 | treated as `Z` (zero rated); an exempt (`E`) product type would need a separate rule. |
 | Payment means and credit tax rate | provisional: every document declares payment means 59, a credit note without a product contract takes the highest active rate; the tax advisor has not decided yet |
 | `PAID` from a bank statement | not implemented: the mark-paid action sets `PAID` and `paid_on`, a statement import does not exist yet |
