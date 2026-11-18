@@ -91,14 +91,9 @@ class ParameterKeys:
     PAYMENT_EXPORT_EXCLUSION_ENABLED = f"{PREFIX}.payment.export_exclusion_enabled"
     INVOICE_ENABLED = f"{PREFIX}.invoice.enabled"
     INVOICE_RECONCILIATION_ENABLED = f"{PREFIX}.invoice.reconciliation.enabled"
-    INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE = (
-        f"{PREFIX}.invoice.association_membership_separate_invoice"
-    )
-    INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY = (
-        f"{PREFIX}.invoice.product_contracts.tax_category"
-    )
-    INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY = (
-        f"{PREFIX}.invoice.association_membership.tax_category"
+    INVOICE_TAX_REGIME = f"{PREFIX}.invoice.tax_regime"
+    INVOICE_SECTION_19_EXEMPTION_REASON = (
+        f"{PREFIX}.invoice.section_19.exemption_reason"
     )
     INVOICE_COOP_SHARES_TAX_CATEGORY = f"{PREFIX}.invoice.coop_shares.tax_category"
     INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY = (

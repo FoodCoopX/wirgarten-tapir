@@ -8,7 +8,11 @@ from django.core.validators import (
 
 from tapir.configuration.models import TapirParameterDatatype
 from tapir.configuration.parameter import ParameterMeta
-from tapir.invoice.config import INVOICE_PDF_KIND_MINIMAL, INVOICE_PDF_KIND_ZUGFERD
+from tapir.invoice.config import (
+    INVOICE_PDF_KIND_MINIMAL,
+    INVOICE_PDF_KIND_ZUGFERD,
+    OPTIONS_INVOICE_TAX_REGIME,
+)
 from tapir.invoice.services.invoice_number_pattern_validator import (
     InvoiceNumberPatternValidator,
 )
@@ -27,10 +31,6 @@ OPTIONS_INVOICE_PDF_KIND = [
     (INVOICE_PDF_KIND_MINIMAL, "Minimal (nur PDF, ohne E-Rechnungsdaten)"),
 ]
 
-OPTIONS_PRODUCT_TAX_CATEGORY = [
-    ("TAX_RATE", "Satz aus TaxRate (7 %/19 %)"),
-    ("O", "O – nicht steuerbar (ideeller Bereich)"),
-]
 
 OPTIONS_ZERO_TAX_CATEGORY = [
     ("O", "O – nicht steuerbar"),
@@ -74,60 +74,6 @@ class ParameterDefinitionsInvoice:
         order_priority -= 1
 
         importer.parameter_definition(
-            key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
-            label="Vereinsbeiträge als Einzelrechnung",
-            datatype=TapirParameterDatatype.BOOLEAN,
-            initial_value=False,
-            description="Wenn aktiv, bekommen Vereinsbeiträge eine eigene Rechnung; sonst stehen sie mit den Produktverträgen auf einer Rechnung. Bei der Kategorie O (nicht steuerbar) wird die eigene Rechnung immer erzeugt. Genossenschaftsanteile haben immer eine eigene Rechnung.",
-            category=ParameterCategory.INVOICE,
-            order_priority=order_priority,
-        )
-        order_priority -= 1
-
-        importer.parameter_definition(
-            key=ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY,
-            label="Steuerkategorie der Produktverträge",
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="TAX_RATE",
-            description="TAX_RATE verwendet den Steuersatz des jeweiligen Produkttyps aus "
-            "TaxRate (7 %/19 %). O behandelt die Gemüseproduktion als ideellen Bereich "
-            "(nicht steuerbar, kein Leistungsaustausch). Bei O sind Produktrechnung, "
-            "Lieferzuschlag und Solidarbeitrag mit Produktvertrag O.",
-            category=ParameterCategory.INVOICE,
-            order_priority=order_priority,
-            meta=ParameterMeta(options=OPTIONS_PRODUCT_TAX_CATEGORY),
-        )
-        order_priority -= 1
-
-        importer.parameter_definition(
-            key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
-            label="Steuerkategorie der Vereinsbeiträge",
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="O",
-            description="O = nicht steuerbar (echter Mitgliedsbeitrag, eigene Rechnung), "
-            "E = steuerfrei nach § 4 UStG, S_7/S_19 = steuerpflichtig mit 7 %/19 %. "
-            "Gemeinnützigkeit allein entscheidet die Kategorie nicht.",
-            category=ParameterCategory.INVOICE,
-            order_priority=order_priority,
-            meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
-        )
-        order_priority -= 1
-
-        importer.parameter_definition(
-            key=ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
-            label="Steuerkategorie der Genossenschaftsanteile",
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="O",
-            description="O = nicht steuerbar (Einlage/Geschäftsguthaben), E = steuerfrei "
-            "nach § 4 UStG, S_7/S_19 = steuerpflichtig. Ein Genossenschaftsanteil ist "
-            "regelmäßig eine Einlage und damit O.",
-            category=ParameterCategory.INVOICE,
-            order_priority=order_priority,
-            meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
-        )
-        order_priority -= 1
-
-        importer.parameter_definition(
             key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
             label="Steuerkategorie des Solidarbeitrags ohne Produktvertrag",
             datatype=TapirParameterDatatype.STRING,
@@ -159,11 +105,12 @@ class ParameterDefinitionsInvoice:
 
         importer.parameter_definition(
             key=ParameterKeys.INVOICE_TAX_EXEMPTION_REASON,
-            label="Freistellungsgrund für steuerfreie Positionen (E)",
+            label="Freistellungsgrund für steuerfreie Positionen (E, § 4 UStG)",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Steuerfrei nach § 4 UStG",
-            description="Text (BT-120) für Positionen der Kategorie E. Der konkrete "
-            "§ 4-Tatbestand kann hier nachgetragen werden, ohne Code zu ändern.",
+            description="Text (BT-120) für Positionen der Kategorie E nach § 4 UStG. "
+            "Für § 19 gilt der eigene Parameter; der konkrete § 4-Tatbestand kann "
+            "hier nachgetragen werden.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
         )
@@ -181,6 +128,33 @@ class ParameterDefinitionsInvoice:
         )
         order_priority -= 1
 
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_TAX_REGIME,
+            label="Umsatzsteuer-Regime",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="STANDARD",
+            description="STANDARD = Regelbesteuerung (§ 12 UStG, 7 %/19 %). "
+            "SECTION_24 = Durchschnittssätze für landwirtschaftliche Betriebe "
+            "(§ 24 UStG, 7,8 %/5,5 %/19 %, kein Vorsteuerabzug). "
+            "SECTION_19 = Kleinunternehmer (§ 19 UStG, E / 0 %, kein Vorsteuerabzug, "
+            "keine USt-IdNr. auf der Rechnung). Schwellen und Vorsteuer prüft der "
+            "Steuerberater.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_INVOICE_TAX_REGIME),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_SECTION_19_EXEMPTION_REASON,
+            label="Freistellungsgrund für Kleinunternehmer (§ 19 UStG)",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Steuerbefreiung für Kleinunternehmer nach § 19 UStG",
+            description="Text (BT-120) für Positionen der Kategorie E im Regime "
+            "SECTION_19. Ein VATEX-Code ist dafür nicht vorgesehen.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
         importer.parameter_definition(
             key=ParameterKeys.INVOICE_NUMBER_PATTERN,
             label="Rechnungsnummer-Muster",
@@ -206,7 +180,7 @@ class ParameterDefinitionsInvoice:
         order_priority -= 1
 
         importer.parameter_definition(
-            key=ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
+            key=ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PATTERN,
             label="Gutschriftsnummer-Muster",
             datatype=TapirParameterDatatype.STRING,
             initial_value="GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
