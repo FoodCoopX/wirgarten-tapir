@@ -4,11 +4,12 @@ import { v4 as uuidv4 } from "uuid";
 import {
   DeliveriesApi,
   DeliveryCycleEnum,
-  type ExtendedProductTypeRequest,
   GrowingPeriod,
   NoticePeriodUnitEnum,
   ProductsApi,
   ProductType,
+  TaxCategoryF2bEnum,
+  type ExtendedProductTypeRequest,
   type ProductTypeAccordionInBestellWizard,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
@@ -61,6 +62,9 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
   const [noticePeriodDuration, setNoticePeriodDuration] = useState<number>(2);
   const [noticePeriodUnit, setNoticePeriodUnit] =
     useState<NoticePeriodUnitEnum>(NoticePeriodUnitEnum.Months);
+  const [taxCategory, setTaxCategory] = useState<TaxCategoryF2bEnum>(
+    TaxCategoryF2bEnum.TaxRate,
+  );
   const [taxRate, setTaxRate] = useState(0);
   const [taxRateChangeDate, setTaxRateChangeDate] = useState(new Date());
   const [singleSubscriptionOnly, setSingleSubscriptionOnly] = useState(false);
@@ -151,6 +155,7 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
     setIconLink(productType.iconLink ?? "");
     setCapacity(0);
     setDeliveryCycle(productType.deliveryCycle ?? "weekly");
+    setTaxCategory(productType.taxCategory ?? TaxCategoryF2bEnum.TaxRate);
     setTaxRate(0.19);
     setTaxRateChangeDate(new Date());
     setSingleSubscriptionOnly(productType.singleSubscriptionOnly ?? false);
@@ -175,6 +180,7 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
       descriptionBestellwizardShort: descriptionBestellwizardShort,
       mustBeSubscribedTo: mustBeSubscribedTo,
       singleSubscriptionOnly: singleSubscriptionOnly,
+      taxCategory: taxCategory,
       taxRateChangeDate: toApiDate(taxRateChangeDate),
       taxRate: taxRate,
       noticePeriodDuration: customNoticePeriodEnabled
@@ -316,6 +322,8 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
           setIsAffectedByJokers={setIsAffectedByJokers}
           showNoticePeriod={showNoticePeriod}
           canUpdateNoticePeriod={canUpdateNoticePeriod}
+          taxCategory={taxCategory}
+          setTaxCategory={setTaxCategory}
           taxRate={taxRate}
           setTaxRate={setTaxRate}
           taxRateChangeDate={taxRateChangeDate}

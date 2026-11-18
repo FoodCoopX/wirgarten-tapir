@@ -5,6 +5,7 @@ from tapir.products.services.product_type_change_validator import (
 )
 from tapir.products.services.tax_rate_service import TaxRateService
 from tapir.subscriptions.services.notice_period_manager import NoticePeriodManager
+from tapir.wirgarten.constants import ProductTaxCategory
 from tapir.wirgarten.models import ProductType, ProductCapacity, Payment
 
 
@@ -24,6 +25,7 @@ class ProductTypeChangeApplier:
         "title_bestellwizard_product_choice",
         "title_bestellwizard_intro",
         "background_image_in_bestellwizard",
+        "tax_category",
     ]
 
     @classmethod
@@ -51,11 +53,12 @@ class ProductTypeChangeApplier:
             notice_period_unit=extended_data.get("notice_period_unit", None),
         )
 
-        TaxRateService.create_or_update_default_tax_rate(
-            product_type_id=product_type.id,
-            tax_rate=extended_data["tax_rate"],
-            tax_rate_change_date=extended_data["tax_rate_change_date"],
-        )
+        if product_type.tax_category == ProductTaxCategory.TAX_RATE:
+            TaxRateService.create_or_update_default_tax_rate(
+                product_type_id=product_type.id,
+                tax_rate=extended_data["tax_rate"],
+                tax_rate_change_date=extended_data["tax_rate_change_date"],
+            )
 
         cls.apply_bestell_wizard_accordion_changes(
             extended_data=extended_data, product_type=product_type

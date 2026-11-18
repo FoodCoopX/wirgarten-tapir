@@ -6,6 +6,7 @@ import {
   GrowingPeriod,
   NoticePeriodUnitEnum,
   type ProductTypeAccordionInBestellWizard,
+  type TaxCategoryF2bEnum,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import { CustomCycleDeliveryWeeks } from "../types/CustomCycleDeliveryWeeks.ts";
@@ -32,6 +33,8 @@ interface ProductTypeFormProps {
   showNoticePeriod: boolean;
   noticePeriodDuration: number | undefined;
   setNoticePeriodDuration: (noticePeriod: number) => void;
+  taxCategory: TaxCategoryF2bEnum;
+  setTaxCategory: (taxCategory: TaxCategoryF2bEnum) => void;
   taxRate: number;
   setTaxRate: (taxRate: number) => void;
   taxRateChangeDate: Date;
@@ -87,6 +90,8 @@ const ProductTypeForm: React.FC<ProductTypeFormProps> = ({
   showNoticePeriod,
   noticePeriodDuration,
   setNoticePeriodDuration,
+  taxCategory,
+  setTaxCategory,
   taxRate,
   setTaxRate,
   taxRateChangeDate,
@@ -344,31 +349,58 @@ const ProductTypeForm: React.FC<ProductTypeFormProps> = ({
                 </Row>
               )}
               <Row className={"mt-4"}>
-                <Form.Group controlId={"tax_rate"}>
-                  <Form.Label>Mehrwertsteuersatz</Form.Label>
-                  <Form.Control
-                    type={"number"}
+                <Form.Group controlId={"tax_category"}>
+                  <Form.Label>Steuerkategorie</Form.Label>
+                  <Form.Select
                     onChange={(event) =>
-                      setTaxRate(Number.parseFloat(event.target.value))
+                      setTaxCategory(event.target.value as TaxCategoryF2bEnum)
                     }
                     required={true}
-                    value={taxRate}
-                  />
+                    value={taxCategory}
+                  >
+                    <option value={"TAX_RATE"}>Satz aus Steuersatz</option>
+                    <option value={"O"}>O – nicht steuerbar</option>
+                  </Form.Select>
+                  <Form.Text>
+                    7 % für Lebensmittel nach Anlage 2, 19 % für andere
+                    Produkte, 7,8 %/5,5 %/19 % nur für § 24-landwirtschaftliche
+                    Produkte, 0 % nur mit gesetzlichem Grund/§ 19. O = kein
+                    Leistungsaustausch und keine USt.
+                  </Form.Text>
                 </Form.Group>
               </Row>
-              <Row className={"mt-2"}>
-                <Form.Group controlId={"tax_rate_change_date"}>
-                  <Form.Label>Neuer Mehrwertsteuersatz gültig ab</Form.Label>
-                  <Form.Control
-                    type={"date"}
-                    onChange={(event) =>
-                      setTaxRateChangeDate(fromApiDate(event.target.value))
-                    }
-                    required={true}
-                    value={dayjs(taxRateChangeDate).format("YYYY-MM-DD")}
-                  />
-                </Form.Group>
-              </Row>
+              {taxCategory === "TAX_RATE" && (
+                <>
+                  <Row className={"mt-2"}>
+                    <Form.Group controlId={"tax_rate"}>
+                      <Form.Label>Mehrwertsteuersatz</Form.Label>
+                      <Form.Control
+                        type={"number"}
+                        onChange={(event) =>
+                          setTaxRate(Number.parseFloat(event.target.value))
+                        }
+                        required={true}
+                        value={taxRate}
+                      />
+                    </Form.Group>
+                  </Row>
+                  <Row className={"mt-2"}>
+                    <Form.Group controlId={"tax_rate_change_date"}>
+                      <Form.Label>
+                        Neuer Mehrwertsteuersatz gültig ab
+                      </Form.Label>
+                      <Form.Control
+                        type={"date"}
+                        onChange={(event) =>
+                          setTaxRateChangeDate(fromApiDate(event.target.value))
+                        }
+                        required={true}
+                        value={dayjs(taxRateChangeDate).format("YYYY-MM-DD")}
+                      />
+                    </Form.Group>
+                  </Row>
+                </>
+              )}
             </Col>
             <Col>
               <Row className={"mt-2"}>

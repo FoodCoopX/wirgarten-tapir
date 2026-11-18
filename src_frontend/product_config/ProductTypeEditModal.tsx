@@ -7,6 +7,7 @@ import {
   GrowingPeriod,
   NoticePeriodUnitEnum,
   ProductsApi,
+  TaxCategoryF2bEnum,
   type ProductTypeAccordionInBestellWizard,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
@@ -60,6 +61,9 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
   const [noticePeriodDuration, setNoticePeriodDuration] = useState<number>(2);
   const [noticePeriodUnit, setNoticePeriodUnit] =
     useState<NoticePeriodUnitEnum>(NoticePeriodUnitEnum.Months);
+  const [taxCategory, setTaxCategory] = useState<TaxCategoryF2bEnum>(
+    TaxCategoryF2bEnum.TaxRate,
+  );
   const [taxRate, setTaxRate] = useState(0);
   const [taxRateChangeDate, setTaxRateChangeDate] = useState(new Date());
   const [singleSubscriptionOnly, setSingleSubscriptionOnly] = useState(false);
@@ -125,6 +129,9 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
         setNoticePeriodUnit(
           result.extendedProductType.noticePeriodUnit ??
             NoticePeriodUnitEnum.Months,
+        );
+        setTaxCategory(
+          result.extendedProductType.taxCategory ?? TaxCategoryF2bEnum.TaxRate,
         );
         setTaxRate(result.extendedProductType.taxRate);
         setTaxRateChangeDate(
@@ -200,6 +207,7 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
             noticePeriodUnit: customNoticePeriodEnabled
               ? noticePeriodUnit
               : undefined,
+            taxCategory: taxCategory,
             taxRate: taxRate,
             taxRateChangeDate: toApiDate(taxRateChangeDate),
             singleSubscriptionOnly: singleSubscriptionOnly,
@@ -276,6 +284,8 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
           setNoticePeriodEnabled={setCustomNoticePeriodEnabled}
           noticePeriodUnit={noticePeriodUnit}
           setNoticePeriodUnit={setNoticePeriodUnit}
+          taxCategory={taxCategory}
+          setTaxCategory={setTaxCategory}
           taxRate={taxRate}
           setTaxRate={setTaxRate}
           taxRateChangeDate={taxRateChangeDate}

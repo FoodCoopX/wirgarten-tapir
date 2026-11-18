@@ -27,6 +27,11 @@ import {
   ProductTypeAccordionInBestellWizardFromJSON,
   ProductTypeAccordionInBestellWizardToJSON,
 } from "./ProductTypeAccordionInBestellWizard";
+import type { TaxCategoryF2bEnum } from "./TaxCategoryF2bEnum";
+import {
+  TaxCategoryF2bEnumFromJSON,
+  TaxCategoryF2bEnumToJSON,
+} from "./TaxCategoryF2bEnum";
 
 /**
  *
@@ -94,6 +99,12 @@ export interface ExtendedProductType {
    * @memberof ExtendedProductType
    */
   noticePeriodUnit?: NoticePeriodUnitEnum;
+  /**
+   *
+   * @type {TaxCategoryF2bEnum}
+   * @memberof ExtendedProductType
+   */
+  taxCategory: TaxCategoryF2bEnum;
   /**
    *
    * @type {number}
@@ -176,6 +187,8 @@ export function instanceOfExtendedProductType(
     return false;
   if (!("capacity" in value) || value["capacity"] === undefined) return false;
   if (!("deliveryCycle" in value) || value["deliveryCycle"] === undefined)
+    return false;
+  if (!("taxCategory" in value) || value["taxCategory"] === undefined)
     return false;
   if (!("taxRate" in value) || value["taxRate"] === undefined) return false;
   if (
@@ -263,6 +276,7 @@ export function ExtendedProductTypeFromJSONTyped(
       json["notice_period_unit"] == null
         ? undefined
         : NoticePeriodUnitEnumFromJSON(json["notice_period_unit"]),
+    taxCategory: TaxCategoryF2bEnumFromJSON(json["tax_category"]),
     taxRate: json["tax_rate"],
     taxRateChangeDate: json["tax_rate_change_date"],
     singleSubscriptionOnly: json["single_subscription_only"],
@@ -302,6 +316,7 @@ export function ExtendedProductTypeToJSONTyped(
     delivery_cycle: DeliveryCycleEnumToJSON(value["deliveryCycle"]),
     notice_period_duration: value["noticePeriodDuration"],
     notice_period_unit: NoticePeriodUnitEnumToJSON(value["noticePeriodUnit"]),
+    tax_category: TaxCategoryF2bEnumToJSON(value["taxCategory"]),
     tax_rate: value["taxRate"],
     tax_rate_change_date: value["taxRateChangeDate"],
     single_subscription_only: value["singleSubscriptionOnly"],

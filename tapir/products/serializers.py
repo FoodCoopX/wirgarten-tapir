@@ -7,10 +7,6 @@ from tapir.bestell_wizard.models import ProductTypeAccordionInBestellWizard
 from tapir.deliveries.services.subscription_price_type_decider import (
     SubscriptionPricingStrategyDecider,
 )
-from tapir.invoice.services.invoice_tax_service import (
-    PRODUCT_CATEGORY_OUT_OF_SCOPE,
-    InvoiceTaxService,
-)
 from tapir.pickup_locations.config import OPTIONS_PICKING_MODE
 from tapir.pickup_locations.serializers import ProductBasketSizeEquivalenceSerializer
 from tapir.products.services.tax_rate_service import TaxRateService
@@ -18,7 +14,7 @@ from tapir.solidarity_contribution.services.solidarity_validator import (
     SolidarityValidator,
 )
 from tapir.subscriptions.config import NOTICE_PERIOD_UNIT_OPTIONS
-from tapir.wirgarten.constants import DeliveryCycle, NO_DELIVERY
+from tapir.wirgarten.constants import DeliveryCycle, NO_DELIVERY, ProductTaxCategory
 from tapir.wirgarten.models import Product, ProductType
 from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_today
@@ -62,6 +58,7 @@ class ExtendedProductTypeSerializer(serializers.Serializer):
     notice_period_unit = serializers.ChoiceField(
         choices=NOTICE_PERIOD_UNIT_OPTIONS, required=False
     )
+    tax_category = serializers.ChoiceField(choices=ProductTaxCategory.choices)
     tax_rate = serializers.FloatField()
     tax_rate_change_date = serializers.DateField()
     single_subscription_only = serializers.BooleanField()
@@ -187,17 +184,7 @@ class PublicProductTypeSerializer(serializers.ModelSerializer):
     tax_rate = SerializerMethodField()
 
     def get_prices_include_vat(self, product_type: ProductType) -> bool:
-        """Whether the public price label includes VAT.
-
-        The product-contract category is shared with the invoice feature: an out-of-scope (O)
-        product has no VAT to show. The coupling is deliberate; the parameter lives with the
-        invoice rules.
-        """
-        cache = self.context["cache"]
-        if (
-            InvoiceTaxService.get_product_category(cache=cache)
-            == PRODUCT_CATEGORY_OUT_OF_SCOPE
-        ):
+        if product_type.tax_category == ProductTaxCategory.OUT_OF_SCOPE:
             return False
         return self.get_tax_rate(product_type=product_type) > 0
 
