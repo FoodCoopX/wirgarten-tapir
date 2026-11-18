@@ -120,6 +120,7 @@
       .payment-terms { margin-top: 7mm; }
       .closing { margin-top: 5mm; }
       .extra-text { margin-top: 4mm; }
+      .tax-note { margin-top: 2mm; font-size: 9pt; }
       .machine-note { margin-top: 4mm; font-style: italic; }
 
       table.page-footer {
@@ -287,6 +288,8 @@
         <td class="number">{{ totals.gross|floatformat:2 }} €</td>
       </tr>
     </table>
+
+    {% if tax_note %}<div class="tax-note">{{ tax_note }}</div>{% endif %}
 
     <div class="payment-terms">{{ payment_terms }}</div>
     {% if footer_text %}<div class="extra-text">{{ footer_text|linebreaksbr }}</div>{% endif %}

@@ -34,8 +34,10 @@ from tapir.invoice.config import (
     INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
     INVOICE_TAX_CATEGORY_STANDARD,
     INVOICE_TAX_CATEGORY_ZERO_RATED,
+    INVOICE_TAX_REGIME_SECTION_19,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
+from tapir.invoice.services.invoice_tax_service import InvoiceTaxService
 from tapir.invoice.services.invoice_item_description import parse_item_description
 from tapir.invoice.services.invoice_settings_validator import (
     InvoiceSettingsValidator,
@@ -216,6 +218,20 @@ class InvoicePdfRenderer:
             item["tax_category"] == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
             for item in item_contexts
         )
+        tax_regime = invoice.tax_regime or (
+            InvoiceTaxService.get_tax_regime(cache=cache) if is_preview else ""
+        )
+        is_section_19_document = tax_regime == INVOICE_TAX_REGIME_SECTION_19
+        tax_note = invoice.tax_note
+        if is_preview:
+            tax_note = (
+                InvoiceTaxService.get_tax_note(cache=cache)
+                if any(
+                    item["tax_category"] != INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+                    for item in item_contexts
+                )
+                else ""
+            )
         title = cls._build_title(invoice=invoice, cache=cache)
         return {
             "invoice": invoice,
@@ -223,9 +239,12 @@ class InvoicePdfRenderer:
             "tax_groups": tax_groups,
             "totals": cls._build_totals(items=item_contexts, tax_groups=tax_groups),
             "company": cls._build_company(
-                cache=cache, show_vat_id=not is_out_of_scope_document
+                cache=cache,
+                show_vat_id=not (is_out_of_scope_document or is_section_19_document),
             ),
             "is_out_of_scope_document": is_out_of_scope_document,
+            "is_section_19_document": is_section_19_document,
+            "tax_note": tax_note,
             "member": cls._build_member(invoice=invoice, cache=cache),
             "title": title,
             "is_credit_note": is_credit_note,
