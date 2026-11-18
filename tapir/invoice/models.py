@@ -9,10 +9,12 @@ from tapir.invoice.config import (
     INVOICE_STATUS_DRAFT,
     INVOICE_TAX_CATEGORY_STANDARD,
     INVOICE_TAX_CATEGORY_ZERO_RATED,
+    INVOICE_TAX_REGIME_STANDARD,
     OPTIONS_INVOICE_DOCUMENT_TYPE,
     OPTIONS_INVOICE_PURPOSE,
     OPTIONS_INVOICE_STATUS,
     OPTIONS_INVOICE_TAX_CATEGORY,
+    OPTIONS_INVOICE_TAX_REGIME,
 )
 from tapir.payments.models import MemberCredit
 from tapir.wirgarten.models import ExportedFile, GrowingPeriod, Member, Payment
@@ -61,6 +63,13 @@ class Invoice(TapirModel):
         blank=True,
         related_name="invoice_zugferd_files",
     )
+    tax_regime = models.CharField(
+        max_length=16,
+        choices=OPTIONS_INVOICE_TAX_REGIME,
+        blank=True,
+        default=INVOICE_TAX_REGIME_STANDARD,
+    )
+    tax_note = models.CharField(max_length=256, blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
     # Only set on a credit note: the invoice whose amount it corrects (EN 16931 BT-25). SET_NULL:
     # deleting the corrected invoice must not delete the correction document.

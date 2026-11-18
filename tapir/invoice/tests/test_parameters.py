@@ -15,10 +15,8 @@ class TestInvoiceParameters(TapirIntegrationTest):
         expected_keys = [
             ParameterKeys.INVOICE_ENABLED,
             ParameterKeys.INVOICE_RECONCILIATION_ENABLED,
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
-            ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY,
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
-            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            ParameterKeys.INVOICE_TAX_REGIME,
+            ParameterKeys.INVOICE_SECTION_19_EXEMPTION_REASON,
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE,
             ParameterKeys.INVOICE_TAX_EXEMPTION_REASON,
@@ -142,21 +140,40 @@ class TestInvoiceParameters(TapirIntegrationTest):
             get_parameter_value(key=ParameterKeys.INVOICE_PDF_TITLE, cache={}),
         )
 
-    def test_productContractsTaxCategory_defaultIsTaxRate(self):
+    def test_taxRegime_defaultIsStandard(self):
         self.assertEqual(
-            "TAX_RATE",
+            "STANDARD",
+            get_parameter_value(key=ParameterKeys.INVOICE_TAX_REGIME, cache={}),
+        )
+
+    def test_section19ExemptionReason_hasADefault(self):
+        self.assertEqual(
+            "Steuerbefreiung für Kleinunternehmer nach § 19 UStG",
             get_parameter_value(
-                key=ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, cache={}
+                key=ParameterKeys.INVOICE_SECTION_19_EXEMPTION_REASON, cache={}
             ),
         )
 
     def test_zeroTaxCategories_defaultIsOutOfScope(self):
-        for key in (
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
-            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
-            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
-        ):
-            self.assertEqual("O", get_parameter_value(key=key, cache={}))
+        self.assertEqual(
+            "O",
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+                cache={},
+            ),
+        )
+
+    def test_coopShareTaxCategory_isInBusinessCategoryAndDefaultsToOutOfScope(self):
+        parameter = TapirParameter.objects.get(
+            key=ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY
+        )
+        self.assertEqual(ParameterCategory.BUSINESS, parameter.category)
+        self.assertEqual(
+            "O",
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY, cache={}
+            ),
+        )
 
     def test_taxExemptionReason_hasAGenericDefault(self):
         self.assertEqual(

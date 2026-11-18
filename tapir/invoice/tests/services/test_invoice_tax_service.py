@@ -60,9 +60,11 @@ class TestInvoiceTaxService(TapirIntegrationTest):
 
     @staticmethod
     def create_product_type(
-        tax_rate: float | None = 0.07, name: str = PRODUCT_TYPE_NAME
+        tax_rate: float | None = 0.07,
+        name: str = PRODUCT_TYPE_NAME,
+        tax_category: str = "TAX_RATE",
     ):
-        product_type = ProductTypeFactory.create(name=name)
+        product_type = ProductTypeFactory.create(name=name, tax_category=tax_category)
         if tax_rate is not None:
             TaxRate.objects.create(
                 product_type=product_type,
@@ -97,9 +99,10 @@ class TestInvoiceTaxService(TapirIntegrationTest):
         self._set_parameter(key, value)
 
     def test_getSegments_productCategoryO_returnsOutOfScopeWithoutTaxRate(self):
-        self.set_category(ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, "O")
         member = MemberFactory.create()
-        product_type = ProductTypeFactory.create(name=PRODUCT_TYPE_NAME)
+        product_type = ProductTypeFactory.create(
+            name=PRODUCT_TYPE_NAME, tax_category="O"
+        )
         payment = self.create_payment(
             member, product_type.name, "107.00", day(1), day(1, 31)
         )
@@ -242,10 +245,7 @@ class TestInvoiceTaxService(TapirIntegrationTest):
         self.assertEqual(INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, segments[0].tax_category)
         self.assertEqual("VATEX-EU-O", segments[0].exemption_reason_code)
 
-    def test_getSegments_associationCategoryS7_returnsStandardSegment(self):
-        self.set_category(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY, "S_7"
-        )
+    def test_getSegments_associationMembership_returnsOutOfScope(self):
         member = MemberFactory.create()
         payment = self.create_payment(
             member, ASSOCIATION_TYPE, "12.00", day(1), day(1, 31)
@@ -255,8 +255,8 @@ class TestInvoiceTaxService(TapirIntegrationTest):
             member=member, payment=payment, cache={}
         )
 
-        self.assertEqual(INVOICE_TAX_CATEGORY_STANDARD, segments[0].tax_category)
-        self.assertEqual(Decimal("7.00"), segments[0].tax_rate)
+        self.assertEqual(INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, segments[0].tax_category)
+        self.assertEqual("VATEX-EU-O", segments[0].exemption_reason_code)
 
     @patch.object(
         MonthPaymentBuilderDeliveryCharges,
@@ -271,11 +271,10 @@ class TestInvoiceTaxService(TapirIntegrationTest):
     def test_getSegments_deliveryChargeProductO_returnsOutOfScope(
         self, mock_pickup_location, mock_delivery_dates
     ):
-        self.set_category(ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, "O")
         member = MemberFactory.create()
         pickup_location = PickupLocationFactory.create()
         mock_pickup_location.return_value = pickup_location.id
-        product_type = self.create_product_type(tax_rate=0.07)
+        product_type = self.create_product_type(tax_rate=None, tax_category="O")
         SubscriptionFactory.create(
             member=member, period=self.growing_period, product__type=product_type
         )

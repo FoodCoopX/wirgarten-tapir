@@ -1,6 +1,9 @@
 INVOICE_PURPOSE_PRODUCT_CONTRACTS = "product_contracts"
-# Recurring association membership fee. Only used as its own purpose while the parameter
-# INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE is on, otherwise it is billed with the contracts.
+# The out-of-scope products of a member. A document with category O must not contain any
+# taxable position, so these products get their own invoice next to the taxable products.
+INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE = "product_contracts_out_of_scope"
+# Recurring association membership fee. The membership types are out of scope (O), so this is
+# always its own invoice while the invoice feature is on.
 INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP = "association_membership"
 # Coop shares are one-time capital contributions and always get their own invoice.
 INVOICE_PURPOSE_COOP_SHARES = "coop_shares"
@@ -10,6 +13,10 @@ INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT = "solidarity_without_product"
 INVOICE_PURPOSE_CREDITS = "credits"
 OPTIONS_INVOICE_PURPOSE = [
     (INVOICE_PURPOSE_PRODUCT_CONTRACTS, "Produktverträge und laufende Beiträge"),
+    (
+        INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
+        "Produktverträge (nicht steuerbar)",
+    ),
     (INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP, "Vereinsbeiträge"),
     (INVOICE_PURPOSE_COOP_SHARES, "Genossenschaftsanteile"),
     (
@@ -17,6 +24,20 @@ OPTIONS_INVOICE_PURPOSE = [
         "Solidarbeitrag ohne Produktvertrag",
     ),
     (INVOICE_PURPOSE_CREDITS, "Rechnungsgutschriften"),
+]
+INVOICE_TAX_REGIME_STANDARD = "STANDARD"
+INVOICE_TAX_REGIME_SECTION_24 = "SECTION_24"
+INVOICE_TAX_REGIME_SECTION_19 = "SECTION_19"
+OPTIONS_INVOICE_TAX_REGIME = [
+    (INVOICE_TAX_REGIME_STANDARD, "Regelbesteuerung (§ 12 UStG, 7 %/19 %)"),
+    (
+        INVOICE_TAX_REGIME_SECTION_24,
+        "Durchschnittssätze (§ 24 UStG, 7,8 %/5,5 %/19 %)",
+    ),
+    (
+        INVOICE_TAX_REGIME_SECTION_19,
+        "Kleinunternehmer (§ 19 UStG, E / 0 %)",
+    ),
 ]
 
 # A document is either a regular invoice or a credit note (Rechnungsgutschrift). A credit note

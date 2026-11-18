@@ -5,6 +5,7 @@ from tapir.invoice.config import (
     INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP,
     INVOICE_PURPOSE_COOP_SHARES,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
     INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT,
 )
 from tapir.invoice.models import Invoice
@@ -58,8 +59,12 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
         )
 
     @staticmethod
-    def create_product_type(tax_rate: float | None = 0.07, name=PRODUCT_TYPE_NAME):
-        product_type = ProductTypeFactory.create(name=name)
+    def create_product_type(
+        tax_rate: float | None = 0.07,
+        name=PRODUCT_TYPE_NAME,
+        tax_category: str = "TAX_RATE",
+    ):
+        product_type = ProductTypeFactory.create(name=name, tax_category=tax_category)
         if tax_rate is not None:
             TaxRate.objects.create(
                 product_type=product_type,
@@ -100,8 +105,7 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
         )
 
     def test_build_productCategoryO_billsOneOutOfScopeInvoice(self):
-        self._set_parameter(ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, "O")
-        product_type = self.create_product_type(tax_rate=None)
+        product_type = self.create_product_type(tax_rate=None, tax_category="O")
         SubscriptionFactory.create(
             member=self.member, period=self.growing_period, product__type=product_type
         )
@@ -114,7 +118,8 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
 
         self.assertEqual(1, Invoice.objects.filter(member=self.member).count())
         invoice = Invoice.objects.get(
-            member=self.member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+            member=self.member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
         )
         self.assertEqual(
             Decimal("117.00"),
@@ -166,8 +171,7 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
         self.assertEqual("O", out_of_scope_invoice.items.get().tax_category)
 
     def test_build_negativeSolidarityWithProductO_isOutOfScope(self):
-        self._set_parameter(ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, "O")
-        product_type = self.create_product_type(tax_rate=None)
+        product_type = self.create_product_type(tax_rate=None, tax_category="O")
         SubscriptionFactory.create(
             member=self.member, period=self.growing_period, product__type=product_type
         )
@@ -180,13 +184,7 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
         self.assertEqual(Decimal("-10.00"), item.amount_gross)
         self.assertEqual("O", item.tax_category)
 
-    def test_build_associationCategoryS7_isTaxableOnItsOwnInvoice(self):
-        self._set_parameter(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE, True
-        )
-        self._set_parameter(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY, "S_7"
-        )
+    def test_build_associationMembership_isOutOfScopeOnItsOwnInvoice(self):
         self.create_payment(self.member, ASSOCIATION_TYPE, "12.00", day(1), day(1, 31))
 
         self.build()
@@ -195,11 +193,10 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
             member=self.member, purpose=INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP
         )
         item = invoice.items.get()
-        self.assertEqual("S", item.tax_category)
-        self.assertEqual(Decimal("7.00"), item.tax_rate)
+        self.assertEqual("O", item.tax_category)
+        self.assertEqual("VATEX-EU-O", item.tax_exemption_reason_code)
 
-    def test_build_coopCategoryS19_isTaxableOnItsOwnInvoice(self):
-        self._set_parameter(ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY, "S_19")
+    def test_build_coopShares_areOutOfScopeOnTheirOwnInvoice(self):
         self.create_payment(
             self.member, PAYMENT_TYPE_COOP_SHARES, "50.00", due_date=day(1, 10)
         )
@@ -210,5 +207,5 @@ class TestInvoiceBuilderTaxSplits(TapirIntegrationTest):
             member=self.member, purpose=INVOICE_PURPOSE_COOP_SHARES
         )
         item = invoice.items.get()
-        self.assertEqual("S", item.tax_category)
-        self.assertEqual(Decimal("19.00"), item.tax_rate)
+        self.assertEqual("O", item.tax_category)
+        self.assertEqual("VATEX-EU-O", item.tax_exemption_reason_code)

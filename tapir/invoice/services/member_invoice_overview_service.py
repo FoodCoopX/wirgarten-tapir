@@ -19,10 +19,12 @@ from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_STATUS_CREATED,
+    INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
     OPTIONS_INVOICE_PURPOSE,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoicePeriod
+from tapir.invoice.services.invoice_tax_service import InvoiceTaxService
 from tapir.payments.services.month_payment_builder import MonthPaymentBuilder
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.shortcuts import get_first_of_next_month
@@ -150,7 +152,11 @@ class MemberInvoiceOverviewService:
     def _iter_preview_periods(
         cls, member: Member, growing_period: GrowingPeriod, cache: dict
     ):
-        for purpose in InvoiceBuilder.get_purposes(cache=cache):
+        for purpose in InvoiceBuilder.get_purposes(
+            member=member,
+            period_start=growing_period.start_date,
+            cache=cache,
+        ):
             for reference_date in cls.iterate_first_of_months(growing_period):
                 period = InvoiceBuilder.get_invoice_period(
                     member=member,
@@ -352,6 +358,14 @@ class MemberInvoiceOverviewService:
             key=ParameterKeys.INVOICE_PAYMENT_TERM_DAYS, cache=cache
         )
         is_credit_note = purpose == INVOICE_PURPOSE_CREDITS
+        tax_note = (
+            InvoiceTaxService.get_tax_note(cache=cache)
+            if any(
+                item.effective_tax_category != INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+                for item in items
+            )
+            else ""
+        )
         return (
             Invoice(
                 member=member,
@@ -377,6 +391,8 @@ class MemberInvoiceOverviewService:
                 ),
                 due_date=InvoiceBuilder.get_invoice_date(period=period, cache=cache)
                 + datetime.timedelta(days=payment_term_days),
+                tax_regime=InvoiceTaxService.get_tax_regime(cache=cache),
+                tax_note=tax_note,
             ),
             items,
         )

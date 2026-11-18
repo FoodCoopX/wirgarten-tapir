@@ -24,6 +24,7 @@ from tapir.invoice.config import (
     INVOICE_PURPOSE_COOP_SHARES,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
     INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT,
     INVOICE_STATUS_CREATED,
     INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
@@ -245,7 +246,9 @@ class InvoiceBuilder:
     ) -> list[tuple[str, InvoicePeriod]]:
         periods = []
         handled_periods: set[tuple[str, datetime.date, datetime.date]] = set()
-        purposes = cls.get_purposes(cache=cache)
+        purposes = cls.get_purposes(
+            member=member, period_start=period_start, cache=cache
+        )
         for first_of_month in cls._get_first_days_of_months(
             range_start=period_start, range_end=period_end
         ):
@@ -336,6 +339,23 @@ class InvoiceBuilder:
             key=ParameterKeys.INVOICE_PAYMENT_TERM_DAYS, cache=cache
         )
         due_date = invoice_date + datetime.timedelta(days=payment_term_days)
+        tax_regime = (
+            references_invoice.tax_regime
+            if references_invoice is not None
+            else InvoiceTaxService.get_tax_regime(cache=cache)
+        )
+        tax_note = (
+            references_invoice.tax_note
+            if references_invoice is not None
+            else (
+                InvoiceTaxService.get_tax_note(cache=cache)
+                if any(
+                    item.effective_tax_category != INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+                    for item in items
+                )
+                else ""
+            )
+        )
 
         with transaction.atomic():
             invoice = Invoice.objects.create(
@@ -348,6 +368,8 @@ class InvoiceBuilder:
                 period_end=period.end,
                 invoice_date=invoice_date,
                 due_date=due_date,
+                tax_regime=tax_regime,
+                tax_note=tax_note,
             )
             invoice.number = InvoiceNumberService.get_next_number(
                 document_date=invoice_date,
@@ -472,40 +494,21 @@ class InvoiceBuilder:
         return InvoicePeriod(start=start, end=end)
 
     @classmethod
-    def _is_association_membership_separate(cls, cache: dict) -> bool:
-        if get_parameter_value(
-            key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
-            cache=cache,
-        ):
-            return True
-        if (
-            InvoiceTaxService.get_configured_category_code(
-                key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
-                cache=cache,
-            )
-            == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
-        ):
-            return True
-        return (
-            InvoiceTaxService.get_product_category(cache=cache)
-            == PRODUCT_CATEGORY_OUT_OF_SCOPE
-        )
-
-    @classmethod
-    def get_purposes(cls, cache: dict) -> list[str]:
+    def get_purposes(
+        cls, member: Member, period_start: datetime.date, cache: dict
+    ) -> list[str]:
         """The purposes that get an invoice, in the order they are built."""
-        purposes = [INVOICE_PURPOSE_PRODUCT_CONTRACTS]
-        if cls._is_association_membership_separate(cache=cache):
-            purposes.append(INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP)
-        purposes.append(INVOICE_PURPOSE_COOP_SHARES)
-        if (
-            InvoiceTaxService.get_product_category(cache=cache)
-            != PRODUCT_CATEGORY_OUT_OF_SCOPE
-            and InvoiceTaxService.get_configured_category_code(
-                key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
-                cache=cache,
-            )
-            == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+        purposes = [
+            INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
+            INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP,
+            INVOICE_PURPOSE_COOP_SHARES,
+        ]
+        if InvoiceTaxService.get_configured_category_code(
+            key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+            cache=cache,
+        ) == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE and InvoiceTaxService.member_has_taxable_product(
+            member=member, cache=cache
         ):
             purposes.append(INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT)
         purposes.append(INVOICE_PURPOSE_CREDITS)
@@ -653,16 +656,25 @@ class InvoiceBuilder:
             payments=payments,
             only_uninvoiced=only_uninvoiced,
         )
+        separate_solidarity = (
+            purpose == INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE
+            and InvoiceTaxService.member_has_taxable_product(member=member, cache=cache)
+        )
         items: list[InvoiceItem] = []
         for payment in payments_result:
-            items.extend(
-                cls._build_items_for_payment(
-                    payment=payment,
-                    member=member,
-                    allowed_categories=allowed_categories,
-                    cache=cache,
-                )
+            payment_items = cls._build_items_for_payment(
+                payment=payment,
+                member=member,
+                allowed_categories=allowed_categories,
+                cache=cache,
             )
+            if separate_solidarity:
+                payment_items = [
+                    item
+                    for item in payment_items
+                    if item.kind != INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION
+                ]
+            items.extend(payment_items)
         return items
 
     @classmethod
@@ -745,8 +757,7 @@ class InvoiceBuilder:
                 if payment.type == PAYMENT_TYPE_SOLIDARITY_CONTRIBUTION
             ]
         excluded = set(COOP_SHARES_PAYMENT_TYPES)
-        if cls._is_association_membership_separate(cache=cache):
-            excluded.add(PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP)
+        excluded.add(PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP)
         return [payment for payment in payments if payment.type not in excluded]
 
     @classmethod
