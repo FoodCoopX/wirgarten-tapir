@@ -120,11 +120,7 @@ export interface PublicProductType {
    */
   readonly pricePerDelivery: boolean;
   /**
-   * Whether the public price label includes VAT.
    *
-   * The product-contract category is shared with the invoice feature: an out-of-scope (O)
-   * product has no VAT to show. The coupling is deliberate; the parameter lives with the
-   * invoice rules.
    * @type {boolean}
    * @memberof PublicProductType
    */

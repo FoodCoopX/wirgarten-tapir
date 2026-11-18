@@ -13782,6 +13782,8 @@ components:
           type: integer
         notice_period_unit:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
+        tax_category:
+          $ref: '#/components/schemas/TaxCategoryF2bEnum'
         tax_rate:
           type: number
           format: double
@@ -13824,6 +13826,7 @@ components:
       - name
       - order_in_bestellwizard
       - single_subscription_only
+      - tax_category
       - tax_rate
       - tax_rate_change_date
       - title_bestellwizard_intro
@@ -13873,6 +13876,8 @@ components:
           type: integer
         notice_period_unit:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
+        tax_category:
+          $ref: '#/components/schemas/TaxCategoryF2bEnum'
         tax_rate:
           type: number
           format: double
@@ -13915,6 +13920,7 @@ components:
       - name
       - order_in_bestellwizard
       - single_subscription_only
+      - tax_category
       - tax_rate
       - tax_rate_change_date
       - title_bestellwizard_intro
@@ -14290,7 +14296,7 @@ components:
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         tax_category:
           oneOf:
-          - $ref: '#/components/schemas/TaxCategoryEnum'
+          - $ref: '#/components/schemas/InvoiceItemTaxCategoryEnum'
           - $ref: '#/components/schemas/BlankEnum'
         tax_exemption_reason:
           type: string
@@ -14313,6 +14319,18 @@ components:
       - quantity
       - tax_rate
       - unit_price_net
+    InvoiceItemTaxCategoryEnum:
+      enum:
+      - S
+      - Z
+      - E
+      - O
+      type: string
+      description: |-
+        * `S` - Regelsteuersatz
+        * `Z` - Nullsatz
+        * `E` - Steuerfrei
+        * `O` - Nicht steuerbar
     InvoiceStatusEnum:
       enum:
       - draft
@@ -17984,6 +18002,10 @@ components:
         background_image_in_bestellwizard:
           type: string
           maxLength: 512
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/TaxCategoryF2bEnum'
+          title: Steuerkategorie
       required:
       - created_at
       - name
@@ -18300,12 +18322,6 @@ components:
           readOnly: true
         prices_include_vat:
           type: boolean
-          description: |-
-            Whether the public price label includes VAT.
-
-            The product-contract category is shared with the invoice feature: an out-of-scope (O)
-            product has no VAT to show. The coupling is deliberate; the parameter lives with the
-            invoice rules.
           readOnly: true
         tax_rate:
           type: number
@@ -19578,17 +19594,13 @@ components:
       required:
       - subscription_id
       - trial_disabled
-    TaxCategoryEnum:
+    TaxCategoryF2bEnum:
       enum:
-      - S
-      - Z
-      - E
+      - TAX_RATE
       - O
       type: string
       description: |-
-        * `S` - Regelsteuersatz
-        * `Z` - Nullsatz
-        * `E` - Steuerfrei
+        * `TAX_RATE` - Satz aus Steuersatz
         * `O` - Nicht steuerbar
     TemplateTypeEnum:
       enum:

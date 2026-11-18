@@ -2,7 +2,6 @@ import datetime
 
 from tapir.products.serializers import PublicProductTypeSerializer
 from tapir.wirgarten.models import TaxRate
-from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import ProductTypeFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
@@ -54,9 +53,9 @@ class TestPublicProductTypeSerializer(TapirIntegrationTest):
         self.assertEqual(0.07, data["tax_rate"])
 
     def test_pricesIncludeVat_productCategoryO_returnsFalse(self):
-        self._set_parameter(ParameterKeys.INVOICE_PRODUCT_CONTRACTS_TAX_CATEGORY, "O")
+        product_type = ProductTypeFactory.create(name="Ernteanteile", tax_category="O")
 
-        _, data = self.serialize()
+        data = PublicProductTypeSerializer(product_type, context={"cache": {}}).data
 
         self.assertFalse(data["prices_include_vat"])
 

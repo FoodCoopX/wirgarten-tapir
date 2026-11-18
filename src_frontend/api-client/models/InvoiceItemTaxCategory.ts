@@ -18,19 +18,19 @@ import {
   BlankEnumToJSON,
   instanceOfBlankEnum,
 } from "./BlankEnum";
-import type { TaxCategoryEnum } from "./TaxCategoryEnum";
+import type { InvoiceItemTaxCategoryEnum } from "./InvoiceItemTaxCategoryEnum";
 import {
-  instanceOfTaxCategoryEnum,
-  TaxCategoryEnumFromJSONTyped,
-  TaxCategoryEnumToJSON,
-} from "./TaxCategoryEnum";
+  instanceOfInvoiceItemTaxCategoryEnum,
+  InvoiceItemTaxCategoryEnumFromJSONTyped,
+  InvoiceItemTaxCategoryEnumToJSON,
+} from "./InvoiceItemTaxCategoryEnum";
 
 /**
  * @type InvoiceItemTaxCategory
  *
  * @export
  */
-export type InvoiceItemTaxCategory = BlankEnum | TaxCategoryEnum;
+export type InvoiceItemTaxCategory = BlankEnum | InvoiceItemTaxCategoryEnum;
 
 export function InvoiceItemTaxCategoryFromJSON(
   json: any,
@@ -48,8 +48,8 @@ export function InvoiceItemTaxCategoryFromJSONTyped(
   if (instanceOfBlankEnum(json)) {
     return BlankEnumFromJSONTyped(json, true);
   }
-  if (instanceOfTaxCategoryEnum(json)) {
-    return TaxCategoryEnumFromJSONTyped(json, true);
+  if (instanceOfInvoiceItemTaxCategoryEnum(json)) {
+    return InvoiceItemTaxCategoryEnumFromJSONTyped(json, true);
   }
 
   return {} as any;
@@ -65,8 +65,10 @@ export function InvoiceItemTaxCategoryToJSON(
   if (instanceOfBlankEnum(value)) {
     return BlankEnumToJSON(value as BlankEnum);
   }
-  if (instanceOfTaxCategoryEnum(value)) {
-    return TaxCategoryEnumToJSON(value as TaxCategoryEnum);
+  if (instanceOfInvoiceItemTaxCategoryEnum(value)) {
+    return InvoiceItemTaxCategoryEnumToJSON(
+      value as InvoiceItemTaxCategoryEnum,
+    );
   }
 
   return {};

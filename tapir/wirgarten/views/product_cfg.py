@@ -144,6 +144,10 @@ class ProductCfgView(PermissionRequiredMixin, generic.TemplateView):
                 lambda t: t.product_type.id,
             )
         }
+        context["product_tax_categories"] = {
+            product_type.id: product_type.tax_category
+            for product_type in ProductType.objects.all()
+        }
 
         context["buttons"] = json.dumps(
             {
