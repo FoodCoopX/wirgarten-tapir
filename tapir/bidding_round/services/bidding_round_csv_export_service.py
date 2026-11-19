@@ -3,6 +3,7 @@ from io import StringIO
 
 from django.utils.translation import gettext_lazy as _
 
+from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
@@ -13,7 +14,7 @@ from tapir.pickup_locations.services.member_pickup_location_getter import (
 
 class BiddingRoundCsvExportService:
     @classmethod
-    def build_csv(cls, bidding_round, cache: dict) -> str:
+    def build_csv(cls, bidding_round: BiddingRound, cache: dict) -> str:
         buffer = StringIO()
         writer = csv.writer(buffer, delimiter=";")
         writer.writerow(
@@ -61,7 +62,7 @@ class BiddingRoundCsvExportService:
         return buffer.getvalue()
 
     @staticmethod
-    def _sanitize_cell(value) -> str:
+    def _sanitize_cell(value: object) -> str:
         text = "" if value is None else str(value)
         if text and text[0] in ("=", "+", "-", "@"):
             return "'" + text
