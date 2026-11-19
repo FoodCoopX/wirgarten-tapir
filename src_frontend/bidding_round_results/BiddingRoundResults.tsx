@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   Badge,
-  Button,
   Card,
   Col,
   Container,
@@ -19,12 +18,16 @@ import { MemberOption } from "../api-client/models/MemberOption.ts";
 import { Round } from "../api-client/models/Round.ts";
 import { RoundResultsResponse } from "../api-client/models/RoundResultsResponse.ts";
 import { RoundStatsBid } from "../api-client/models/RoundStatsBid.ts";
+import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { addToast } from "../utils/addToast.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+
+import ContractsCard from "./components/ContractsCard.tsx";
+import LockAverageBidCard from "./components/LockAverageBidCard.tsx";
 
 const BID_RANGE_PROCEDURE = "bid_range";
 const LEVEL_KEYS = ["green", "yellow", "red"] as const;
@@ -43,6 +46,20 @@ function getRoundIdFromPath(): string {
   const parts = window.location.pathname.split("/").filter(Boolean);
   const adminIndex = parts.indexOf("admin");
   return parts[adminIndex + 1] ?? "";
+}
+
+function buildBidPayload(
+  productId: string,
+  quantity: number,
+  amounts: string[],
+) {
+  return {
+    productId,
+    quantity,
+    amount1: amounts[0] || null,
+    amount2: amounts[1] || null,
+    amount3: amounts[2] || null,
+  };
 }
 
 const BiddingRoundResults: React.FC = () => {
@@ -150,7 +167,7 @@ const BiddingRoundResults: React.FC = () => {
       setManualQuantity(1);
       setShowManualBid(true);
     } catch (error) {
-      await handleRequestError(
+      handleRequestError(
         error,
         "Die Mitglieder konnten nicht geladen werden.",
         setToastDatas,
@@ -167,20 +184,6 @@ const BiddingRoundResults: React.FC = () => {
     ]);
     setEditQuantity(bid.quantity);
     setEditConfirmed(!!bid.adminConfirmed);
-  }
-
-  function buildBidPayload(
-    productId: string,
-    quantity: number,
-    amounts: string[],
-  ) {
-    return {
-      productId,
-      quantity,
-      amount1: amounts[0] || null,
-      amount2: amounts[1] || null,
-      amount3: amounts[2] || null,
-    };
   }
 
   if (loading) {
@@ -236,67 +239,6 @@ const BiddingRoundResults: React.FC = () => {
       }
       return first.memberName.localeCompare(second.memberName, "de");
     });
-
-  let contractsSection: React.ReactNode;
-  if (round.contractsCreatedAt) {
-    contractsSection = (
-      <Alert variant={"success"}>
-        Verträge erstellt am{" "}
-        {new Date(round.contractsCreatedAt).toLocaleString("de-DE")}. Die
-        Erzeugung ist endgültig; Korrekturen laufen über die normalen
-        Verwaltungswerkzeuge.
-      </Alert>
-    );
-  } else if (round.status !== "closed") {
-    contractsSection = (
-      <Alert variant={"info"}>
-        Verträge können erst erstellt werden, wenn die Beitragsrunde geschlossen
-        ist.
-      </Alert>
-    );
-  } else if (!isLocked) {
-    contractsSection = (
-      <Alert variant={"warning"}>
-        Bitte zuerst das Durchschnittsgebot fixieren.
-      </Alert>
-    );
-  } else if (results.unconfirmedBidCount > 0) {
-    contractsSection = (
-      <Alert variant={"warning"}>
-        Es gibt noch {results.unconfirmedBidCount} unbestätigte Gebote.
-      </Alert>
-    );
-  } else {
-    contractsSection = (
-      <>
-        <Form.Check
-          type={"checkbox"}
-          className={"mb-3"}
-          label={"Verträge für automatisch verlängerte Mitglieder mit erzeugen"}
-          checked={createAutoRenewed}
-          onChange={(event) => setCreateAutoRenewed(event.target.checked)}
-        />
-        <Button
-          variant={"dark"}
-          disabled={busy || results.bids.length === 0}
-          onClick={() =>
-            runAction(
-              () =>
-                api.biddingRoundsApiCreateContractsCreate({
-                  roundId,
-                  createContractsRequest: {
-                    createAutoRenewedContracts: createAutoRenewed,
-                  },
-                }),
-              "Verträge erstellt",
-            )
-          }
-        >
-          Verträge aus allen Geboten erstellen
-        </Button>
-      </>
-    );
-  }
 
   return (
     <Container fluid className={"py-4"}>
@@ -438,104 +380,22 @@ const BiddingRoundResults: React.FC = () => {
         </Card>
       )}
 
-      <Card className={"mb-4"}>
-        <Card.Header>
-          <strong>Durchschnittsgebot fixieren</strong>
-        </Card.Header>
-        <Card.Body>
-          {isLocked ? (
-            <>
-              <p className={"mb-2"}>
-                Fixiert bei Position{" "}
-                <strong>{Number(round.lockedBidRangePosition)}</strong>,
-                Aufschlag{" "}
-                <strong>{String(round.lockedSurchargePercent)} %</strong>
-                {round.lockedSurchargeOnBids ? " auf die Gebote" : ""}
-                {round.lockedSurchargeOnAverage ? " auf den Durchschnitt" : ""}.
-              </p>
-              <Button
-                variant={"outline-dark"}
-                disabled={busy}
-                onClick={() =>
-                  runAction(
-                    () =>
-                      api.biddingRoundsApiUnlockAverageBidCreate({ roundId }),
-                    "Durchschnittsgebot freigegeben",
-                  )
-                }
-              >
-                Freigeben
-              </Button>
-            </>
-          ) : (
-            <>
-              <Row className={"g-3 align-items-end"}>
-                <Col md={6}>
-                  <Form.Label>Position: {lockPosition}</Form.Label>
-                  <Form.Range
-                    min={0}
-                    max={100}
-                    step={10}
-                    value={lockPosition}
-                    onChange={(event) =>
-                      setLockPosition(Number(event.target.value))
-                    }
-                  />
-                </Col>
-                <Col md={2}>
-                  <Form.Label>Aufschlag %</Form.Label>
-                  <Form.Control
-                    value={surchargePercent}
-                    onChange={(event) =>
-                      setSurchargePercent(event.target.value)
-                    }
-                  />
-                </Col>
-                <Col md={4}>
-                  <Form.Check
-                    type={"checkbox"}
-                    label={"Aufschlag auf die Gebote"}
-                    checked={surchargeOnBids}
-                    onChange={(event) =>
-                      setSurchargeOnBids(event.target.checked)
-                    }
-                  />
-                  <Form.Check
-                    type={"checkbox"}
-                    label={"Aufschlag auf den Durchschnitt"}
-                    checked={surchargeOnAverage}
-                    onChange={(event) =>
-                      setSurchargeOnAverage(event.target.checked)
-                    }
-                  />
-                </Col>
-              </Row>
-              <Button
-                variant={"dark"}
-                className={"mt-3"}
-                disabled={busy}
-                onClick={() =>
-                  runAction(
-                    () =>
-                      api.biddingRoundsApiLockAverageBidCreate({
-                        roundId,
-                        lockAverageBidRequest: {
-                          position: lockPosition,
-                          surchargePercent: Number(surchargePercent) || 0,
-                          surchargeOnBids,
-                          surchargeOnAverage,
-                        },
-                      }),
-                    "Durchschnittsgebot fixiert",
-                  )
-                }
-              >
-                Fixieren
-              </Button>
-            </>
-          )}
-        </Card.Body>
-      </Card>
+      <LockAverageBidCard
+        round={round}
+        isLocked={isLocked}
+        busy={busy}
+        api={api}
+        roundId={roundId}
+        runAction={runAction}
+        lockPosition={lockPosition}
+        setLockPosition={setLockPosition}
+        surchargePercent={surchargePercent}
+        setSurchargePercent={setSurchargePercent}
+        surchargeOnBids={surchargeOnBids}
+        setSurchargeOnBids={setSurchargeOnBids}
+        surchargeOnAverage={surchargeOnAverage}
+        setSurchargeOnAverage={setSurchargeOnAverage}
+      />
 
       <Card className={"mb-4"}>
         <Card.Header>
@@ -618,9 +478,11 @@ const BiddingRoundResults: React.FC = () => {
               <option value={"name"}>Name</option>
               <option value={"date"}>Datum</option>
             </Form.Select>
-            <Button
+            <TapirButton
               size={"sm"}
-              variant={"outline-dark"}
+              variant={"primary"}
+              icon={"done_all"}
+              text={"Alle bestätigen"}
               disabled={busy || results.unconfirmedBidCount === 0}
               onClick={() =>
                 runAction(
@@ -632,24 +494,24 @@ const BiddingRoundResults: React.FC = () => {
                   "Alle Gebote bestätigt",
                 )
               }
-            >
-              Alle bestätigen
-            </Button>
-            <Button
+            />
+            <TapirButton
               size={"sm"}
-              variant={"dark"}
+              variant={"outline-primary"}
+              icon={"add"}
+              text={"Manuelles Gebot"}
               onClick={openManualBid}
               disabled={busy}
-            >
-              Manuelles Gebot
-            </Button>
-            <Button
+            />
+            <TapirButton
               size={"sm"}
-              variant={"outline-dark"}
-              href={`/bidding_rounds/api/${roundId}/export.csv`}
-            >
-              CSV
-            </Button>
+              variant={"outline-secondary"}
+              icon={"download"}
+              text={"CSV"}
+              onClick={() =>
+                window.location.assign(`/bidding_rounds/api/${roundId}/export.csv`)
+              }
+            />
           </div>
         </Card.Header>
         <Card.Body className={"p-0"}>
@@ -706,16 +568,18 @@ const BiddingRoundResults: React.FC = () => {
                       </td>
                       <td>
                         <div className={"d-flex gap-1"}>
-                          <Button
+                          <TapirButton
                             size={"sm"}
-                            variant={"outline-dark"}
+                            variant={"outline-primary"}
+                            icon={"edit"}
+                            text={"Bearbeiten"}
                             onClick={() => openEditBid(bid)}
-                          >
-                            Bearbeiten
-                          </Button>
-                          <Button
+                          />
+                          <TapirButton
                             size={"sm"}
                             variant={"outline-danger"}
+                            icon={"delete"}
+                            text={"Löschen"}
                             disabled={busy}
                             onClick={() =>
                               runAction(
@@ -727,9 +591,7 @@ const BiddingRoundResults: React.FC = () => {
                                 "Gebot gelöscht",
                               )
                             }
-                          >
-                            Löschen
-                          </Button>
+                          />
                         </div>
                       </td>
                     </tr>
@@ -741,12 +603,17 @@ const BiddingRoundResults: React.FC = () => {
         </Card.Body>
       </Card>
 
-      <Card>
-        <Card.Header>
-          <strong>Verträge</strong>
-        </Card.Header>
-        <Card.Body>{contractsSection}</Card.Body>
-      </Card>
+      <ContractsCard
+        round={round}
+        results={results}
+        isLocked={isLocked}
+        busy={busy}
+        createAutoRenewed={createAutoRenewed}
+        setCreateAutoRenewed={setCreateAutoRenewed}
+        api={api}
+        roundId={roundId}
+        runAction={runAction}
+      />
 
       <Modal show={!!editingBid} onHide={() => setEditingBid(null)}>
         <Modal.Header closeButton>
@@ -791,11 +658,16 @@ const BiddingRoundResults: React.FC = () => {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant={"outline-dark"} onClick={() => setEditingBid(null)}>
-            Abbrechen
-          </Button>
-          <Button
-            variant={"dark"}
+          <TapirButton
+            variant={"outline-secondary"}
+            icon={"close"}
+            text={"Abbrechen"}
+            onClick={() => setEditingBid(null)}
+          />
+          <TapirButton
+            variant={"primary"}
+            icon={"save"}
+            text={"Speichern"}
             disabled={busy}
             onClick={() =>
               runAction(
@@ -815,9 +687,7 @@ const BiddingRoundResults: React.FC = () => {
                 "Gebot gespeichert",
               ).then(() => setEditingBid(null))
             }
-          >
-            Speichern
-          </Button>
+          />
         </Modal.Footer>
       </Modal>
 
@@ -885,14 +755,16 @@ const BiddingRoundResults: React.FC = () => {
           />
         </Modal.Body>
         <Modal.Footer>
-          <Button
-            variant={"outline-dark"}
+          <TapirButton
+            variant={"outline-secondary"}
+            icon={"close"}
+            text={"Abbrechen"}
             onClick={() => setShowManualBid(false)}
-          >
-            Abbrechen
-          </Button>
-          <Button
-            variant={"dark"}
+          />
+          <TapirButton
+            variant={"primary"}
+            icon={"save"}
+            text={"Speichern"}
             disabled={busy || !manualMemberId}
             onClick={() =>
               runAction(
@@ -913,9 +785,7 @@ const BiddingRoundResults: React.FC = () => {
                 "Gebot angelegt",
               ).then(() => setShowManualBid(false))
             }
-          >
-            Speichern
-          </Button>
+          />
         </Modal.Footer>
       </Modal>
     </Container>
