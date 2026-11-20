@@ -184,7 +184,7 @@ class BiddingRoundGenerator:
         return size if size is not None else Decimal("1")
 
     @classmethod
-    def _level_amounts(cls, amount: Decimal, bidding_procedure: str) -> list:
+    def _level_amounts(cls, amount: Decimal, bidding_procedure: str) -> list[Decimal]:
         if bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             ratios = BID_RANGE_TARGET_RATIOS
             levels = (1, 2)
