@@ -200,7 +200,7 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_simpleWithOneLevel_rejectsSecondAmount(self):
         bidding_round, product = self._create_active_round_with_price(bid_levels=1)
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             BidValidator.validate(
                 bidding_round,
                 BidInput(
@@ -215,7 +215,7 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_simpleWithTwoLevels_requiresBothAmounts(self):
         bidding_round, product = self._create_active_round_with_price(bid_levels=2)
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             BidValidator.validate(
                 bidding_round,
                 BidInput(
@@ -245,7 +245,7 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_simpleWithTwoLevels_rejectsThirdAmount(self):
         bidding_round, product = self._create_active_round_with_price(bid_levels=2)
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             BidValidator.validate(
                 bidding_round,
                 BidInput(
@@ -261,7 +261,7 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_simpleWithThreeLevels_rejectsDescendingAmounts(self):
         bidding_round, product = self._create_active_round_with_price(bid_levels=3)
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             BidValidator.validate(
                 bidding_round,
                 BidInput(
