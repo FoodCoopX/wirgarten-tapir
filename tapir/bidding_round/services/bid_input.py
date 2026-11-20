@@ -44,3 +44,15 @@ class BidInput:
             raise ValidationError(
                 _("Bitte gib die Anzahl der Anteile als ganze Zahl an.")
             )
+
+
+@dataclass(frozen=True)
+class BidConsents:
+    sepa_allowed: bool = False
+    account_owner: str | None = None
+    iban: str | None = None
+    payment_rhythm: str | None = None
+    privacy_policy_read: bool = False
+    cancellation_policy_read: bool = False
+    contract_accepted: bool = False
+    enforce_consents: bool = False
