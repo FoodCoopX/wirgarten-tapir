@@ -19,7 +19,10 @@ import {
   parseEuroAmount,
   sanitizeEuroAmountInput,
 } from "../utils/amounts.ts";
-import { getLevelLabels } from "../utils/getLevelLabels.ts";
+import {
+  getAmountLevelLabels,
+  getBidRangeLabels,
+} from "../utils/getLevelLabels.ts";
 
 interface BiddingRoundBidStepProps {
   biddableProduct: BiddableProduct;
@@ -158,11 +161,9 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
     );
   }
 
-  const levelLabels = getLevelLabels(
-    texts,
-    isBidRange,
-    requiredAmountLevels,
-  );
+  const levelLabels = isBidRange
+    ? getBidRangeLabels(texts)
+    : getAmountLevelLabels(texts, requiredAmountLevels);
 
   return (
     <>
