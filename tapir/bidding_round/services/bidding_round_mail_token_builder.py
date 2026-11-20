@@ -44,14 +44,16 @@ class BiddingRoundMailTokenBuilder:
             return ""
 
     @classmethod
-    def _get_bid_total_per_year(cls, bid: Bid, position) -> Decimal:
+    def _get_bid_total_per_year(
+        cls, bid: Bid, position: Decimal | float | None
+    ) -> Decimal:
         return (
             BiddingRoundStatsService.get_bid_monthly_amount(bid, position, bid.round)
             * 12
         )
 
     @classmethod
-    def _build_bid_html(cls, bid: Bid, position) -> str:
+    def _build_bid_html(cls, bid: Bid, position: Decimal | float | None) -> str:
         monthly = BiddingRoundStatsService.get_bid_monthly_amount(
             bid, position, bid.round
         )
