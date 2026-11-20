@@ -45,9 +45,7 @@ class RoundConfigSerializer(serializers.Serializer):
     product_type_id = serializers.CharField()
     target_amount_per_year = serializers.CharField(allow_null=True, allow_blank=True)
     prices = RoundProductPriceInputSerializer(many=True)
-    bidding_procedure = serializers.ChoiceField(
-        choices=OPTIONS_BIDDING_ROUND_PROCEDURE
-    )
+    bidding_procedure = serializers.ChoiceField(choices=OPTIONS_BIDDING_ROUND_PROCEDURE)
     bid_levels = serializers.IntegerField(min_value=1, max_value=3)
 
 

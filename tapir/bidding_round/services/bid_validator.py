@@ -97,7 +97,7 @@ class BidValidator:
         bid_input: BidInput,
         price: BiddingRoundProductPrice,
         product: Product,
-    ) -> dict:
+    ) -> dict[int, Decimal | None]:
         amounts = {
             1: bid_input.amount_1,
             2: bid_input.amount_2,
@@ -120,7 +120,9 @@ class BidValidator:
         return amounts
 
     @classmethod
-    def _validate_levels(cls, bidding_round: BiddingRound, amounts: dict) -> None:
+    def _validate_levels(
+        cls, bidding_round: BiddingRound, amounts: dict[int, Decimal | None]
+    ) -> None:
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             if amounts[1] is None or amounts[2] is None:
                 raise ValidationError(_("Bitte den Grün- und den Rot-Betrag angeben."))

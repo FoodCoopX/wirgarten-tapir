@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-import pytest
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.services.bid_input import BidInput
@@ -49,13 +48,13 @@ class TestBidInput(TapirIntegrationTest):
         self.assertIsNone(bid_input.amount_3)
 
     def test_fromMapping_nonNumericAmount_raisesValidationError(self):
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             BidInput.from_mapping(
                 {"product_id": "product-1", "quantity": 1, "amount_1": "viel"}
             )
 
     def test_fromMapping_nonIntegerQuantity_raisesValidationError(self):
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             BidInput.from_mapping(
                 {"product_id": "product-1", "quantity": "zwei", "amount_1": "80"}
             )

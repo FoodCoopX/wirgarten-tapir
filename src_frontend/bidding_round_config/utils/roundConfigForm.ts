@@ -57,7 +57,8 @@ export function buildCreateRequest(form: RoundFormState): RoundCreateRequest {
     productTypeId: form.productTypeId,
     targetAmountPerYear: form.targetAmountPerYear || null,
     biddingProcedure: form.biddingProcedure as BiddingProcedureEnum,
-    bidLevels: Number(form.bidLevels),
+    bidLevels:
+      form.biddingProcedure === "bid_range" ? 2 : Number(form.bidLevels) || 1,
     prices: buildPrices(form),
   };
 }
@@ -73,7 +74,8 @@ export function buildUpdateRequest(
     productTypeId: form.productTypeId,
     targetAmountPerYear: form.targetAmountPerYear || null,
     biddingProcedure: form.biddingProcedure as BiddingProcedureEnum,
-    bidLevels: Number(form.bidLevels),
+    bidLevels:
+      form.biddingProcedure === "bid_range" ? 2 : Number(form.bidLevels) || 1,
     prices: buildPrices(form),
   };
 }

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -24,7 +25,7 @@ class BidInput:
     amount_3: Decimal | None = None
 
     @classmethod
-    def from_mapping(cls, payload: dict) -> "BidInput":
+    def from_mapping(cls, payload: Mapping[str, object]) -> "BidInput":
         return cls(
             product_id=str(payload.get("product_id") or ""),
             quantity=cls._to_int(payload.get("quantity")),

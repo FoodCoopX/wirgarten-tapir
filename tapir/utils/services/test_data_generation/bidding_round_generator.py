@@ -3,6 +3,7 @@ import random
 from decimal import Decimal
 
 from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
+from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.product_size_service import ProductSizeService
@@ -47,7 +48,7 @@ class BiddingRoundGenerator:
     """
 
     @classmethod
-    def generate_bidding_round(cls, cache=None):
+    def generate_bidding_round(cls, cache: dict | None = None) -> None:
         cache = cache or {}
 
         for key in (
@@ -173,7 +174,9 @@ class BiddingRoundGenerator:
         return bidding_round
 
     @classmethod
-    def _get_size_or_one(cls, product, growing_period, cache) -> Decimal:
+    def _get_size_or_one(
+        cls, product: Product, growing_period: GrowingPeriod, cache: dict
+    ) -> Decimal:
         size = ProductSizeService.get_size(product, growing_period, cache)
         return size if size is not None else Decimal("1")
 
@@ -181,16 +184,16 @@ class BiddingRoundGenerator:
     def _create_closed_bid_range_round(
         cls,
         *,
-        growing_period,
-        name,
-        start_at,
-        end_at,
-        product_type_id,
-        target_amount_per_year,
-        prices,
-        assignments,
-        cache,
-    ):
+        growing_period: GrowingPeriod,
+        name: str,
+        start_at: datetime.datetime,
+        end_at: datetime.datetime,
+        product_type_id: str,
+        target_amount_per_year: Decimal,
+        prices: list[RoundPriceInput],
+        assignments: list[tuple[Member, Product, int, Decimal]],
+        cache: dict,
+    ) -> BiddingRound:
         bidding_round = BiddingRoundService.create_round(
             growing_period=growing_period,
             name=name,
