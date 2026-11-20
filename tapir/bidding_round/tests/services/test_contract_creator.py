@@ -1,7 +1,6 @@
 import datetime
 from decimal import Decimal
 
-import pytest
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.config import (
@@ -43,7 +42,7 @@ class TestContractCreator(TapirIntegrationTest):
     def test_createContracts_whenRoundIsNotClosed_raisesValidationError(self):
         bidding_round = BiddingRoundFactory.create(status=BIDDING_ROUND_STATUS_ACTIVE)
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             ContractCreator.create_contracts_from_bids(bidding_round, cache={})
 
     def test_createContracts_default_createsSubscriptionAndContribution(self):
@@ -242,7 +241,7 @@ class TestContractCreator(TapirIntegrationTest):
             bidding_round, cache={}, actor=bid.member
         )
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             ContractCreator.create_contracts_from_bids(
                 bidding_round, cache={}, actor=bid.member
             )
@@ -259,7 +258,7 @@ class TestContractCreator(TapirIntegrationTest):
             contracts_created_at=get_now(cache={}),
         )
 
-        with pytest.raises(ValidationError):
+        with self.assertRaises(ValidationError):
             ContractCreator.create_contracts_from_bids(
                 bidding_round, cache={}, actor=bid.member
             )
@@ -292,7 +291,7 @@ class TestContractCreator(TapirIntegrationTest):
             bidding_round, cache={}, bid_level=2, actor=bid.member
         )
 
-        self.assertEqual([], result["errors"])
+        self.assertEqual([], result.errors)
         subscription = Subscription.objects.get(member=bid.member, product=product)
         self.assertEqual(
             Decimal("90.00"),

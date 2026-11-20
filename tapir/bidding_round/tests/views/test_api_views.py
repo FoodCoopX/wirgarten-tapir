@@ -322,6 +322,8 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
                 "start_at": bidding_round.start_at.isoformat(),
                 "end_at": bidding_round.end_at.isoformat(),
                 "product_type_id": product_type.id,
+                "bidding_procedure": "simple",
+                "bid_levels": 1,
                 "target_amount_per_year": "1200.00",
                 "prices": [
                     {

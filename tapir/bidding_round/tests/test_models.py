@@ -43,7 +43,7 @@ class TestBiddingRoundModelConstraints(TapirIntegrationTest):
 
     def test_round_bidRangeRequiresTwoLevels(self):
         with transaction.atomic():
-            with pytest.raises(IntegrityError):
+            with self.assertRaises(IntegrityError):
                 BiddingRoundFactory.create(
                     bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
                     bid_levels=3,

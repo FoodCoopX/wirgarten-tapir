@@ -17,7 +17,9 @@ def _show_only_when_enabled(cache: dict) -> bool:
 
 class ParameterDefinitionsBiddingRound:
     @classmethod
-    def define_all_parameters_bidding_round(cls, importer: ParameterDefinitions):
+    def define_all_parameters_bidding_round(
+        cls, importer: ParameterDefinitions
+    ) -> None:
         importer.parameter_definition(
             key=ParameterKeys.BIDDING_ROUND_ENABLED,
             label=gettext_noop("Beitragsrunde aktivieren"),

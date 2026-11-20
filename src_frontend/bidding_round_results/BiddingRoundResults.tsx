@@ -52,7 +52,7 @@ const BiddingRoundResults: React.FC = () => {
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
   async function load() {

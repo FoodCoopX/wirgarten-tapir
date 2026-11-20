@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { Container, Spinner } from "react-bootstrap";
 
 import { BiddingRoundsApi } from "../api-client/apis/BiddingRoundsApi.ts";
-import { BiddingProcedureEnum } from "../api-client/models/BiddingProcedureEnum.ts";
 import { GrowingPeriodOption } from "../api-client/models/GrowingPeriodOption.ts";
 import { ProductTypeOption } from "../api-client/models/ProductTypeOption.ts";
 import { Round } from "../api-client/models/Round.ts";
