@@ -175,7 +175,9 @@ class BiddingRoundService:
             raise ValidationError(
                 _("Nur geschlossene Beitragsrunden können wieder geöffnet werden.")
             )
-        if RoundMemberEffectService.has_applied_effects(bidding_round):
+        if bidding_round.contracts_created_at is not None or (
+            RoundMemberEffectService.has_applied_effects(bidding_round)
+        ):
             raise ValidationError(
                 _(
                     "Eine Beitragsrunde kann nicht wieder geöffnet werden, sobald Verträge erstellt wurden."
@@ -262,7 +264,9 @@ class BiddingRoundService:
                 raise ValidationError(
                     _("Das durchschnittliche Gebot ist nicht fixiert.")
                 )
-            if RoundMemberEffectService.has_applied_effects(locked):
+            if locked.contracts_created_at is not None or (
+                RoundMemberEffectService.has_applied_effects(locked)
+            ):
                 raise ValidationError(
                     _(
                         "Das durchschnittliche Gebot kann nach der Vertragserzeugung nicht mehr freigegeben werden."
@@ -368,7 +372,9 @@ class BiddingRoundService:
                     "Beitragsrunden können nur im Status Konfiguration oder Abgeschlossen gelöscht werden."
                 )
             )
-        if RoundMemberEffectService.has_applied_effects(bidding_round):
+        if bidding_round.contracts_created_at is not None or (
+            RoundMemberEffectService.has_applied_effects(bidding_round)
+        ):
             raise ValidationError(
                 _(
                     "Die Beitragsrunde kann nicht gelöscht werden, sobald Verträge erstellt wurden."

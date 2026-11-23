@@ -1,4 +1,7 @@
+from datetime import date
 from decimal import Decimal
+
+from tapir.accounts.models import TapirUser
 
 from tapir.bidding_round.config import BIDDING_ROUND_STATUS_CLOSED
 from tapir.bidding_round.models import BiddingRound
@@ -34,13 +37,15 @@ class NonBidderContributionService:
     """
 
     @classmethod
-    def _get_size(cls, subscription, bidding_round, cache) -> Decimal:
+    def _get_size(
+        cls, subscription: Subscription, bidding_round: BiddingRound, cache: dict
+    ) -> Decimal:
         return BiddingRoundStatsService.get_product_size(
             subscription.product, bidding_round, cache
         )
 
     @classmethod
-    def _get_bid_member_ids(cls, bidding_round) -> set[str]:
+    def _get_bid_member_ids(cls, bidding_round: BiddingRound) -> set[str]:
         return set(bidding_round.bids.values_list("member_id", flat=True))
 
     @classmethod
@@ -49,7 +54,7 @@ class NonBidderContributionService:
         subscriptions,
         product_type_id: str,
         bid_member_ids: set[str],
-        member_id=None,
+        member_id: str | None = None,
     ) -> list[Subscription]:
         """Keep the round's subscriptions whose member did not bid and whose
         product belongs to the round's product type. Optionally restricted to a
@@ -64,7 +69,11 @@ class NonBidderContributionService:
 
     @classmethod
     def apply_non_bidder_contributions(
-        cls, bidding_round, actor, cache, exclude_member_ids=None
+        cls,
+        bidding_round: BiddingRound,
+        actor: TapirUser | None,
+        cache: dict,
+        exclude_member_ids: list[str] | None = None,
     ) -> list[str]:
         from tapir.bidding_round.services.contract_creator import ContractCreator
 
@@ -109,14 +118,14 @@ class NonBidderContributionService:
     @classmethod
     def apply_floor_to_member(
         cls,
-        member,
-        bidding_round,
-        actor,
-        cache,
+        member: Member,
+        bidding_round: BiddingRound,
+        actor: TapirUser | None,
+        cache: dict,
         product_type_id: str,
         bid_member_ids: set[str],
         rate: Decimal | None = None,
-        contribution_start_date=None,
+        contribution_start_date: date | None = None,
     ) -> SolidarityContribution | None:
         if rate is None:
             rate = cls._get_rate(bidding_round, cache)
@@ -195,7 +204,13 @@ class NonBidderContributionService:
         )
 
     @classmethod
-    def apply_latecomer_floor(cls, member, contract_start_date, actor, cache):
+    def apply_latecomer_floor(
+        cls,
+        member: Member,
+        contract_start_date: date,
+        actor: TapirUser | None,
+        cache: dict,
+    ) -> SolidarityContribution | None:
         """Floor for members joining after/around a closed round (late joiners)."""
 
         period = TapirCache.get_growing_period_at_date(
@@ -223,7 +238,7 @@ class NonBidderContributionService:
         )
 
     @classmethod
-    def _get_rate(cls, bidding_round, cache) -> Decimal:
+    def _get_rate(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
         cache_key = ("bidding_round_non_bidder_rate", bidding_round.id)
         if cache_key not in cache:
             cache[cache_key] = BiddingRoundStatsService.build_non_bidder_rate_per_share(

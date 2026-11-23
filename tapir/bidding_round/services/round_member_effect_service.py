@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -55,7 +56,9 @@ class RoundMemberEffectService:
     """
 
     @classmethod
-    def applied_effect(cls, bidding_round, member):
+    def applied_effect(
+        cls, bidding_round: BiddingRound, member: Member
+    ) -> BiddingRoundMemberEffect | None:
         return BiddingRoundMemberEffect.objects.filter(
             round=bidding_round,
             member=member,
@@ -63,7 +66,7 @@ class RoundMemberEffectService:
         ).first()
 
     @classmethod
-    def has_applied_effects(cls, bidding_round) -> bool:
+    def has_applied_effects(cls, bidding_round: BiddingRound) -> bool:
         return BiddingRoundMemberEffect.objects.filter(
             round=bidding_round, state=BiddingRoundMemberEffect.State.APPLIED
         ).exists()
@@ -107,13 +110,13 @@ class RoundMemberEffectService:
     @contextmanager
     def track(
         cls,
-        bidding_round,
-        member,
-        source,
-        actor,
-        cache,
-        always_record=False,
-    ):
+        bidding_round: BiddingRound,
+        member: Member,
+        source: str,
+        actor: TapirUser | None,
+        cache: dict,
+        always_record: bool = False,
+    ) -> Iterator["TrackedEffect"]:
         """Snapshot, run the mutation, record the effect.
 
         Yields a :class:`TrackedEffect`. ``changed`` is false when the block left
@@ -195,8 +198,15 @@ class RoundMemberEffectService:
 
     @classmethod
     def revert_member(
-        cls, bidding_round, member, actor, reason="", force=False, *, cache: dict
-    ):
+        cls,
+        bidding_round: BiddingRound,
+        member: Member,
+        actor: TapirUser | None,
+        reason: str = "",
+        force: bool = False,
+        *,
+        cache: dict,
+    ) -> dict:
         return cls.revert_members(
             bidding_round,
             [member.id],
@@ -209,11 +219,11 @@ class RoundMemberEffectService:
     @classmethod
     def revert_members(
         cls,
-        bidding_round,
-        member_ids,
-        actor,
-        reason="",
-        force=False,
+        bidding_round: BiddingRound,
+        member_ids: list[str],
+        actor: TapirUser | None,
+        reason: str = "",
+        force: bool = False,
         *,
         cache: dict,
     ) -> list[dict]:
