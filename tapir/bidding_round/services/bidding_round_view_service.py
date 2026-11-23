@@ -1,3 +1,4 @@
+from django.contrib.auth.models import AbstractBaseUser, AnonymousUser
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
@@ -28,7 +29,9 @@ class BiddingRoundViewService:
         return get_parameter_value(ParameterKeys.BIDDING_ROUND_URL_ENABLED, cache=cache)
 
     @classmethod
-    def public_access_allowed(cls, user, cache: dict) -> bool:
+    def public_access_allowed(
+        cls, user: AbstractBaseUser | AnonymousUser | None, cache: dict
+    ) -> bool:
         """Whether the public bidding-round pages may serve this user.
 
         Anonymous visitors only get access while the public URL switch is on;
