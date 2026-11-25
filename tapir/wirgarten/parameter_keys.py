@@ -99,6 +99,15 @@ class ParameterKeys:
     INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY = (
         f"{PREFIX}.invoice.solidarity_contribution.without_product.tax_category"
     )
+    INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT = (
+        f"{PREFIX}.invoice.solidarity_contribution.without_product.tax_rate_percent"
+    )
+    INVOICE_DELIVERY_CHARGE_TAX_CATEGORY = (
+        f"{PREFIX}.invoice.delivery_charge.tax_category"
+    )
+    INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT = (
+        f"{PREFIX}.invoice.delivery_charge.tax_rate_percent"
+    )
     INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE = (
         f"{PREFIX}.invoice.solidarity_contribution.tax_product_type"
     )

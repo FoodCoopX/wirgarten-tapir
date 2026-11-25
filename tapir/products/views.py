@@ -6,6 +6,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework import permissions
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -81,7 +82,7 @@ class ExtendedProductTypeApiView(APIView):
 
         try:
             self.update_product_type(request, create_product_type=True)
-        except (ValidationError, ValueError) as error:
+        except (ValidationError, DRFValidationError, ValueError) as error:
             error_message = str(error)
 
         return Response(
@@ -99,7 +100,7 @@ class ExtendedProductTypeApiView(APIView):
 
         try:
             self.update_product_type(request, create_product_type=False)
-        except (ValidationError, ValueError) as error:
+        except (ValidationError, DRFValidationError, ValueError) as error:
             error_message = str(error)
 
         return Response(
@@ -130,6 +131,10 @@ class ExtendedProductTypeApiView(APIView):
             )
 
         extended_data = serializer.validated_data["extended_product_type"]
+
+        ProductTypeChangeValidator.validate_tax_rate_percent(
+            extended_data=extended_data
+        )
 
         ProductTypeChangeValidator.validate_custom_cycle_changes(
             extended_data=extended_data, product_type=product_type, cache=self.cache
@@ -166,10 +171,14 @@ class ExtendedProductTypeApiView(APIView):
             data["notice_period_duration"] = notice_period.duration
             data["notice_period_unit"] = notice_period.unit
 
-        data["tax_rate"] = TaxRateService.get_tax_rate(
-            product_type=product_type,
-            at_date=get_today(cache=self.cache),
-            cache=self.cache,
+        data["tax_rate_percent"] = (
+            None
+            if product_type.tax_category == "O"
+            else TaxRateService.get_tax_rate_percent(
+                product_type=product_type,
+                at_date=get_today(cache=self.cache),
+                cache=self.cache,
+            )
         )
         data["tax_rate_change_date"] = growing_period.end_date + datetime.timedelta(
             days=1

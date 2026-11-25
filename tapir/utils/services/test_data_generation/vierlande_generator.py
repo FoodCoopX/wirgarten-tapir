@@ -32,6 +32,10 @@ from tapir.associations.services.association_membership_change_handler import (
 )
 from tapir.configuration.models import TapirParameter
 from tapir.configuration.parameter import get_parameter_value
+from tapir.invoice.config import (
+    DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE,
+    INVOICE_TAX_REGIME_STANDARD,
+)
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
 from tapir.payments.services.member_payment_rhythm_service import (
@@ -274,6 +278,23 @@ class VierlandeGenerator:
             valid_from=valid_from,
             price=cls.MEMBERSHIP_TYPE_FOERDER_PRICE,
         )
+
+    @classmethod
+    def apply_tax_profile(cls):
+        """Vierlande bills products, delivery charge, membership and solidarity as O."""
+        ProductType.objects.update(tax_category="O")
+        AssociationMembershipType.objects.update(tax_category="O")
+        values = {
+            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY: "O",
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY: "O",
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT: 0,
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY: DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE,
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT: 0,
+            ParameterKeys.INVOICE_TAX_REGIME: INVOICE_TAX_REGIME_STANDARD,
+            ParameterKeys.DELIVERY_CHARGE_PER_PICKUP_LOCATION_ENABLED: True,
+        }
+        for key, value in values.items():
+            TapirParameter.objects.filter(key=key).update(value=str(value))
 
     @classmethod
     def generate_products(

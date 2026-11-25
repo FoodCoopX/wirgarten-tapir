@@ -11,6 +11,7 @@ from tapir.core.config import (
 )
 from tapir.pickup_locations.config import PICKING_MODE_BASKET, PICKING_MODE_SHARE
 from tapir.utils.config import Organization
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -22,8 +23,11 @@ from tapir.wirgarten.utils import get_today
 class ConfigurationGenerator:
     @classmethod
     def update_settings_for_organization(cls, organization):
+        profile = SurveyProfile.get(organization)
+        base = profile.base_organization if profile is not None else organization
+
         TapirParameter.objects.filter(key=ParameterKeys.JOKERS_ENABLED).update(
-            value=organization
+            value=base
             in [
                 Organization.BIOTOP,
                 Organization.VEREIN,
@@ -52,14 +56,10 @@ class ConfigurationGenerator:
         }
         TapirParameter.objects.filter(
             key=ParameterKeys.ORGANISATION_LEGAL_STATUS
-        ).update(value=legal_statuses[organization])
+        ).update(value=legal_statuses[base])
 
         TapirParameter.objects.filter(key=ParameterKeys.ORGANISATION_THEME).update(
-            value=(
-                THEME_VIERLANDE
-                if organization == Organization.VIERLANDE
-                else THEME_TEST
-            )
+            value=(THEME_VIERLANDE if base == Organization.VIERLANDE else THEME_TEST)
         )
 
         picking_modes = {
@@ -72,14 +72,13 @@ class ConfigurationGenerator:
             Organization.BAKERY: PICKING_MODE_SHARE,
         }
         TapirParameter.objects.filter(key=ParameterKeys.PICKING_MODE).update(
-            value=picking_modes[organization]
+            value=picking_modes[base]
         )
 
         TapirParameter.objects.filter(
             key=ParameterKeys.SUBSCRIPTION_AUTOMATIC_RENEWAL
         ).update(
-            value=organization
-            in [Organization.BIOTOP, Organization.MM, Organization.VIERLANDE]
+            value=base in [Organization.BIOTOP, Organization.MM, Organization.VIERLANDE]
         )
 
         TapirParameter.objects.filter(
@@ -88,7 +87,7 @@ class ConfigurationGenerator:
 
         TapirParameter.objects.filter(
             key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS
-        ).update(value=organization == Organization.VIERLANDE)
+        ).update(value=base == Organization.VIERLANDE)
 
         delivery_day = {
             Organization.BIOTOP: 4,
@@ -100,10 +99,10 @@ class ConfigurationGenerator:
             Organization.BAKERY: 1,
         }
         TapirParameter.objects.filter(key=ParameterKeys.DELIVERY_DAY).update(
-            value=delivery_day[organization]
+            value=delivery_day[base]
         )
 
-        if organization == Organization.BIOTOP:
+        if base == Organization.BIOTOP:
             TapirParameter.objects.filter(key=ParameterKeys.PAYMENT_DUE_DAY).update(
                 value=5
             )
@@ -113,22 +112,22 @@ class ConfigurationGenerator:
 
         TapirParameter.objects.filter(
             key=ParameterKeys.ALLOW_STUDENT_TO_ORDER_WITHOUT_COOP_SHARES
-        ).update(value=organization == Organization.WIRGARTEN)
+        ).update(value=base == Organization.WIRGARTEN)
 
         coop_share_prices = {
             Organization.BIOTOP: 150,
             Organization.WIRGARTEN: 50,
         }
         TapirParameter.objects.filter(key=ParameterKeys.COOP_SHARE_PRICE).update(
-            value=coop_share_prices.get(organization, 50)
+            value=coop_share_prices.get(base, 50)
         )
 
         coop_min_shares = {Organization.BIOTOP: 1}
         TapirParameter.objects.filter(key=ParameterKeys.COOP_MIN_SHARES).update(
-            value=coop_min_shares.get(organization, 2)
+            value=coop_min_shares.get(base, 2)
         )
 
-        if organization == Organization.BIOTOP:
+        if base == Organization.BIOTOP:
             TapirParameter.objects.filter(
                 key=ParameterKeys.MEMBER_NUMBER_PREFIX
             ).update(value="BT")
@@ -180,7 +179,7 @@ class ConfigurationGenerator:
         ).update(value=True)
 
         ProductType.objects.update(
-            tax_category=("O" if organization == Organization.VIERLANDE else "TAX_RATE")
+            tax_category=("O" if base == Organization.VIERLANDE else "TAX_RATE")
         )
         AssociationMembershipType.objects.update(tax_category="O")
         for key in (
@@ -189,7 +188,7 @@ class ConfigurationGenerator:
         ):
             TapirParameter.objects.filter(key=key).update(value="O")
 
-        if organization == Organization.VEREIN:
+        if base == Organization.VEREIN:
             AssociationMembershipType.objects.create(
                 name="Test membership type 1",
                 order_in_bestell_wizard=1,
@@ -202,8 +201,12 @@ class ConfigurationGenerator:
                 description_in_bestell_wizard="Test description 2",
             )
 
-        if organization == Organization.VIERLANDE:
+        if base == Organization.VIERLANDE:
             TapirParameter.objects.filter(
                 key=ParameterKeys.DELIVERY_CHARGE_PER_PICKUP_LOCATION_ENABLED
             ).update(value=True)
             VierlandeGenerator.update_configuration()
+            VierlandeGenerator.apply_tax_profile()
+
+        if profile is not None:
+            profile.apply_configuration()
