@@ -43,6 +43,7 @@ class TestRoundDetailView(TapirIntegrationTest):
                 "product_type_id": bidding_round.product_type_id,
                 "bidding_procedure": "simple",
                 "bid_levels": 1,
+                "include_auto_renewed": True,
                 "target_amount_per_year": "1200.00",
                 "prices": [
                     {
