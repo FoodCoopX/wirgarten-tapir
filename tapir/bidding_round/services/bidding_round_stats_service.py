@@ -327,9 +327,7 @@ class BiddingRoundStatsService:
         return (total_amount / total_shares).quantize(Decimal("0.01"))
 
     @classmethod
-    def build_extra_positions(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> dict:
+    def build_extra_positions(cls, bidding_round: BiddingRound, cache: dict) -> dict:
         product_type = bidding_round.product_type
         return {
             "membership": cls._get_membership_position(bidding_round, cache),
@@ -339,9 +337,7 @@ class BiddingRoundStatsService:
         }
 
     @classmethod
-    def _get_membership_position(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> dict:
+    def _get_membership_position(cls, bidding_round: BiddingRound, cache: dict) -> dict:
         position = {
             "label": "Mitgliedschaft",
             "reached_per_year": Decimal("0"),
@@ -533,9 +529,7 @@ class BiddingRoundStatsService:
         return "red"
 
     @classmethod
-    def build_levels_evaluation(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> dict:
+    def build_levels_evaluation(cls, bidding_round: BiddingRound, cache: dict) -> dict:
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
             level_keys = BID_RANGE_LEVEL_KEYS
         else:
@@ -591,17 +585,13 @@ class BiddingRoundStatsService:
         return total
 
     @classmethod
-    def get_utilization_percent(
-        cls, capacity: Decimal, current: Decimal
-    ) -> float:
+    def get_utilization_percent(cls, capacity: Decimal, current: Decimal) -> float:
         if capacity == 0:
             return 0.0
         return float(current / capacity * 100)
 
     @classmethod
-    def build_public_evaluation(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> dict:
+    def build_public_evaluation(cls, bidding_round: BiddingRound, cache: dict) -> dict:
         position = cls.get_default_position(bidding_round, cache)
         capacity_shares = cls.get_capacity_shares(bidding_round, cache)
         current_shares = cls.get_current_shares(bidding_round, cache)
@@ -686,9 +676,7 @@ class BiddingRoundStatsService:
         return RoundResultsResponseSerializer(data, context={"position": position}).data
 
     @classmethod
-    def _bids(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> QuerySet:
+    def _bids(cls, bidding_round: BiddingRound, cache: dict) -> QuerySet:
         key = ("bidding_round_bids", bidding_round.id)
         if key not in cache:
             cache[key] = list(bidding_round.bids.select_related("product"))
