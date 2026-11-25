@@ -929,7 +929,10 @@ class TaxRate(TapirModel):
     """
 
     product_type = models.ForeignKey(ProductType, on_delete=models.CASCADE, null=False)
-    tax_rate = models.FloatField(null=False)
+    tax_rate = models.FloatField(
+        null=False,
+        validators=[MinValueValidator(0), MaxValueValidator(1)],
+    )
     valid_from = models.DateField(null=False, default=partial(datetime.date.today))
 
     class Meta:

@@ -91,3 +91,15 @@ OPTIONS_INVOICE_TAX_CATEGORY = [
     (INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, "Nicht steuerbar"),
 ]
 VATEX_EU_O = "VATEX-EU-O"
+
+# How the delivery charge is taxed. FOLLOW_PRODUCTS follows the products: the highest rate
+# of the member's taxable product contracts (O when all contracts are O, E in the § 19 regime).
+# TAX_RATE and O make the delivery charge independent of the products, like a product type.
+DELIVERY_CHARGE_TAX_CATEGORY_FOLLOW_PRODUCTS = "FOLLOW_PRODUCTS"
+DELIVERY_CHARGE_TAX_CATEGORY_TAX_RATE = "TAX_RATE"
+DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE = "O"
+OPTIONS_DELIVERY_CHARGE_TAX_CATEGORY = [
+    (DELIVERY_CHARGE_TAX_CATEGORY_FOLLOW_PRODUCTS, "Wie die Produkte"),
+    (DELIVERY_CHARGE_TAX_CATEGORY_TAX_RATE, "S – steuerpflichtig"),
+    (DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE, "O – nicht steuerbar"),
+]

@@ -15,7 +15,7 @@
 /**
  * * `association` - Verein
  * * `coop` - Genossenschaft
- * * `company` - Einzelunternehmen
+ * * `company` - Unternehmen (Einzel/GbR)
  * @export
  */
 export const LegalStatusEnum = {

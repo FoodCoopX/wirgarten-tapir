@@ -32,6 +32,7 @@ from tapir.utils.config import Organization
 from tapir.utils.json_user import JsonUser
 from tapir.utils.models import copy_user_info
 from tapir.utils.services.tapir_cache import TapirCache
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -95,6 +96,10 @@ class UserGenerator:
 
     @classmethod
     def get_user_count(cls, organization: Organization):
+        profile = SurveyProfile.get(organization)
+        organization = (
+            profile.base_organization if profile is not None else organization
+        )
         if organization == Organization.BIOTOP:
             return 250
         if organization == Organization.BAKERY:
@@ -105,6 +110,10 @@ class UserGenerator:
 
     @classmethod
     def generate_users_and_subscriptions(cls, organization: Organization):
+        profile = SurveyProfile.get(organization)
+        organization = (
+            profile.base_organization if profile is not None else organization
+        )
         if organization == Organization.VIERLANDE:
             # The Vierlande profile brings its own members and subscriptions.
             VierlandeGenerator.generate_users_and_subscriptions(

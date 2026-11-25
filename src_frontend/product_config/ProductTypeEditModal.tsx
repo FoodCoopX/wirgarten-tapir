@@ -64,7 +64,9 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
   const [taxCategory, setTaxCategory] = useState<TaxCategoryF2bEnum>(
     TaxCategoryF2bEnum.TaxRate,
   );
-  const [taxRate, setTaxRate] = useState(0);
+  const [taxRatePercent, setTaxRatePercent] = useState<number | undefined>(
+    undefined,
+  );
   const [taxRateChangeDate, setTaxRateChangeDate] = useState(new Date());
   const [singleSubscriptionOnly, setSingleSubscriptionOnly] = useState(false);
   const [isAffectedByJokers, setIsAffectedByJokers] = useState(false);
@@ -133,7 +135,9 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
         setTaxCategory(
           result.extendedProductType.taxCategory ?? TaxCategoryF2bEnum.TaxRate,
         );
-        setTaxRate(result.extendedProductType.taxRate);
+        setTaxRatePercent(
+          result.extendedProductType.taxRatePercent ?? undefined,
+        );
         setTaxRateChangeDate(
           fromApiDate(result.extendedProductType.taxRateChangeDate),
         );
@@ -208,7 +212,7 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
               ? noticePeriodUnit
               : undefined,
             taxCategory: taxCategory,
-            taxRate: taxRate,
+            taxRatePercent: taxRatePercent,
             taxRateChangeDate: toApiDate(taxRateChangeDate),
             singleSubscriptionOnly: singleSubscriptionOnly,
             mustBeSubscribedTo: mustBeSubscribedTo,
@@ -286,8 +290,8 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
           setNoticePeriodUnit={setNoticePeriodUnit}
           taxCategory={taxCategory}
           setTaxCategory={setTaxCategory}
-          taxRate={taxRate}
-          setTaxRate={setTaxRate}
+          taxRatePercent={taxRatePercent}
+          setTaxRatePercent={setTaxRatePercent}
           taxRateChangeDate={taxRateChangeDate}
           setTaxRateChangeDate={setTaxRateChangeDate}
           singleSubscriptionOnly={singleSubscriptionOnly}

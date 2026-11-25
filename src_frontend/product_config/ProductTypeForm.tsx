@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import React, { useState } from "react";
-import { Accordion, Col, Form, Nav, Row } from "react-bootstrap";
+import { Accordion, Col, Form, InputGroup, Nav, Row } from "react-bootstrap";
 import {
   DeliveryCycleEnum,
   GrowingPeriod,
@@ -35,8 +35,8 @@ interface ProductTypeFormProps {
   setNoticePeriodDuration: (noticePeriod: number) => void;
   taxCategory: TaxCategoryF2bEnum;
   setTaxCategory: (taxCategory: TaxCategoryF2bEnum) => void;
-  taxRate: number;
-  setTaxRate: (taxRate: number) => void;
+  taxRatePercent: number | undefined;
+  setTaxRatePercent: (taxRatePercent: number | undefined) => void;
   taxRateChangeDate: Date;
   setTaxRateChangeDate: (date: Date) => void;
   singleSubscriptionOnly: boolean;
@@ -92,8 +92,8 @@ const ProductTypeForm: React.FC<ProductTypeFormProps> = ({
   setNoticePeriodDuration,
   taxCategory,
   setTaxCategory,
-  taxRate,
-  setTaxRate,
+  taxRatePercent,
+  setTaxRatePercent,
   taxRateChangeDate,
   setTaxRateChangeDate,
   singleSubscriptionOnly,
@@ -358,30 +358,43 @@ const ProductTypeForm: React.FC<ProductTypeFormProps> = ({
                     required={true}
                     value={taxCategory}
                   >
-                    <option value={"TAX_RATE"}>Satz aus Steuersatz</option>
+                    <option value={"TAX_RATE"}>S – steuerpflichtig</option>
                     <option value={"O"}>O – nicht steuerbar</option>
                   </Form.Select>
-                  <Form.Text>
-                    7 % für Lebensmittel nach Anlage 2, 19 % für andere
-                    Produkte, 7,8 %/5,5 %/19 % nur für § 24-landwirtschaftliche
-                    Produkte, 0 % nur mit gesetzlichem Grund/§ 19. O = kein
-                    Leistungsaustausch und keine USt.
-                  </Form.Text>
+                  S = steuerpflichtig, O = nicht steuerbar. Bei S wird der
+                  Prozentsatz darunter gesetzt; die Auswahl der üblichen Sätze
+                  trifft der Admin.
                 </Form.Group>
               </Row>
               {taxCategory === "TAX_RATE" && (
                 <>
                   <Row className={"mt-2"}>
-                    <Form.Group controlId={"tax_rate"}>
-                      <Form.Label>Mehrwertsteuersatz</Form.Label>
-                      <Form.Control
-                        type={"number"}
-                        onChange={(event) =>
-                          setTaxRate(Number.parseFloat(event.target.value))
-                        }
-                        required={true}
-                        value={taxRate}
-                      />
+                    <Form.Group controlId={"tax_rate_percent"}>
+                      <Form.Label>Steuersatz in %</Form.Label>
+                      <InputGroup>
+                        <Form.Control
+                          type={"number"}
+                          step={"0.01"}
+                          min={"0"}
+                          max={"100"}
+                          onChange={(event) =>
+                            setTaxRatePercent(
+                              event.target.value === ""
+                                ? undefined
+                                : Number.parseFloat(event.target.value),
+                            )
+                          }
+                          required={true}
+                          value={taxRatePercent ?? ""}
+                        />
+                        <InputGroup.Text>%</InputGroup.Text>
+                      </InputGroup>
+                      <Form.Text>
+                        Prozentsatz, z. B. 7 oder 7,8. Übliche Sätze: 7 %
+                        (Lebensmittel), 19 % (Regelsatz), 7,8 %/5,5 % (§ 24).
+                        Die Auswahl trifft der Admin; Tapir prüft nur, ob es
+                        eine gültige Prozentzahl zwischen 0 und 100 ist.
+                      </Form.Text>
                     </Form.Group>
                   </Row>
                   <Row className={"mt-2"}>

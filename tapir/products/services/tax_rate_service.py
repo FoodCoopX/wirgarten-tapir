@@ -1,5 +1,9 @@
 import datetime
 
+from tapir.invoice.services.tax_rate_validator import (
+    to_percent,
+    to_tax_rate_fraction,
+)
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import ProductType, TaxRate
 
@@ -22,15 +26,26 @@ class TaxRateService:
         return 0.19
 
     @classmethod
+    def get_tax_rate_percent(
+        cls, product_type: ProductType, at_date: datetime.date, cache: dict
+    ) -> float:
+        return float(to_percent(cls.get_tax_rate(product_type, at_date, cache)))
+
+    @classmethod
     def create_or_update_default_tax_rate(
-        cls, product_type_id: str, tax_rate: float, tax_rate_change_date: datetime.date
+        cls,
+        product_type_id: str,
+        tax_rate_percent: float,
+        tax_rate_change_date: datetime.date,
     ):
+        fraction = to_tax_rate_fraction(tax_rate_percent)
+
         TaxRate.objects.filter(
             product_type_id=product_type_id, valid_from__gte=tax_rate_change_date
         ).delete()
 
         TaxRate.objects.create(
             product_type_id=product_type_id,
-            tax_rate=tax_rate,
+            tax_rate=fraction,
             valid_from=tax_rate_change_date,
         )

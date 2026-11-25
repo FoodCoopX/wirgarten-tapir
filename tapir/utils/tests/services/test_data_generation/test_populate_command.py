@@ -22,6 +22,11 @@ class TestPopulateCommand(TapirIntegrationTest):
 
         self.assertEqual(mock_generate_all.call_args.args[0], Organization.WIRGARTEN)
 
+    def test_resetAll_surveyOrganization_isUsed(self, _clear, mock_generate_all):
+        call_command("populate", "--reset_all", "SUPERSCHMELZ")
+
+        self.assertEqual(mock_generate_all.call_args.args[0], Organization.SUPERSCHMELZ)
+
     def test_resetAll_orgOptionIsCaseInsensitive(self, _clear, mock_generate_all):
         call_command("populate", "--reset_all", "--org", "wirgarten")
 

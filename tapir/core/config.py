@@ -7,7 +7,7 @@ LEGAL_STATUS_COMPANY = "company"
 LEGAL_STATUS_OPTIONS = [
     (LEGAL_STATUS_ASSOCIATION, "Verein"),
     (LEGAL_STATUS_COOPERATIVE, "Genossenschaft"),
-    (LEGAL_STATUS_COMPANY, "Einzelunternehmen"),
+    (LEGAL_STATUS_COMPANY, "Unternehmen (Einzel/GbR)"),
 ]
 
 TEST_DATE_OVERRIDE_DISABLED = "disabled"

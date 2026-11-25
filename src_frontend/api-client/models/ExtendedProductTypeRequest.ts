@@ -110,7 +110,7 @@ export interface ExtendedProductTypeRequest {
    * @type {number}
    * @memberof ExtendedProductTypeRequest
    */
-  taxRate: number;
+  taxRatePercent?: number | null;
   /**
    *
    * @type {string}
@@ -190,7 +190,6 @@ export function instanceOfExtendedProductTypeRequest(
     return false;
   if (!("taxCategory" in value) || value["taxCategory"] === undefined)
     return false;
-  if (!("taxRate" in value) || value["taxRate"] === undefined) return false;
   if (
     !("taxRateChangeDate" in value) ||
     value["taxRateChangeDate"] === undefined
@@ -279,7 +278,8 @@ export function ExtendedProductTypeRequestFromJSONTyped(
         ? undefined
         : NoticePeriodUnitEnumFromJSON(json["notice_period_unit"]),
     taxCategory: TaxCategoryF2bEnumFromJSON(json["tax_category"]),
-    taxRate: json["tax_rate"],
+    taxRatePercent:
+      json["tax_rate_percent"] == null ? undefined : json["tax_rate_percent"],
     taxRateChangeDate: json["tax_rate_change_date"],
     singleSubscriptionOnly: json["single_subscription_only"],
     isAffectedByJokers: json["is_affected_by_jokers"],
@@ -321,7 +321,7 @@ export function ExtendedProductTypeRequestToJSONTyped(
     notice_period_duration: value["noticePeriodDuration"],
     notice_period_unit: NoticePeriodUnitEnumToJSON(value["noticePeriodUnit"]),
     tax_category: TaxCategoryF2bEnumToJSON(value["taxCategory"]),
-    tax_rate: value["taxRate"],
+    tax_rate_percent: value["taxRatePercent"],
     tax_rate_change_date: value["taxRateChangeDate"],
     single_subscription_only: value["singleSubscriptionOnly"],
     is_affected_by_jokers: value["isAffectedByJokers"],

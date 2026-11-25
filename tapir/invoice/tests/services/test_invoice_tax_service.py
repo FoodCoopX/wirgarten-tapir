@@ -7,6 +7,7 @@ from tapir.invoice.config import (
     INVOICE_TAX_CATEGORY_EXEMPT,
     INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
     INVOICE_TAX_CATEGORY_STANDARD,
+    INVOICE_TAX_CATEGORY_ZERO_RATED,
 )
 from tapir.invoice.services.invoice_tax_service import (
     InvoiceTaxSegment,
@@ -22,6 +23,7 @@ from tapir.payments.services.month_payment_builder_delivery_charges import (
 from tapir.payments.services.month_payment_builder_solidarity_contributions import (
     MonthPaymentBuilderSolidarityContributions,
 )
+from tapir.pickup_locations.models import PickupLocationDeliveryCharge
 from tapir.solidarity_contribution.tests.factories import (
     SolidarityContributionFactory,
 )
@@ -197,6 +199,36 @@ class TestInvoiceTaxService(TapirIntegrationTest):
         self.assertEqual(INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, segments[0].tax_category)
         self.assertEqual("VATEX-EU-O", segments[0].exemption_reason_code)
 
+    def test_getSegments_solidarityWithoutProductContractCategoryS_usesPercent(
+        self,
+    ):
+        member = MemberFactory.create()
+        SolidarityContributionFactory.create(
+            member=member,
+            amount=Decimal("10.00"),
+            start_date=day(1),
+            end_date=day(1, 31),
+        )
+        self.set_category(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+            "S",
+        )
+        self._set_parameter(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+            Decimal("7.8"),
+        )
+        payment = self.create_payment(
+            member, SOLIDARITY_TYPE, "20.00", day(1), day(1, 31)
+        )
+
+        segments = InvoiceTaxService.get_segments(
+            member=member, payment=payment, cache={}
+        )
+
+        self.assertEqual(1, len(segments))
+        self.assertEqual(INVOICE_TAX_CATEGORY_STANDARD, segments[0].tax_category)
+        self.assertEqual(Decimal("7.80"), segments[0].tax_rate)
+
     def test_getSegments_solidarityCancellationMidMonth_splits(self):
         member = MemberFactory.create()
         product_type = self.create_product_type(tax_rate=0.07)
@@ -292,6 +324,126 @@ class TestInvoiceTaxService(TapirIntegrationTest):
         )
 
         self.assertEqual(INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, segments[0].tax_category)
+
+    @patch.object(
+        MonthPaymentBuilderDeliveryCharges,
+        "get_billable_delivery_dates_in_range",
+        autospec=True,
+        return_value={day(1, 10)},
+    )
+    @patch(
+        "tapir.invoice.services.invoice_tax_service.MemberPickupLocationGetter.get_member_pickup_location_id_from_cache",
+        autospec=True,
+    )
+    def test_getSegments_deliveryChargeCategoryOutOfScope_returnsOutOfScope(
+        self, mock_pickup_location, mock_delivery_dates
+    ):
+        member, payment = self.create_delivery_charge_payment(mock_pickup_location)
+        self.set_category(ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "O")
+
+        segments = InvoiceTaxService.get_segments(
+            member=member, payment=payment, cache={}
+        )
+
+        self.assertEqual(INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, segments[0].tax_category)
+        self.assertEqual(Decimal("0"), segments[0].tax_rate)
+
+    @patch.object(
+        MonthPaymentBuilderDeliveryCharges,
+        "get_billable_delivery_dates_in_range",
+        autospec=True,
+        return_value={day(1, 10)},
+    )
+    @patch(
+        "tapir.invoice.services.invoice_tax_service.MemberPickupLocationGetter.get_member_pickup_location_id_from_cache",
+        autospec=True,
+    )
+    def test_getSegments_deliveryChargeCategoryTaxRate_usesConfiguredRate(
+        self, mock_pickup_location, mock_delivery_dates
+    ):
+        member, payment = self.create_delivery_charge_payment(mock_pickup_location)
+        self.set_category(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "TAX_RATE"
+        )
+        self._set_parameter(ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT, 19)
+
+        segments = InvoiceTaxService.get_segments(
+            member=member, payment=payment, cache={}
+        )
+
+        self.assertEqual(INVOICE_TAX_CATEGORY_STANDARD, segments[0].tax_category)
+        self.assertEqual(Decimal("19.00"), segments[0].tax_rate)
+
+    @patch.object(
+        MonthPaymentBuilderDeliveryCharges,
+        "get_billable_delivery_dates_in_range",
+        autospec=True,
+        return_value={day(1, 10)},
+    )
+    @patch(
+        "tapir.invoice.services.invoice_tax_service.MemberPickupLocationGetter.get_member_pickup_location_id_from_cache",
+        autospec=True,
+    )
+    def test_getSegments_deliveryChargeCategoryTaxRateZero_returnsZeroRated(
+        self, mock_pickup_location, mock_delivery_dates
+    ):
+        member, payment = self.create_delivery_charge_payment(mock_pickup_location)
+        self.set_category(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "TAX_RATE"
+        )
+        self._set_parameter(ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT, 0)
+
+        segments = InvoiceTaxService.get_segments(
+            member=member, payment=payment, cache={}
+        )
+
+        self.assertEqual(INVOICE_TAX_CATEGORY_ZERO_RATED, segments[0].tax_category)
+        self.assertEqual(Decimal("0"), segments[0].tax_rate)
+
+    @patch.object(
+        MonthPaymentBuilderDeliveryCharges,
+        "get_billable_delivery_dates_in_range",
+        autospec=True,
+        return_value={day(1, 10)},
+    )
+    @patch(
+        "tapir.invoice.services.invoice_tax_service.MemberPickupLocationGetter.get_member_pickup_location_id_from_cache",
+        autospec=True,
+    )
+    def test_getSegments_deliveryChargeInvalidRate_raises(
+        self, mock_pickup_location, mock_delivery_dates
+    ):
+        member, payment = self.create_delivery_charge_payment(mock_pickup_location)
+        self.set_category(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "TAX_RATE"
+        )
+        self._set_parameter(ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT, 101)
+
+        with self.assertRaises(TapirImproperlyConfigured):
+            InvoiceTaxService.get_segments(member=member, payment=payment, cache={})
+
+    def create_delivery_charge_payment(self, mock_pickup_location):
+        member = MemberFactory.create()
+        pickup_location = PickupLocationFactory.create()
+        mock_pickup_location.return_value = pickup_location.id
+        PickupLocationDeliveryCharge.objects.create(
+            pickup_location=pickup_location,
+            amount=Decimal("3.50"),
+            valid_from=day(1),
+        )
+        product_type = self.create_product_type(tax_rate=0.07)
+        SubscriptionFactory.create(
+            member=member, period=self.growing_period, product__type=product_type
+        )
+        payment = self.create_payment(
+            member,
+            DELIVERY_CHARGE_TYPE,
+            "5.00",
+            day(1),
+            day(1, 31),
+            pickup_location=pickup_location,
+        )
+        return member, payment
 
     def test_getSegments_deliveryChargeWithoutPickupLocation_raises(self):
         member = MemberFactory.create()

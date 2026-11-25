@@ -59,7 +59,9 @@ class ExtendedProductTypeSerializer(serializers.Serializer):
         choices=NOTICE_PERIOD_UNIT_OPTIONS, required=False
     )
     tax_category = serializers.ChoiceField(choices=ProductTaxCategory.choices)
-    tax_rate = serializers.FloatField()
+    tax_rate_percent = serializers.FloatField(
+        min_value=0, max_value=100, required=False, allow_null=True
+    )
     tax_rate_change_date = serializers.DateField()
     single_subscription_only = serializers.BooleanField()
     is_affected_by_jokers = serializers.BooleanField()

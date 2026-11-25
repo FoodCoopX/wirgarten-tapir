@@ -137,12 +137,21 @@ class ProductCfgView(PermissionRequiredMixin, generic.TemplateView):
         }
         context["c_p_map"] = json.dumps(c_p_map)
 
+        today = get_today(cache=self.cache)
         context["tax_rates"] = {
-            k: round(float(next(v).tax_rate) * 100.0, 1)
-            for k, v in itertools.groupby(
-                TaxRate.objects.filter(product_type__in=ProductType.objects.all()),
-                lambda t: t.product_type.id,
+            product_type.id: {
+                "rate": current_rate.tax_rate,
+                "valid_from": current_rate.valid_from,
+            }
+            for product_type in ProductType.objects.all()
+            if (
+                current_rate := TaxRate.objects.filter(
+                    product_type=product_type, valid_from__lte=today
+                )
+                .order_by("-valid_from")
+                .first()
             )
+            is not None
         }
         context["product_tax_categories"] = {
             product_type.id: product_type.tax_category
