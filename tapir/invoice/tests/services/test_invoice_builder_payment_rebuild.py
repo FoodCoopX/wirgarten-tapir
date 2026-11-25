@@ -31,7 +31,7 @@ END_OF_JULY_2017 = datetime.date(year=2017, month=7, day=31)
 class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
     """
     The payment rebuild flows delete the contract payments and create them again. An invoice that
-    was created from the old payments must not change.
+    was created from the payments it was built from must not change.
     """
 
     @classmethod

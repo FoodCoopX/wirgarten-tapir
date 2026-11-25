@@ -12,13 +12,13 @@ amount, so the left side is the amount that was debited net of the refunds and t
 what the payments say was debited. A difference means one of:
 
 * a payment changed after the invoice was created (``rebuild_payment_history``), the invoice keeps
-  the old snapshot,
+  the snapshot,
 * a document is missing.
 
 Two known, intentional cases also show as a difference, so the table is a list of candidates, not a
 defect list: a credit in a period that has no normal invoice yet gets its payout but no credit note
-until that period is billed, and a credit without a payout is legacy data that was already offset
-before payouts existed. ``credits_total`` still shows such credits as information.
+until that period is billed, and a credit without a payout is already settled. ``credits_total``
+still shows such credits as information.
 
 ``credits_total`` is informational: the sum of the member credits of the period, whether a payout
 was created or not. It shows where credits exist that the invoice side does not explain.

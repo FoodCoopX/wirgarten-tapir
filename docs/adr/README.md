@@ -14,7 +14,7 @@ the number is kept free so the decision gets the place it was planned for.
 
 ## Index
 
-| Number | Title | Status |
-|---|---|---|
-| 0001 | Bidding round (Losverfahren) | reserved, no file yet |
-| 0002 | [Rechnungsstellung in Tapir](0002-invoice.md) | accepted, implemented |
+| Number | Title                                                                                                       | Status                |
+| ------ | ----------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0001   | Bidding round (Losverfahren)                                                                                | reserved, no file yet |
+| 0002   | [Rechnungsstellung in Tapir (inkl. Umsatzsteuer)](0002-invoice.md)                                           | accepted, implemented |

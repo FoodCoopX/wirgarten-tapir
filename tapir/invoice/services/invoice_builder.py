@@ -401,8 +401,7 @@ class InvoiceBuilder:
         Every credit that has its payout Payment gets a credit note; the credit note belongs to
         the invoice of the period whose range contains its ``due_date`` (``references_invoice``,
         BT-25). Credits are monthly, independent of the member's payment rhythm. A credit without
-        a payout is legacy data that was already offset before payouts existed and is not
-        documented a second time.
+        a payout is already settled and is not documented a second time.
         """
         reference = cls._get_invoice_to_correct(member=member, period=period)
         if reference is None:

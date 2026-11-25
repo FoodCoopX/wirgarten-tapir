@@ -57,7 +57,7 @@ class InvoiceMailSender:
 
         Credit notes are dated the start of the period they correct, so their window follows the
         period end; a credit note generated later in the month must still be mail-able, while a
-        historical backfill stays blocked. A cancellation credit note is dated the day of the
+        backfill stays blocked. A cancellation credit note is dated the day of the
         cancellation, so its window follows that date.
         """
         if cls.is_cancellation_credit_note(invoice=invoice):

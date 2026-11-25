@@ -6,7 +6,7 @@ joker credits are created at 04:00 before that export. The invoices are generate
 those tasks, and the mails go out at 07:00.
 
 On the first of a month the run also processes the previous day. A credit created after the last
-regular run of the old month - the joker credit at 04:00, an admin or pickup refund later that day -
+regular run of the previous month - the joker credit at 04:00, an admin or pickup refund later that day -
 would otherwise never get its credit note, because the next regular run belongs to the new month.
 
 The 05:10 cron renders the PDFs of the newly created documents. The download is a lazy fallback

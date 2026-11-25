@@ -98,27 +98,27 @@ that references the cancelled invoice.
 
 ## Where the code lives
 
-| Piece | Path |
-|---|---|
-| Models, parameters | `tapir/invoice/models.py`, `tapir/invoice/config.py` |
-| Numbering | `tapir/invoice/services/invoice_number_service.py` |
-| Building invoices from payments | `tapir/invoice/services/invoice_builder.py` |
-| Tax resolution per position | `tapir/invoice/services/invoice_tax_service.py` |
-| Quantity and unit code of a position | `tapir/invoice/services/invoice_item_quantity.py` |
-| Membership fee waiver | `tapir/payments/services/month_payment_builder_association_membership.py` |
-| Settings an e-invoice needs | `tapir/invoice/services/invoice_settings_validator.py` |
-| PDF + ZUGFeRD | `tapir/invoice/services/invoice_pdf_renderer.py`, `zugferd_metadata_builder.py` |
-| The "Rechnungen" card (incl. previews) | `tapir/invoice/services/member_invoice_overview_service.py` |
-| Mail | `tapir/invoice/services/invoice_mail_sender.py`, `invoice_mail_token_builder.py` |
-| Download token | `tapir/invoice/services/invoice_download_token_service.py` |
-| Cron | `tapir/invoice/tasks.py` + `CELERY_BEAT_SCHEDULE` in `tapir/settings/deployment.py` |
-| Pages, API, actions | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**` |
-| Batch command | `tapir/invoice/management/commands/invoices.py` |
-| Cancelling and cancellation credit notes | `tapir/invoice/services/invoice_cancellation_service.py` |
-| Payout repair | `tapir/payments/services/credit_payout_repair_service.py`, `management/commands/repair_credit_payouts.py`, `tapir/payments/tasks.py` |
-| SEPA payment export | `tapir/payments/services/pain_008_xml_string_generator.py`, `pain_001_xml_string_generator.py` |
-| The combined payment list | `tapir/payments/views.py`, `filters.py`, `templates/payments/payment_list.html` |
-| Validation against a real validator | `docker/mustang/**`, `tapir/invoice/tests/validation/**` |
+| Piece                                    | Path                                                                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Models, parameters                       | `tapir/invoice/models.py`, `tapir/invoice/config.py`                                                                                 |
+| Numbering                                | `tapir/invoice/services/invoice_number_service.py`                                                                                   |
+| Building invoices from payments          | `tapir/invoice/services/invoice_builder.py`                                                                                          |
+| Tax resolution per position              | `tapir/invoice/services/invoice_tax_service.py`                                                                                      |
+| Quantity and unit code of a position     | `tapir/invoice/services/invoice_item_quantity.py`                                                                                    |
+| Membership fee waiver                    | `tapir/payments/services/month_payment_builder_association_membership.py`                                                            |
+| Settings an e-invoice needs              | `tapir/invoice/services/invoice_settings_validator.py`                                                                               |
+| PDF + ZUGFeRD                            | `tapir/invoice/services/invoice_pdf_renderer.py`, `zugferd_metadata_builder.py`                                                      |
+| The "Rechnungen" card (incl. previews)   | `tapir/invoice/services/member_invoice_overview_service.py`                                                                          |
+| Mail                                     | `tapir/invoice/services/invoice_mail_sender.py`, `invoice_mail_token_builder.py`                                                     |
+| Download token                           | `tapir/invoice/services/invoice_download_token_service.py`                                                                           |
+| Cron                                     | `tapir/invoice/tasks.py` + `CELERY_BEAT_SCHEDULE` in `tapir/settings/deployment.py`                                                  |
+| Pages, API, actions                      | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**`                                                                       |
+| Batch command                            | `tapir/invoice/management/commands/invoices.py`                                                                                      |
+| Cancelling and cancellation credit notes | `tapir/invoice/services/invoice_cancellation_service.py`                                                                             |
+| Payout repair                            | `tapir/payments/services/credit_payout_repair_service.py`, `management/commands/repair_credit_payouts.py`, `tapir/payments/tasks.py` |
+| SEPA payment export                      | `tapir/payments/services/pain_008_xml_string_generator.py`, `pain_001_xml_string_generator.py`                                       |
+| The combined payment list                | `tapir/payments/views.py`, `filters.py`, `templates/payments/payment_list.html`                                                      |
+| Validation against a real validator      | `docker/mustang/**`, `tapir/invoice/tests/validation/**`                                                                             |
 
 ## Data model
 
@@ -174,23 +174,23 @@ position carries `unitCode="MON"` for the month-based kinds and `unitCode="C62"`
 else; `invoice_item_quantity.MONTH_BASED_ITEM_KINDS` is the single place that decides which is
 which.
 
-The quantity is a snapshot like the description: invoices built before this rule keep their 1, and
-rebuilding payments does not change an existing invoice. "Neu erstellen" only re-renders the PDF.
+The quantity is a snapshot like the description: rebuilding payments does not change an existing
+invoice. "Neu erstellen" only re-renders the PDF.
 
 ## Umsatzsteuer
 
 The invoice stack has no single "VAT on/off" switch. Each position family has a category:
 
-| Position | Category / rate | Source | Default |
-|---|---|---|---|
-| Product contract | `TAX_RATE` or `O` | `ProductType.tax_category`; `TAX_RATE` uses the type's `TaxRate` (§ 12 UStG), `O` means no exchange of services (§ 1 Abs. 1 Nr. 1, § 2 Abs. 1 UStG) | **TAX_RATE** |
-| Delivery charge | follows the active products | `O` only when every active subscription is `O`; otherwise the highest rate of the contracts, or `E` in the § 19 regime | follows the products |
-| Coop shares | `O` | equity contribution; the parameter must stay `O` | **O** |
-| Association membership | `O` | `AssociationMembershipType.tax_category`; real membership fee (UStAE 1.4) | **O** |
-| Solidarity contribution with a product contract | follows the active products | `O` when all contracts are `O`, `E` in the § 19 regime, otherwise the configured/highest rate | follows the products |
-| Solidarity contribution without a product contract | `O`, `E`, `S_7`, `S_19` | parameter; § 19 forbids `S_7`/`S_19` | **O** |
-| Negative solidarity contribution with a contract | follows the active products | § 12/§ 17 UStG | follows the products |
-| Negative solidarity contribution without a contract | — | not allowed; `TapirImproperlyConfigured` | error |
+| Position                                            | Category / rate                      | Source                                                                                                                                                                                                                                                  | Default              |
+| --------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Product contract                                    | `TAX_RATE` or `O`                    | `ProductType.tax_category`; `TAX_RATE` uses the type's `TaxRate` (§ 12 UStG), `O` means no exchange of services (§ 1 Abs. 1 Nr. 1, § 2 Abs. 1 UStG)                                                                                                     | **TAX_RATE**         |
+| Delivery charge                                     | `TAX_RATE`, `O` or `FOLLOW_PRODUCTS` | `INVOICE_DELIVERY_CHARGE_TAX_CATEGORY`; `TAX_RATE` uses `INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT`, `O` is out of scope, `FOLLOW_PRODUCTS` follows the products (all contracts `O` → `O`, § 19 → `E`, otherwise the highest rate of the contracts) | **FOLLOW_PRODUCTS**  |
+| Coop shares                                         | `O`                                  | equity contribution; the parameter must stay `O`                                                                                                                                                                                                        | **O**                |
+| Association membership                              | `O`                                  | `AssociationMembershipType.tax_category`; real membership fee (UStAE 1.4)                                                                                                                                                                               | **O**                |
+| Solidarity contribution with a product contract     | follows the active products          | `O` when all contracts are `O`, `E` in the § 19 regime, otherwise the configured/highest rate                                                                                                                                                           | follows the products |
+| Solidarity contribution without a product contract  | `O`, `E`, `S` + percent              | `INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY` and `..._TAX_RATE_PERCENT`; only `S` uses the percentage                                                                                                                                 | **O**                |
+| Negative solidarity contribution with a contract    | follows the active products          | § 12/§ 17 UStG                                                                                                                                                                                                                                          | follows the products |
+| Negative solidarity contribution without a contract | —                                    | not allowed; `TapirImproperlyConfigured`                                                                                                                                                                                                                | error                |
 
 The product category is a property of the product type, not a global invoice switch: a catalog can
 mix taxable food, out-of-scope products and a membership, and each document only carries the
@@ -200,11 +200,11 @@ positions that share its category.
 
 `INVOICE_TAX_REGIME` selects how a taxable supply is rated:
 
-| Value | Meaning | Code behaviour |
-|---|---|---|
-| `STANDARD` | Regelbesteuerung (§ 12 UStG, 7 %/19 %) | rate from `TaxRate` |
-| `SECTION_24` | Durchschnittssätze (§ 24 UStG) | taxable product rates must be 5,5 %, 7,8 % or 19 %; documents carry the § 24 note; no input tax deduction |
-| `SECTION_19` | Kleinunternehmer (§ 19 UStG) | taxable supplies become `E / 0 %` with `INVOICE_SECTION_19_EXEMPTION_REASON`; documents carry the § 19 note and no VAT identifier |
+| Value        | Meaning                                | Code behaviour                                                                                                                    |
+| ------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `STANDARD`   | Regelbesteuerung (§ 12 UStG, 7 %/19 %) | rate from `TaxRate`                                                                                                               |
+| `SECTION_24` | Durchschnittssätze (§ 24 UStG)         | documents carry the § 24 note; no input tax deduction; the rate is not checked against a list                                     |
+| `SECTION_19` | Kleinunternehmer (§ 19 UStG)           | taxable supplies become `E / 0 %` with `INVOICE_SECTION_19_EXEMPTION_REASON`; documents carry the § 19 note and no VAT identifier |
 
 `Invoice.tax_regime` and `Invoice.tax_note` freeze the regime and the note at build time; a later
 parameter change does not rewrite existing documents. `O` positions stay `O` in every regime.
@@ -219,22 +219,30 @@ taxable because there is no exchange of services. The tax advisor confirms the c
 
 ### Categories and parameters
 
-| Setting | Values | Meaning |
-|---|---|---|
-| `ProductType.tax_category` | `TAX_RATE`, `O` | category of the product contracts of this type |
-| `AssociationMembershipType.tax_category` | `O` | category of the membership fee (only `O` today) |
-| `INVOICE_COOP_SHARES_TAX_CATEGORY` | `O` | coop shares; validation rejects anything else |
-| `INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY` | `O`, `E`, `S_7`, `S_19` | solidarity contribution without a product contract |
-| `INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE` | product type id or empty | product type whose rate the solidarity contribution uses; empty = highest rate of the member's contracts |
-| `INVOICE_TAX_REGIME` | `STANDARD`, `SECTION_24`, `SECTION_19` | rating of taxable supplies |
-| `INVOICE_TAX_EXEMPTION_REASON` | text | BT-120 for category `E` after § 4 UStG |
-| `INVOICE_TAX_EXEMPTION_REASON_CODE` | VATEX code or empty | optional BT-121 for category `E` |
-| `INVOICE_SECTION_19_EXEMPTION_REASON` | text | BT-120 for `E` positions in the § 19 regime |
+| Setting                                                            | Values                                 | Meaning                                                                                                  |
+| ------------------------------------------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `ProductType.tax_category`                                         | `TAX_RATE`, `O`                        | category of the product contracts of this type                                                           |
+| `AssociationMembershipType.tax_category`                           | `O`                                    | category of the membership fee (only `O` today)                                                          |
+| `INVOICE_COOP_SHARES_TAX_CATEGORY`                                 | `O`                                    | coop shares; validation rejects anything else                                                            |
+| `INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY`     | `O`, `E`, `S`                          | category of the solidarity contribution without a product contract                                       |
+| `INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT` | 0–100                                  | percentage used only for category `S`                                                                    |
+| `INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE`                 | product type id or empty               | product type whose rate the solidarity contribution uses; empty = highest rate of the member's contracts |
+| `INVOICE_DELIVERY_CHARGE_TAX_CATEGORY`                             | `FOLLOW_PRODUCTS`, `TAX_RATE`, `O`     | category of the delivery charge                                                                          |
+| `INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT`                         | 0–100                                  | percentage used only for delivery charge category `TAX_RATE`                                             |
+| `INVOICE_TAX_REGIME`                                               | `STANDARD`, `SECTION_24`, `SECTION_19` | rating of taxable supplies                                                                               |
+| `INVOICE_TAX_EXEMPTION_REASON`                                     | text                                   | BT-120 for category `E` after § 4 UStG                                                                   |
+| `INVOICE_TAX_EXEMPTION_REASON_CODE`                                | VATEX code or empty                    | optional BT-121 for category `E`                                                                         |
+| `INVOICE_SECTION_19_EXEMPTION_REASON`                              | text                                   | BT-120 for `E` positions in the § 19 regime                                                              |
 
 The category is a **decision aid**, not an automatic function of "gemeinnützig": the nature of the
 payment decides. Real membership fees and donations are O; a taxable individual supply is S; E
 requires a concrete § 4 UStG basis. The tax advisor sets the category; product types and membership
 types carry it, the parameters implement the rest.
+
+The admin UI and the admin API use **percentages** (`tax_rate_percent`, 0–100); `TaxRate.tax_rate`
+keeps the fraction (`0.07`). The server validates only that the value is a finite percentage
+between 0 and 100, returns a German error message otherwise and performs no tax-law plausibility
+check. The category and the rate are separate: the category is `S`, the rate is a percentage.
 
 ### Segments
 
@@ -242,9 +250,9 @@ types carry it, the parameters implement the rest.
 instead of walking days: subscription start and end, a contribution change, a tax-rate change and
 each month start delimit a homogeneous segment. The segment weight is still accumulated day by day
 as a `Decimal` sum, so segments, weights and the cent shares stay identical to the day-wise
-implementation (measured: 10.8 ms before and 0.47 ms after for a 365-day solidarity payment, 31.5 ms
-versus 1.6 ms for 1096 days). `InvoiceItem.tax_category`, `tax_exemption_reason` and
-`tax_exemption_reason_code` freeze the result; the migration maps existing items to `Z`/`S`.
+implementation. `InvoiceItem.tax_category`, `tax_exemption_reason` and
+`tax_exemption_reason_code` freeze the result; positions without a category derive `Z`/`S` from the
+rate.
 
 ### O is exclusive
 
@@ -252,7 +260,7 @@ Category O means the document must not contain any other VAT category (EN 16931 
 Consequences:
 
 - Coop shares and association membership fees in O always get their own invoice. The membership
-  invoice is no longer behind a "separate invoice" switch; it exists whenever the feature is on.
+  invoice exists whenever the feature is on.
 - Product contracts with `O` are built as `product_contracts_out_of_scope`, separate from the
   taxable `product_contracts` document. A member with only O products gets one O document; a member
   with both kinds gets an O document and a taxable one.
@@ -305,7 +313,7 @@ the joker credits are created at 04:00 and the payout repair at 04:45 creates th
 that is missing one. The payment export at 05:00 creates any payments that are still missing.
 `generate_invoices_for_today` runs at 05:10, after those tasks, and the mails go out at 07:00. On the
 first of a month the same run also processes the previous day, so a credit created after the last
-regular run of the old month still gets its credit note.
+regular run of the previous month still gets its credit note.
 
 ```mermaid
 sequenceDiagram
@@ -341,15 +349,15 @@ lazily when a file is missing.
 An invoice is dated the **start of the period it bills** (`InvoiceBuilder.get_invoice_date`): the
 period start even when the run happens later in the same period, and today while the period has not
 started yet. A backfill (`invoices create --reference-date …`) and the demo data build past periods
-and therefore produce historical invoices with historical dates. The payment term
-(`INVOICE_PAYMENT_TERM_DAYS`) is added to that date, so for historical periods the due date is
-historical too, and the number takes its year, month and day from that invoice date.
+and therefore produce past invoices with past dates. The payment term
+(`INVOICE_PAYMENT_TERM_DAYS`) is added to that date, so for past periods the due date is
+past too, and the number takes its year, month and day from that invoice date.
 
 The seven-day mail retry window stays. A regular invoice is measured by its invoice date; a regular
 credit note by its period end, because it carries the start of the corrected period as its invoice
 date and can be generated later in that month. A cancellation credit note is dated the day of the
 cancellation (its period is the period of the cancelled invoice, which may lie months back), so its
-window follows that date. A late credit note is still mailed; a historical backfill is not; a
+window follows that date. A late credit note is still mailed; a backfill is not; a
 cancelled document is never mailed.
 
 ## Numbering
@@ -357,13 +365,13 @@ cancelled document is never mailed.
 `InvoiceNumberService` gives every document its number. The pattern is a parameter, the counter
 lives in `InvoiceNumberSequence`:
 
-| Parameter | Meaning |
-|---|---|
-| `wirgarten.invoice.number.prefix` | Pattern for invoices, default `RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}` |
+| Parameter                                     | Meaning                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| `wirgarten.invoice.number.prefix`             | Pattern for invoices, default `RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`     |
 | `wirgarten.invoice.credit_note.number.prefix` | Pattern for credit notes, default `GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}` |
-| `wirgarten.invoice.number.zero_pad_length` | Digits of `{INVOICE_NUMBER}`, default 4 |
-| `wirgarten.invoice.number.start_value` | First counter value of a new sequence, default 1 |
-| `wirgarten.invoice.number.reset_yearly` | Restart at the start value each year, default on |
+| `wirgarten.invoice.number.zero_pad_length`    | Digits of `{INVOICE_NUMBER}`, default 4                                |
+| `wirgarten.invoice.number.start_value`        | First counter value of a new sequence, default 1                       |
+| `wirgarten.invoice.number.reset_yearly`       | Restart at the start value each year, default on                       |
 
 Tokens: `{YEAR}` (four digits), `{MONTH}` (two), `{DAY}` (two) and `{INVOICE_NUMBER}`, which is
 mandatory - a pattern without it would repeat numbers. `{MONTH}` is only rendered: the counter keeps
@@ -440,7 +448,7 @@ credit's purpose and comment, and the credit actions (create, edit, delete, mark
 the `MemberCredit` behind it. The list filters by search, member, growing period, month, status and
 payment type, sorts by due date, export month, period, status, name, e-mail, IBAN, mandate
 reference, invoice and credit-note number and the two amount columns "Zahlungsbetrag" and
-"Auszahlungsbetrag"; the IBAN column is hidden until it is switched on. The former
+"Auszahlungsbetrag"; the IBAN column is hidden until it is switched on. The
 `/payments/credit_list` redirects here permanently. "Als bezahlt markieren" sets the payout status
 to `PAID` and its `paid_on`; the payment control will eventually derive that from the bank
 statement. Editing or deleting a credit needs its payout in status `OPEN`, outside an export
@@ -454,7 +462,7 @@ come as "VORSCHAU" rows. Those rows are not stored invoices -
 `MemberInvoiceOverviewService` builds their positions from the payments `MonthPaymentBuilder`
 estimates for the coming months (the same in-memory mechanism the future payments card uses) and
 `InvoicePotentialPreviewView` renders them inline with a "VORSCHAU" mark across the page. The
-invoices of the older growing periods are folded out below (details/summary).
+invoices of the past growing periods are folded out below (details/summary).
 
 The cron renders the documents; every download path delivers the **ZUGFeRD** document:
 `build_pdf_response` (member area, mail token, inline preview) prefers `zugferd_file` and renders
@@ -510,7 +518,7 @@ tax document: its intended use is configurable and names the payout, not the cor
 
 Every credit creates its payout once: joker credits when they can no longer be cancelled,
 overpayment and pickup-location credits when they are created, admin credits immediately. A credit
-that was settled before the payout feature was introduced keeps `payout_payment=NULL` and is not
+that was already settled keeps `payout_payment=NULL` and is not
 paid out a second time. A credit that is neither paid out nor settled (an interrupted run, an
 import) is repaired by `repair_credit_payouts` and by the nightly
 `repair_missing_credit_payouts` task at 04:45; both use `CreditPayoutRepairService` and are
@@ -527,9 +535,9 @@ A payment carries a `status`. The values are `OPEN` ("Offen"), `EXPORTED` ("An B
 `PAID` ("Bezahlt"). The export marks every payment it puts into a transaction as `EXPORTED`. `PAID`
 is reserved for money that has actually been paid: "Als bezahlt markieren" in the payment list sets
 it together with `paid_on`, the day the money was received or paid out; the payment control will
-eventually derive it from the bank statement. The data migration maps the old `DUE` to `OPEN` and
-the old `PAID` to `EXPORTED`, and the reverse direction maps back: an exported direct debit is no
-longer displayed as paid. The future payments of the member page are selected by due date and
+eventually derive it from the bank statement. The statuses are `OPEN`, `EXPORTED` and `PAID`;
+`DUE` is not used. An exported direct debit is not displayed as paid. The future payments of the
+member page are selected by due date and
 `OPEN` status, for the same reason.
 
 ## E-invoice
@@ -608,18 +616,42 @@ contribution without a contract are `O` in every profile.
 The test suite runs with `INVOICE_ENABLED` on (`TapirIntegrationTest.setUp`), so the feature is
 exercised by default; a test that needs it off sets the parameter itself.
 
+## Test data profiles
+
+`make populate --reset_all --org <name>` generates one profile per real organisation. The profile
+registry lives in `tapir/utils/services/test_data_generation/survey_profile.py`:
+
+| Profile            | Legal form  | Products          | Delivery charge       | Membership | Solidarity (without contract) | Regime     |
+| ------------------ | ----------- | ----------------- | --------------------- | ---------- | ----------------------------- | ---------- |
+| `SCHINKELER_HOEFE` | association | 7 %, Hühner 7.8 % | off, follows products | O          | S 7 %                         | STANDARD   |
+| `BIOTOP`           | coop        | 7 %               | off, follows products | —          | E                             | STANDARD   |
+| `SUPERSCHMELZ`     | coop        | 7 %               | S 19 %, on            | —          | S 7 %                         | STANDARD   |
+| `KATRINGER`        | coop        | 7.8 %             | off, follows products | —          | S 7.8 %                       | SECTION_24 |
+| `HALL`             | coop        | 7.8 %             | off, follows products | —          | S 7.8 %                       | SECTION_24 |
+| `LANDLMUEHLE`      | coop        | 7 %               | off, follows products | —          | S 7 %                         | STANDARD   |
+| `FALKENHOF`        | company     | 7.8 %             | off, follows products | —          | S 7.8 %                       | SECTION_24 |
+| `LEISTENMUEHLE`    | company     | 7 %               | off, follows products | —          | S 7 %                         | STANDARD   |
+| `TANNBERG`         | company     | 10 %              | off, follows products | —          | S 10 %                        | SECTION_24 |
+| `ODERSCHWALBE`     | association | 7 %               | S 19 %, off           | O          | O                             | STANDARD   |
+| `WIRGARTEN`        | coop        | 7 %               | off, follows products | —          | S 7 %                         | STANDARD   |
+
+`VEREIN` and `VIERLANDE` keep their existing profiles; `VIERLANDE` explicitly bills products,
+delivery charge, membership and solidarity as `O`. The generic example columns and the apple-juice
+sale are not part of the test data. `TANNBERG` (10 %, Austria) and `SCHINKELER_HOEFE` (7 % + 7.8 %
+under one global regime) are approximations, not legal advice.
+
 ## Open points
 
-| Topic | State |
-|---|---|
-| Lead time before the period | decided: none, see above |
-| "Minimal PDF" switch, black/white, size options | wired: `kind=minimal` writes one PDF without the e-invoice part with `optimize_images`/`jpeg_quality=60`; a black/white mode is pointless for a text-only template |
-| Invoices that are still to come (previews) | shown on the member page from the estimated payments, marked "VORSCHAU"; normal invoices only for periods that have not ended yet, credit notes also for past periods |
-| VAT treatment | implemented per position: product types carry `TAX_RATE`/`O`, memberships and coop shares are `O`, the regime parameter selects § 12, § 24 or § 19. The tax advisor confirms the classification. |
-| Product type with `TaxRate` 0 | treated as `Z` (zero rated); an exempt (`E`) product type would need a separate rule. |
-| Payment means and credit tax rate | provisional: every document declares payment means 59, a credit note without a product contract takes the highest active rate; the tax advisor has not decided yet |
-| `PAID` from a bank statement | not implemented: the mark-paid action sets `PAID` and `paid_on`, a statement import does not exist yet |
-| Mandate reference, creditor identifier and contact in the mail | provided; electronic addresses and the buyer reference are configurable |
-| XRechnung | not targeted: the documents declare EN 16931, so the XRechnung-only notices stay notices |
-| CSV export column set | still to be agreed with the tax advisor |
-| Dunning (Mahnwesen) | not implemented; the status is reserved |
+| Topic                                                          | State                                                                                                                                                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lead time before the period                                    | decided: none, see above                                                                                                                                                                         |
+| "Minimal PDF" switch, black/white, size options                | wired: `kind=minimal` writes one PDF without the e-invoice part with `optimize_images`/`jpeg_quality=60`; a black/white mode is pointless for a text-only template                               |
+| Invoices that are still to come (previews)                     | shown on the member page from the estimated payments, marked "VORSCHAU"; normal invoices only for periods that have not ended yet, credit notes also for past periods                            |
+| VAT treatment                                                  | implemented per position: product types carry `TAX_RATE`/`O`, memberships and coop shares are `O`, the regime parameter selects § 12, § 24 or § 19. The tax advisor confirms the classification. |
+| Product type with `TaxRate` 0                                  | treated as `Z` (zero rated); an exempt (`E`) product type would need a separate rule.                                                                                                            |
+| Payment means and credit tax rate                              | provisional: every document declares payment means 59, a credit note without a product contract takes the highest active rate; the tax advisor has not decided yet                               |
+| `PAID` from a bank statement                                   | not implemented: the mark-paid action sets `PAID` and `paid_on`, a statement import does not exist yet                                                                                           |
+| Mandate reference, creditor identifier and contact in the mail | provided; electronic addresses and the buyer reference are configurable                                                                                                                          |
+| XRechnung                                                      | not targeted: the documents declare EN 16931, so the XRechnung-only notices stay notices                                                                                                         |
+| CSV export column set                                          | still to be agreed with the tax advisor                                                                                                                                                          |
+| Dunning (Mahnwesen)                                            | not implemented; the status is reserved                                                                                                                                                          |
