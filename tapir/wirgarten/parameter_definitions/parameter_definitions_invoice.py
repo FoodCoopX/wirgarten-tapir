@@ -7,10 +7,11 @@ from django.core.validators import (
 )
 
 from tapir.configuration.models import TapirParameterDatatype
-from tapir.configuration.parameter import ParameterMeta
+from tapir.configuration.parameter import ParameterMeta, get_parameter_value
 from tapir.invoice.config import (
     INVOICE_PDF_KIND_MINIMAL,
     INVOICE_PDF_KIND_ZUGFERD,
+    OPTIONS_DELIVERY_CHARGE_TAX_CATEGORY,
     OPTIONS_INVOICE_TAX_REGIME,
 )
 from tapir.invoice.services.invoice_number_pattern_validator import (
@@ -35,8 +36,7 @@ OPTIONS_INVOICE_PDF_KIND = [
 OPTIONS_ZERO_TAX_CATEGORY = [
     ("O", "O – nicht steuerbar"),
     ("E", "E – steuerfrei (§ 4 UStG)"),
-    ("S_7", "S 7 %"),
-    ("S_19", "S 19 %"),
+    ("S", "S – steuerpflichtig"),
 ]
 
 
@@ -79,11 +79,34 @@ class ParameterDefinitionsInvoice:
             datatype=TapirParameterDatatype.STRING,
             initial_value="O",
             description="O = nicht steuerbar (Spende/echter Beitrag, eigene O-Rechnung), "
-            "E = steuerfrei nach § 4 UStG, S_7/S_19 = steuerpflichtig mit 7 %/19 %. "
-            "O darf nicht mit S/E auf einer Rechnung stehen.",
+            "E = steuerfrei nach § 4 UStG, S = steuerpflichtig. Der Prozentsatz steht im "
+            "Parameter darunter; O darf nicht mit S/E auf einer Rechnung stehen.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
             meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+            label="Steuersatz des Solidarbeitrags ohne Produktvertrag in %",
+            datatype=TapirParameterDatatype.DECIMAL,
+            initial_value=7.0,
+            description="Nur bei Kategorie S. Übliche Sätze: 7 % (Anlage 2), 19 % (Regelsatz), "
+            "7,8 %/5,5 % (§ 24). Tapir prüft nur, ob es eine gültige Prozentzahl zwischen 0 und "
+            "100 ist.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                validators=[
+                    MinValueValidator(limit_value=0),
+                    MaxValueValidator(limit_value=100),
+                ],
+                show_only_when=lambda cache: get_parameter_value(
+                    key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+                    cache=cache,
+                )
+                == "S",
+            ),
         )
         order_priority -= 1
 
@@ -100,6 +123,41 @@ class ParameterDefinitionsInvoice:
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
             meta=ParameterMeta(options_callable=_product_type_options),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY,
+            label="Steuerkategorie des Lieferzuschlags",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="FOLLOW_PRODUCTS",
+            description="FOLLOW_PRODUCTS = Standard: folgt den Produkten (höchster Satz der "
+            "Produktverträge, O bei reinen O-Verträgen, E im § 19-Regime). TAX_RATE und O "
+            "setzen den Lieferzuschlag unabhängig von den Produkten.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=OPTIONS_DELIVERY_CHARGE_TAX_CATEGORY),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT,
+            label="Steuersatz des Lieferzuschlags in %",
+            datatype=TapirParameterDatatype.DECIMAL,
+            initial_value=7.0,
+            description="Nur bei Kategorie TAX_RATE. Übliche Sätze: 7 %, 19 %, 7,8 %/5,5 %. "
+            "Tapir prüft nur, ob es eine gültige Prozentzahl zwischen 0 und 100 ist.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                validators=[
+                    MinValueValidator(limit_value=0),
+                    MaxValueValidator(limit_value=100),
+                ],
+                show_only_when=lambda cache: get_parameter_value(
+                    key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY,
+                    cache=cache,
+                )
+                == "TAX_RATE",
+            ),
         )
         order_priority -= 1
 

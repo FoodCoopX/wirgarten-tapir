@@ -4,6 +4,9 @@ from tapir.deliveries.models import CustomCycleScheduledDeliveryWeek
 from tapir.deliveries.services.custom_cycle_delivery_date_calculator import (
     CustomCycleDeliveryDateCalculator,
 )
+from tapir.invoice.services.tax_rate_validator import (
+    validate_tax_rate_percent as validate_percent,
+)
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.shortcuts import get_first_of_next_month
 from tapir.wirgarten.models import ProductType, GrowingPeriod
@@ -11,6 +14,15 @@ from tapir.wirgarten.utils import get_today, format_date
 
 
 class ProductTypeChangeValidator:
+    @classmethod
+    def validate_tax_rate_percent(cls, extended_data: dict):
+        if extended_data.get("tax_category") != "TAX_RATE":
+            return
+        value = extended_data.get("tax_rate_percent")
+        if value is None:
+            raise ValidationError("Bitte einen Steuersatz in % angeben.")
+        validate_percent(value)
+
     @classmethod
     def validate_custom_cycle_changes(
         cls, product_type: ProductType, extended_data: dict, cache: dict

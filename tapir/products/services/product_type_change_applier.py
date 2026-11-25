@@ -56,7 +56,7 @@ class ProductTypeChangeApplier:
         if product_type.tax_category == ProductTaxCategory.TAX_RATE:
             TaxRateService.create_or_update_default_tax_rate(
                 product_type_id=product_type.id,
-                tax_rate=extended_data["tax_rate"],
+                tax_rate_percent=extended_data["tax_rate_percent"],
                 tax_rate_change_date=extended_data["tax_rate_change_date"],
             )
 

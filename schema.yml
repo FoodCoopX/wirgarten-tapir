@@ -13797,9 +13797,12 @@ components:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
         tax_category:
           $ref: '#/components/schemas/TaxCategoryF2bEnum'
-        tax_rate:
+        tax_rate_percent:
           type: number
           format: double
+          maximum: 100
+          minimum: 0
+          nullable: true
         tax_rate_change_date:
           type: string
           format: date
@@ -13840,7 +13843,6 @@ components:
       - order_in_bestellwizard
       - single_subscription_only
       - tax_category
-      - tax_rate
       - tax_rate_change_date
       - title_bestellwizard_intro
       - title_bestellwizard_product_choice
@@ -13891,9 +13893,12 @@ components:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
         tax_category:
           $ref: '#/components/schemas/TaxCategoryF2bEnum'
-        tax_rate:
+        tax_rate_percent:
           type: number
           format: double
+          maximum: 100
+          minimum: 0
+          nullable: true
         tax_rate_change_date:
           type: string
           format: date
@@ -13934,7 +13939,6 @@ components:
       - order_in_bestellwizard
       - single_subscription_only
       - tax_category
-      - tax_rate
       - tax_rate_change_date
       - title_bestellwizard_intro
       - title_bestellwizard_product_choice
@@ -14459,7 +14463,7 @@ components:
       description: |-
         * `association` - Verein
         * `coop` - Genossenschaft
-        * `company` - Einzelunternehmen
+        * `company` - Unternehmen (Einzel/GbR)
     LevelEnum:
       enum:
       - info

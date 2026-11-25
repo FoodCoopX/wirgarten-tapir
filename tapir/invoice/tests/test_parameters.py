@@ -19,6 +19,9 @@ class TestInvoiceParameters(TapirIntegrationTest):
             ParameterKeys.INVOICE_SECTION_19_EXEMPTION_REASON,
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE,
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY,
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT,
             ParameterKeys.INVOICE_TAX_EXEMPTION_REASON,
             ParameterKeys.INVOICE_TAX_EXEMPTION_REASON_CODE,
             ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
@@ -160,6 +163,31 @@ class TestInvoiceParameters(TapirIntegrationTest):
             get_parameter_value(
                 key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
                 cache={},
+            ),
+        )
+
+    def test_solidarityTaxRatePercent_defaultIsSeven(self):
+        self.assertEqual(
+            7.0,
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+                cache={},
+            ),
+        )
+
+    def test_deliveryChargeTaxCategory_defaultIsFollowProducts(self):
+        self.assertEqual(
+            "FOLLOW_PRODUCTS",
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, cache={}
+            ),
+        )
+
+    def test_deliveryChargeTaxRatePercent_defaultIsSeven(self):
+        self.assertEqual(
+            7.0,
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT, cache={}
             ),
         )
 
