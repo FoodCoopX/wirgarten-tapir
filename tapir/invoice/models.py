@@ -158,7 +158,7 @@ class InvoiceItem(TapirModel):
 
     @property
     def effective_tax_category(self) -> str:
-        """The stored category; legacy rows fall back to the old Z/S mapping."""
+        """The stored category; rows without a category derive Z/S from the rate."""
         if self.tax_category:
             return self.tax_category
         if self.tax_rate == 0:

@@ -3,7 +3,7 @@
 from django.db import migrations, models
 
 
-def set_legacy_tax_categories(apps, schema_editor):
+def set_tax_categories(apps, schema_editor):
     InvoiceItem = apps.get_model("invoice", "InvoiceItem")
     InvoiceItem.objects.filter(tax_rate=0).update(tax_category="Z")
     InvoiceItem.objects.exclude(tax_rate=0).update(tax_category="S")
@@ -65,5 +65,5 @@ class Migration(migrations.Migration):
                 max_length=32,
             ),
         ),
-        migrations.RunPython(set_legacy_tax_categories, clear_tax_categories),
+        migrations.RunPython(set_tax_categories, clear_tax_categories),
     ]

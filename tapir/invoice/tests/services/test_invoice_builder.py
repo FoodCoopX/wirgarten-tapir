@@ -476,7 +476,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.build_for_member(member, day(2), day(2, 28))
 
         # A credit with a payout is documented even when its period is still to come: only credits
-        # without a payout (legacy, already offset) must not get a GU document.
+        # without a payout (already offset) must not get a GU document.
         self.assertTrue(
             Invoice.objects.filter(
                 member=member, purpose=INVOICE_PURPOSE_CREDITS
@@ -630,7 +630,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         member = MemberFactory.create()
         product_type = self.create_product_type()
         # The payment is the full price; the credit is paid out as its own negative Payment and the
-        # GU document corrects the invoice, it no longer reduces this payment.
+        # GU document corrects the invoice, it does not reduce this payment.
         create_credit(
             member,
             due_date=day(2, 15),
