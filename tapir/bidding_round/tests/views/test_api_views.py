@@ -318,6 +318,7 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
                 "product_type_id": product_type.id,
                 "bidding_procedure": "simple",
                 "bid_levels": 1,
+                "include_auto_renewed": True,
                 "target_amount_per_year": "1200.00",
                 "prices": [
                     {

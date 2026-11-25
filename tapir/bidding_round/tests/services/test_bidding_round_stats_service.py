@@ -40,12 +40,22 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
 class TestBiddingRoundStatsService(TapirIntegrationTest):
+    def _add_prices_for_bids(self, bidding_round):
+        for product_id in bidding_round.bids.values_list(
+            "product_id", flat=True
+        ).distinct():
+            ProductPriceFactory.create(
+                product_id=product_id,
+                valid_from=bidding_round.growing_period.start_date,
+            )
+
     def test_buildAdminEvaluation_default_sumsAmountsAndComputesCoverage(self):
         bidding_round = BiddingRoundFactory.create(
             target_amount_per_year=Decimal("1000.00")
         )
         for amount in (Decimal("50.00"), Decimal("100.00")):
             BidFactory.create(round=bidding_round, amount_1=amount)
+        self._add_prices_for_bids(bidding_round)
 
         evaluation = BiddingRoundStatsService.build_admin_evaluation(
             bidding_round, cache={}
@@ -73,6 +83,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             target_amount_per_year=Decimal("1000.00")
         )
         BidFactory.create(round=bidding_round, quantity=2, amount_1=Decimal("50.00"))
+        self._add_prices_for_bids(bidding_round)
 
         evaluation = BiddingRoundStatsService.build_admin_evaluation(
             bidding_round, cache={}
@@ -320,6 +331,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         BidFactory.create(
             round=bidding_round, product=product, amount_1=Decimal("80.00")
         )
+        self._add_prices_for_bids(bidding_round)
         auto_renewed_subscription = SubscriptionFactory.create(
             member=MemberFactory.create(),
             product=product,
@@ -353,6 +365,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             product=product,
             amount_1=Decimal("80.00"),
         )
+        self._add_prices_for_bids(bidding_round)
 
         public = BiddingRoundStatsService.build_public_evaluation(
             bidding_round, cache={}
@@ -383,6 +396,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         BidFactory.create(
             round=bidding_round, product=product, amount_1=Decimal("80.00")
         )
+        self._add_prices_for_bids(bidding_round)
         auto_renewed_subscription = SubscriptionFactory.create(
             member=MemberFactory.create(),
             product=product,
