@@ -252,6 +252,10 @@ flowchart LR
     E[Mail link\n/invoices/t/&lt;token&gt;] -->|signed token, 30 days| F[one invoice, no login]
 ```
 
+The member area `/invoices/` is a React island: it loads the invoice list endpoint and has no
+server rendered fallback, so it needs JavaScript like the other React islands. The invoice card on
+the member detail page is server rendered and stays available without JavaScript.
+
 The admin actions (send, recreate, cancel, delete) need `payments.manage`. An expired or manipulated token
 does not deliver a PDF but a page that points to the member area. `invoice_preview` renders inline
 (so a click opens the PDF), `invoice_download` as an attachment; both allow the invoice's own member
