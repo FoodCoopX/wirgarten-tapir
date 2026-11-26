@@ -53,12 +53,15 @@ class SolidarityContributionGenerator:
     def _generate_solidarity_contribution_for_member(
         cls, member, reference_date: date, cache: dict
     ) -> SolidarityContribution:
+        maximum_negative_amount = min(20, member.monthly_payment)
         possible_amounts_for_this_member = [
             amount
             for amount in cls.POSSIBLE_AMOUNTS
-            if amount > 0 or -amount <= member.monthly_payment
+            if amount > 0 or -amount <= maximum_negative_amount
         ]
-        possible_amounts_for_this_member.append(random.random() * 40 - 20)
+        possible_amounts_for_this_member.append(
+            random.random() * (20 + maximum_negative_amount) - maximum_negative_amount
+        )
 
         subscriptions = TapirCache.get_active_and_future_subscriptions_by_member_id(
             cache=cache, reference_date=reference_date
