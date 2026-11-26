@@ -26,6 +26,11 @@ Steuerbüro. Tapir prüft nur, ob eine Eingabe eine gültige Prozentzahl ist.
 Kategorien tragen keinen Satz im Namen. Die Kategorie ist `S`, der Satz wird als einfache
 Prozentzahl eingetragen.
 
+Auf einem Beleg, dessen Positionen alle `O` sind, zeigt das PDF weder die Spalte „MwSt." noch eine
+Netto- oder Steuerzeile, sondern nur den Gesamtbetrag: `O` hat keinen Satz, Netto- und
+Gesamtbetrag sind gleich. Belege mit `S`, `E` oder `Z` zeigen Netto- und Steuerzeile weiterhin.
+Bereits gerenderte PDFs behalten die alte Darstellung, bis der Beleg neu erstellt wird.
+
 ## Welche Sätze sind üblich?
 
 Tapir gibt keine Sätze vor. Als Orientierung:

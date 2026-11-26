@@ -270,6 +270,10 @@ Consequences:
 - The builder validates the final item mix; an O/S or O/E mix raises
   `TapirImproperlyConfigured` and creates no document. Validation also checks the § 24 rates, the
   § 19 exemption reason and that the optional position parameters fit the regime.
+- An all-O document prints neither the `MwSt.` column nor a net/VAT breakdown: the totals table
+  shows only the total amount (`Gesamtkosten` / `Gutschriftsbetrag`). O has no rate (BR-O-05) and
+  net equals gross. The ZUGFeRD XML keeps its `ApplicableTradeTax` entry with `VATEX-EU-O`
+  (BR-O-10); only the PDF changes.
 
 ### Tax identifiers and e-invoice
 
