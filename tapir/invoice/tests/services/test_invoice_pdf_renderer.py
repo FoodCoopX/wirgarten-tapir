@@ -40,6 +40,7 @@ CONTEXT_KEYS = [
     "member",
     "title",
     "is_credit_note",
+    "show_vat",
     "reference_invoice",
     "pdf_title",
     "producer",
@@ -405,6 +406,7 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
 
         self.assertTrue(context["is_out_of_scope_document"])
+        self.assertFalse(context["show_vat"])
         self.assertFalse(context["company"]["show_vat_id"])
         self.assertEqual("nicht steuerbar", context["items"][0]["tax_rate_label"])
         self.assertEqual(
@@ -422,6 +424,7 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
 
         self.assertFalse(context["is_out_of_scope_document"])
+        self.assertTrue(context["show_vat"])
         self.assertEqual("steuerfrei", context["items"][0]["tax_rate_label"])
         self.assertEqual("steuerfrei", context["tax_groups"][0]["label"])
         self.assertEqual("Steuerfrei nach § 4 UStG", context["tax_groups"][0]["reason"])

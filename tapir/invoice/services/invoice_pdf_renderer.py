@@ -241,6 +241,10 @@ class InvoicePdfRenderer:
                 show_vat_id=not (is_out_of_scope_document or is_section_19_document),
             ),
             "is_out_of_scope_document": is_out_of_scope_document,
+            # O carries no rate (BR-O-05) and net equals gross: the PDF prints no VAT column and
+            # no net/VAT breakdown, only the total amount, while the ZUGFeRD XML keeps its
+            # ApplicableTradeTax entry.
+            "show_vat": not is_out_of_scope_document,
             "is_section_19_document": is_section_19_document,
             "tax_note": tax_note,
             "member": cls._build_member(invoice=invoice, cache=cache),

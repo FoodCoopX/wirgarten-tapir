@@ -379,6 +379,13 @@ steht am Dokument. O hat keinen Satz (BR-O-05) und `VATEX-EU-O` (BR-O-10); E hat
 Freistellungsgrund (BR-E-05/BR-E-10); Z hat 0 % ohne Grund (BR-Z-05/BR-Z-10). Negative
 O-Positionen werden im ZUGFeRD zu O-Allowances ohne Satz.
 
+Ein reines O-Dokument druckt im PDF weder die Spalte „MwSt." noch eine Netto- oder Steuerzeile: die
+Summen-Tabelle zeigt nur den Gesamtbetrag (`Gesamtkosten` bzw. `Gutschriftsbetrag`). O trägt keinen
+Satz (BR-O-05) und Netto und Brutto sind dort identisch; eine Aufteilung würde einen Steuerausweis
+suggerieren, den es nicht gibt. Die Kennzeichnung `VATEX-EU-O` bleibt im ZUGFeRD-XML
+(`ram:ApplicableTradeTax`) erhalten; geändert wird nur das PDF. S-, E- und Z-Belege zeigen Spalte,
+Netto- und Steuerzeile unverändert.
+
 `PublicProductTypeSerializer.prices_include_vat` steuert die „inkl. MwSt“-Anzeige im
 BestellWizard über die Kategorie des Produkttyps; bei O ist sie aus. Der Solidarbeitrag bleibt dort
 und im Mitgliederbereich ein Bruttobetrag ohne Netto-/Brutto-Aufteilung.
@@ -439,6 +446,8 @@ wäre eine eigene Anpassung von `zugferd_metadata_builder.py` und `invoice_tax_s
 - Die Umsatzsteuer ist pro Position konfiguriert; Kategorien tragen keinen Satz, `S` nimmt einen
   Prozentwert. Der Server prüft nur eine gültige Prozentzahl (0–100), keine steuerrechtliche
   Plausibilität; die Auswahl der Sätze liegt bei der Organisation.
+- Ein reines O-Dokument zeigt im PDF keine MwSt-Spalte und keine Netto-/Steuerzeile, sondern nur
+  den Gesamtbetrag. Das ZUGFeRD-XML bleibt unverändert.
 - Der Lieferzuschlag ist global pro Organisation konfigurierbar (`FOLLOW_PRODUCTS`, `TAX_RATE`,
   `O`); unterschiedliche Sätze je Abholort sind nicht möglich.
 - Tannberg (10 %, Österreich) und Schinkeler (7 % + 7,8 % unter einem globalen Regime) bleiben
