@@ -248,7 +248,7 @@
           <th>Produkt</th>
           <th>Zeitraum</th>
           <th class="quantity number">Anz.</th>
-          <th class="tax-rate number">MwSt.</th>
+          {% if show_vat %}<th class="tax-rate number">MwSt.</th>{% endif %}
           <th class="unit-price number">Brutto Preis</th>
           <th class="amount number">Brutto Gesamt</th>
         </tr>
@@ -260,7 +260,7 @@
             <td>{{ item.product_name }}</td>
             <td>{{ item.period_text }}</td>
             <td class="quantity number">{{ item.quantity|floatformat:"-2" }}</td>
-            <td class="tax-rate number">{{ item.tax_rate_label }}</td>
+            {% if show_vat %}<td class="tax-rate number">{{ item.tax_rate_label }}</td>{% endif %}
             <td class="unit-price number">{{ item.unit_price_gross|floatformat:2 }} €</td>
             <td class="amount number">{{ item.amount_gross|floatformat:2 }} €</td>
           </tr>
@@ -269,18 +269,20 @@
     </table>
 
     <table class="totals">
-      <tr>
-        <th scope="row" class="label">
-          {% if is_credit_note %}Nettobetrag{% else %}Gesamtkosten Netto{% endif %}
-        </th>
-        <td class="number">{{ totals.net|floatformat:2 }} €</td>
-      </tr>
-      {% for group in tax_groups %}
+      {% if show_vat %}
         <tr>
-          <th scope="row" class="label">{{ group.label }}{% if group.reason %} – {{ group.reason }}{% endif %}</th>
-          <td class="number">{{ group.tax|floatformat:2 }} €</td>
+          <th scope="row" class="label">
+            {% if is_credit_note %}Nettobetrag{% else %}Gesamtkosten Netto{% endif %}
+          </th>
+          <td class="number">{{ totals.net|floatformat:2 }} €</td>
         </tr>
-      {% endfor %}
+        {% for group in tax_groups %}
+          <tr>
+            <th scope="row" class="label">{{ group.label }}{% if group.reason %} – {{ group.reason }}{% endif %}</th>
+            <td class="number">{{ group.tax|floatformat:2 }} €</td>
+          </tr>
+        {% endfor %}
+      {% endif %}
       <tr class="grand">
         <th scope="row" class="label">
           {% if is_credit_note %}Gutschriftsbetrag{% else %}Gesamtkosten{% endif %}
