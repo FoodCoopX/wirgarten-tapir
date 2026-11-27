@@ -209,6 +209,11 @@ positions that share its category.
 `Invoice.tax_regime` and `Invoice.tax_note` freeze the regime and the note at build time; a later
 parameter change does not rewrite existing documents. `O` positions stay `O` in every regime.
 
+Tax parameters are read when an invoice is built. `InvoiceItem.tax_category`, `tax_rate` and the
+exemption reason are a snapshot; changing a parameter does not rewrite an existing invoice.
+"Neu erstellen" only re-renders the PDF from the stored positions. The admin workflow to apply a
+changed tax parameter follows in the cancellation/reissue layer.
+
 ### Steuerart und Anerkennung
 
 A tax office recognition of the organization may cover **Körperschaftsteuer**

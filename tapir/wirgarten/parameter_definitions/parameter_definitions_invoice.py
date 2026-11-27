@@ -80,7 +80,9 @@ class ParameterDefinitionsInvoice:
             initial_value="O",
             description="O = nicht steuerbar (Spende/echter Beitrag, eigene O-Rechnung), "
             "E = steuerfrei nach § 4 UStG, S = steuerpflichtig. Der Prozentsatz steht im "
-            "Parameter darunter; O darf nicht mit S/E auf einer Rechnung stehen.",
+            "Parameter darunter; O darf nicht mit S/E auf einer Rechnung stehen. Gilt nur für "
+            "Zeiträume ohne Produktvertrag; mit Vertrag folgt der Solidarbeitrag den Produkten. "
+            "Änderungen wirken nur auf danach erzeugte Rechnungen.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
             meta=ParameterMeta(options=OPTIONS_ZERO_TAX_CATEGORY),
