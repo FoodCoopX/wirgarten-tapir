@@ -44,6 +44,11 @@
                         {% for category in form.categories %}
                             <div id="{{ category }}" class="parameter-category">
                                 <h5>{% tokenize_parameter category form.cache%}</h5>
+                                {% if category == invoice_parameter_category %}
+                                    <div class="alert alert-info py-2" role="alert">
+                                        {% translate "Steuer- und Rechnungsparameter gelten nur für Rechnungen, die nach der Änderung erzeugt werden. Bereits erzeugte Belege behalten ihre gespeicherten Positionen. Über „Stornieren“ → „Stornieren und neu erzeugen“ lässt sich der ausgewählte Beleg mit den aktuellen Parametern neu aufbauen." %}
+                                    </div>
+                                {% endif %}
                                 {% for field in form.visible_fields %}
                                     {% if field.category == category %}
                                         <div class="single-parameter">{% bootstrap_field field %}</div>

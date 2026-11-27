@@ -25,7 +25,6 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.invoice.config import INVOICE_DOCUMENT_TYPE_INVOICE
 from tapir.invoice.models import Invoice
 from tapir.invoice.services.invoice_builder import InvoiceBuilder
-from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
 from tapir.invoice.services.invoice_cancellation_service import (
     InvoiceCancellationService,
 )
@@ -179,8 +178,9 @@ class Command(BaseCommand):
                 self.stdout.write("Aborting")
                 return
 
+        cache = {}
         for invoice in invoices:
-            InvoiceDeletionService.delete_invoice(invoice=invoice)
+            InvoiceCancellationService.delete(invoice=invoice, cache=cache)
         self.stdout.write(f"Deleted {len(invoices)} invoices.")
 
     @transaction.atomic
@@ -197,24 +197,38 @@ class Command(BaseCommand):
             )
         )
 
+        cancellable = [
+            invoice
+            for invoice in invoices
+            if InvoiceCancellationService.get_cancellation_block_reason(invoice) is None
+        ]
+        skipped = len(invoices) - len(cancellable)
+
         if dry_run:
             with_credit_note = (
                 " with a cancellation credit note" if create_credit_note else ""
             )
             self.stdout.write(
-                f"Dry run: {len(invoices)} invoices would be cancelled{with_credit_note} "
-                f"for the period containing {reference_date}."
+                f"Dry run: {len(cancellable)} invoices would be cancelled{with_credit_note} "
+                f"for the period containing {reference_date}; {skipped} already cancelled or "
+                f"credited invoices would be skipped."
             )
             return
 
         cache = {}
-        for invoice in invoices:
+        for invoice in cancellable:
             InvoiceCancellationService.cancel(
                 invoice=invoice,
                 create_credit_note=create_credit_note,
                 cache=cache,
             )
-        self.stdout.write(f"Cancelled {len(invoices)} invoices.")
+        self.stdout.write(f"Cancelled {len(cancellable)} invoices.")
+        if skipped > 0:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Skipped {skipped} already cancelled or credited invoices."
+                )
+            )
 
     def _raise_if_a_document_cannot_be_deleted(
         self, invoices: list[Invoice], reference_date: datetime.date
@@ -230,8 +244,8 @@ class Command(BaseCommand):
         numbers = ", ".join(invoice.number or invoice.id for invoice in blocked)
         raise CommandError(
             f"{len(blocked)} of {len(invoices)} invoices of the period containing "
-            f"{reference_date} cannot be deleted ({numbers}). Sent or already cancelled "
-            f"invoices and invoices with a credit note cannot be deleted; use "
+            f"{reference_date} cannot be deleted ({numbers}). Sent invoices, invoices with a "
+            f"credit note and cancellation credit notes cannot be deleted; use "
             f"'invoices cancel' to cancel a sent invoice."
         )
 
