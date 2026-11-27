@@ -144,7 +144,7 @@
             <strong><span id="invoice-modal-count">0</span> {% translate "Beleg(e) ausgewählt." %}</strong>
           </p>
           <p class="mb-2">
-            {% translate "Löschen entfernt unversendete Belege ohne Gutschrift. Stornieren behält den Beleg und setzt ihn auf „Storniert“. „Stornieren und neu erzeugen“ baut den ausgewählten Beleg mit den aktuellen Steuerparametern neu auf; andere Belege des Mitglieds bleiben unverändert." %}
+            {% translate "Löschen entfernt unversendete Belege ohne Gutschrift. Stornieren behält den Beleg und setzt ihn auf „Storniert“; noch nicht exportierte Zahlungen werden gelöscht oder reduziert, bereits exportierte Zahlungen werden als Auszahlung erstattet. „Stornieren und neu erzeugen“ baut den ausgewählten Beleg mit den aktuellen Steuerparametern neu auf, ohne Zahlung oder Auszahlung zu verändern; andere Belege des Mitglieds bleiben unverändert." %}
           </p>
           <div class="form-check mb-2">
             <input class="form-check-input"
@@ -264,6 +264,10 @@
       invoice_cancelled: "{% translate 'Die Rechnung ist bereits storniert.' %}",
       invoice_is_credit_note: "{% translate 'Gutschriften können nicht storniert oder neu erzeugt werden.' %}",
       invoice_cancellation_credit_note: "{% translate 'Eine Storno-Gutschrift kann nicht gelöscht werden.' %}",
+      invoice_payment_exported: "{% translate 'Die Rechnung enthält bereits exportierte oder bezahlte Zahlungen. Bitte stornieren; dabei wird eine Auszahlung erzeugt.' %}",
+      invoice_payment_shared: "{% translate 'Die Zahlung ist mit einem weiteren Beleg verknüpft. Bitte den gesamten Zeitraum bearbeiten.' %}",
+      invoice_payment_negative_balance: "{% translate 'Die Zahlung ist kleiner als der zu stornierende Anteil. Bitte die Zahlung prüfen.' %}",
+      invoice_refund_requires_credit_note: "{% translate 'Für die Auszahlung ist eine Storno-Gutschrift erforderlich. Bitte die Checkbox aktivieren.' %}",
       invoice_has_no_payments: "{% translate 'Die Rechnung hat keine Zahlungen, aus denen sie neu gebaut werden kann.' %}",
       invoice_has_no_rebuildable_items: "{% translate 'Mit der aktuellen Konfiguration entstehen keine Positionen.' %}",
       invoice_purpose_conflict: "{% translate 'Für die neue Rechnungsart existiert bereits ein Beleg. Bitte den gesamten Zeitraum neu erzeugen lassen.' %}",
