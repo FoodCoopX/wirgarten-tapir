@@ -10,6 +10,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
@@ -188,7 +189,7 @@ class TestInvoicesCommand(TapirIntegrationTest):
 
     def test_delete_cancelledSentInvoice_raisesCommandErrorAndKeepsTheInvoice(self):
         invoice = self.build_invoice(
-            status=INVOICE_STATUS_CANCELLED, sent_at=datetime.datetime.now()
+            status=INVOICE_STATUS_CANCELLED, sent_at=timezone.now()
         )
 
         with self.assertRaises(CommandError):
@@ -332,6 +333,7 @@ class TestInvoicesCommand(TapirIntegrationTest):
         period_start: datetime.date = JANUARY_2026,
         number: str = "RE-20260001",
         status: str = INVOICE_STATUS_CREATED,
+        sent_at: datetime.datetime | None = None,
     ) -> Invoice:
         invoice = Invoice.objects.create(
             member=MemberFactory.create(),
@@ -341,6 +343,7 @@ class TestInvoicesCommand(TapirIntegrationTest):
             invoice_date=period_start,
             number=number,
             status=status,
+            sent_at=sent_at,
         )
         InvoiceItem.objects.create(
             invoice=invoice,
