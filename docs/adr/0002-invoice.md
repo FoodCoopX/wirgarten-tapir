@@ -203,9 +203,10 @@ Zeitraum, Positionen sowie Rechnungs- und Gutschriftsbetrag und trennt Rechnungs
 Gutschriftsbeträge.
 Sie bietet Auswahl und Sammelaktionen (senden, neu erstellen, stornieren, löschen) sowie CSV- und
 ZIP-Export. Die Liste braucht `payments.view`, die Aktionen `payments.manage`. Der Statusfilter
-bietet Erstellt, Versendet und Storniert. „Neu erstellen“ rendert das Dokument mit aktuellen Daten
-und derselben Nummer neu. „Löschen“ entfernt nur Dokumente im Status Entwurf oder Erstellt, solange
-keine Gutschrift verweist; versendete oder bereits stornierte Dokumente werden storniert (E18). Der Datenreset löscht hart und entfernt
+bietet Erstellt, Versendet und Storniert. „Neu erstellen“ rendert das PDF aus den gespeicherten
+Positionen mit derselben Nummer neu; es berechnet die Positionen nicht neu. „Löschen“ entfernt nur
+Dokumente im Status Entwurf oder Erstellt, solange keine Gutschrift verweist; versendete oder
+bereits stornierte Dokumente werden storniert (E18). Der Datenreset löscht hart und entfernt
 zugehörige Gutschriften zuerst.
 
 _Begründung:_ Die Verwaltung arbeitet serienweise; einzelne Zeilenaktionen ohne Sammelaktion wären

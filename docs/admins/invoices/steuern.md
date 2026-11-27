@@ -29,7 +29,9 @@ Prozentzahl eingetragen.
 Auf einem Beleg, dessen Positionen alle `O` sind, zeigt das PDF weder die Spalte „MwSt." noch eine
 Netto- oder Steuerzeile, sondern nur den Gesamtbetrag: `O` hat keinen Satz, Netto- und
 Gesamtbetrag sind gleich. Belege mit `S`, `E` oder `Z` zeigen Netto- und Steuerzeile weiterhin.
-Bereits gerenderte PDFs behalten die alte Darstellung, bis der Beleg neu erstellt wird.
+Bereits gerenderte PDFs behalten die alte Darstellung, bis der Beleg neu gerendert wird. Eine
+Änderung der Steuerkategorie wirkt nur auf neu erzeugte Rechnungen; bestehende Belege behalten ihre
+gespeicherten Positionen.
 
 ## Welche Sätze sind üblich?
 
