@@ -4804,8 +4804,8 @@ paths:
                 $ref: '#/components/schemas/Invoice'
           description: ''
         '409':
-          description: The document is a credit note, already cancelled or already
-            has a credit note.
+          description: The document is a credit note, already cancelled, already has
+            a credit note, shares a payment or needs a credit note for its refund.
   /invoices/{invoice_id}/recreate:
     post:
       operationId: invoices_recreate_create
