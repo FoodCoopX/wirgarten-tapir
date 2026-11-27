@@ -62,13 +62,18 @@ Die Einstellung gilt für die ganze Organisation, nicht je Abholort.
 „Stornieren“ in der Admin-Liste öffnet einen Dialog mit drei Aktionen:
 
 - **Löschen:** entfernt einen noch nicht versendeten Beleg ohne Gutschrift. Ein stornierter Beleg,
-  der nie versendet wurde und keine Gutschrift hat, darf ebenfalls gelöscht werden.
+  der nie versendet wurde und keine Gutschrift hat, darf ebenfalls gelöscht werden. Noch nicht
+  exportierte Zahlungen werden dabei gelöscht oder reduziert; bereits exportierte Zahlungen
+  blockieren das Löschen.
 - **Stornieren:** behält den Beleg, setzt ihn auf „Storniert“ und erzeugt optional eine
-  Storno-Gutschrift. Ein bereits stornierter Beleg kann nicht erneut storniert werden; Gutschriften
-  bleiben als Steuerdokumente unangetastet.
+  Storno-Gutschrift. Noch nicht exportierte Zahlungen werden gelöscht oder reduziert; bereits
+  exportierte oder bezahlte Zahlungen erzeugen eine „Auszahlung“ in „Zahlungen & Auszahlungen“.
+  Für die Auszahlung muss die Storno-Gutschrift aktiviert sein. Ein bereits stornierter Beleg kann
+  nicht erneut storniert werden; Gutschriften bleiben als Steuerdokumente unangetastet.
 - **Stornieren und neu erzeugen:** baut nur den ausgewählten Beleg mit den aktuellen
-  Steuerparametern neu auf. Ein nie versendeter Beleg wird dabei gelöscht, ein versendeter bleibt
-  als Storno erhalten. Andere Belege des Mitglieds bleiben unverändert.
+  Steuerparametern neu auf. Zahlungen und Auszahlungen bleiben unverändert. Ein nie versendeter
+  Beleg wird dabei gelöscht, ein versendeter bleibt als Storno erhalten. Andere Belege des Mitglieds
+  bleiben unverändert.
 
 Wenn die neue Steuerkategorie die Positionen auf eine andere Rechnungsart verschiebt und dafür
 bereits ein Beleg existiert, bricht Tapir ab. Dann muss der gesamte Zeitraum neu erzeugt werden.
