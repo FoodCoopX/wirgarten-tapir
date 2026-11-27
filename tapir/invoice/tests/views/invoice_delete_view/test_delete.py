@@ -10,7 +10,6 @@ from tapir.invoice.config import (
 )
 from tapir.invoice.models import Invoice
 from tapir.invoice.services.invoice_cancellation_service import (
-    DELETE_BLOCK_REASON_CANCELLED,
     DELETE_BLOCK_REASON_CREDIT_NOTE,
     DELETE_BLOCK_REASON_SENT,
 )
@@ -54,7 +53,7 @@ class TestInvoiceDeleteViewDelete(InvoiceViewsTestBase):
         self.assertEqual({"code": DELETE_BLOCK_REASON_SENT}, response.json())
         self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
 
-    def test_delete_cancelledInvoice_returns409AndKeepsTheInvoice(self):
+    def test_delete_cancelledNotSentInvoice_removesTheInvoice(self):
         invoice = self.build_invoice(status=INVOICE_STATUS_CANCELLED)
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
@@ -62,8 +61,21 @@ class TestInvoiceDeleteViewDelete(InvoiceViewsTestBase):
             reverse("invoice:invoice_delete", args=[invoice.id])
         )
 
+        self.assertStatusCode(response, 204)
+        self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
+
+    def test_delete_cancelledSentInvoice_returns409AndKeepsTheInvoice(self):
+        invoice = self.build_invoice(
+            status=INVOICE_STATUS_CANCELLED, sent_at=timezone.now()
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.delete(
+            reverse("invoice:invoice_delete", args=[invoice.id])
+        )
+
         self.assertStatusCode(response, 409)
-        self.assertEqual({"code": DELETE_BLOCK_REASON_CANCELLED}, response.json())
+        self.assertEqual({"code": DELETE_BLOCK_REASON_SENT}, response.json())
         self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
 
     def test_delete_withReferencingCreditNote_returns409AndKeepsBoth(self):

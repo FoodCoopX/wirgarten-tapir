@@ -26,11 +26,12 @@ was created or not. It shows where credits exist that the invoice side does not 
 
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_DOCUMENT_TYPE_INVOICE,
+    INVOICE_STATUS_CANCELLED,
 )
 from tapir.invoice.models import Invoice
 from tapir.payments.config import PAYMENT_TYPE_CREDIT_PAYOUT
@@ -122,8 +123,18 @@ class InvoiceReconciliationService:
 
     @classmethod
     def _get_invoice_totals(cls, growing_period: GrowingPeriod | None) -> dict:
-        """``{member_id: {document_type: gross total}}`` for the invoices of the period."""
-        invoices = Invoice.objects.all()
+        """``{member_id: {document_type: gross total}}`` for the non-void documents.
+
+        A cancelled invoice is void, and a credit note correcting a cancelled invoice is void with
+        it. Both stay visible in the lists, but they must not count in the reconciliation sum.
+        """
+        invoices = Invoice.objects.exclude(
+            Q(status=INVOICE_STATUS_CANCELLED)
+            | Q(
+                document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+                references_invoice__status=INVOICE_STATUS_CANCELLED,
+            )
+        )
         if growing_period is not None:
             invoices = invoices.filter(
                 period_start__range=(
