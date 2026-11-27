@@ -54,7 +54,7 @@ flowchart LR
         direction TB
         mail["Mail at 07:00<br/>signed download link, 30 days"]
         member["Member area<br/>/invoices/ and member detail card"]
-        admin["Admin list<br/>/invoices/admin/<br/>send, recreate, cancel, delete, export"]
+        admin["Admin list<br/>/invoices/admin/<br/>send, re-render, edit (delete/cancel/reissue), export"]
         control["Payment control<br/>/invoices/admin/reconciliation/"]
     end
 
@@ -433,18 +433,18 @@ The member area `/invoices/` is a React island: it loads the invoice list endpoi
 server rendered fallback, so it needs JavaScript like the other React islands. The invoice card on
 the member detail page is server rendered and stays available without JavaScript.
 
-The admin actions (send, recreate, cancel, delete) need `payments.manage`. An expired or manipulated token
-does not deliver a PDF but a page that points to the member area. `invoice_preview` renders inline
-(so a click opens the PDF), `invoice_download` as an attachment; both allow the invoice's own member
-and the invoice admins.
+The admin actions (send, re-render, delete, cancel and reissue) need `payments.manage`. An expired or
+manipulated token does not deliver a PDF but a page that points to the member area.
+`invoice_preview` renders inline (so a click opens the PDF), `invoice_download` as an attachment;
+both allow the invoice's own member and the invoice admins.
 
 The admin list is called "Rechnungen & Gutschriften": it holds both document types and shows
 their document status and send date next to the invoice date (Erstellt/Versendet/Storniert). The
 status filter offers created, sent and cancelled; draft is an internal intermediate state and not
-offered. "Stornieren" sets the status and optionally creates the cancellation credit note;
-"Löschen" only works for a draft or created document without a credit note - a sent or already
-cancelled document is cancelled instead (the endpoint answers 409 with `invoice_sent`,
-`invoice_cancelled` or `invoice_has_credit_note`).
+offered. "Stornieren" opens one modal with **Löschen**, **Stornieren** and **Stornieren und neu
+erzeugen**; it replaces the former separate delete button. The endpoint answers 409 with
+`invoice_sent`, `invoice_has_credit_note`, `invoice_cancellation_credit_note`,
+`invoice_cancelled` or `invoice_is_credit_note`.
 
 The number of a document links to its inline preview and the member name to the member detail page;
 a coop-share row shows "–" in the period column, because a capital contribution has no service
@@ -489,33 +489,50 @@ entry are optional: the parameter "Zahlungskontrolle aktivieren"
 `InvoiceReconciliationService` documents the rule and its intentional exceptions; the table is a
 diagnosis aid for the test data and the builders, not a legal report.
 
-## Cancelling invoices
+## Cancelling and reissuing invoices
 
-A document with status `sent`, with status `cancelled` or with a credit note cannot be deleted; the
-endpoint answers 409 with `invoice_sent`, `invoice_cancelled` or `invoice_has_credit_note`. A sent
-document is cancelled instead: the status becomes
-`cancelled`, `sent_at` stays as it was and the document stays visible in the admin list, the member
-card, the API and every download. A cancelled document is never mailed.
+Only regular invoices are cancellable; credit notes are tax documents and stay untouched. A
+cancelled document cannot be cancelled again. A document whose status is `sent` or whose `sent_at`
+is set cannot be deleted; a document with a credit note or a cancellation credit note cannot be
+deleted either. A cancelled document that was never sent and has no credit note may be deleted.
 
-Cancelling offers a cancellation credit note; the admin has to confirm it, and an existing credit
-note prevents a second one. The credit note reverses every position of the original invoice
-(`unit_price_net`, `amount_net` and `amount_gross` negated; quantity, kind, tax rate, `tax_category`
-and the exemption reason and code copied unchanged),
-references the original invoice, gets its own number and is dated the day of the cancellation. It
-creates neither a `MemberCredit` nor a payout, so it does not enter the SEPA export. It is not
-mailed automatically; the admin sends it with the regular send action while it is inside the
-seven-day window.
+A sent document is cancelled instead: the status becomes `cancelled`, `sent_at` stays as it was, the
+document stays visible in the admin list, the member card, the API and every download, and it is
+never mailed. Cancelling optionally creates a cancellation credit note that reverses every position
+of the original invoice (`unit_price_net`, `amount_net` and `amount_gross` negated; quantity, kind,
+tax rate, `tax_category` and the exemption reason and code copied unchanged), references the
+original invoice, gets its own number and is dated the day of the cancellation. In this layer it
+creates neither a `MemberCredit` nor a payout, so it does not enter the SEPA export; the payment
+settlement follows in the next layer.
 
-The batch command mirrors the two paths:
+**Stornieren und neu erzeugen** rebuilds only the selected document from its payment links with the
+current tax configuration. The old document is deleted when it was never sent; otherwise it stays
+cancelled (optionally with a credit note). The replacement derives its purpose from the current
+configuration, gets a new number, today's invoice date and the old due date. It aborts with 409
+`invoice_has_no_payments`, `invoice_has_no_rebuildable_items`, `invoice_purpose_conflict` or
+`invoice_reissue_ambiguous` instead of silently dropping positions. Other documents of the member
+remain unchanged.
+
+The partial unique constraint `unique_invoice_member_period_start_purpose` covers only active
+regular invoices, so a cancelled document and its replacement can coexist. Normal invoice generation
+still treats a cancelled invoice as existing and does not recreate it; only the explicit reissue
+action ignores the old document.
+
+The batch command mirrors the paths:
 
 ```bash
 make manage ARGS="invoices delete --reference-date 2026-01-01 --dry-run"
 make manage ARGS="invoices cancel --reference-date 2026-01-01 --create-credit-note"
 ```
 
-`invoices delete` refuses sent documents and documents with a credit note; `invoices cancel` sets
-the status and optionally creates the credit note. The hard delete of `InvoiceDeletionService` is
-reserved for the data reset, which removes the credit notes first.
+`invoices delete` refuses sent documents, documents with a credit note and cancellation credit
+notes; `invoices cancel` skips already cancelled or credited invoices. The hard delete of
+`InvoiceDeletionService` is reserved for the data reset, which removes the credit notes first.
+
+Cancelled invoices and cancellation credit notes are void for the payment control:
+`InvoiceReconciliationService` excludes both from the invoiced amount, so the remaining debit and
+payout explain the money flow. A cancelled invoice without a correction and with a debit shows as a
+mismatch.
 
 ## Credits and payouts
 
