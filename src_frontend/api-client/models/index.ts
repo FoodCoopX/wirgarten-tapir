@@ -153,6 +153,7 @@ export * from "./InvoiceCancelRequestRequest";
 export * from "./InvoiceItem";
 export * from "./InvoiceItemTaxCategory";
 export * from "./InvoiceItemTaxCategoryEnum";
+export * from "./InvoiceReissueResponse";
 export * from "./InvoiceStatusEnum";
 export * from "./Joker";
 export * from "./JokerCreditIntendedUsePreviewResponse";

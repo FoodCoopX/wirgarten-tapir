@@ -57,6 +57,22 @@ Der Lieferzuschlag hat eine eigene Kategorie:
 
 Die Einstellung gilt für die ganze Organisation, nicht je Abholort.
 
+## Belege korrigieren und neu erzeugen
+
+„Stornieren“ in der Admin-Liste öffnet einen Dialog mit drei Aktionen:
+
+- **Löschen:** entfernt einen noch nicht versendeten Beleg ohne Gutschrift. Ein stornierter Beleg,
+  der nie versendet wurde und keine Gutschrift hat, darf ebenfalls gelöscht werden.
+- **Stornieren:** behält den Beleg, setzt ihn auf „Storniert“ und erzeugt optional eine
+  Storno-Gutschrift. Ein bereits stornierter Beleg kann nicht erneut storniert werden; Gutschriften
+  bleiben als Steuerdokumente unangetastet.
+- **Stornieren und neu erzeugen:** baut nur den ausgewählten Beleg mit den aktuellen
+  Steuerparametern neu auf. Ein nie versendeter Beleg wird dabei gelöscht, ein versendeter bleibt
+  als Storno erhalten. Andere Belege des Mitglieds bleiben unverändert.
+
+Wenn die neue Steuerkategorie die Positionen auf eine andere Rechnungsart verschiebt und dafür
+bereits ein Beleg existiert, bricht Tapir ab. Dann muss der gesamte Zeitraum neu erzeugt werden.
+
 ## Was Tapir nicht prüft
 
 - Keine Prüfung, ob 7 %, 19 %, 7,8 % oder ein anderer Satz fachlich richtig ist.
