@@ -4,9 +4,8 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable, Iterator
 
-from dateutil.relativedelta import relativedelta
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.exceptions import TapirImproperlyConfigured
@@ -25,6 +24,7 @@ from tapir.invoice.config import (
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
     INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT,
+    INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
     INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
 )
@@ -309,6 +309,8 @@ class InvoiceBuilder:
         document_type: str = INVOICE_DOCUMENT_TYPE_INVOICE,
         references_invoice: Invoice | None = None,
         items: list[InvoiceItem] | None = None,
+        due_date: datetime.date | None = None,
+        ignore_invoice: Invoice | None = None,
     ) -> tuple[Invoice | None, bool]:
         """
         Returns ``(invoice, created)``. If a document for the member, the period, the purpose, the
@@ -322,6 +324,7 @@ class InvoiceBuilder:
             period_start=period.start,
             document_type=document_type,
             references_invoice=references_invoice,
+            ignore_invoice=ignore_invoice,
         )
         if existing_invoice is not None:
             return existing_invoice, False
@@ -340,7 +343,7 @@ class InvoiceBuilder:
         payment_term_days = get_parameter_value(
             key=ParameterKeys.INVOICE_PAYMENT_TERM_DAYS, cache=cache
         )
-        due_date = invoice_date + datetime.timedelta(days=payment_term_days)
+        due_date = due_date or invoice_date + datetime.timedelta(days=payment_term_days)
         tax_regime = (
             references_invoice.tax_regime
             if references_invoice is not None
@@ -384,6 +387,7 @@ class InvoiceBuilder:
                 period_start=period.start,
                 document_type=document_type,
                 references_invoice=references_invoice,
+                ignore_invoice=ignore_invoice,
             )
             if existing_invoice is None:
                 raise
@@ -526,14 +530,28 @@ class InvoiceBuilder:
         period_start: datetime.date,
         document_type: str,
         references_invoice: Invoice | None,
+        ignore_invoice: Invoice | None = None,
     ) -> Invoice | None:
-        return Invoice.objects.filter(
+        queryset = Invoice.objects.filter(
             member=member,
             purpose=purpose,
             period_start=period_start,
             document_type=document_type,
             references_invoice=references_invoice,
-        ).first()
+        )
+        if ignore_invoice is not None:
+            queryset = queryset.exclude(id=ignore_invoice.id)
+        return (
+            queryset.annotate(
+                cancelled_rank=Case(
+                    When(status=INVOICE_STATUS_CANCELLED, then=Value(1)),
+                    default=Value(0),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("cancelled_rank", "created_at")
+            .first()
+        )
 
     @classmethod
     def _get_first_days_of_months(

@@ -45,11 +45,17 @@ from tapir.invoice.filters import InvoiceFilter
 from tapir.invoice.models import Invoice
 from tapir.invoice.serializers import (
     InvoiceCancelRequestSerializer,
+    InvoiceReissueResponseSerializer,
     InvoiceSerializer,
 )
-from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
 from tapir.invoice.services.invoice_cancellation_service import (
+    InvoiceCannotBeCancelled,
+    InvoiceCannotBeDeleted,
     InvoiceCancellationService,
+)
+from tapir.invoice.services.invoice_reissue_service import (
+    InvoiceReissueBlocked,
+    InvoiceReissueService,
 )
 from tapir.invoice.services.invoice_download_token_service import (
     build_download_token,
@@ -160,7 +166,7 @@ class InvoiceAdminListView(
                 item_count=Count("items", distinct=True),
             )
             .select_related("member", "growing_period")
-            .prefetch_related("items__payment")
+            .prefetch_related("items__payment", "credit_notes")
             .order_by("-period_start", "member__last_name")
         )
 
@@ -197,6 +203,13 @@ class InvoiceAdminListView(
         return {
             "invoice": invoice,
             "is_credit_note": is_credit_note,
+            "deletable": InvoiceCancellationService.can_delete(invoice),
+            "cancellable": (
+                InvoiceCancellationService.get_cancellation_block_reason(invoice)
+                is None
+            ),
+            "reissuable": InvoiceReissueService.get_block_reason(invoice) is None,
+            "has_credit_note": bool(invoice.credit_notes.all()),
             "invoice_amount": (
                 None if is_credit_note else invoice.invoice_total or Decimal(0)
             ),
@@ -488,7 +501,7 @@ class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
         responses={
             204: None,
             409: OpenApiResponse(
-                description="The document is sent or has a credit note; cancel it instead."
+                description="The document is sent, has a credit note, is a cancellation credit note or contains exported payments; cancel it instead."
             ),
         }
     )
@@ -497,11 +510,10 @@ class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
             raise PermissionDenied
 
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        block_reason = InvoiceCancellationService.get_deletion_block_reason(invoice)
-        if block_reason is not None:
-            return Response({"code": block_reason}, status=status.HTTP_409_CONFLICT)
-
-        InvoiceDeletionService.delete_invoice(invoice=invoice, actor=request.user)
+        try:
+            InvoiceCancellationService.delete(invoice=invoice, cache=self.cache)
+        except InvoiceCannotBeDeleted as error:
+            return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
         return Response(status=204)
 
     def post(self, request, invoice_id):
@@ -510,28 +522,84 @@ class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
 
 
 class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
-    """Cancels a document, optionally with the credit note that corrects it."""
+    """Cancels a regular invoice, optionally with the credit note that corrects it."""
 
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(
         request=InvoiceCancelRequestSerializer,
-        responses={200: InvoiceSerializer},
+        responses={
+            200: InvoiceSerializer,
+            409: OpenApiResponse(
+                description="The document is a credit note, already cancelled or already has a credit note."
+            ),
+        },
     )
     def post(self, request, invoice_id):
         if not request.user.has_perm(Permission.Payments.MANAGE):
             raise PermissionDenied
 
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        InvoiceCancellationService.cancel(
-            invoice=invoice,
-            create_credit_note=get_boolean_request_value(
-                request=request, key="create_credit_note"
-            ),
-            cache=self.cache,
-            actor=request.user,
-        )
+        block_reason = InvoiceCancellationService.get_cancellation_block_reason(invoice)
+        if block_reason is not None:
+            return Response({"code": block_reason}, status=status.HTTP_409_CONFLICT)
+
+        try:
+            InvoiceCancellationService.cancel(
+                invoice=invoice,
+                create_credit_note=get_boolean_request_value(
+                    request=request, key="create_credit_note"
+                ),
+                cache=self.cache,
+                actor=request.user,
+            )
+        except InvoiceCannotBeCancelled as error:
+            return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
         return Response(InvoiceSerializer(invoice).data)
+
+
+class InvoiceReissueView(InvoiceFeatureFlagMixin, APIView):
+    """Admin "stornieren und neu erzeugen": rebuild the selected document."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        request=InvoiceCancelRequestSerializer,
+        responses={
+            200: InvoiceReissueResponseSerializer,
+            409: OpenApiResponse(
+                description="The document cannot be reissued; the code names the reason."
+            ),
+        },
+    )
+    def post(self, request, invoice_id):
+        if not request.user.has_perm(Permission.Payments.MANAGE):
+            raise PermissionDenied
+
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        block_reason = InvoiceReissueService.get_block_reason(invoice)
+        if block_reason is not None:
+            return Response({"code": block_reason}, status=status.HTTP_409_CONFLICT)
+
+        try:
+            cancelled, replacement = InvoiceReissueService.reissue(
+                invoice=invoice,
+                create_credit_note=get_boolean_request_value(
+                    request=request, key="create_credit_note"
+                ),
+                cache=self.cache,
+            )
+        except InvoiceReissueBlocked as error:
+            return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
+
+        return Response(
+            {
+                "cancelled": (
+                    InvoiceSerializer(cancelled).data if cancelled is not None else None
+                ),
+                "replacement": InvoiceSerializer(replacement).data,
+            }
+        )
 
 
 class InvoiceSendView(InvoiceFeatureFlagMixin, APIView):

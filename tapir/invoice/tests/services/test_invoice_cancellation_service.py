@@ -19,9 +19,12 @@ from tapir.invoice.models import (
     InvoiceItem,
 )
 from tapir.invoice.services.invoice_cancellation_service import (
-    DELETE_BLOCK_REASON_CANCELLED,
+    CANCEL_BLOCK_REASON_CANCELLED,
+    CANCEL_BLOCK_REASON_CREDIT_NOTE,
+    CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE,
     DELETE_BLOCK_REASON_CREDIT_NOTE,
     DELETE_BLOCK_REASON_SENT,
+    InvoiceCannotBeCancelled,
     InvoiceCancellationService,
 )
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
@@ -110,12 +113,31 @@ class TestInvoiceCancellationService(TapirIntegrationTest):
             InvoiceCancellationService.get_deletion_block_reason(invoice),
         )
 
-    def test_canDelete_cancelled_returnsFalse(self):
+    def test_canDelete_cancelledNotSentWithoutCreditNote_returnsTrue(self):
         invoice = self.build_invoice(status=INVOICE_STATUS_CANCELLED)
+
+        self.assertTrue(InvoiceCancellationService.can_delete(invoice))
+        self.assertIsNone(InvoiceCancellationService.get_deletion_block_reason(invoice))
+        self.assertEqual(
+            CANCEL_BLOCK_REASON_CANCELLED,
+            InvoiceCancellationService.get_cancellation_block_reason(invoice),
+        )
+
+    def test_canDelete_cancelledSent_returnsFalse(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_CANCELLED, sent_at=SENT_AT)
 
         self.assertFalse(InvoiceCancellationService.can_delete(invoice))
         self.assertEqual(
-            DELETE_BLOCK_REASON_CANCELLED,
+            DELETE_BLOCK_REASON_SENT,
+            InvoiceCancellationService.get_deletion_block_reason(invoice),
+        )
+
+    def test_canDelete_createdWithSentAt_returnsFalse(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_CREATED, sent_at=SENT_AT)
+
+        self.assertFalse(InvoiceCancellationService.can_delete(invoice))
+        self.assertEqual(
+            DELETE_BLOCK_REASON_SENT,
             InvoiceCancellationService.get_deletion_block_reason(invoice),
         )
 
@@ -233,22 +255,41 @@ class TestInvoiceCancellationService(TapirIntegrationTest):
         self.assertEqual(SENT_AT, invoice.sent_at)
         self.assertEqual(1, invoice.credit_notes.count())
 
-    def test_cancel_withExistingCreditNote_createsNoSecondCreditNote(self):
-        invoice = self.build_invoice(status=INVOICE_STATUS_SENT)
-        existing_credit_note = self.build_credit_note(invoice=invoice)
+    def test_getCancellationBlockReason_creditNote_returnsCode(self):
+        credit_note = self.build_credit_note(invoice=self.build_invoice())
 
-        credit_note = InvoiceCancellationService.cancel(
-            invoice=invoice, create_credit_note=True, cache={}
-        )
-
-        invoice.refresh_from_db()
-        self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
-        self.assertIsNone(credit_note)
         self.assertEqual(
-            [existing_credit_note.id],
-            list(
-                Invoice.objects.filter(references_invoice=invoice).values_list(
-                    "id", flat=True
-                )
-            ),
+            CANCEL_BLOCK_REASON_CREDIT_NOTE,
+            InvoiceCancellationService.get_cancellation_block_reason(credit_note),
         )
+
+    def test_cancel_cancelled_raises(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_CANCELLED)
+
+        with self.assertRaises(InvoiceCannotBeCancelled) as context:
+            InvoiceCancellationService.cancel(
+                invoice=invoice, create_credit_note=False, cache={}
+            )
+
+        self.assertEqual(CANCEL_BLOCK_REASON_CANCELLED, context.exception.code)
+
+    def test_cancel_creditNote_raises(self):
+        credit_note = self.build_credit_note(invoice=self.build_invoice())
+
+        with self.assertRaises(InvoiceCannotBeCancelled) as context:
+            InvoiceCancellationService.cancel(
+                invoice=credit_note, create_credit_note=False, cache={}
+            )
+
+        self.assertEqual(CANCEL_BLOCK_REASON_CREDIT_NOTE, context.exception.code)
+
+    def test_cancel_withExistingCreditNote_raises(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_SENT)
+        self.build_credit_note(invoice=invoice)
+
+        with self.assertRaises(InvoiceCannotBeCancelled) as context:
+            InvoiceCancellationService.cancel(
+                invoice=invoice, create_credit_note=True, cache={}
+            )
+
+        self.assertEqual(CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE, context.exception.code)

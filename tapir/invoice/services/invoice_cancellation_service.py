@@ -2,6 +2,7 @@ from django.db import transaction
 
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
@@ -13,33 +14,71 @@ from tapir.invoice.services.invoice_number_service import InvoiceNumberService
 from tapir.wirgarten.utils import get_today
 
 DELETE_BLOCK_REASON_SENT = "invoice_sent"
-DELETE_BLOCK_REASON_CANCELLED = "invoice_cancelled"
 DELETE_BLOCK_REASON_CREDIT_NOTE = "invoice_has_credit_note"
+DELETE_BLOCK_REASON_CANCELLATION_CREDIT_NOTE = "invoice_cancellation_credit_note"
+CANCEL_BLOCK_REASON_CANCELLED = "invoice_cancelled"
+CANCEL_BLOCK_REASON_CREDIT_NOTE = "invoice_is_credit_note"
+CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE = "invoice_has_credit_note"
 
 MAX_LENGTH_OF_ITEM_DESCRIPTION = 256
+
+
+class InvoiceCannotBeCancelled(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+class InvoiceCannotBeDeleted(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
 
 
 class InvoiceCancellationService:
     """Decides whether a document is deleted or cancelled and documents a cancellation.
 
-    Only a draft or created document without a credit note may be deleted. Every sent or already
-    cancelled document is kept: it stays visible, ``sent_at`` stays as it was, and the cancellation
-    can be documented by a credit note that reverses every position.
+    Only regular invoices are cancellable. A cancelled document cannot be cancelled again; it may
+    be deleted while it was never sent and has no credit note. Sent documents are kept and
+    cancelled. A cancellation optionally creates a credit note that reverses every position.
     """
 
     @classmethod
     def get_deletion_block_reason(cls, invoice: Invoice) -> str | None:
-        if invoice.status == INVOICE_STATUS_SENT:
+        if invoice.status == INVOICE_STATUS_SENT or invoice.sent_at is not None:
             return DELETE_BLOCK_REASON_SENT
-        if invoice.status == INVOICE_STATUS_CANCELLED:
-            return DELETE_BLOCK_REASON_CANCELLED
         if invoice.credit_notes.exists():
             return DELETE_BLOCK_REASON_CREDIT_NOTE
+        if (
+            invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+            and invoice.references_invoice_id is not None
+            and invoice.references_invoice.status == INVOICE_STATUS_CANCELLED
+        ):
+            return DELETE_BLOCK_REASON_CANCELLATION_CREDIT_NOTE
         return None
 
     @classmethod
     def can_delete(cls, invoice: Invoice) -> bool:
         return cls.get_deletion_block_reason(invoice) is None
+
+    @classmethod
+    def get_cancellation_block_reason(cls, invoice: Invoice) -> str | None:
+        if invoice.document_type != INVOICE_DOCUMENT_TYPE_INVOICE:
+            return CANCEL_BLOCK_REASON_CREDIT_NOTE
+        if invoice.status == INVOICE_STATUS_CANCELLED:
+            return CANCEL_BLOCK_REASON_CANCELLED
+        if invoice.credit_notes.exists():
+            return CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE
+        return None
+
+    @classmethod
+    @transaction.atomic
+    def delete(cls, invoice: Invoice, cache: dict) -> None:
+        block_reason = cls.get_deletion_block_reason(invoice)
+        if block_reason is not None:
+            raise InvoiceCannotBeDeleted(block_reason)
+        InvoiceLogService.log_deleted(invoice=invoice)
+        invoice.delete()
 
     @classmethod
     @transaction.atomic
@@ -48,8 +87,13 @@ class InvoiceCancellationService:
     ) -> Invoice | None:
         """Cancels the document and optionally creates the credit note correcting it.
 
-        An existing credit note already documents the correction, so no second one is added.
+        A cancelled document cannot be cancelled again; a credit note already documents the
+        correction, so no second one is added.
         """
+        block_reason = cls.get_cancellation_block_reason(invoice)
+        if block_reason is not None:
+            raise InvoiceCannotBeCancelled(block_reason)
+
         invoice.status = INVOICE_STATUS_CANCELLED
         invoice.save(update_fields=["status", "updated_at"])
         InvoiceLogService.log_cancelled(invoice=invoice, actor=actor)
