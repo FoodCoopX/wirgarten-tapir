@@ -7,6 +7,7 @@ from tapir.invoice.config import (
     INVOICE_TAX_CATEGORY_EXEMPT,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
     INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
     INVOICE_STATUS_DRAFT,
@@ -22,15 +23,24 @@ from tapir.invoice.services.invoice_cancellation_service import (
     CANCEL_BLOCK_REASON_CANCELLED,
     CANCEL_BLOCK_REASON_CREDIT_NOTE,
     CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE,
+    CANCEL_BLOCK_REASON_PAYMENT_SHARED,
     DELETE_BLOCK_REASON_CREDIT_NOTE,
+    DELETE_BLOCK_REASON_PAYMENT_EXPORTED,
     DELETE_BLOCK_REASON_SENT,
     InvoiceCannotBeCancelled,
+    InvoiceCannotBeDeleted,
     InvoiceCancellationService,
+    InvoiceRefundRequiresCreditNote,
 )
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
+from tapir.payments.config import (
+    CREDIT_SOURCE_CANCELLATION,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
+)
 from tapir.payments.models import MemberCredit
+from tapir.wirgarten.models import Payment
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.factories import MemberFactory, PaymentFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 from tapir.wirgarten.utils import get_today
 
@@ -50,10 +60,11 @@ class TestInvoiceCancellationService(TapirIntegrationTest):
         number: str = "RE-2026-01-0001",
         status: str = INVOICE_STATUS_CREATED,
         sent_at: datetime.datetime | None = None,
+        purpose: str = INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     ) -> Invoice:
         invoice = Invoice.objects.create(
             member=MemberFactory.create(),
-            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            purpose=purpose,
             period_start=JANUARY_2026,
             period_end=JANUARY_2026.replace(day=31),
             invoice_date=JANUARY_2026,
@@ -293,3 +304,101 @@ class TestInvoiceCancellationService(TapirIntegrationTest):
             )
 
         self.assertEqual(CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE, context.exception.code)
+
+    def build_invoice_with_payment(
+        self, number: str = "RE-2026-01-0002", exported: bool = False
+    ):
+        invoice = self.build_invoice(number=number)
+        if exported:
+            payment = PaymentFactory.create(
+                mandate_ref__member=invoice.member,
+                amount=Decimal("107.00"),
+            )
+        else:
+            payment = PaymentFactory.create(
+                mandate_ref__member=invoice.member,
+                amount=Decimal("107.00"),
+                transaction=None,
+                status=Payment.PaymentStatus.OPEN,
+            )
+        invoice.items.update(payment=payment)
+        return invoice, payment
+
+    def test_cancel_unexportedPayment_deletesPaymentAndCreatesNoPayout(self):
+        invoice, payment = self.build_invoice_with_payment(exported=False)
+
+        credit_note = InvoiceCancellationService.cancel(
+            invoice=invoice, create_credit_note=True, cache={}
+        )
+
+        self.assertFalse(Payment.objects.filter(id=payment.id).exists())
+        self.assertEqual(0, MemberCredit.objects.count())
+        self.assertIsNotNone(credit_note)
+        invoice.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
+
+    def test_cancel_exportedPayment_createsRefundCreditAndPayout(self):
+        invoice, payment = self.build_invoice_with_payment(exported=True)
+
+        credit_note = InvoiceCancellationService.cancel(
+            invoice=invoice, create_credit_note=True, cache={}
+        )
+
+        payment.refresh_from_db()
+        self.assertTrue(Payment.objects.filter(id=payment.id).exists())
+        self.assertEqual(1, MemberCredit.objects.count())
+        credit = MemberCredit.objects.get()
+        self.assertEqual(CREDIT_SOURCE_CANCELLATION, credit.source)
+        self.assertEqual(Decimal("107.00"), credit.amount)
+        self.assertEqual(PAYMENT_TYPE_CREDIT_PAYOUT, credit.payout_payment.type)
+        self.assertEqual(Decimal("-107.00"), credit.payout_payment.amount)
+        self.assertEqual(credit.id, credit_note.items.get().member_credit_id)
+
+    def test_cancel_exportedPaymentWithoutCreditNote_raises(self):
+        invoice, payment = self.build_invoice_with_payment(exported=True)
+
+        with self.assertRaises(InvoiceRefundRequiresCreditNote):
+            InvoiceCancellationService.cancel(
+                invoice=invoice, create_credit_note=False, cache={}
+            )
+
+        invoice.refresh_from_db()
+        payment.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CREATED, invoice.status)
+        self.assertEqual(Decimal("107.00"), payment.amount)
+        self.assertEqual(0, MemberCredit.objects.count())
+
+    def test_cancel_sharedPayment_raises(self):
+        invoice, payment = self.build_invoice_with_payment(exported=False)
+        other_invoice = self.build_invoice(
+            number="RE-2026-01-0003",
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
+        )
+        other_invoice.items.update(payment=payment)
+
+        with self.assertRaises(InvoiceCannotBeCancelled) as context:
+            InvoiceCancellationService.cancel(
+                invoice=invoice, create_credit_note=False, cache={}
+            )
+
+        self.assertEqual(CANCEL_BLOCK_REASON_PAYMENT_SHARED, context.exception.code)
+        invoice.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CREATED, invoice.status)
+
+    def test_delete_unexportedPayment_deletesPaymentAndInvoice(self):
+        invoice, payment = self.build_invoice_with_payment(exported=False)
+
+        InvoiceCancellationService.delete(invoice=invoice, cache={})
+
+        self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertFalse(Payment.objects.filter(id=payment.id).exists())
+
+    def test_delete_exportedPayment_raisesAndKeepsEverything(self):
+        invoice, payment = self.build_invoice_with_payment(exported=True)
+
+        with self.assertRaises(InvoiceCannotBeDeleted) as context:
+            InvoiceCancellationService.delete(invoice=invoice, cache={})
+
+        self.assertEqual(DELETE_BLOCK_REASON_PAYMENT_EXPORTED, context.exception.code)
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertTrue(Payment.objects.filter(id=payment.id).exists())

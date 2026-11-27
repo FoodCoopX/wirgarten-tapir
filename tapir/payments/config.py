@@ -15,6 +15,7 @@ ONE_OFF_TRANSACTION_TYPES = (
 # share these values so a credit is labelled consistently in the credit note.
 CREDIT_SOURCE_JOKER = "Joker"
 CREDIT_SOURCE_ADMIN = "Admin"
+CREDIT_SOURCE_CANCELLATION = "Storno"
 PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT = "Auszahlungen"
 
 
