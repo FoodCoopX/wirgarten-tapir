@@ -40,6 +40,7 @@ from tapir.invoice.services.invoice_tax_service import (
 )
 from tapir.payments.config import (
     CREDIT_SOURCE_ADMIN,
+    CREDIT_SOURCE_CANCELLATION,
     CREDIT_SOURCE_JOKER,
     PAYMENT_TYPE_COOP_SHARES,
     PAYMENT_TYPE_CREDIT_PAYOUT,
@@ -96,6 +97,7 @@ LABEL_BY_SOURCE = {
     PAYMENT_TYPE_DELIVERY_CHARGE: "Lieferzuschlag",
     CREDIT_SOURCE_JOKER: "Joker",
     CREDIT_SOURCE_ADMIN: "Verwaltung",
+    CREDIT_SOURCE_CANCELLATION: "Storno",
 }
 
 MAX_LENGTH_OF_ITEM_DESCRIPTION = 256
@@ -614,6 +616,7 @@ class InvoiceBuilder:
             member=member,
             due_date__range=(period.start, period.end),
             payout_payment__isnull=False,
+            invoice_items__isnull=True,
         )
         member_credits = member_credits.select_related("pickup_location")
         member_credits = member_credits.order_by("due_date", "created_at", "id")

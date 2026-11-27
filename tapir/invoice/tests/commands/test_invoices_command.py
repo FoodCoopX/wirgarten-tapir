@@ -22,9 +22,11 @@ from tapir.invoice.config import (
 )
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoiceBatchResult
+from tapir.payments.models import MemberCredit
+from tapir.wirgarten.models import Payment
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.factories import MemberFactory, PaymentFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 JANUARY_2026 = datetime.date(year=2026, month=1, day=1)
@@ -355,3 +357,70 @@ class TestInvoicesCommand(TapirIntegrationTest):
             amount_gross=Decimal("107.00"),
         )
         return invoice
+
+    def _attach_payment(self, invoice, exported: bool):
+        if exported:
+            payment = PaymentFactory.create(
+                mandate_ref__member=invoice.member, amount=Decimal("107.00")
+            )
+        else:
+            payment = PaymentFactory.create(
+                mandate_ref__member=invoice.member,
+                amount=Decimal("107.00"),
+                transaction=None,
+                status=Payment.PaymentStatus.OPEN,
+            )
+        invoice.items.update(payment=payment)
+        return payment
+
+    def test_cancel_exportedPayment_createsPayout(self):
+        invoice = self.build_invoice(number="RE-EXPORTED")
+        payment = self._attach_payment(invoice, exported=True)
+        output = io.StringIO()
+
+        call_command(
+            "invoices",
+            "cancel",
+            "--reference-date",
+            "2026-01-01",
+            "--create-credit-note",
+            stdout=output,
+        )
+
+        self.assertEqual(1, MemberCredit.objects.count())
+        credit = MemberCredit.objects.get()
+        self.assertEqual(Decimal("-107.00"), credit.payout_payment.amount)
+        self.assertTrue(Payment.objects.filter(id=payment.id).exists())
+
+    def test_delete_exportedPayment_raisesCommandErrorAndKeepsBoth(self):
+        invoice = self.build_invoice(number="RE-EXPORTED-DELETE")
+        payment = self._attach_payment(invoice, exported=True)
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "invoices",
+                "delete",
+                "--reference-date",
+                "2026-01-01",
+                "--no-confirm",
+                stdout=io.StringIO(),
+            )
+
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertTrue(Payment.objects.filter(id=payment.id).exists())
+
+    def test_delete_unexportedPayment_deletesBoth(self):
+        invoice = self.build_invoice(number="RE-UNEXPORTED-DELETE")
+        payment = self._attach_payment(invoice, exported=False)
+
+        call_command(
+            "invoices",
+            "delete",
+            "--reference-date",
+            "2026-01-01",
+            "--no-confirm",
+            stdout=io.StringIO(),
+        )
+
+        self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertFalse(Payment.objects.filter(id=payment.id).exists())
