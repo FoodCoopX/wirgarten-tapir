@@ -118,10 +118,10 @@ export interface WaitingListEntry {
   numberOfCoopShares: number;
   /**
    *
-   * @type {Date}
+   * @type {string}
    * @memberof WaitingListEntry
    */
-  desiredStartDate?: Date | null;
+  desiredStartDate?: string | null;
   /**
    *
    * @type {string}
@@ -187,6 +187,12 @@ export interface WaitingListEntry {
    * @type {string}
    * @memberof WaitingListEntry
    */
+  deliveryDropOffLocation?: string;
+  /**
+   *
+   * @type {string}
+   * @memberof WaitingListEntry
+   */
   member?: string | null;
 }
 
@@ -244,7 +250,7 @@ export function WaitingListEntryFromJSONTyped(
     desiredStartDate:
       json["desired_start_date"] == null
         ? undefined
-        : new Date(json["desired_start_date"]),
+        : json["desired_start_date"],
     comment: json["comment"] == null ? undefined : json["comment"],
     category: json["category"] == null ? undefined : json["category"],
     confirmationLinkKey:
@@ -271,6 +277,10 @@ export function WaitingListEntryFromJSONTyped(
       json["delivery_country"] == null
         ? undefined
         : MemberDeliveryCountryFromJSON(json["delivery_country"]),
+    deliveryDropOffLocation:
+      json["delivery_drop_off_location"] == null
+        ? undefined
+        : json["delivery_drop_off_location"],
     member: json["member"] == null ? undefined : json["member"],
   };
 }
@@ -301,10 +311,7 @@ export function WaitingListEntryToJSONTyped(
     pseudonym: value["pseudonym"],
     privacy_consent: value["privacyConsent"].toISOString(),
     number_of_coop_shares: value["numberOfCoopShares"],
-    desired_start_date:
-      value["desiredStartDate"] == null
-        ? undefined
-        : (value["desiredStartDate"] as any).toISOString().substring(0, 10),
+    desired_start_date: value["desiredStartDate"],
     comment: value["comment"],
     category: value["category"],
     confirmation_link_key: value["confirmationLinkKey"],
@@ -318,6 +325,7 @@ export function WaitingListEntryToJSONTyped(
     delivery_postcode: value["deliveryPostcode"],
     delivery_city: value["deliveryCity"],
     delivery_country: MemberDeliveryCountryToJSON(value["deliveryCountry"]),
+    delivery_drop_off_location: value["deliveryDropOffLocation"],
     member: value["member"],
   };
 }

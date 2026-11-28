@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Form, Modal } from "react-bootstrap";
-import { PublicGrowingPeriod, PublicProductType } from "../../api-client";
+import { PublicProductType } from "../../api-client";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { buildEmptyShoppingCart } from "../../bestell_wizard/utils/buildEmptyShoppingCart.ts";
@@ -28,7 +28,7 @@ interface Step3ProductTypeChoiceProps {
   combinedShareSelection: boolean;
   checkingCapacities: boolean;
   productTypesInWaitingList: Set<PublicProductType>;
-  selectedGrowingPeriod: PublicGrowingPeriod | undefined;
+
   stepActive: boolean;
 }
 
@@ -45,14 +45,13 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
   combinedShareSelection,
   checkingCapacities,
   productTypesInWaitingList,
-  selectedGrowingPeriod,
+
   stepActive,
 }) => {
   const [productTypeForModal, setProductTypeForModal] =
     useState<PublicProductType>();
   const [showError, setShowError] = useState(false);
-  const productTypes =
-    selectedGrowingPeriod?.productTypes ?? settings.productTypes;
+  const productTypes = settings.productTypes;
 
   useEffect(() => {
     if (investingMembership) {
@@ -60,7 +59,7 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
       setShoppingCart(buildEmptyShoppingCart(settings.productTypes));
     } else if (!combinedShareSelection) {
       selectAllRequiredProductTypes(
-        selectedGrowingPeriod?.productTypes ?? settings.productTypes,
+        settings.productTypes,
         selectedProductTypes,
         setSelectedProductTypes,
       );
@@ -192,7 +191,7 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
           {!investingMembership && (
             <CombinedShareSelection
               productTypes={productTypes}
-              settings={settings}
+              basePriceLabel={settings.strings.step4bBasePriceLabel}
               shoppingCart={shoppingCart}
               productTypesInWaitingList={productTypesInWaitingList}
               chooseShare={chooseShare}
@@ -219,9 +218,7 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
           id={"product_types_choice"}
           className={"d-flex gap-2 justify-content-center align-items-center"}
         >
-          {sortProductTypes(
-            selectedGrowingPeriod?.productTypes ?? settings.productTypes,
-          ).map((productType) => (
+          {settings.productTypes.map((productType) => (
             <div key={productType.id}>
               <input
                 type="checkbox"

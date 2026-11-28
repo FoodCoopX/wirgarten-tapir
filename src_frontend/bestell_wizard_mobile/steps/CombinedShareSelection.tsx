@@ -1,16 +1,14 @@
 import { Form } from "react-bootstrap";
 import { PublicProductType } from "../../api-client";
-import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatPercentage } from "../../utils/formatPercentage.ts";
 import { getHtmlDescription } from "../../utils/getHtmlDescription.ts";
-import { getProductById } from "../utils/getProductByIdGlobal.ts";
 import { isProductOrdered } from "../utils/isProductOrdered.ts";
 
 interface CombinedShareSelectionProps {
   productTypes: PublicProductType[];
-  settings: BestellWizardSettings;
+  basePriceLabel: string;
   shoppingCart: ShoppingCart;
   productTypesInWaitingList: Set<PublicProductType>;
   chooseShare: (productType: PublicProductType, productId: string) => void;
@@ -20,13 +18,13 @@ interface CombinedShareSelectionProps {
 
 export default function CombinedShareSelection({
   productTypes,
-  settings,
+  basePriceLabel,
   shoppingCart,
   productTypesInWaitingList,
   chooseShare,
   showError,
   stepActive,
-}: CombinedShareSelectionProps) {
+}: Readonly<CombinedShareSelectionProps>) {
   return (
     <div className="d-flex flex-column gap-3" inert={!stepActive}>
       {productTypes.map((productType) => {
@@ -37,16 +35,10 @@ export default function CombinedShareSelection({
           return null;
         }
 
-        const pricedType =
-          settings.productTypes.find((type) => type.id === productType.id) ??
-          productType;
         const selectedProduct = products.find((product) =>
           isProductOrdered(product, shoppingCart),
         );
-        const selectedPrice = selectedProduct
-          ? (getProductById(pricedType, selectedProduct.id!)?.price ??
-            selectedProduct.price)
-          : undefined;
+        const selectedPrice = selectedProduct?.price;
         const pricePeriod = productType.pricePerDelivery
           ? "Lieferung"
           : "Monat";
@@ -76,12 +68,8 @@ export default function CombinedShareSelection({
               </option>
               {products.map((product) => (
                 <option key={product.id} value={product.id}>
-                  {product.name} ·{" "}
-                  {formatCurrency(
-                    getProductById(pricedType, product.id!)?.price ??
-                      product.price,
-                  )}{" "}
-                  / {pricePeriod}
+                  {product.name} · {formatCurrency(product.price)} /{" "}
+                  {pricePeriod}
                 </option>
               ))}
             </Form.Select>
@@ -106,8 +94,8 @@ export default function CombinedShareSelection({
             )}
             {selectedPrice !== undefined && (
               <Form.Text as="div">
-                {settings.strings.step4bBasePriceLabel}:{" "}
-                {formatCurrency(selectedPrice)} pro {pricePeriod}
+                {basePriceLabel}: {formatCurrency(selectedPrice)} pro{" "}
+                {pricePeriod}
                 {productType.taxRate > 0 &&
                   " inkl. MwSt " + formatPercentage(productType.taxRate)}
                 .

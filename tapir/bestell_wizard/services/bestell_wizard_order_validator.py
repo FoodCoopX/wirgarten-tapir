@@ -104,9 +104,9 @@ class BestellWizardOrderValidator:
             pickup_location_ids=validated_serializer_data["pickup_location_ids"],
             contract_start_date=contract_start_date,
             order=order,
-            waiting_list_order=validated_serializer_data.get(
-                "shopping_cart_waiting_list", {}
-            ),
+            waiting_list_shopping_cart=validated_serializer_data[
+                "shopping_cart_waiting_list"
+            ],
             cache=cache,
         )
 
@@ -191,7 +191,7 @@ class BestellWizardOrderValidator:
         pickup_location_ids: list[str],
         contract_start_date: datetime.date,
         order: TapirOrder,
-        waiting_list_order: dict,
+        waiting_list_shopping_cart: dict[str, int],
         cache: dict,
     ):
         pickup_location = None
@@ -226,7 +226,7 @@ class BestellWizardOrderValidator:
 
         required_products_order = order
         if (
-            waiting_list_order
+            waiting_list_shopping_cart
             and legal_status_is_association(cache=cache)
             and get_parameter_value(
                 ParameterKeys.BESTELLWIZARD_COMBINE_SHARE_SELECTION, cache=cache
@@ -235,12 +235,12 @@ class BestellWizardOrderValidator:
             required_products_order = (
                 order
                 | TapirOrderBuilder.build_tapir_order_from_shopping_cart_serializer(
-                    shopping_cart=waiting_list_order, cache=cache
+                    shopping_cart=waiting_list_shopping_cart, cache=cache
                 )
             )
 
         if not RequiredProductTypesValidator.does_order_contain_all_required_product_types(
-            order=required_products_order
+            order=required_products_order, cache=cache
         ):
             raise ValidationError("Manche Pflichtprodukte fehlen in der Bestellung")
 

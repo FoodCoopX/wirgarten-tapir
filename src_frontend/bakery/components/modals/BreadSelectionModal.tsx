@@ -17,10 +17,12 @@ interface BreadSelectionModalProps {
   pickupLocationName: string;
   selectedWeek: number;
   selectedYear: number;
+  // The slot being chosen for: its own choice does not count against the
+  // limits, so a switch inside a full group is offered.
+  deliveryId: string;
   currentBreadId?: string | null;
   onSelect: (breadId: string) => void;
   onClose: () => void;
-  csrfToken: string;
 }
 
 export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
@@ -29,12 +31,12 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
   pickupLocationName,
   selectedWeek,
   selectedYear,
+  deliveryId,
   currentBreadId,
   onSelect,
   onClose,
-  csrfToken,
 }) => {
-  const bakeryApi = useApi(BakeryApi, csrfToken);
+  const bakeryApi = useApi(BakeryApi);
   const [availableBreads, setAvailableBreads] = useState<BreadList[]>([]);
   const [labelsMap, setLabelsMap] = useState<{ [labelId: string]: BreadLabel }>(
     {},
@@ -43,7 +45,7 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
 
   useEffect(() => {
     loadData();
-  }, [pickupLocationId, selectedWeek, selectedYear]);
+  }, [pickupLocationId, selectedWeek, selectedYear, deliveryId]);
 
   const loadData = () => {
     setLoading(true);
@@ -53,6 +55,7 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
         pickupLocationId,
         year: selectedYear,
         week: selectedWeek,
+        deliveryId,
       }),
       bakeryApi.bakeryLabelsList(),
     ])

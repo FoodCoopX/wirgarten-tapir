@@ -7,17 +7,15 @@ import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
 
 interface GroupsCardProps {
-  csrfToken: string;
   breadsVersion: number;
   onGroupsChanged: () => void;
 }
 
 export const GroupsCard: React.FC<GroupsCardProps> = ({
-  csrfToken,
   breadsVersion,
   onGroupsChanged,
 }) => {
-  const bakeryApi = useApi(BakeryApi, csrfToken);
+  const bakeryApi = useApi(BakeryApi);
   const [groups, setGroups] = useState<BreadGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [newGroupName, setNewGroupName] = useState("");
@@ -116,7 +114,7 @@ export const GroupsCard: React.FC<GroupsCardProps> = ({
       <div className="card-body card-body-bakery">
         <p className="text-muted small mb-3">
           Brote einer Gruppe (z.B. aus einem Teig) teilen sich am Backtag Min.
-          und Max. Stücke und können zusammen auf einer Etage gebacken werden.
+          und Max. Stück und können zusammen auf einer Etage gebacken werden.
           Zuordnen im Pop-Up „Brot bearbeiten“.
         </p>
 

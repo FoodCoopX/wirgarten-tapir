@@ -72,6 +72,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "contract_accepted": False,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": {},
         }
         cache = Mock()
@@ -135,6 +136,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "contract_accepted": False,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": {},
             "solidarity_contribution": 0,
             "pickup_location_ids": pickup_location_ids,
@@ -164,7 +166,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_order={},
+            waiting_list_shopping_cart={},
             order={},
             cache=cache,
         )
@@ -204,6 +206,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
             "cancellation_policy_read": False,
             "solidarity_contribution": 12,
@@ -288,6 +291,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
             "cancellation_policy_read": False,
             "solidarity_contribution": 12,
@@ -326,7 +330,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_order={},
+            waiting_list_shopping_cart={},
             order=order,
             cache=cache,
         )
@@ -373,6 +377,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -409,7 +414,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_order={},
+            waiting_list_shopping_cart={},
             order=order,
             cache=cache,
         )
@@ -467,6 +472,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -504,7 +510,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_order={},
+            waiting_list_shopping_cart={},
             order=order,
             cache=cache,
         )
@@ -578,6 +584,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -616,7 +623,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_order={},
+            waiting_list_shopping_cart={},
             order=order,
             cache=cache,
         )
@@ -689,6 +696,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
+            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -728,7 +736,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_order={},
+            waiting_list_shopping_cart={},
             order=order,
             cache=cache,
         )
