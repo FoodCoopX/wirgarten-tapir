@@ -20,7 +20,11 @@ from tapir.bestell_wizard.services.questionnaire_source_service import (
     QuestionnaireSourceService,
 )
 from tapir.configuration.models import TapirParameter
-from tapir.core.config import LEGAL_STATUS_COMPANY, LEGAL_STATUS_ASSOCIATION
+from tapir.core.config import (
+    LEGAL_STATUS_COMPANY,
+    LEGAL_STATUS_ASSOCIATION,
+    LEGAL_STATUS_COOPERATIVE,
+)
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
