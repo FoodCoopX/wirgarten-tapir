@@ -170,7 +170,7 @@ class TestUpdateSubscriptionsApiView(TapirIntegrationTest):
         )
         self.client.force_login(member)
         data = self.build_valid_post_data_for_member(member.id)
-        data.update(iban="", account_owner="", sepa_allowed=False)
+        data.update(iban="", account_owner="", sepa_allowed=True)
 
         response_content = self.send_request_and_assert_response_200(data=data)
 
