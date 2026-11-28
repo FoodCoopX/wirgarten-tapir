@@ -41,7 +41,7 @@ class TestTriggerAssociationMembershipEndsTodayMails(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_triggerAssociationMembershipEndsTodayMails_importedDeposit_includesImportedAmount(
-        self, mock_fire_action
+        self, mock_fire_action: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
