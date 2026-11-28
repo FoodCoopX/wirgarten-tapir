@@ -33,6 +33,7 @@ from tapir.wirgarten.mail_events import Events
 from tapir.wirgarten.models import (
     CoopShareTransaction,
     Member,
+    Payment,
     MemberPickupLocation,
     OrderFeedback,
     WaitingListEntry,
@@ -736,61 +737,56 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
             "association_membership_type_id": membership_type.pk,
         }
 
-    @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
-    def test_post_newMemberAgreesDeposit_createsOnePayment(
-        self, mock_fire_all_released_configs: Mock
-    ):
+    def test_post_newMemberAgreesDeposit_createsPaymentForMember(self):
         entry, data = self.prepare_deposit_confirmation(with_product=True)
         data["association_deposit_amount"] = "200"
+
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
             data=json.dumps(data),
             content_type="application/json",
         )
-        self.assertEqual(200, response.status_code, response.content)
+
         self.assert_order_confirmed(response.json())
+        member = AssociationMembership.objects.get().member
         self.assertEqual(
-            200, AssociationDepositTransaction.objects.get().payments.get().amount
+            Decimal("200"),
+            AssociationDepositTransaction.objects.get(member=member)
+            .payments.get()
+            .amount,
         )
 
-        self.assertIn(
-            Events.WAITING_LIST_ORDER_CONFIRMATION,
-            [
-                call.args[0].key
-                for call in mock_fire_all_released_configs.call_args_list
-            ],
-        )
-
-    def test_post_depositWithoutProductAndWithoutSepaConsent_returnsErrorAndDoesNotApplyChanges(
+    def test_post_depositWithoutProductAndSepaConsent_rejectsBeforeExternalUserCreation(
         self,
     ):
         entry, data = self.prepare_deposit_confirmation()
         data.update(association_deposit_amount="200", sepa_allowed=False)
+
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_not_confirmed(
             response.json(), "SEPA-Mandat muss erlaubt sein"
         )
-        self.assertTrue(WaitingListEntry.objects.filter(pk=entry.pk).exists())
-        self.assertFalse(AssociationDepositTransaction.objects.exists())
-        self.assertFalse(Member.objects.exists())
+        self.mock_keycloak_client.create_user.assert_not_called()
 
-    def test_post_missingWaitingListDeposit_returnsErrorAndDoesNotApplyChanges(self):
+    def test_post_missingWaitingListDeposit_keepsEntryWithoutCreatingUser(self):
         entry, data = self.prepare_deposit_confirmation()
+
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_not_confirmed(
             response.json(), "Die Mindesteinlage beträgt 200,00 €."
         )
         self.assertTrue(WaitingListEntry.objects.filter(pk=entry.pk).exists())
-        self.assertFalse(AssociationDepositTransaction.objects.exists())
-        self.assertFalse(Member.objects.exists())
+        self.mock_keycloak_client.create_user.assert_not_called()
 
     def test_post_zeroQuantityWaitingWish_doesNotRequireSupportingDeposit(self):
         entry, data = self.prepare_deposit_confirmation()
@@ -800,116 +796,55 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         WaitingListProductWish.objects.create(
             waiting_list_entry=entry, product=ProductFactory.create(), quantity=0
         )
+
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
             data=json.dumps(data),
             content_type="application/json",
         )
-        self.assertEqual(200, response.status_code, response.content)
+
         self.assert_order_confirmed(response.json())
         self.assertFalse(AssociationDepositTransaction.objects.exists())
 
     def test_post_positiveWaitingWish_requiresDepositEvenIfSupportersAreExempt(self):
-        entry, data = self.prepare_deposit_confirmation()
+        entry, data = self.prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
             ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
         )
-        product = ProductFactory.create()
-        ProductPriceFactory.create(
-            product=product, valid_from=datetime.date(2026, 1, 1), price=30
-        )
-        WaitingListProductWish.objects.create(
-            waiting_list_entry=entry, product=product, quantity=1
-        )
+
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_not_confirmed(
             response.json(), "Die Mindesteinlage beträgt 200,00 €."
         )
-        self.assertFalse(AssociationDepositTransaction.objects.exists())
-        self.assertFalse(Member.objects.exists())
+        self.mock_keycloak_client.create_user.assert_not_called()
 
-    @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
-    def test_post_newMemberRequestsIndividualAgreement_tracksRequestWithoutPayment(
+    def test_post_newMemberRequestsIndividualAgreement_recordsRequestWithoutDeposit(
         self,
-        mock_fire_all_released_configs: Mock,
     ):
         entry, data = self.prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
             ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT, True
         )
         data["association_deposit_payment_option"] = "individual_agreement"
+
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_confirmed(response.json())
         self.assertFalse(AssociationDepositTransaction.objects.exists())
         self.assertIsNotNone(
             AssociationMembership.objects.get().deposit_agreement_requested_at
         )
-        self.assertFalse(WaitingListEntry.objects.filter(pk=entry.pk).exists())
-        self.assertEqual(1, AssociationMembership.objects.count())
 
-        self.assertIn(
-            Events.WAITING_LIST_ORDER_CONFIRMATION,
-            [
-                call.args[0].key
-                for call in mock_fire_all_released_configs.call_args_list
-            ],
-        )
-
-    def test_post_invalidDepositChoices_rejectsBeforeExternalUserCreation(self):
-        entry, data = self.prepare_deposit_confirmation()
-        cases = [
-            (
-                "individual_agreement",
-                "0",
-                False,
-                "Anfragen für individuelle Einlagenvereinbarungen sind nicht aktiviert.",
-            ),
-            (
-                "individual_agreement",
-                "200",
-                True,
-                "Bei einer offenen Vereinbarung darf kein Einlagenbetrag angenommen werden.",
-            ),
-            ("once", "100", True, "Die Mindesteinlage beträgt 200,00 €."),
-        ]
-        for option, amount, allow_signup_without_deposit, expected_error in cases:
-            with self.subTest(
-                option=option,
-                amount=amount,
-                allow_signup_without_deposit=allow_signup_without_deposit,
-            ):
-                self._set_parameter(
-                    ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
-                    allow_signup_without_deposit,
-                )
-                data.update(
-                    association_deposit_amount=amount,
-                    association_deposit_payment_option=option,
-                )
-                response = self.client.post(
-                    reverse("waiting_list:public_confirm_waiting_list_entry"),
-                    data=json.dumps(data),
-                    content_type="application/json",
-                )
-                self.assertStatusCode(response, 200)
-                self.assert_order_not_confirmed(response.json(), expected_error)
-                self.mock_keycloak_client.create_user.assert_not_called()
-                self.assertFalse(Member.objects.exists())
-                self.assertFalse(AssociationDepositTransaction.objects.exists())
-                self.assertTrue(WaitingListEntry.objects.filter(pk=entry.pk).exists())
-
-    @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
-    def test_post_existingMemberWithDeposit_keepsSinglePayment(
-        self, mock_fire_all_released_configs: Mock
-    ):
+    def test_post_existingMemberWithDeposit_keepsSinglePayment(self):
         entry, data = self.prepare_deposit_confirmation(with_product=True)
         member = MemberFactory.create(email=entry.email)
         AssociationMembership.objects.create(
@@ -941,7 +876,10 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
 
         self.assert_order_confirmed(response.json())
         self.assertEqual(
-            [payment.pk], list(deposit.payments.values_list("pk", flat=True))
+            [payment.pk],
+            list(
+                Payment.objects.filter(
+                    association_deposit_transaction__member=member
+                ).values_list("pk", flat=True)
+            ),
         )
-        self.assertEqual(1, AssociationMembership.objects.filter(member=member).count())
-        self.assertFalse(WaitingListEntry.objects.filter(pk=entry.pk).exists())

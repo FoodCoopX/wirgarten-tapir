@@ -10,6 +10,7 @@ from django.core.management import call_command
 from tapir.associations.models import (
     AssociationDepositTransaction,
     AssociationMembership,
+    AssociationMembershipUpdatedLogEntry,
 )
 from tapir.associations.services.association_deposit_annotator import (
     AssociationDepositAnnotator,
@@ -71,6 +72,32 @@ class TestAssociationDepositImporter(TapirIntegrationTest):
             ),
         )
         self.assertFalse(Payment.objects.exists())
+
+    def test_importDeposit_pendingRequest_clearsRequestAndLogsAutomatedChange(self):
+        self.membership.deposit_agreement_requested_at = datetime.datetime(
+            2026, 11, 1, tzinfo=datetime.UTC
+        )
+        self.membership.save(update_fields=["deposit_agreement_requested_at"])
+
+        AssociationDepositImporter.import_deposit(row=self.row, cache={})
+
+        self.membership.refresh_from_db()
+        self.assertIsNone(self.membership.deposit_agreement_requested_at)
+        entry = AssociationMembershipUpdatedLogEntry.objects.get()
+        self.assertEqual(self.membership.member_id, entry.user_id)
+        self.assertIsNone(entry.actor_id)
+
+    def test_importDeposit_matchingAmounts_clearsRemainingRequest(self):
+        AssociationDepositImporter.import_deposit(row=self.row, cache={})
+        self.membership.deposit_agreement_requested_at = datetime.datetime(
+            2026, 11, 1, tzinfo=datetime.UTC
+        )
+        self.membership.save(update_fields=["deposit_agreement_requested_at"])
+
+        AssociationDepositImporter.import_deposit(row=self.row, cache={})
+
+        self.membership.refresh_from_db()
+        self.assertIsNone(self.membership.deposit_agreement_requested_at)
 
     def test_importDeposit_replayAfterIncrease_preservesHistoricalBalance(self):
         AssociationDepositImporter.import_deposit(row=self.row, cache={})
