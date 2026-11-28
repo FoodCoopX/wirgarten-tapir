@@ -89,13 +89,14 @@ class AssociationDepositImporter:
                 AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
             ]
         )
-        expected = []
-        if received:
-            expected.append((AssociationDepositTransaction.Type.IMPORT, received))
-        if outstanding:
-            expected.append(
-                (AssociationDepositTransaction.Type.IMPORT_OUTSTANDING, outstanding)
+        expected = [
+            (transaction_type, amount)
+            for transaction_type, amount in (
+                (AssociationDepositTransaction.Type.IMPORT, received),
+                (AssociationDepositTransaction.Type.IMPORT_OUTSTANDING, outstanding),
             )
+            if amount
+        ]
         if transactions.exists():
             if sorted(historical.values_list("transaction_type", "amount")) == sorted(
                 expected
