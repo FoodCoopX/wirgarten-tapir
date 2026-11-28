@@ -3,7 +3,6 @@ import datetime
 import io
 from dataclasses import dataclass
 from decimal import Decimal
-from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
 from django.core.files.uploadedfile import UploadedFile
@@ -64,7 +63,7 @@ class TabularFileReader:
             ValueError,
             KeyError,
             IndexError,
-            ParseError,
+            SyntaxError,
         ) as error:
             raise TapirDataImportException(
                 "Die Excel-Datei kann nicht gelesen werden."

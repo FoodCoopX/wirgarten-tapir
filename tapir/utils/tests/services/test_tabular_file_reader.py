@@ -45,6 +45,7 @@ class TestTabularFileReader(SimpleTestCase):
 
         for damaged_part, replacement in (
             ("[Content_Types].xml", None),
+            ("[Content_Types].xml", b"<Types"),
             ("xl/worksheets/sheet1.xml", b"<worksheet><sheetData><row"),
             ("xl/worksheets/sheet1.xml", None),
         ):
