@@ -68,6 +68,9 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
   needsBankingData,
   productTypeId,
 }) => {
+  const bankingDataUrl = needsBankingData
+    ? undefined
+    : `${memberUrl}#member-payment-data`;
   const bestellWizardApi = useApi(BestellWizardApi);
   const pickupLocationApi = useApi(PickupLocationsApi);
   const waitingListApi = useApi(WaitingListApi);
@@ -636,9 +639,7 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
             waitingListEntryDetails={undefined}
             contractStartDate={contractStartDate}
             singleProductType={productType}
-            bankingDataUrl={
-              needsBankingData ? undefined : `${memberUrl}#member-payment-data`
-            }
+            bankingDataUrl={bankingDataUrl}
             selectedGrowingPeriod={selectedGrowingPeriod}
             hideTrialPeriod={memberAlreadyHasASubscriptionForThisProductType}
             stepActive={step === currentStep}
