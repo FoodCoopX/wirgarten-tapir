@@ -149,19 +149,7 @@ class MemberImportService:
                             raise TapirDataImportException(
                                 "Missing member number in column 'Nr'"
                             )
-                        if (
-                            not Member.objects.filter(member_no=member_no).exists()
-                            and TapirUser.objects.filter(
-                                email__iexact=MemberImporter.build_mail(
-                                    row=row, member_no=member_no
-                                ),
-                                member__isnull=True,
-                            ).exists()
-                        ):
-                            raise TapirDataImportException(
-                                "Für diese E-Mail-Adresse existiert bereits ein Benutzerkonto ohne Mitgliedschaft. "
-                                "Diese Zuordnung wird im Mitgliederimport noch nicht unterstützt."
-                            )
+                        cls._validate_account_reuse(row=row, member_no=member_no)
                         status = MemberImporter.import_member(
                             row=row,
                             update_existing=False,
@@ -190,6 +178,19 @@ class MemberImportService:
             else:
                 result.applied = True
         return result
+
+    @staticmethod
+    def _validate_account_reuse(row: dict[str, str], member_no: int) -> None:
+        if Member.objects.filter(member_no=member_no).exists():
+            return
+        if TapirUser.objects.filter(
+            email__iexact=MemberImporter.build_mail(row=row, member_no=member_no),
+            member__isnull=True,
+        ).exists():
+            raise TapirDataImportException(
+                "Für diese E-Mail-Adresse existiert bereits ein Benutzerkonto ohne Mitgliedschaft. "
+                "Diese Zuordnung wird im Mitgliederimport noch nicht unterstützt."
+            )
 
     @staticmethod
     def _attribute_import_logs(member_no: int, status: str, actor_id: str) -> None:
