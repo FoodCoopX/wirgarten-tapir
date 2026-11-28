@@ -8,8 +8,8 @@ from tapir.associations.models import (
     AssociationMembership,
 )
 from tapir.bakery.models import (
+    AvailableBreadsForDeliveryDay,
     Bread,
-    BreadCapacityPickupLocation,
     BreadDelivery,
 )
 from tapir.configuration.parameter import get_parameter_value
@@ -19,7 +19,11 @@ from tapir.deliveries.models import (
     DeliveryDonation,
     CustomCycleScheduledDeliveryWeek,
 )
-from tapir.payments.models import MemberPaymentRhythm, MemberCredit
+from tapir.payments.models import (
+    MemberPaymentRhythm,
+    MemberCredit,
+    PaymentExportExclusionPeriod,
+)
 from tapir.pickup_locations.models import PickupLocationDeliveryCharge
 from tapir.pickup_locations.models import ProductBasketSizeEquivalence
 from tapir.solidarity_contribution.models import SolidarityContribution
@@ -44,6 +48,7 @@ from tapir.wirgarten.models import (
     TaxRate,
     MandateReference,
     Payment,
+    MemberExtraEmail,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_today
@@ -108,6 +113,55 @@ class TapirCache:
             cache, "all_solidarity_contributions_by_member_id", compute
         )
         return contributions_by_member_id.get(member_id, [])
+
+    @classmethod
+    def get_confirmed_member_extra_emails_for_member(
+        cls, member_id: str, cache: dict
+    ) -> list[MemberExtraEmail]:
+        def compute():
+            result = {}
+            for extra_email in MemberExtraEmail.objects.filter(
+                confirmed_on__isnull=False
+            ).order_by("email"):
+                result.setdefault(extra_email.member_id, []).append(extra_email)
+            return result
+
+        extra_emails_by_member_id = get_from_cache_or_compute(
+            cache, "confirmed_member_extra_emails_by_member_id", compute
+        )
+        return extra_emails_by_member_id.get(member_id, [])
+
+    @classmethod
+    def get_confirmed_member_extra_email_with_address(
+        cls, address: str, cache: dict
+    ) -> MemberExtraEmail | None:
+        extra_email_by_address = get_from_cache_or_compute(
+            cache,
+            "confirmed_member_extra_email_by_address",
+            lambda: {
+                extra_email.email: extra_email
+                for extra_email in MemberExtraEmail.objects.filter(
+                    confirmed_on__isnull=False
+                )
+            },
+        )
+        return extra_email_by_address.get(address)
+
+    @classmethod
+    def is_member_main_address(cls, address: str, cache: dict) -> bool:
+        return (
+            cls.get_member_id_with_main_address(address=address, cache=cache)
+            is not None
+        )
+
+    @classmethod
+    def get_member_id_with_main_address(cls, address: str, cache: dict) -> str | None:
+        member_ids_by_main_address = get_from_cache_or_compute(
+            cache,
+            "member_ids_by_main_address",
+            lambda: dict(Member.objects.values_list("email", "id")),
+        )
+        return member_ids_by_main_address.get(address)
 
     @classmethod
     def get_subscriptions_active_at_date(
@@ -532,6 +586,19 @@ class TapirCache:
         )
 
     @classmethod
+    def get_first_growing_period_starting_after(
+        cls, reference_date: datetime.date, cache: dict
+    ) -> GrowingPeriod | None:
+        return next(
+            (
+                growing_period
+                for growing_period in cls.get_all_growing_periods_ascending(cache=cache)
+                if growing_period.start_date > reference_date
+            ),
+            None,
+        )
+
+    @classmethod
     def get_growing_period_at_date(
         cls, reference_date: datetime.date, cache: dict
     ) -> GrowingPeriod | None:
@@ -850,6 +917,22 @@ class TapirCache:
         return credits_by_member_cache.get(member_id, [])
 
     @classmethod
+    def get_payment_export_exclusion_periods_for_member(
+        cls, member_id: str, cache: dict
+    ) -> list[PaymentExportExclusionPeriod]:
+        def compute():
+            periods_by_member_id: dict[str, list[PaymentExportExclusionPeriod]] = {}
+            for period in PaymentExportExclusionPeriod.objects.order_by("start_date"):
+                periods_by_member_id.setdefault(period.member_id, []).append(period)
+            return periods_by_member_id
+
+        return get_from_cache_or_compute(
+            cache=cache,
+            key="payment_export_exclusion_periods_by_member_id",
+            compute_function=compute,
+        ).get(member_id, [])
+
+    @classmethod
     def get_association_membership_type_prices(
         cls, type_id: str, cache: dict
     ) -> list[AssociationMembershipTypePrice]:
@@ -1005,27 +1088,27 @@ class TapirCache:
         )
 
     @classmethod
-    def get_breads_with_capacity_by_pickup_location_id(
+    def get_active_breads_by_delivery_day(
         cls, cache: dict, year: int, delivery_week: int
-    ) -> dict[str, list[Bread]]:
+    ) -> dict[int, list[Bread]]:
+        """The active breads baked on each delivery day of the week, by name."""
+
         def compute():
-            capacities = (
-                BreadCapacityPickupLocation.objects.filter(
-                    year=year, delivery_week=delivery_week, capacity__gt=0
+            breads_by_delivery_day = {}
+            for entry in (
+                AvailableBreadsForDeliveryDay.objects.filter(
+                    year=year, delivery_week=delivery_week, bread__is_active=True
                 )
                 .select_related("bread")
                 .prefetch_related("bread__contents__ingredient")
                 .order_by("bread__name")
-            )
-
-            breads_by_pickup_location_id = {}
-            for capacity in capacities:
-                breads_by_pickup_location_id.setdefault(
-                    capacity.pickup_location_id, []
-                ).append(capacity.bread)
-            return breads_by_pickup_location_id
+            ):
+                breads_by_delivery_day.setdefault(entry.delivery_day, []).append(
+                    entry.bread
+                )
+            return breads_by_delivery_day
 
         breads_by_week = get_from_cache_or_compute(
-            cache, "breads_with_capacity_by_pickup_location_id_by_week", lambda: {}
+            cache, "active_breads_by_delivery_day_by_week", lambda: {}
         )
         return get_from_cache_or_compute(breads_by_week, (year, delivery_week), compute)

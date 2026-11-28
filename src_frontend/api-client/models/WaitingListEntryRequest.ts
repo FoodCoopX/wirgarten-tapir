@@ -106,10 +106,10 @@ export interface WaitingListEntryRequest {
   numberOfCoopShares: number;
   /**
    *
-   * @type {Date}
+   * @type {string}
    * @memberof WaitingListEntryRequest
    */
-  desiredStartDate?: Date | null;
+  desiredStartDate?: string | null;
   /**
    *
    * @type {string}
@@ -175,6 +175,12 @@ export interface WaitingListEntryRequest {
    * @type {string}
    * @memberof WaitingListEntryRequest
    */
+  deliveryDropOffLocation?: string;
+  /**
+   *
+   * @type {string}
+   * @memberof WaitingListEntryRequest
+   */
   member?: string | null;
 }
 
@@ -230,7 +236,7 @@ export function WaitingListEntryRequestFromJSONTyped(
     desiredStartDate:
       json["desired_start_date"] == null
         ? undefined
-        : new Date(json["desired_start_date"]),
+        : json["desired_start_date"],
     comment: json["comment"] == null ? undefined : json["comment"],
     category: json["category"] == null ? undefined : json["category"],
     confirmationLinkKey:
@@ -257,6 +263,10 @@ export function WaitingListEntryRequestFromJSONTyped(
       json["delivery_country"] == null
         ? undefined
         : MemberDeliveryCountryFromJSON(json["delivery_country"]),
+    deliveryDropOffLocation:
+      json["delivery_drop_off_location"] == null
+        ? undefined
+        : json["delivery_drop_off_location"],
     member: json["member"] == null ? undefined : json["member"],
   };
 }
@@ -289,10 +299,7 @@ export function WaitingListEntryRequestToJSONTyped(
     pseudonym: value["pseudonym"],
     privacy_consent: value["privacyConsent"].toISOString(),
     number_of_coop_shares: value["numberOfCoopShares"],
-    desired_start_date:
-      value["desiredStartDate"] == null
-        ? undefined
-        : (value["desiredStartDate"] as any).toISOString().substring(0, 10),
+    desired_start_date: value["desiredStartDate"],
     comment: value["comment"],
     category: value["category"],
     confirmation_link_key: value["confirmationLinkKey"],
@@ -306,6 +313,7 @@ export function WaitingListEntryRequestToJSONTyped(
     delivery_postcode: value["deliveryPostcode"],
     delivery_city: value["deliveryCity"],
     delivery_country: MemberDeliveryCountryToJSON(value["deliveryCountry"]),
+    delivery_drop_off_location: value["deliveryDropOffLocation"],
     member: value["member"],
   };
 }
