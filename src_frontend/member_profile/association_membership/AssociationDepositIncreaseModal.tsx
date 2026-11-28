@@ -79,12 +79,21 @@ export default function AssociationDepositIncreaseModal({
               value={total}
               min={details.minimum}
               step={details.increment}
+              isInvalid={total !== "" && !valid}
               disabled={busy}
               onChange={(event) => {
                 setTotal(event.target.value);
                 setConfirmed(false);
               }}
             />
+            <Form.Text>
+              Gesamtbetrag ab {formatCurrency(details.minimum)}, in Schritten
+              von {formatCurrency(details.increment)}.
+            </Form.Text>
+            <Form.Control.Feedback type="invalid">
+              Bitte einen höheren Gesamtbetrag in den angegebenen Schritten
+              wählen.
+            </Form.Control.Feedback>
           </Form.Group>
           {valid && (
             <Form.Check
