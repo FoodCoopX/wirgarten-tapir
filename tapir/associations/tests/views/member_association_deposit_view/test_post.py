@@ -12,7 +12,7 @@ from tapir.wirgarten.tests.factories import MemberFactory
 
 
 class TestMemberAssociationDepositViewPost(MemberAssociationDepositViewTestCase):
-    def post_increase(self, **values):
+    def post_increase(self, **values: str | bool):
         return self.client.post(
             self.url,
             {"total_amount": "250", "confirmation": True, **values},
