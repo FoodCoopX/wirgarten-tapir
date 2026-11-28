@@ -3,6 +3,7 @@ import datetime
 import io
 from dataclasses import dataclass
 from decimal import Decimal
+from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
 from django.core.files.uploadedfile import UploadedFile
@@ -52,15 +53,22 @@ class TabularFileReader:
 
         try:
             workbook = load_workbook(file, read_only=True, data_only=True)
-        except (BadZipFile, InvalidFileException, OSError, ValueError) as error:
+            try:
+                return cls.read_rows(workbook.worksheets[0].iter_rows(values_only=True))
+            finally:
+                workbook.close()
+        except (
+            BadZipFile,
+            InvalidFileException,
+            OSError,
+            ValueError,
+            KeyError,
+            IndexError,
+            ParseError,
+        ) as error:
             raise TapirDataImportException(
                 "Die Excel-Datei kann nicht gelesen werden."
             ) from error
-
-        try:
-            return cls.read_rows(workbook.worksheets[0].iter_rows(values_only=True))
-        finally:
-            workbook.close()
 
     @classmethod
     def read_rows(cls, rows) -> TabularData:

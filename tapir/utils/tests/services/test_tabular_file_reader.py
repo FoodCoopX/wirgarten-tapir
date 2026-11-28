@@ -1,5 +1,6 @@
 import datetime
 from io import BytesIO
+from zipfile import ZipFile
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
@@ -34,6 +35,37 @@ class TestTabularFileReader(SimpleTestCase):
         )
 
         self.assertEqual({"Nr": "101", "consent_sepa": "2024-03-01"}, result.rows[0])
+
+    def test_read_damagedWorkbook_returnsImportError(self):
+        workbook = Workbook()
+        workbook.active.append(["Nr", "Mailadresse"])
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+
+        for damaged_part, replacement in (
+            ("[Content_Types].xml", None),
+            ("xl/worksheets/sheet1.xml", b"<worksheet><sheetData><row"),
+            ("xl/worksheets/sheet1.xml", None),
+        ):
+            with self.subTest(part=damaged_part, replacement=replacement):
+                damaged = BytesIO()
+                with ZipFile(BytesIO(output.getvalue())) as source, ZipFile(
+                    damaged, "w"
+                ) as target:
+                    for name in source.namelist():
+                        if name != damaged_part:
+                            target.writestr(name, source.read(name))
+                        elif replacement is not None:
+                            target.writestr(name, replacement)
+
+                with self.assertRaisesMessage(
+                    TapirDataImportException,
+                    "Die Excel-Datei kann nicht gelesen werden.",
+                ):
+                    TabularFileReader.read(
+                        SimpleUploadedFile("members.xlsx", damaged.getvalue())
+                    )
 
     def test_read_invalidFiles_returnsImportError(self):
         for name, content in (
