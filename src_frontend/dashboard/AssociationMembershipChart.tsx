@@ -36,7 +36,6 @@ ChartJS.register(
 type ChartType = "bar" | "line";
 
 interface AssociationMembershipChartProps {
-  csrfToken: string;
   title: string;
   chartType: ChartType;
   errorMessage: string;
@@ -51,21 +50,20 @@ interface AssociationMembershipChartProps {
 const POINT_STYLES = ["circle", "cross", "crossRot", "dash"];
 
 export default function AssociationMembershipChart({
-  csrfToken,
   title,
   chartType,
   errorMessage,
   loadData,
 }: Readonly<AssociationMembershipChartProps>) {
   const dateFieldId = useId();
-  const api = useApi(AssociationsApi, csrfToken);
+  const api = useApi(AssociationsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [loading, setLoading] = useState(true);
   const [startDate, setStartDate] = useState(() =>
-    dayjs().date(1).subtract(8, "month").toISOString().slice(0, 10),
+    dayjs().date(1).subtract(8, "month").format("YYYY-MM-DD"),
   );
   const [endDate, setEndDate] = useState(() =>
-    dayjs().date(31).add(8, "month").toISOString().slice(0, 10),
+    dayjs().date(31).add(8, "month").format("YYYY-MM-DD"),
   );
   const [inputError, setInputError] = useState("");
   const [chartData, setChartData] = useState<ChartData<ChartType>>({
@@ -74,11 +72,11 @@ export default function AssociationMembershipChart({
   });
 
   useEffect(() => {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (Number.isNaN(start.valueOf()) || Number.isNaN(end.valueOf())) {
+    const start = dayjs(startDate);
+    const end = dayjs(endDate);
+    if (!start.isValid() || !end.isValid()) {
       setInputError(
-        Number.isNaN(start.valueOf())
+        !start.isValid()
           ? "Ungültiges Startdatum: " + startDate
           : "Ungültiges Enddatum: " + endDate,
       );
@@ -89,10 +87,7 @@ export default function AssociationMembershipChart({
     const controller = new AbortController();
     setLoading(true);
     setInputError("");
-    void api[loadData](
-      { startDate: start, endDate: end },
-      { signal: controller.signal },
-    )
+    void api[loadData]({ startDate, endDate }, { signal: controller.signal })
       .then(({ labels, datasets }) => {
         if (controller.signal.aborted) return;
 

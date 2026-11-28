@@ -2,20 +2,19 @@ import React, { useEffect, useRef, useState } from "react";
 import { BakeryApi } from "../../../api-client";
 import type { PreferenceSatisfactionResponse } from "../../../api-client/models";
 import { useApi } from "../../../hooks/useApi";
+import { onEnterOrSpace } from "../../../utils/onEnterOrSpace";
 import "../../styles/bakery_styles.css";
 
 interface MetricsCardProps {
   year: number;
   week: number;
   deliveryDay: number;
-  csrfToken: string;
 }
 
 export const MetricsCard: React.FC<MetricsCardProps> = ({
   year,
   week,
   deliveryDay,
-  csrfToken,
 }) => {
   const [data, setData] = useState<PreferenceSatisfactionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,7 +22,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
   const [expandedLocations, setExpandedLocations] = useState<Set<string>>(
     new Set(),
   );
-  const bakeryApi = useApi(BakeryApi, csrfToken);
+  const bakeryApi = useApi(BakeryApi);
 
   const selectionRef = useRef(`${year}/${week}/${deliveryDay}`);
 
@@ -99,7 +98,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
     );
   }
 
-  if (!data || !data.locations || data.locations.length === 0) {
+  if (!data?.locations || data.locations.length === 0) {
     return (
       <div className="alert alert-info py-2 mb-0" role="alert">
         <small>
@@ -128,7 +127,13 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
           <div key={metric.pickupLocationId} className="card">
             <div
               className="card-header py-2 metrics-card-header"
+              role="button"
+              tabIndex={0}
+              aria-expanded={isExpanded}
               onClick={() => toggleLocation(metric.pickupLocationId)}
+              onKeyDown={onEnterOrSpace(() =>
+                toggleLocation(metric.pickupLocationId),
+              )}
             >
               <div className="d-flex justify-content-between align-items-center">
                 <small className="fw-bold">{metric.pickupLocationName}</small>

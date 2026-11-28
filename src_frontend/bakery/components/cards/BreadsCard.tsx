@@ -19,17 +19,15 @@ import { BreadModal } from "../modals/BreadModal";
 import { LabelsModal } from "../modals/LabelsModal";
 
 interface BreadsCardProps {
-  csrfToken: string;
   groupsVersion: number;
   onBreadsChanged: () => void;
 }
 
 export const BreadsCard: React.FC<BreadsCardProps> = ({
-  csrfToken,
   groupsVersion,
   onBreadsChanged,
 }) => {
-  const bakeryApi = useApi(BakeryApi, csrfToken);
+  const bakeryApi = useApi(BakeryApi);
   const [breads, setBreads] = useState<BreadList[]>([]);
   const [loading, setLoading] = useState(true);
   const [showBreadModal, setShowBreadModal] = useState(false);
@@ -101,12 +99,8 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
           id: breadId,
           patchedBreadListRequest: {} as any,
         },
-        {
-          body: formData,
-          headers: {
-            "X-CSRFToken": csrfToken,
-          },
-        } as any,
+        // Drops the generated JSON Content-Type so the browser sets the multipart boundary.
+        { body: formData, headers: {} },
       )
       .then(() => {
         loadBreads();
@@ -235,22 +229,24 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
                   className="list-group-item px-0 d-flex justify-content-between align-items-start border-0 list-item-transparent"
                 >
                   <div className="d-flex gap-3 flex-grow-1">
-                    <div
+                    <button
+                      type="button"
                       className="bread-list-image"
                       onClick={() => handleImageClick(bread.id!)}
                       title="Bild ändern"
+                      aria-label="Bild ändern"
                     >
                       {bread.picture ? (
                         <img src={bread.picture} alt={bread.name} />
                       ) : (
-                        <div className="bread-list-placeholder">
+                        <span className="bread-list-placeholder">
                           <EggFried
                             size={28}
                             className="icon-bakery-primary-darker"
                           />
-                        </div>
+                        </span>
                       )}
-                      <div
+                      <span
                         className="bread-image-overlay"
                         style={{
                           position: "absolute",
@@ -290,8 +286,8 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
                             transition: "opacity 0.2s",
                           }}
                         />
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                     <input
                       type="file"
                       accept="image/*"
@@ -377,7 +373,6 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
       {showBreadModal && (
         <BreadModal
           bread={editingBread}
-          csrfToken={csrfToken}
           onSave={handleSaveBread}
           onClose={() => {
             setShowBreadModal(false);
@@ -389,7 +384,6 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
       {showContentsModal && editingBread && (
         <BreadContentsModal
           bread={editingBread}
-          csrfToken={csrfToken}
           onClose={() => {
             setShowContentsModal(false);
             setEditingBread(null);
@@ -400,7 +394,6 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
       {showLabelsModal && editingBread && (
         <LabelsModal
           bread={editingBread}
-          csrfToken={csrfToken}
           onClose={() => {
             setShowLabelsModal(false);
             setEditingBread(null);

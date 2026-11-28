@@ -8,18 +8,16 @@ import { handleRequestError } from "../../../utils/handleRequestError";
 
 interface BreadLabelsModalProps {
   bread: BreadList;
-  csrfToken: string;
   onClose: () => void;
   onUpdate?: () => void;
 }
 
 export const LabelsModal: React.FC<BreadLabelsModalProps> = ({
   bread,
-  csrfToken,
   onClose,
   onUpdate,
 }) => {
-  const bakeryApi = useApi(BakeryApi, csrfToken);
+  const bakeryApi = useApi(BakeryApi);
   const [availableLabels, setAvailableLabels] = useState<BreadLabel[]>([]);
   const [assignedLabelIds, setAssignedLabelIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,7 +105,7 @@ export const LabelsModal: React.FC<BreadLabelsModalProps> = ({
                 {availableLabels.map((label) => {
                   const isAssigned = assignedLabelIds.includes(label.id!);
                   return (
-                    <div
+                    <label
                       key={label.id}
                       className="list-group-item d-flex justify-content-between align-items-center"
                       style={{
@@ -116,19 +114,15 @@ export const LabelsModal: React.FC<BreadLabelsModalProps> = ({
                           ? "var(--bakery-table-header)"
                           : "white",
                       }}
-                      onClick={() => handleToggleLabel(label.id!)}
                     >
-                      <div className="flex-grow-1">
-                        <strong>{label.name}</strong>
-                      </div>
-                      <div className="form-check form-switch">
+                      <strong className="flex-grow-1">{label.name}</strong>
+                      <span className="form-check form-switch">
                         <input
                           className="form-check-input"
                           type="checkbox"
                           role="switch"
                           checked={isAssigned}
                           onChange={() => handleToggleLabel(label.id!)}
-                          onClick={(e) => e.stopPropagation()}
                           style={{
                             backgroundColor: isAssigned
                               ? "var(--bakery-primary-dark)"
@@ -139,8 +133,8 @@ export const LabelsModal: React.FC<BreadLabelsModalProps> = ({
                             cursor: "pointer",
                           }}
                         />
-                      </div>
-                    </div>
+                      </span>
+                    </label>
                   );
                 })}
               </div>

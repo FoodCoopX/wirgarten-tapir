@@ -16,7 +16,7 @@ const MemberProfileWaitingListCard: React.FC<
   const [waitingListEntry, setWaitingListEntry] =
     useState<WaitingListEntryDetails>();
   const [loading, setLoading] = useState(true);
-  const api = useApi(WaitingListApi, "unused");
+  const api = useApi(WaitingListApi);
 
   useEffect(() => {
     setLoading(true);
@@ -27,11 +27,8 @@ const MemberProfileWaitingListCard: React.FC<
       .then((result) => {
         setWaitingListEntry(result.entry);
       })
-      .catch(async (error) => {
-        await handleRequestError(
-          error,
-          "Fehler beim Laden des Wartelisteneintrags.",
-        );
+      .catch((error) => {
+        handleRequestError(error, "Fehler beim Laden des Wartelisteneintrags.");
       })
       .finally(() => setLoading(false));
   }, [memberId]);

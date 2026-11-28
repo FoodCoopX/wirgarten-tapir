@@ -6,19 +6,17 @@ import { useApi } from "../hooks/useApi.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface WaitingListConfirmBaseProps {
-  csrfToken: string;
   waitingListEntryId: string;
   waitingListLinkKey: string;
   adminEmail: string;
 }
 
 const WaitingListConfirmBase: React.FC<WaitingListConfirmBaseProps> = ({
-  csrfToken,
   waitingListEntryId,
   waitingListLinkKey,
   adminEmail,
 }) => {
-  const api = useApi(WaitingListApi, csrfToken);
+  const api = useApi(WaitingListApi);
   const [loading, setLoading] = useState(true);
   const [waitingListEntryDetails, setWaitingListEntryDetails] =
     useState<PublicWaitingListEntryDetails>();
@@ -30,12 +28,9 @@ const WaitingListConfirmBase: React.FC<WaitingListConfirmBaseProps> = ({
         linkKey: waitingListLinkKey,
       })
       .then(setWaitingListEntryDetails)
-      .catch(async (error) => {
+      .catch((error) => {
         if (error?.response?.status === 404) return;
-        await handleRequestError(
-          error,
-          "Fehler beim Laden der Warteliste-Eintrag!",
-        );
+        handleRequestError(error, "Fehler beim Laden der Warteliste-Eintrag!");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -46,10 +41,7 @@ const WaitingListConfirmBase: React.FC<WaitingListConfirmBaseProps> = ({
 
   if (waitingListEntryDetails) {
     return (
-      <BestellWizardMobile
-        csrfToken={csrfToken}
-        waitingListEntryDetails={waitingListEntryDetails}
-      />
+      <BestellWizardMobile waitingListEntryDetails={waitingListEntryDetails} />
     );
   }
 
