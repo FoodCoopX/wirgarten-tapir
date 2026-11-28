@@ -17,6 +17,7 @@ from tapir.pickup_locations.serializers import (
     ChangeMemberPickupLocationRequestSerializer,
     DeliveryAddressSerializer,
     MemberDeliveryAddressSerializer,
+    MemberPickupLocationChangeDateSerializer,
     PickupLocationCapacitiesSerializer,
     PickupLocationCapacityEvolutionSerializer,
     PickupLocationDeliveryChargeCreateRequestSerializer,
@@ -437,6 +438,20 @@ class ChangeMemberPickupLocationApiView(APIView):
     def __init__(self):
         super().__init__()
         self.cache = {}
+
+    @extend_schema(responses={200: MemberPickupLocationChangeDateSerializer})
+    def get(self, request):
+        valid_from = calculate_pickup_location_change_date(cache=self.cache)
+
+        return Response(
+            MemberPickupLocationChangeDateSerializer(
+                {
+                    "valid_from": valid_from,
+                    "takes_effect_immediately": valid_from
+                    <= get_today(cache=self.cache),
+                }
+            ).data
+        )
 
     @extend_schema(
         request=ChangeMemberPickupLocationRequestSerializer,

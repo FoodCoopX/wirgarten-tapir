@@ -225,6 +225,11 @@ class ChangeMemberPickupLocationRequestSerializer(serializers.Serializer):
     delivery_address = DeliveryAddressSerializer(required=False)
 
 
+class MemberPickupLocationChangeDateSerializer(serializers.Serializer):
+    valid_from = serializers.DateField()
+    takes_effect_immediately = serializers.BooleanField()
+
+
 class StoredDeliveryAddressSerializer(serializers.Serializer):
     same_as_billing_address = serializers.BooleanField()
     street = serializers.CharField()
