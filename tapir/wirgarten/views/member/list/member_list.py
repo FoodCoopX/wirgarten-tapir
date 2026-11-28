@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlencode
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db import models
-from django.db.models import ExpressionWrapper, F, OuterRef, Subquery
+from django.db.models import ExpressionWrapper, F, OuterRef, Subquery, QuerySet
 from django.db.models.functions import TruncMonth
 from django.forms.widgets import Select
 from django.utils.translation import gettext_lazy as _
@@ -268,7 +268,7 @@ class MemberFilter(FilterSet):
             queryset = AssociationDepositAnnotator.annotate_members(queryset)
         return super().filter_queryset(queryset)
 
-    def filter_deposit_status(self, queryset, name, value):
+    def filter_deposit_status(self, queryset: QuerySet[Member], name: str, value: str):
         if value == "requested":
             return queryset.filter(deposit_agreement_requested=True)
         minimum = get_parameter_value(

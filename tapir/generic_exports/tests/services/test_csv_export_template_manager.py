@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.http import Http404
 
@@ -31,7 +31,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
         }
 
     def test_getTemplates_default_buildsTemplateDataCorrectly(
-        self, mock_association_deposits_enabled
+        self, mock_association_deposits_enabled: Mock
     ):
         result = CsvExportTemplateManager.get_templates(cache=self._build_cache([]))
 
@@ -43,7 +43,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
 
     def test_getTemplates_noHomeDeliveryLocation_homeDeliveryTemplateNotIncluded(
         self,
-        mock_association_deposits_enabled,
+        mock_association_deposits_enabled: Mock,
     ):
         cache = self._build_cache(
             [PickupLocationFactory.build(id="normal", is_home_delivery=False)]
@@ -55,7 +55,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
 
     def test_getTemplates_homeDeliveryLocationExists_homeDeliveryTemplateIncluded(
         self,
-        mock_association_deposits_enabled,
+        mock_association_deposits_enabled: Mock,
     ):
         cache = self._build_cache(
             [
@@ -69,7 +69,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
         self.assertIn(TemplateHomeDeliveryList.ID, result)
 
     def test_createExportsFromTemplate_templateIdNotFound_raises404(
-        self, mock_association_deposits_enabled
+        self, mock_association_deposits_enabled: Mock
     ):
         with self.assertRaisesMessage(
             Http404,
@@ -80,14 +80,14 @@ class TestCsvExportTemplateManager(TapirUnitTest):
             )
 
     def test_getTemplates_depositsDisabled_hidesDepositTemplate(
-        self, mock_association_deposits_enabled
+        self, mock_association_deposits_enabled: Mock
     ):
         result = CsvExportTemplateManager.get_templates(cache=self._build_cache([]))
 
         self.assertNotIn("association_deposit_departures", result)
 
     def test_getTemplates_depositsEnabled_includesDepositTemplate(
-        self, mock_association_deposits_enabled
+        self, mock_association_deposits_enabled: Mock
     ):
         mock_association_deposits_enabled.return_value = True
 
