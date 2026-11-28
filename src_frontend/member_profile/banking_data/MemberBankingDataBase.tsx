@@ -28,7 +28,6 @@ const MemberBankingDataBase: React.FC<MemberBankingDataBaseProps> = ({
       <MemberBankingDataModal
         memberId={memberId}
         sepaConsentLabel={sepaConsentLabel}
-
         setToastDatas={setToastDatas}
         show={showModal}
         onHide={() => setShowModal(false)}

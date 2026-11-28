@@ -13,6 +13,7 @@ from tapir.generic_exports.services.csv_templates.template_joker_overview import
 from tapir.generic_exports.services.csv_templates.template_member_list_geng import (
     TemplateMemberListGeng,
 )
+from tapir.utils.tests_utils import mock_parameter_value
 from tapir.wirgarten.models import PickupLocation
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tests.factories import PickupLocationFactory
@@ -25,14 +26,16 @@ class TestCsvExportTemplateManager(TapirUnitTest):
         pickup_locations: list[PickupLocation],
         legal_status: str = LEGAL_STATUS_COOPERATIVE,
     ) -> dict:
-        return {
-            "parameters_by_key": {},
-            "parameter_cache": {ParameterKeys.ORGANISATION_LEGAL_STATUS: legal_status},
+        cache = {
             "pickup_location_by_id": {
                 pickup_location.id: pickup_location
                 for pickup_location in pickup_locations
             },
         }
+        mock_parameter_value(
+            cache=cache, key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=legal_status
+        )
+        return cache
 
     def test_getTemplates_default_buildsTemplateDataCorrectly(self):
         result = CsvExportTemplateManager.get_templates(cache=self._build_cache([]))
