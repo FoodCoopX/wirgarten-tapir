@@ -182,7 +182,7 @@ class WaitingListApiView(APIView):
         order_by = request.query_params.get("order_by", "-created_at")
         if order_by in ("member_since", "-member_since"):
             entries = self.order_by_member_entry_date(
-                entries, descending=order_by == "-member_since"
+                entries=entries, descending=order_by == "-member_since"
             )
         else:
             entries = entries.order_by(

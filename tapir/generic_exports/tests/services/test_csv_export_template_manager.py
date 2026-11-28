@@ -46,7 +46,9 @@ class TestCsvExportTemplateManager(TapirUnitTest):
 
     def test_getTemplates_association_excludesCooperativeMemberList(self):
         result = CsvExportTemplateManager.get_templates(
-            cache=self._build_cache([], legal_status=LEGAL_STATUS_ASSOCIATION)
+            cache=self._build_cache(
+                pickup_locations=[], legal_status=LEGAL_STATUS_ASSOCIATION
+            )
         )
 
         self.assertNotIn(TemplateMemberListGeng.ID, result)
