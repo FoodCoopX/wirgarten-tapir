@@ -19,7 +19,9 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
-from tapir.associations.models import AssociationMembership
+from tapir.associations.services.association_entry_date_annotater import (
+    AssociationEntryDateAnnotater,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
@@ -301,10 +303,10 @@ class WaitingListApiView(APIView):
         self, entries: QuerySet[WaitingListEntry], descending: bool
     ):
         if legal_status_is_association(cache=self.cache):
-            entry_dates = (
-                AssociationMembership.objects.filter(member_id=OuterRef("member_id"))
-                .order_by("start_date")
-                .values("start_date")
+            entry_dates = AssociationEntryDateAnnotater.annotate_queryset_with_association_entry_date(
+                queryset=Member.objects.filter(id=OuterRef("member_id"))
+            ).values(
+                AssociationEntryDateAnnotater.ANNOTATION_ASSOCIATION_ENTRY_DATE
             )
         else:
             entry_dates = (

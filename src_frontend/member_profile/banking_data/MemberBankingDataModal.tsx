@@ -11,7 +11,6 @@ import { handleRequestError } from "../../utils/handleRequestError.ts";
 interface MemberBankingDataModalProps {
   memberId: string;
   sepaConsentLabel: string;
-
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -20,7 +19,6 @@ interface MemberBankingDataModalProps {
 const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   memberId,
   sepaConsentLabel,
-
   setToastDatas,
   show,
   onHide,

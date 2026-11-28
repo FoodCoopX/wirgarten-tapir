@@ -88,7 +88,7 @@ class GetExportSegmentsView(APIView):
                     "id": segment.id,
                     "display_name": segment.display_name,
                     "description": (
-                        segment.get_description(cache=cache)
+                        segment.get_description(cache)
                         if segment.get_description is not None
                         else segment.description
                     ),
