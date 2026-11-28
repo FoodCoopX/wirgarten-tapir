@@ -700,7 +700,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         )
         self.assertFalse(Member.objects.exists())
 
-    def prepare_deposit_confirmation(self, with_product=False):
+    def prepare_deposit_confirmation(self, with_product: bool = False):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -738,7 +738,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
     def test_post_newMemberAgreesDeposit_createsOnePayment(
-        self, mock_fire_all_released_configs
+        self, mock_fire_all_released_configs: Mock
     ):
         entry, data = self.prepare_deposit_confirmation(with_product=True)
         data["association_deposit_amount"] = "200"
@@ -835,7 +835,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
     def test_post_newMemberRequestsIndividualAgreement_tracksRequestWithoutPayment(
         self,
-        mock_fire_all_released_configs,
+        mock_fire_all_released_configs: Mock,
     ):
         entry, data = self.prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
@@ -908,7 +908,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
     def test_post_existingMemberWithDeposit_keepsSinglePayment(
-        self, mock_fire_all_released_configs
+        self, mock_fire_all_released_configs: Mock
     ):
         entry, data = self.prepare_deposit_confirmation(with_product=True)
         member = MemberFactory.create(email=entry.email)

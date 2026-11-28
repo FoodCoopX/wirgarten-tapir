@@ -1619,7 +1619,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
     @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
     @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
     def test_post_associationSignup_keepsHarvestMembershipSolidarityAndDepositSeparate(
-        self, mock_fire_all_released_configs, mock_on_subscription_updated
+        self, mock_fire_all_released_configs: Mock, mock_on_subscription_updated: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
@@ -1678,7 +1678,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
     @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_associationSignupMissingRequiredDeposit_createsNothing(
-        self, mock_fire_action, mock_on_subscription_updated
+        self, mock_fire_action: Mock, mock_on_subscription_updated: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
@@ -1702,7 +1702,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
     @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_depositsDisabled_createsMembershipWithoutDeposit(
-        self, mock_fire_action, mock_on_subscription_updated
+        self, mock_fire_action: Mock, mock_on_subscription_updated: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
@@ -1732,7 +1732,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
     @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
     @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
     def test_post_associationSignupIndividualAgreement_keepsOtherComponentsWithoutDepositDebt(
-        self, mock_fire_all_released_configs, mock_on_subscription_updated
+        self, mock_fire_all_released_configs: Mock, mock_on_subscription_updated: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
@@ -1770,7 +1770,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_exemptSupportingMembership_createsMembershipWithoutDeposit(
-        self, mock_fire_action
+        self, mock_fire_action: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
@@ -1850,7 +1850,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_allProductsWaitlistedAndJoiningNow_createsOneDepositPayment(
-        self, mock_fire_action
+        self, mock_fire_action: Mock
     ):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION

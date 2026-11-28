@@ -182,7 +182,7 @@ class TestAssociationDepositImporter(TapirIntegrationTest):
         other = PaymentFactory.create(type="Gemüse", transaction__type="Verträge")
         return requested, other
 
-    def run_reset(self, dry_run=False):
+    def run_reset(self, dry_run: bool = False):
         with TemporaryDirectory() as directory:
             path = Path(directory, "deposits.csv")
             path.write_text(f"Nr;Einlage Erhalten\n{self.row['Nr']};150,00\n")
