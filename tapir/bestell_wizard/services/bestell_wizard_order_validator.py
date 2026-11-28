@@ -221,9 +221,6 @@ class BestellWizardOrderValidator:
             pickup_location=pickup_location,
         )
 
-        if not order and legal_status_is_association(cache=cache):
-            return
-
         required_products_order = order
         if (
             waiting_list_shopping_cart
