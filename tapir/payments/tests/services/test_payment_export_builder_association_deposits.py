@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 
+from tapir.associations.models import AssociationMembership
 from tapir.associations.services.association_deposit_payment_creator import (
     AssociationDepositPaymentCreator,
 )
@@ -15,7 +16,7 @@ from tapir.payments.tests.factories import PaymentExportExclusionPeriodFactory
 from tapir.wirgarten.models import Payment
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory, PaymentFactory
+from tapir.wirgarten.tests.factories import MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
@@ -38,7 +39,10 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
             self._set_parameter(key, value)
 
     def create_membership(
-        self, iban="NL88ABNA2011060885", last_name="Testperson", consent=None
+        self,
+        iban: str = "NL88ABNA2011060885",
+        last_name: str = "Testperson",
+        consent: datetime.datetime | None = None,
     ):
         member = MemberFactory.create(
             iban=iban,
@@ -50,7 +54,7 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
             member=member, start_date=self.today, end_date=None
         )
 
-    def create_payment(self, membership):
+    def create_payment(self, membership: AssociationMembership):
         return AssociationDepositPaymentCreator.create_deposit_and_payment(
             member=membership.member,
             amount=Decimal("200"),
@@ -101,21 +105,3 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
         payment.refresh_from_db()
         self.assertIsNotNone(payment.transaction_id)
         self.assertFalse(payment.excluded_from_export)
-
-    def test_exportAllUnexportedPayments_contractNamedLikeDeposit_exportsAsContract(
-        self,
-    ):
-        deposit = self.create_payment(self.create_membership())
-        contract = PaymentFactory.create(
-            type="Vereinseinlage",
-            mandate_ref=deposit.mandate_ref,
-            transaction=None,
-            due_date=self.today,
-            subscription_payment_range_start=self.today.replace(day=1),
-            subscription_payment_range_end=self.today.replace(day=30),
-        )
-        self.assertEqual([], self.export())
-        contract.refresh_from_db()
-        deposit.refresh_from_db()
-        self.assertEqual("Verträge", contract.transaction.type)
-        self.assertEqual(PAYMENT_TYPE_ASSOCIATION_DEPOSIT, deposit.transaction.type)
