@@ -33,7 +33,7 @@ class AssociationDepositSignupHandler:
                 actor=actor,
                 user=membership.member,
             ).save()
-        elif amount:
+        else:
             AssociationDepositPaymentCreator.create_deposit_and_payment(
                 member=membership.member,
                 start_date=membership.start_date,
