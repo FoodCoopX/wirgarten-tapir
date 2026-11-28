@@ -20,6 +20,7 @@ Role profiles: `.agents/agents/`. Task recipes: `.agents/skills/`. See [.agents/
 ```
 tapir/            Django project + apps
 src_frontend/     React/TS, one folder per Django page
+src_frontend_mail/ mail UI, separate pnpm package on React 18
 scripts/          dev helpers
 docker/keycloak/  image, realm import, themes
 schema.yml        generated OpenAPI schema — never hand-edit
@@ -31,6 +32,7 @@ vite.config.ts    lists every JS entry point
 | App                        | Responsibility                                                                                                                   |
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | `wirgarten/`               | **Legacy core domain**: `Member`, `Subscription`, `ProductType`, `GrowingPeriod`, `PickupLocation`; main views, middleware, mail |
+| `mail/`                    | Mail module (label `tapir_mail`): templates, dispatch, segments, triggers, newsletters. Read [docs/dev/mail_module.md](docs/dev/mail_module.md) first |
 | `core/`                    | `TapirModel` base model (nanoid id, `created_at`, `updated_at`), health status                                                   |
 | `accounts/`                | `TapirUser`, Keycloak integration, sessions                                                                                      |
 | `subscriptions/`           | Subscriptions, notice periods, cancellations, confirmations                                                                      |
@@ -68,6 +70,9 @@ Routing: [tapir/urls.py](tapir/urls.py) includes per-app `urls.py`; apps mix DRF
   (`toApiDate(date)` if you only have a `Date`). Details in [docs/dev/frontend_dates.md](docs/dev/frontend_dates.md).
 - Fetch through [src_frontend/hooks/useApi.ts](src_frontend/hooks/useApi.ts) (CSRF token + base path from `env.ts`).
   React hooks only, no Redux/Zustand, no path aliases.
+- `src_frontend_mail/` is a separate pnpm package on React 18 (easy-email doesn't support React 19). Never upgrade
+  React there together with the root package, and don't import React code from `src_frontend` into it. Details in
+  [docs/dev/mail_module.md](docs/dev/mail_module.md).
 - Button variants by what the button does:
     - `outline-secondary`: no effect (close a modal, cancel, go back, navigate to another page).
     - `outline-primary`: no effect yet, but leads to a button that has one (open a form, go to a confirmation step).
@@ -110,10 +115,14 @@ Services: `web` (8000), `vite` (5173), `keycloak` (8080), `db` (5432), `redis` (
   `Member`/`TapirUser`, or personal data), check `tapir/core/services/member_data_disclosure_service.py`: add a
   `DataSource`, update its fields, or exclude fields that must not be shown (secrets, tokens, other members' data).
 - **Log entries**: every change that concerns a specific member (their personal data, contracts, memberships,
-  payments, credits, …) writes a log entry from `tapir/log/models.py`, with `user` set to the member and `actor` set to
-  whoever made the change (`None` for automated tasks). This includes deletions, side effects (e.g. a renewal deleted
-  while shortening a contract) and bulk changes (one entry per affected member). Only changes that cannot be linked to
-  a specific member (configuration, products, pickup locations, …) need no log entry.
+  payments, credits, …) writes a log entry (a subclass of `LogEntry` from `tapir/log/models.py`, usually defined in the
+  owning app's `models.py`), with `user` set to the member and `actor` set to whoever made the change (`None` for
+  automated tasks). This includes deletions, side effects (e.g. a renewal deleted while shortening a contract) and bulk
+  changes (one entry per affected member). Only changes that cannot be linked to a specific member (configuration,
+  products, pickup locations, …) need no log entry.
+- **Final-state code**: code must make sense on its own, not relative to the version it replaced or to earlier steps of
+  the same change. When a feature evolves during implementation, rework the API, names and tests to fit the result
+  instead of layering flags and exceptions on top.
 - **Business logic in service classes** under `tapir/<app>/services/`, not in views or models.
 - **View structure**: non-trivial views keep validation and applying changes separate. Reference flow:
     1. check permissions

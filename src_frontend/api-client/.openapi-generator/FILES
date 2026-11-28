@@ -18,6 +18,7 @@ apis/TapirmailApi.ts
 apis/WaitingListApi.ts
 apis/index.ts
 index.ts
+models/ActionEnum.ts
 models/AdminSetAssociationMembershipRequestRequest.ts
 models/AdminSizeChangeRequest.ts
 models/AdminStartDateOption.ts
@@ -79,7 +80,7 @@ models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
 models/ConfirmSubscriptionChangesRequestRequest.ts
-models/ConvertWeekToDateForSubscriptionChangesResponse.ts
+models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
 models/CountryEnum.ts
 models/Counts.ts
@@ -150,6 +151,7 @@ models/MailingListCreateRequest.ts
 models/MailingListHeldMessage.ts
 models/MailingListModerateHeldMessageRequestRequest.ts
 models/MailingListRecipient.ts
+models/MailingListRecipientExtraEmailMember.ts
 models/MailingListSubscribeExternalRecipientRequestRequest.ts
 models/MailingListSubscribeInternalRecipientRequestRequest.ts
 models/MandateReferencePreviewResponse.ts
@@ -172,6 +174,7 @@ models/MemberEmailRequestRequest.ts
 models/MemberEmailResponse.ts
 models/MemberExtraEmail.ts
 models/MemberExtraEmailCreateRequestRequest.ts
+models/MemberExtraEmailSendManagementLinkRequestRequest.ts
 models/MemberExtraMailData.ts
 models/MemberImportApplyRequest.ts
 models/MemberImportPreview.ts
@@ -300,6 +303,7 @@ models/PublicWaitingListEntryDetails.ts
 models/PublicWaitingListEntryExistingMemberCreateRequest.ts
 models/PublicWaitingListProductWish.ts
 models/RecipientRequest.ts
+models/RenewalCancellationStatusEnum.ts
 models/RhythmEnum.ts
 models/SaveExtendedProductTypeRequest.ts
 models/SegmentData.ts
@@ -335,10 +339,17 @@ models/Subscription.ts
 models/SubscriptionChange.ts
 models/SubscriptionChangeLogEntry.ts
 models/SubscriptionDateChangeRequestRequest.ts
+models/SubscriptionDetails.ts
+models/SubscriptionManagementCategoriesRequestRequest.ts
+models/SubscriptionManagementCategory.ts
+models/SubscriptionManagementData.ts
+models/SubscriptionManagementExternalPart.ts
+models/SubscriptionManagementExternalRequestRequest.ts
+models/SubscriptionManagementExtraPart.ts
+models/SubscriptionManagementMailingListRequestRequest.ts
 models/SubscriptionPrerequisitesInputRequest.ts
 models/SubscriptionPriceOverrideChangeRequestRequest.ts
 models/SubscriptionTrialChangeRequestRequest.ts
-models/SubscriptionTrialFields.ts
 models/TapirmailApiSegmentCombineCreate200Response.ts
 models/TapirmailApiSegmentCombineCreate200ResponseRecipientsInner.ts
 models/TemplateTypeEnum.ts

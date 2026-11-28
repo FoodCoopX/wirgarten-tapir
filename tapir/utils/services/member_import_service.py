@@ -105,12 +105,14 @@ class MemberImportService:
         token = None
         if result.can_apply:
             token = uuid.uuid4().hex
-            upload_cache.set(cls.upload_key(user_id, token), data, cls.UPLOAD_TIMEOUT)
+            upload_cache.set(
+                cls.upload_key(user_id=user_id, token=token), data, cls.UPLOAD_TIMEOUT
+            )
         return token, result
 
     @classmethod
     def apply(cls, user_id: str, token: str) -> MemberImportResult:
-        key = cls.upload_key(user_id, token)
+        key = cls.upload_key(user_id=user_id, token=token)
         data = upload_cache.get(key)
         if data is None or not upload_cache.delete(key):
             raise TapirDataImportException(
@@ -163,10 +165,12 @@ class MemberImportService:
                         MEMBER_IMPORT_STATUS_CREATED: "Neu",
                         MEMBER_IMPORT_STATUS_SKIPPED: "Bereits vorhanden – übersprungen",
                     }[status]
-                    result.rows.append(MemberImportRowResult(line, label))
+                    result.rows.append(MemberImportRowResult(line=line, status=label))
                 except (TapirDataImportException, ValueError) as error:
                     result.rows.append(
-                        MemberImportRowResult(line, "Fehler", str(error))
+                        MemberImportRowResult(
+                            line=line, status="Fehler", error=str(error)
+                        )
                     )
 
             if not result.rows:

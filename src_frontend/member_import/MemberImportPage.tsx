@@ -8,13 +8,11 @@ import { ToastData } from "../types/ToastData";
 import { handleRequestError } from "../utils/handleRequestError";
 
 export default function MemberImportPage({
-  csrfToken,
   templateUrl,
 }: Readonly<{
-  csrfToken: string;
   templateUrl: string;
 }>) {
-  const api = useApi(MemberImportApi, csrfToken);
+  const api = useApi(MemberImportApi);
   const [file, setFile] = useState<File>();
   const [token, setToken] = useState<string>();
   const [result, setResult] = useState<MemberImportResult>();
