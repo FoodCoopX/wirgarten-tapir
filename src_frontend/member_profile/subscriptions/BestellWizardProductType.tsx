@@ -418,7 +418,7 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
         updateSubscriptionsRequestRequest: {
           memberId: memberId,
           shoppingCart: shoppingCart,
-          sepaAllowed: sepaAllowed,
+          sepaAllowed: needsBankingData && sepaAllowed,
           cancellationPolicyRead: cancellationPolicyRead,
           productTypeId: productTypeId,
           pickupLocationId: getFirstPickupLocationWithCapacity(
