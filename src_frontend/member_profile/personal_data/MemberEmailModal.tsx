@@ -3,6 +3,11 @@ import React, { useEffect, useState } from "react";
 import { Form, Modal, Spinner } from "react-bootstrap";
 import { v4 as uuidv4 } from "uuid";
 import { CoopApi } from "../../api-client";
+import {
+  emailsMatch,
+  shouldShowEmailMismatchWarning,
+} from "../../bestell_wizard/utils/emailsMatch.ts";
+import { isEmailValid } from "../../bestell_wizard/utils/isEmailValid.ts";
 import { isPersonalDataValidShort } from "../../bestell_wizard_mobile/utils/isPersonalDataValidShort.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
@@ -10,15 +15,9 @@ import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { addToast } from "../../utils/addToast.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
-import { isEmailValid } from "../../bestell_wizard/utils/isEmailValid.ts";
-import {
-  emailsMatch,
-  shouldShowEmailMismatchWarning,
-} from "../../bestell_wizard/utils/emailsMatch.ts";
 
 interface MemberPersonalDataModalProps {
   memberId: string;
-  csrfToken: string;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -26,12 +25,11 @@ interface MemberPersonalDataModalProps {
 
 const MemberPersonalDataModal: React.FC<MemberPersonalDataModalProps> = ({
   memberId,
-  csrfToken,
   setToastDatas,
   show,
   onHide,
 }) => {
-  const api = useApi(CoopApi, csrfToken);
+  const api = useApi(CoopApi);
   const [showValidation, setShowValidation] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);

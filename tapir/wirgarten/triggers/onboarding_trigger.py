@@ -4,13 +4,13 @@ from dataclasses import dataclass
 from dateutil.relativedelta import relativedelta
 from django.db import transaction
 from django.utils import timezone
-from tapir_mail.models import (
+from tapir.mail.models import (
     EmailConfigurationDispatch,
     EmailConfigurationVersion,
     ReleaseStatus,
 )
-from tapir_mail.service.segment import resolve_segments
-from tapir_mail.service.triggers import Trigger
+from tapir.mail.services.segment import resolve_segments
+from tapir.mail.services.triggers import Trigger
 
 from tapir.wirgarten.models import Member, Subscription
 from tapir.wirgarten.service.get_next_delivery_date import get_next_delivery_date
@@ -28,7 +28,7 @@ class OnboardingTriggerData:
 class OnboardingTrigger(Trigger[OnboardingTriggerData]):
     @classmethod
     def get_id(cls) -> str:
-        return f"{__name__}.onboarding_trigger"
+        return "onboarding_trigger"
 
     @classmethod
     def get_display_name(cls) -> str:
@@ -41,13 +41,22 @@ class OnboardingTrigger(Trigger[OnboardingTriggerData]):
         email_configuration_version: EmailConfigurationVersion,
         trigger_data: OnboardingTriggerData,
     ):
-        for recipient in resolve_segments(
+        cache = {}
+        addressed_recipients = resolve_segments(
             dynamic_segment_names_additive=email_configuration_version.dynamic_segments_additive,
             dynamic_segment_names_subtractive=email_configuration_version.dynamic_segments_subtractive,
             static_segment_ids_additive=email_configuration_version.static_segments_additive.all(),
             static_segment_ids_subtractive=email_configuration_version.static_segments_subtractive.all(),
             mail_category_ids_additive=email_configuration_version.mail_categories_additive.all(),
-        ):
+            cache=cache,
+        )
+        deduplicated_recipients = list(
+            dict.fromkeys(
+                addressed_recipient.recipient
+                for addressed_recipient in addressed_recipients
+            )
+        )
+        for recipient in deduplicated_recipients:
             cls._delete_unsent_config_dispatch(
                 version=email_configuration_version, recipient=recipient
             )
@@ -64,7 +73,7 @@ class OnboardingTrigger(Trigger[OnboardingTriggerData]):
                 version=email_configuration_version,
                 recipient=recipient,
                 trigger_data=trigger_data,
-                cache={},
+                cache=cache,
             )
 
     @classmethod
@@ -148,7 +157,6 @@ class OnboardingTrigger(Trigger[OnboardingTriggerData]):
 
     @classmethod
     def get_field_definitions(cls):
-        Choice = Trigger.DropdownFieldDefinition.Choice
         return [
             cls.FieldDefinition(
                 field_name="days_offset",
@@ -159,10 +167,15 @@ class OnboardingTrigger(Trigger[OnboardingTriggerData]):
                 field_name="delivery",
                 label="Nummer der Lieferung",
                 choices=[
-                    Choice(value=0, label="1ste Lieferung"),
-                    Choice(value=1, label="2te Lieferung"),
-                    Choice(value=2, label="3te Lieferung"),
-                    Choice(value=3, label="4te Lieferung"),
+                    Trigger.DropdownFieldDefinition.Choice(value=index, label=label)
+                    for index, label in enumerate(
+                        [
+                            "1ste Lieferung",
+                            "2te Lieferung",
+                            "3te Lieferung",
+                            "4te Lieferung",
+                        ]
+                    )
                 ],
             ),
         ]

@@ -17,7 +17,6 @@ interface DailySettingsModalProps {
   day: number;
   dayLabel: string;
   activeBreads: BreadList[];
-  csrfToken: string;
 }
 
 interface SpecificsData {
@@ -58,9 +57,8 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
   day,
   dayLabel,
   activeBreads,
-  csrfToken,
 }) => {
-  const bakeryApi = useApi(BakeryApi, csrfToken);
+  const bakeryApi = useApi(BakeryApi);
 
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -118,7 +116,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         });
 
         setSpecifics(initial);
-        setInitialSpecifics(JSON.parse(JSON.stringify(initial)));
+        setInitialSpecifics(structuredClone(initial));
       })
       .catch((error) => {
         handleRequestError(error, "Fehler beim Laden der Tageseinstellungen");
@@ -188,7 +186,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     value: string,
   ) => {
     const sanitized = value.trim();
-    if (sanitized !== "" && isNaN(Number(sanitized))) return;
+    if (sanitized !== "" && Number.isNaN(Number(sanitized))) return;
 
     setSpecifics((prev) => ({
       ...prev,

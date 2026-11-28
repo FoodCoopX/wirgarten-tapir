@@ -11,7 +11,7 @@ import { handleRequestError } from "../../utils/handleRequestError.ts";
 interface MemberBankingDataModalProps {
   memberId: string;
   sepaConsentLabel: string;
-  csrfToken: string;
+
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -20,12 +20,12 @@ interface MemberBankingDataModalProps {
 const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   memberId,
   sepaConsentLabel,
-  csrfToken,
+
   setToastDatas,
   show,
   onHide,
 }) => {
-  const api = useApi(CoopApi, csrfToken);
+  const api = useApi(CoopApi);
   const [iban, setIban] = useState("");
   const [accountOwner, setAccountOwner] = useState("");
   const [sepaConsent, setSepaConsent] = useState(false);
