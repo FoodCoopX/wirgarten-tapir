@@ -1,6 +1,6 @@
 # Anteile gemeinsam auswählen
 
-Vereine können unter **Konfiguration → Bestellwizard** die Option
+Vereine können unter **Konfiguration** die Option
 **Anteile auf einer Seite auswählen** einschalten. Alle Produktarten der
 gewählten Vertragsperiode müssen dafür auf **Einzelabonnement** eingestellt sein.
 
