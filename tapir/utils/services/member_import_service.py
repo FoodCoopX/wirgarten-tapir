@@ -16,6 +16,7 @@ from tapir.utils.config import (
 )
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.services.member_importer import MemberImporter
+from tapir.utils.services.data_import_utils import DataImportUtils
 from tapir.utils.services.tabular_file_reader import TabularData, TabularFileReader
 from tapir.wirgarten.models import Member
 
@@ -122,6 +123,7 @@ class MemberImportService:
 
     @classmethod
     def run(cls, data: TabularData, dry_run: bool, actor_id: str) -> MemberImportResult:
+        cache = {}
         result = MemberImportResult()
         missing = [
             column for column in cls.REQUIRED_COLUMNS if column not in data.headers
@@ -140,11 +142,19 @@ class MemberImportService:
                     continue
                 try:
                     with transaction.atomic():
-                        member_no = int(row["Nr"])
+                        member_no = DataImportUtils.parse_member_number(
+                            value=row["Nr"], cache=cache
+                        )
+                        if member_no is None:
+                            raise TapirDataImportException(
+                                "Missing member number in column 'Nr'"
+                            )
                         if (
                             not Member.objects.filter(member_no=member_no).exists()
                             and TapirUser.objects.filter(
-                                email__iexact=MemberImporter.build_mail(row, member_no),
+                                email__iexact=MemberImporter.build_mail(
+                                    row=row, member_no=member_no
+                                ),
                                 member__isnull=True,
                             ).exists()
                         ):

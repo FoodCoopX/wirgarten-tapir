@@ -11,6 +11,7 @@ from tapir.utils.services.member_import_service import MemberImportService
 from tapir.utils.services.tabular_file_reader import TabularData
 from tapir.wirgarten.models import Member
 from tapir.wirgarten.parameters import ParameterDefinitions
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tests.factories import MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
@@ -33,7 +34,9 @@ class TestMemberImportService(TapirIntegrationTest):
         return SimpleUploadedFile("members.csv", ("Nr;Mailadresse\n" + rows).encode())
 
     def test_preview_validMember_rollsBackWrites(self):
-        token, result = MemberImportService.preview(self.upload(), self.admin.pk)
+        token, result = MemberImportService.preview(
+            file=self.upload(), user_id=self.admin.pk
+        )
 
         self.assertTrue(result.can_apply)
         self.assertIsNotNone(token)
@@ -42,14 +45,36 @@ class TestMemberImportService(TapirIntegrationTest):
         self.mock_keycloak_client.create_user.assert_not_called()
         self.mock_keycloak_client.update_user.assert_not_called()
 
-    def test_apply_validPreview_createsMemberOnce(self):
-        token, _ = MemberImportService.preview(self.upload(), self.admin.pk)
+    def test_apply_prefixedMemberNumbers_createsNewAndSkipsExisting(self):
+        self._set_parameter(key=ParameterKeys.MEMBER_NUMBER_PREFIX, value="GKK")
+        existing_member = MemberFactory.create(
+            member_no=102, email="existing@example.test"
+        )
+        token, preview = MemberImportService.preview(
+            file=self.upload("GKK101;mika@example.test\nGKK102;changed@example.test\n"),
+            user_id=self.admin.pk,
+        )
+        self.assertTrue(preview.can_apply)
+        self.assertFalse(Member.objects.filter(member_no=101).exists())
 
-        result = MemberImportService.apply(self.admin.pk, token)
+        result = MemberImportService.apply(user_id=self.admin.pk, token=token)
+
+        self.assertTrue(result.applied)
+        self.assertTrue(Member.objects.filter(member_no=101).exists())
+        existing_member.refresh_from_db()
+        self.assertEqual("existing@example.test", existing_member.email)
+        self.assertEqual("Bereits vorhanden – übersprungen", result.rows[1].status)
+
+    def test_apply_validPreview_createsMemberOnce(self):
+        token, _ = MemberImportService.preview(
+            file=self.upload(), user_id=self.admin.pk
+        )
+
+        result = MemberImportService.apply(user_id=self.admin.pk, token=token)
 
         self.assertTrue(result.applied)
         with self.assertRaises(TapirDataImportException):
-            MemberImportService.apply(self.admin.pk, token)
+            MemberImportService.apply(user_id=self.admin.pk, token=token)
         self.assertEqual(1, Member.objects.count())
 
     def test_apply_newAssociationMember_attributesImportLogsToAdmin(self):
@@ -61,11 +86,11 @@ class TestMemberImportService(TapirIntegrationTest):
                 f"101;mika@example.test;{membership_type.name};01.03.2024\n"
             ).encode(),
         )
-        token, preview = MemberImportService.preview(file, self.admin.pk)
+        token, preview = MemberImportService.preview(file=file, user_id=self.admin.pk)
         self.assertTrue(preview.can_apply)
         self.assertFalse(LogEntry.objects.exists())
 
-        result = MemberImportService.apply(self.admin.pk, token)
+        result = MemberImportService.apply(user_id=self.admin.pk, token=token)
 
         self.assertTrue(result.applied)
         member = Member.objects.get(member_no=101)
@@ -81,23 +106,29 @@ class TestMemberImportService(TapirIntegrationTest):
         )
 
     def test_apply_otherAdmin_cannotConsumeUpload(self):
-        token, _ = MemberImportService.preview(self.upload(), self.admin.pk)
+        token, _ = MemberImportService.preview(
+            file=self.upload(), user_id=self.admin.pk
+        )
 
         with self.assertRaises(TapirDataImportException):
-            MemberImportService.apply("other-admin", token)
+            MemberImportService.apply(user_id="other-admin", token=token)
 
-        self.assertTrue(MemberImportService.apply(self.admin.pk, token).applied)
+        self.assertTrue(
+            MemberImportService.apply(user_id=self.admin.pk, token=token).applied
+        )
 
     def test_run_invalidRow_rollsBackWholeFile(self):
         data = TabularData(
-            ["Nr", "Mailadresse"],
-            [
+            headers=["Nr", "Mailadresse"],
+            rows=[
                 {"Nr": "101", "Mailadresse": "mika@example.test"},
                 {"Nr": "invalid", "Mailadresse": "other@example.test"},
             ],
         )
 
-        result = MemberImportService.run(data, dry_run=False, actor_id=self.admin.pk)
+        result = MemberImportService.run(
+            data=data, dry_run=False, actor_id=self.admin.pk
+        )
 
         self.assertFalse(result.applied)
         self.assertEqual(3, result.rows[1].line)
@@ -111,10 +142,12 @@ class TestMemberImportService(TapirIntegrationTest):
             model=member, user=member, actor=None
         )
         historical_log.save()
-        token, result = MemberImportService.preview(self.upload(), self.admin.pk)
+        token, result = MemberImportService.preview(
+            file=self.upload(), user_id=self.admin.pk
+        )
         self.assertIn("übersprungen", result.rows[0].status)
 
-        MemberImportService.apply(self.admin.pk, token)
+        MemberImportService.apply(user_id=self.admin.pk, token=token)
 
         member.refresh_from_db()
         self.assertEqual("original@example.test", member.email)
@@ -129,14 +162,16 @@ class TestMemberImportService(TapirIntegrationTest):
         )
         log_count = LogEntry.objects.count()
         data = TabularData(
-            ["Nr", "Mailadresse"],
-            [
+            headers=["Nr", "Mailadresse"],
+            rows=[
                 {"Nr": "101", "Mailadresse": "another@example.test"},
                 {"Nr": "102", "Mailadresse": "mika@example.test"},
             ],
         )
 
-        result = MemberImportService.run(data, dry_run=False, actor_id=self.admin.pk)
+        result = MemberImportService.run(
+            data=data, dry_run=False, actor_id=self.admin.pk
+        )
 
         self.assertFalse(result.applied)
         self.assertIn("Benutzerkonto ohne Mitgliedschaft", result.rows[1].error)
@@ -155,13 +190,15 @@ class TestMemberImportService(TapirIntegrationTest):
             keycloak_id="existing-account",
         )
         data = TabularData(
-            ["Nr", "Mailadresse"],
-            [
+            headers=["Nr", "Mailadresse"],
+            rows=[
                 {"Nr": "101", "Mailadresse": member.email},
             ],
         )
 
-        result = MemberImportService.run(data, dry_run=False, actor_id=self.admin.pk)
+        result = MemberImportService.run(
+            data=data, dry_run=False, actor_id=self.admin.pk
+        )
 
         self.assertFalse(result.applied)
         self.assertIn("Benutzerkonto ohne Mitgliedschaft", result.rows[0].error)
@@ -170,7 +207,7 @@ class TestMemberImportService(TapirIntegrationTest):
 
     def test_run_unknownColumn_rejectsBeforeWriting(self):
         result = MemberImportService.run(
-            TabularData(["Nr", "Mailadresse", "Typo"], []),
+            data=TabularData(headers=["Nr", "Mailadresse", "Typo"], rows=[]),
             dry_run=False,
             actor_id=self.admin.pk,
         )
@@ -184,7 +221,7 @@ class TestMemberImportService(TapirIntegrationTest):
             "template.csv", MemberImportService.build_template().encode()
         )
 
-        _, result = MemberImportService.preview(file, self.admin.pk)
+        _, result = MemberImportService.preview(file=file, user_id=self.admin.pk)
 
         self.assertTrue(result.can_apply, result)
         self.assertFalse(Member.objects.exists())
