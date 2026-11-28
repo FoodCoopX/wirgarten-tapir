@@ -31,7 +31,7 @@ class PaymentSerializer(serializers.ModelSerializer):
         exclude = ["association_deposit_transaction"]
 
     @staticmethod
-    def get_type_label(instance) -> str:
+    def get_type_label(instance: Payment) -> str:
         return PaymentTypeLabelGetter.get_label(instance.type)
 
 
@@ -141,7 +141,7 @@ class PaymentTransactionSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     @staticmethod
-    def get_type_label(instance) -> str:
+    def get_type_label(instance: PaymentTransaction) -> str:
         return PaymentTypeLabelGetter.get_label(instance.type)
 
     @staticmethod
