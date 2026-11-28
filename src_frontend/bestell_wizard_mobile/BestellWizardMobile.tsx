@@ -763,7 +763,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             }}
             shoppingCart={shoppingCart}
             combinedShareSelection={combinedShareSelection}
-            checkingCapacities={checkingCapacities}
+            checkingCapacities={orderEvaluationLoading}
             productTypesInWaitingList={productTypesInWaitingList}
 
             stepActive={step === currentStep}

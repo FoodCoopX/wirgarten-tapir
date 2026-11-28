@@ -88,7 +88,7 @@ export default function CombinedShareSelection({
               <img
                 className="img-fluid d-block mt-2"
                 src={selectedProduct.urlOfImageInBestellwizard}
-                alt={productType.name + " " + selectedProduct.name}
+                alt={selectedProduct.name}
                 style={{ maxHeight: "12rem" }}
               />
             )}

@@ -424,6 +424,43 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         self.assertEqual(self.product_1, entry.product_wishes.get().product)
         self.assertIsNone(entry.desired_start_date)
 
+    def test_post_requiredShareNotCoveredByCombinedSelection_rejectsOrder(self):
+        product_type = self.product_1.type
+        product_type.must_be_subscribed_to = True
+        product_type.save(update_fields=["must_be_subscribed_to"])
+        membership_type = AssociationMembershipTypeFactory.create()
+        for enabled, legal_status, waitlisted in (
+            (False, LEGAL_STATUS_ASSOCIATION, True),
+            (True, LEGAL_STATUS_COOPERATIVE, True),
+            (True, LEGAL_STATUS_ASSOCIATION, False),
+        ):
+            with self.subTest(
+                enabled=enabled, legal_status=legal_status, waitlisted=waitlisted
+            ):
+                self._set_parameter(
+                    key=ParameterKeys.BESTELLWIZARD_COMBINE_SHARE_SELECTION,
+                    value=enabled,
+                )
+                self._set_parameter(
+                    key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=legal_status
+                )
+                data = self.build_valid_post_data_for_an_order_without_waiting_list()
+                quantity = data["shopping_cart_order"].pop(self.product_1.id)
+                if waitlisted:
+                    data["shopping_cart_waiting_list"][self.product_1.id] = quantity
+                data["association_membership_type_id"] = membership_type.id
+
+                response = self.client.post(
+                    reverse("bestell_wizard:bestell_wizard_confirm_order"),
+                    data=json.dumps(data),
+                    content_type="application/json",
+                )
+
+                self.assertStatusCode(response, 200)
+                self.assertFalse(response.json()["order_confirmed"])
+                self.assertIn("Pflichtprodukte fehlen", response.json()["error"])
+                self.assertFalse(Subscription.objects.exists())
+
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_waitingListEntryAndBecomeMemberNow_createsEntryAndCreatesMember(
         self, mock_fire_action: Mock
