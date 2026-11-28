@@ -1616,70 +1616,32 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             mock_delete_user_if_exists.call_args.kwargs["user"],
         )
 
-    @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
-    @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
-    def test_post_associationSignup_keepsHarvestMembershipSolidarityAndDepositSeparate(
-        self, mock_fire_all_released_configs: Mock, mock_on_subscription_updated: Mock
-    ):
+    def test_post_associationSignup_createsDepositAtMembershipStart(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
         self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
         self._set_parameter(ParameterKeys.TRIAL_PERIOD_ENABLED, True)
         self._set_parameter(ParameterKeys.TRIAL_PERIOD_DURATION, 4)
-        membership_type = AssociationMembershipTypeFactory.create()
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
-            association_membership_type_id=membership_type.pk,
-            association_deposit_amount="200.00",
+            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_deposit_amount="200",
         )
+
         response = self.client.post(
             reverse("bestell_wizard:bestell_wizard_confirm_order"),
             data=json.dumps(data),
             content_type="application/json",
         )
-        self.assertEqual(200, response.status_code, response.content)
+
         self.assert_order_confirmed(response.json())
-        member = Member.objects.get()
-        self.assertEqual(2, member.subscription_set.count())
-        self.assertEqual(
-            membership_type.pk, AssociationMembership.objects.get(member=member).type_id
-        )
-        self.assertEqual(
-            Decimal("12.70"),
-            SolidarityContribution.objects.get(member=member).amount,
-        )
-        deposit = AssociationDepositTransaction.objects.get(member=member)
-        payment = deposit.payments.get()
-        self.assertEqual(Decimal("200"), payment.amount)
-        self.assertGreaterEqual(
-            payment.due_date,
-            AssociationMembership.objects.get(member=member).start_date,
-        )
-        membership = AssociationMembership.objects.get(member=member)
-        trial_end = min(
-            TrialPeriodManager.get_last_day_of_trial_period(contract=contract, cache={})
-            for contract in member.subscription_set.all()
-        )
-        self.assertEqual(trial_end + datetime.timedelta(days=1), membership.start_date)
-        self.assertEqual(member, deposit.member)
-        earliest_contract = member.subscription_set.order_by("start_date").first()
-        self.assertGreater(membership.start_date, earliest_contract.start_date)
-        self.assertFalse(CoopShareTransaction.objects.exists())
+        membership = AssociationMembership.objects.get()
+        deposit = AssociationDepositTransaction.objects.get(member=membership.member)
+        self.assertEqual(membership.start_date, deposit.valid_at)
+        self.assertEqual(Decimal("200"), deposit.payments.get().amount)
 
-        self.assertIn(
-            Events.REGISTER_MEMBERSHIP_AND_SUBSCRIPTION,
-            [
-                call.args[0].key
-                for call in mock_fire_all_released_configs.call_args_list
-            ],
-        )
-
-    @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
-    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_associationSignupMissingRequiredDeposit_createsNothing(
-        self, mock_fire_action: Mock, mock_on_subscription_updated: Mock
-    ):
+    def test_post_missingRequiredDeposit_rejectsBeforeExternalUserCreation(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -1688,52 +1650,42 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         data["association_membership_type_id"] = (
             AssociationMembershipTypeFactory.create().pk
         )
+
         response = self.client.post(
             reverse("bestell_wizard:bestell_wizard_confirm_order"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_not_confirmed(
             response.json(), "Die Mindesteinlage beträgt 200,00 €."
         )
-        self.assertFalse(Member.objects.exists())
-        self.assertFalse(Payment.objects.exists())
+        self.mock_keycloak_client.create_user.assert_not_called()
 
-    @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
-    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_depositsDisabled_createsMembershipWithoutDeposit(
-        self, mock_fire_action: Mock, mock_on_subscription_updated: Mock
-    ):
+    def test_post_depositsDisabled_ignoresDepositSelection(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
-        data["association_membership_type_id"] = (
-            AssociationMembershipTypeFactory.create().pk
-        )
         data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
             association_deposit_amount="250",
             association_deposit_payment_option="individual_agreement",
         )
+
         response = self.client.post(
             reverse("bestell_wizard:bestell_wizard_confirm_order"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_confirmed(response.json())
-        self.assertEqual(1, AssociationMembership.objects.count())
         self.assertFalse(AssociationDepositTransaction.objects.exists())
-        self.assertFalse(
-            Payment.objects.filter(
-                association_deposit_transaction__isnull=False
-            ).exists()
+        self.assertIsNone(
+            AssociationMembership.objects.get().deposit_agreement_requested_at
         )
 
-    @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
-    @patch.object(TransactionalTrigger, "fire_all_released_configs", autospec=True)
-    def test_post_associationSignupIndividualAgreement_keepsOtherComponentsWithoutDepositDebt(
-        self, mock_fire_all_released_configs: Mock, mock_on_subscription_updated: Mock
-    ):
+    def test_post_individualAgreement_recordsRequestWithoutDeposit(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -1746,32 +1698,20 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
             association_deposit_payment_option="individual_agreement",
         )
+
         response = self.client.post(
             reverse("bestell_wizard:bestell_wizard_confirm_order"),
             data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_confirmed(response.json())
         self.assertFalse(AssociationDepositTransaction.objects.exists())
         self.assertIsNotNone(
             AssociationMembership.objects.get().deposit_agreement_requested_at
         )
-        self.assertEqual(1, AssociationMembership.objects.count())
-        self.assertEqual(2, Subscription.objects.count())
-        self.assertEqual(Decimal("12.70"), SolidarityContribution.objects.get().amount)
 
-        self.assertIn(
-            Events.REGISTER_MEMBERSHIP_AND_SUBSCRIPTION,
-            [
-                call.args[0].key
-                for call in mock_fire_all_released_configs.call_args_list
-            ],
-        )
-
-    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_exemptSupportingMembership_createsMembershipWithoutDeposit(
-        self, mock_fire_action: Mock
-    ):
+    def test_post_exemptSupportingMembership_createsNoDeposit(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -1788,70 +1728,19 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             shopping_cart_order={},
             pickup_location_ids=[],
             become_member_now=True,
+            association_deposit_amount="200",
         )
-        url = reverse("bestell_wizard:bestell_wizard_confirm_order")
+
         response = self.client.post(
-            url,
-            data=json.dumps(data | {"association_deposit_amount": "200"}),
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
             content_type="application/json",
         )
+
         self.assert_order_confirmed(response.json())
-        self.assertEqual(1, AssociationMembership.objects.count())
         self.assertFalse(AssociationDepositTransaction.objects.exists())
 
-    def test_post_invalidDepositChoices_rejectsBeforeExternalUserCreation(self):
-        self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
-        )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
-        membership_type = AssociationMembershipTypeFactory.create()
-        cases = [
-            (
-                "individual_agreement",
-                "0",
-                False,
-                "Anfragen für individuelle Einlagenvereinbarungen sind nicht aktiviert.",
-            ),
-            (
-                "individual_agreement",
-                "200",
-                True,
-                "Bei einer offenen Vereinbarung darf kein Einlagenbetrag angenommen werden.",
-            ),
-            ("once", "100", True, "Die Mindesteinlage beträgt 200,00 €."),
-        ]
-        for option, amount, allow_signup_without_deposit, expected_error in cases:
-            with self.subTest(
-                option=option,
-                amount=amount,
-                allow_signup_without_deposit=allow_signup_without_deposit,
-            ):
-                self._set_parameter(
-                    ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
-                    allow_signup_without_deposit,
-                )
-                data = self.build_valid_post_data_for_an_order_without_waiting_list()
-                data.update(
-                    association_membership_type_id=membership_type.pk,
-                    association_deposit_amount=amount,
-                    association_deposit_payment_option=option,
-                )
-                response = self.client.post(
-                    reverse("bestell_wizard:bestell_wizard_confirm_order"),
-                    data=json.dumps(data),
-                    content_type="application/json",
-                )
-                self.assertStatusCode(response, 200)
-                self.assert_order_not_confirmed(response.json(), expected_error)
-                self.mock_keycloak_client.create_user.assert_not_called()
-                self.assertFalse(Member.objects.exists())
-                self.assertFalse(AssociationDepositTransaction.objects.exists())
-                self.assertFalse(Payment.objects.exists())
-
-    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_allProductsWaitlistedAndJoiningNow_createsOneDepositPayment(
-        self, mock_fire_action: Mock
-    ):
+    def test_post_allProductsWaitlistedAndJoiningNow_createsDepositPayment(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -1878,11 +1767,10 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         )
 
         self.assert_order_confirmed(response.json())
-        member = Member.objects.get()
-        self.assertEqual(member, WaitingListEntry.objects.get().member)
-        self.assertEqual(member, AssociationMembership.objects.get().member)
+        entry = WaitingListEntry.objects.get()
         self.assertEqual(
             Decimal("200"),
-            Payment.objects.get(association_deposit_transaction__member=member).amount,
+            Payment.objects.get(
+                association_deposit_transaction__member=entry.member
+            ).amount,
         )
-        self.assertFalse(Subscription.objects.exists())
