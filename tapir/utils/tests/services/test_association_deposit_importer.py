@@ -20,7 +20,10 @@ from tapir.associations.services.association_deposit_payment_creator import (
 )
 from tapir.associations.tests.factories import AssociationMembershipFactory
 from tapir.core.config import LEGAL_STATUS_ASSOCIATION
-from tapir.utils.config import MEMBER_IMPORT_STATUS_SKIPPED
+from tapir.utils.config import (
+    MEMBER_IMPORT_STATUS_SKIPPED,
+    MEMBER_IMPORT_STATUS_UPDATED,
+)
 from tapir.utils.services.association_deposit_importer import AssociationDepositImporter
 from tapir.wirgarten.models import Member, Payment, PaymentTransaction
 from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
@@ -94,10 +97,15 @@ class TestAssociationDepositImporter(TapirIntegrationTest):
         )
         self.membership.save(update_fields=["deposit_agreement_requested_at"])
 
-        AssociationDepositImporter.import_deposit(row=self.row, cache={})
+        result = AssociationDepositImporter.import_deposit(row=self.row, cache={})
 
         self.membership.refresh_from_db()
         self.assertIsNone(self.membership.deposit_agreement_requested_at)
+        self.assertEqual(MEMBER_IMPORT_STATUS_UPDATED, result)
+        self.assertEqual(
+            MEMBER_IMPORT_STATUS_SKIPPED,
+            AssociationDepositImporter.import_deposit(row=self.row, cache={}),
+        )
 
     def test_importDeposit_replayAfterIncrease_preservesHistoricalBalance(self):
         AssociationDepositImporter.import_deposit(row=self.row, cache={})

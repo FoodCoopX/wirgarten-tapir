@@ -17,6 +17,7 @@ from tapir.log.util import freeze_for_log
 from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_CREATED,
     MEMBER_IMPORT_STATUS_SKIPPED,
+    MEMBER_IMPORT_STATUS_UPDATED,
 )
 from tapir.utils.services.data_import_utils import DataImportUtils
 from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
@@ -99,9 +100,10 @@ class AssociationDepositImporter:
             if sorted(historical.values_list("transaction_type", "amount")) == sorted(
                 expected
             ):
-                AssociationDepositPaymentCreator.clear_agreement_requests(
+                if AssociationDepositPaymentCreator.clear_agreement_requests(
                     member=member, actor=None
-                )
+                ):
+                    return MEMBER_IMPORT_STATUS_UPDATED
                 return MEMBER_IMPORT_STATUS_SKIPPED
             raise ValidationError(
                 "Für dieses Mitglied bestehen bereits abweichende Einlagenbuchungen."
