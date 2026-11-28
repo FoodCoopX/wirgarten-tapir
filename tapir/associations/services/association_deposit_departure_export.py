@@ -30,8 +30,7 @@ class AssociationDepositDepartureExport:
     ID = "association_deposit_departures"
     NAME = "Vereinseinlagen ausgeschiedener Mitglieder"
     DESCRIPTION = (
-        "Einlagen für Austritte in der letzten abgeschlossenen Vertragsperiode. Ein SEPA-Export bestätigt keinen Bankeingang. "
-        "Bitte Zahlungseingänge vor einer Rückzahlung prüfen."
+        "Einlagen für Austritte in der letzten abgeschlossenen Vertragsperiode."
     )
 
     @classmethod
@@ -76,7 +75,7 @@ class AssociationDepositDepartureExport:
         return (
             AssociationDepositAnnotator.annotate_members(members=members)
             .filter(deposit_exported__gt=0)
-            .order_by("member_no", "association_exit_date", "pk")
+            .order_by("member_no")
         )
 
     @classmethod
