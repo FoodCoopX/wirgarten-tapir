@@ -1,5 +1,4 @@
 import datetime
-import uuid
 from functools import partial
 
 from django.contrib.postgres.fields import ArrayField
@@ -1156,7 +1155,6 @@ class MemberExtraEmail(TapirModel):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     confirmed_on = models.DateTimeField(null=True)
-    secret = models.UUIDField(default=uuid.uuid4)
     receives_direct_mails = models.BooleanField(default=True)
 
     def __str__(self):

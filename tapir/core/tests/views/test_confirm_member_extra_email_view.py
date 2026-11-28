@@ -7,6 +7,9 @@ from django.utils import timezone
 from rest_framework import status
 
 from tapir.configuration.models import TapirParameter
+from tapir.core.services.member_extra_email_confirmation_link_service import (
+    MemberExtraEmailConfirmationLinkService,
+)
 from tapir.core.services.member_extra_email_registration_snapshotter import (
     MemberExtraEmailRegistrationSnapshotter,
 )
@@ -29,6 +32,10 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES
         ).update(value=True)
 
+    def setUp(self):
+        super().setUp()
+        self.tokens = {}
+
     def test_get_featureIsDisabled_returns403(self, _: MagicMock):
         self._disable_feature()
         extra_email = self._create_extra_email()
@@ -36,6 +43,19 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
         response = self.client.get(self._build_url(extra_email=extra_email))
 
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
+
+    def test_get_tokenIsInvalid_returns404(self, mock_snapshot: MagicMock):
+        extra_email = self._create_extra_email()
+
+        response = self.client.get(
+            reverse(
+                "core:member_extra_email_confirm",
+                kwargs={"token": f"{extra_email.id}:invalid:signature"},
+            )
+        )
+
+        self.assertStatusCode(response, status.HTTP_404_NOT_FOUND)
+        self._assert_not_confirmed(extra_email=extra_email, mock_snapshot=mock_snapshot)
 
     def test_get_unconfirmedExtra_showsTheConfirmationPageWithoutConfirming(
         self, mock_snapshot: MagicMock
@@ -181,11 +201,20 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
             receives_direct_mails=receives_direct_mails,
         )
 
-    @staticmethod
-    def _build_url(extra_email: MemberExtraEmail) -> str:
+    def _build_url(self, extra_email: MemberExtraEmail) -> str:
         return reverse(
-            "core:member_extra_email_confirm", kwargs={"secret": extra_email.secret}
+            "core:member_extra_email_confirm",
+            kwargs={"token": self._get_token(extra_email=extra_email)},
         )
+
+    def _get_token(self, extra_email: MemberExtraEmail) -> str:
+        # The token contains a timestamp: build it once per address so that the
+        # redirect URL can be compared with the URL the test requested.
+        if extra_email.id not in self.tokens:
+            self.tokens[extra_email.id] = (
+                MemberExtraEmailConfirmationLinkService.build_token(extra_email)
+            )
+        return self.tokens[extra_email.id]
 
     def _assert_redirects_to_confirmed_page(
         self, response: HttpResponse, extra_email: MemberExtraEmail
@@ -194,7 +223,7 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
             response,
             expected_url=reverse(
                 "core:member_extra_email_confirmed",
-                kwargs={"secret": extra_email.secret},
+                kwargs={"token": self._get_token(extra_email=extra_email)},
             ),
         )
 

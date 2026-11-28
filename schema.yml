@@ -15024,9 +15024,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        secret:
-          type: string
-          format: uuid
         receives_direct_mails:
           type: boolean
         member:
@@ -15077,7 +15074,10 @@ components:
             $ref: '#/components/schemas/MemberExtraEmail'
         explanation_text:
           type: string
+        confirmation_link_validity_minutes:
+          type: integer
       required:
+      - confirmation_link_validity_minutes
       - explanation_text
       - extra_mails
     MemberJokerInformation:

@@ -1,5 +1,3 @@
-import uuid
-
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -23,6 +21,10 @@ from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.services.mailman.mailing_list_unsubscriber import (
     MailingListUnsubscriber,
+)
+from tapir.core.config import EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY
+from tapir.core.services.member_extra_email_confirmation_link_service import (
+    MemberExtraEmailConfirmationLinkService,
 )
 from tapir.core.services.member_extra_email_confirmation_validator import (
     MemberExtraEmailConfirmationValidator,
@@ -87,6 +89,9 @@ class MemberExtraEmailApiView(APIView):
                         ParameterKeys.EXPLANATION_TEXT_EXTRA_MAIL_ADDRESSES,
                         cache=self.cache,
                     ),
+                    "confirmation_link_validity_minutes": int(
+                        EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY.total_seconds() // 60
+                    ),
                 }
             ).data
         )
@@ -134,7 +139,7 @@ class MemberExtraEmailApiView(APIView):
             extra_email_object=member_extra_email, user=member, actor=request.user
         ).save()
 
-        confirmation_link = f"{settings.SITE_URL}{reverse('core:member_extra_email_confirm', kwargs={"secret": member_extra_email.secret})}"
+        confirmation_link = f"{settings.SITE_URL}{reverse('core:member_extra_email_confirm', kwargs={"token": MemberExtraEmailConfirmationLinkService.build_token(member_extra_email)})}"
         TransactionalTrigger.fire_action(
             TransactionalTriggerData(
                 key=Events.EXTRA_MAIL_CONFIRMATION,
@@ -254,11 +259,11 @@ class MemberExtraEmailSendManagementLinkApiView(APIView):
 
 
 class ConfirmMemberExtraEmailView(View):
-    def get(self, request: HttpRequest, secret: uuid.UUID) -> HttpResponse:
+    def get(self, request: HttpRequest, token: str) -> HttpResponse:
         cache = {}
-        member_extra_email = self._get_extra_email(secret=secret, cache=cache)
+        member_extra_email = self._get_extra_email(token=token, cache=cache)
         if member_extra_email.is_confirmed:
-            return redirect("core:member_extra_email_confirmed", secret=secret)
+            return redirect("core:member_extra_email_confirmed", token=token)
 
         refusal_page = self._build_refusal_page_if_address_taken(
             request=request, extra_email=member_extra_email, cache=cache
@@ -277,11 +282,11 @@ class ConfirmMemberExtraEmailView(View):
         )
 
     @transaction.atomic
-    def post(self, request: HttpRequest, secret: uuid.UUID) -> HttpResponse:
+    def post(self, request: HttpRequest, token: str) -> HttpResponse:
         cache = {}
-        member_extra_email = self._get_extra_email(secret=secret, cache=cache)
+        member_extra_email = self._get_extra_email(token=token, cache=cache)
         if member_extra_email.is_confirmed:
-            return redirect("core:member_extra_email_confirmed", secret=secret)
+            return redirect("core:member_extra_email_confirmed", token=token)
 
         refusal_page = self._build_refusal_page_if_address_taken(
             request=request, extra_email=member_extra_email, cache=cache
@@ -303,15 +308,15 @@ class ConfirmMemberExtraEmailView(View):
             actor=request.user if request.user.is_authenticated else None,
         ).save()
 
-        return redirect("core:member_extra_email_confirmed", secret=secret)
+        return redirect("core:member_extra_email_confirmed", token=token)
 
     @staticmethod
-    def _get_extra_email(secret: uuid.UUID, cache: dict) -> MemberExtraEmail:
+    def _get_extra_email(token: str, cache: dict) -> MemberExtraEmail:
         if not get_parameter_value(
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
         ):
             raise PermissionDenied(MemberExtraEmailApiView.FEATURE_DISABLED_MESSAGE)
-        return get_object_or_404(MemberExtraEmail, secret=secret)
+        return MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(token)
 
     @staticmethod
     def _build_refusal_page_if_address_taken(
@@ -340,8 +345,10 @@ class MemberExtraEmailConfirmedView(TemplateView):
     def get_context_data(self, **kwargs):
         context_data = super().get_context_data(**kwargs)
         cache = {}
-        member_extra_email = get_object_or_404(
-            MemberExtraEmail, secret=kwargs["secret"]
+        member_extra_email = (
+            MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(
+                kwargs["token"]
+            )
         )
         context_data["extra_mail_address"] = member_extra_email.email
         context_data["main_mail_address"] = member_extra_email.member.email
