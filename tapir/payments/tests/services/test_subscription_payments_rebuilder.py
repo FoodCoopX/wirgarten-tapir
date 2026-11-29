@@ -141,5 +141,5 @@ class TestSubscriptionPaymentsRebuilder(TapirIntegrationTest):
 
         exported.refresh_from_db()
         pending.refresh_from_db()
-        self.assertEqual(transaction.pk, exported.transaction_id)
+        self.assertEqual(transaction.id, exported.transaction_id)
         self.assertIsNone(pending.transaction_id)
