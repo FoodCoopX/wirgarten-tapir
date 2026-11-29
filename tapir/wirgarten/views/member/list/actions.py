@@ -16,9 +16,6 @@ from tapir.associations.services.association_deposit_settings import (
     association_deposits_enabled,
 )
 from tapir.associations.models import AssociationMembership
-from tapir.associations.services.association_deposit_annotator import (
-    AssociationDepositAnnotator,
-)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_number_service import MemberNumberService
 from tapir.core.services.organisation_entry_date_annotator import (

@@ -164,3 +164,33 @@ class TestMemberListView(TapirIntegrationTest):
         self.assertContains(response, "200,00")
         self.assertContains(response, "125,00")
         self.assertContains(response, "Individuelle Vereinbarung angefragt")
+
+    def test_get_outstandingDeposits_usesAgreedAmountsRatherThanCurrentMinimum(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, value=300)
+        paid_individual = MemberFactory.create()
+        outstanding = MemberFactory.create()
+        paid_regular = MemberFactory.create()
+        for member, kind, amount in (
+            (paid_individual, AssociationDepositTransaction.Type.IMPORT, 100),
+            (outstanding, AssociationDepositTransaction.Type.IMPORT, 200),
+            (outstanding, AssociationDepositTransaction.Type.IMPORT_OUTSTANDING, 50),
+            (paid_regular, AssociationDepositTransaction.Type.IMPORT, 250),
+        ):
+            AssociationDepositTransaction.objects.create(
+                member=member,
+                transaction_type=kind,
+                amount=amount,
+                valid_at=datetime.date(2026, 3, 1),
+            )
+
+        response = self.client.get(
+            reverse("wirgarten:member_list"), {"deposit_status": "outstanding"}
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertQuerySetEqual(response.context["object_list"], [outstanding])

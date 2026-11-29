@@ -870,7 +870,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     ):
         entry, data = self._prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT, True
+            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, True
         )
         data["association_deposit_payment_option"] = "individual_agreement"
 

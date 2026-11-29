@@ -172,7 +172,7 @@ class MemberFilter(FilterSet):
     deposit_status = ChoiceFilter(
         label="Einlagenstatus",
         choices=[
-            ("outstanding", "Mindesteinlage noch nicht als exportiert erfasst"),
+            ("outstanding", "Vereinbarte Einlage noch offen"),
             ("requested", "Individuelle Vereinbarung erbeten"),
         ],
         method="filter_deposit_status",
@@ -271,10 +271,9 @@ class MemberFilter(FilterSet):
     def filter_deposit_status(self, queryset: QuerySet[Member], name: str, value: str):
         if value == "requested":
             return queryset.filter(deposit_agreement_requested=True)
-        minimum = get_parameter_value(
-            ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, cache=self.cache
+        return queryset.filter(
+            deposit_agreed__gt=0, deposit_exported__lt=F("deposit_agreed")
         )
-        return queryset.filter(deposit_agreed__gt=0, deposit_exported__lt=minimum)
 
     def filter_search(self, queryset, name, value):
         return MemberSearchService.filter_queryset(

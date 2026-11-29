@@ -117,5 +117,5 @@ class AssociationDepositSettingsSerializer(Serializer):
     deposit_required_for_supporting_members = serializers.BooleanField()
     signup_text = CharField()
     allow_larger_signup = serializers.BooleanField()
-    allow_signup_without_deposit = serializers.BooleanField()
-    signup_without_deposit_label = CharField()
+    allow_individual_agreement = serializers.BooleanField()
+    individual_agreement_label = CharField()

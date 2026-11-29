@@ -28,7 +28,7 @@ class TestAssociationDepositPolicy(TapirUnitTest):
             (ParameterKeys.ASSOCIATION_DEPOSIT_INCREMENT, Decimal("50")),
             (ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False),
             (ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP, False),
-            (ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT, False),
+            (ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, False),
         ):
             mock_parameter_value(cache=self.cache, key=key, value=value)
 
@@ -117,7 +117,7 @@ class TestAssociationDepositPolicy(TapirUnitTest):
     ):
         mock_parameter_value(
             cache=self.cache,
-            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
             value=True,
         )
 
@@ -149,7 +149,7 @@ class TestAssociationDepositPolicy(TapirUnitTest):
     ):
         mock_parameter_value(
             cache=self.cache,
-            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
             value=True,
         )
         with self.assertRaisesMessage(

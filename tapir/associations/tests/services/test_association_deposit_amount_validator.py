@@ -15,10 +15,14 @@ class TestAssociationDepositAmountValidator(TapirUnitTest):
         super().setUp()
         self.cache = {}
         mock_parameter_value(
-            self.cache, ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, Decimal("200.00")
+            cache=self.cache,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM,
+            value=Decimal("200.00"),
         )
         mock_parameter_value(
-            self.cache, ParameterKeys.ASSOCIATION_DEPOSIT_INCREMENT, Decimal("50.00")
+            cache=self.cache,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_INCREMENT,
+            value=Decimal("50.00"),
         )
 
     def test_validateRegularDepositAmount_default_acceptsAmount(self):
@@ -29,29 +33,41 @@ class TestAssociationDepositAmountValidator(TapirUnitTest):
                 )
 
     def test_validateRegularDepositAmount_belowMinimum_raisesError(self):
-        with self.assertRaisesMessage(ValidationError, "Mindesteinlage"):
+        with self.assertRaisesMessage(
+            ValidationError, "Die Mindesteinlage beträgt 200,00 €."
+        ):
             AssociationDepositAmountValidator.validate_regular_deposit_amount(
                 amount=Decimal("199.99"), cache=self.cache
             )
 
     def test_validateRegularDepositAmount_betweenSteps_raisesError(self):
-        with self.assertRaisesMessage(ValidationError, "Schritte"):
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Bitte Schritte von 50,00 € ab der Mindesteinlage verwenden.",
+        ):
             AssociationDepositAmountValidator.validate_regular_deposit_amount(
                 amount=Decimal("225.00"), cache=self.cache
             )
 
     def test_validateRegularDepositAmount_centIncrement_checksStepsFromMinimum(self):
         mock_parameter_value(
-            self.cache, ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, Decimal("200.01")
+            cache=self.cache,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM,
+            value=Decimal("200.01"),
         )
         mock_parameter_value(
-            self.cache, ParameterKeys.ASSOCIATION_DEPOSIT_INCREMENT, Decimal("0.03")
+            cache=self.cache,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_INCREMENT,
+            value=Decimal("0.03"),
         )
 
         AssociationDepositAmountValidator.validate_regular_deposit_amount(
             amount=Decimal("200.04"), cache=self.cache
         )
-        with self.assertRaisesMessage(ValidationError, "Schritte"):
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Bitte Schritte von 0,03 € ab der Mindesteinlage verwenden.",
+        ):
             AssociationDepositAmountValidator.validate_regular_deposit_amount(
                 amount=Decimal("200.03"), cache=self.cache
             )
