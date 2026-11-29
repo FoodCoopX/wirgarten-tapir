@@ -57,11 +57,37 @@ class AssociationMembership(TapirModel):
     type = models.ForeignKey(AssociationMembershipType, on_delete=models.PROTECT)
     start_date = models.DateField()
     end_date = models.DateField(null=True)
+    deposit_agreement_requested_at = models.DateTimeField(null=True, blank=True)
     cancellation_ts = models.DateTimeField(null=True)
     membership_ended_mail_sent_on = models.DateTimeField(null=True, default=None)
 
     def __str__(self):
         return f"{self.member.get_display_name()} {self.type.name} {self.start_date} -> {self.end_date}"
+
+
+class AssociationDepositPaymentOption(models.TextChoices):
+    ONCE = "once", "Einmalzahlung"
+    INDIVIDUAL_AGREEMENT = "individual_agreement", "Individuelle Vereinbarung"
+
+
+class AssociationDepositTransaction(TapirModel):
+    class Type(models.TextChoices):
+        SUBSCRIPTION = "subscription", "Zeichnung"
+        IMPORT = "import", "Import"
+        IMPORT_OUTSTANDING = "import_outstanding", "Importierte offene Einlage"
+        REPAYMENT = "repayment", "Rückzahlung"
+        CORRECTION = "correction", "Korrektur"
+
+    member = models.ForeignKey(Member, on_delete=models.CASCADE)
+    transaction_type = models.CharField(max_length=30, choices=Type.choices)
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    valid_at = models.DateField()
+
+
+class AssociationDepositAgreedLogEntry(LogEntry):
+    template_name = "associations/log/deposit_agreed.html"
+
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
 
 
 class AssociationMembershipDeletedLogEntry(LogEntry):
