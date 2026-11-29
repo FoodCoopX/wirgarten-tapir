@@ -21,13 +21,13 @@ class MemberAssociationDepositViewTestCase(TapirIntegrationTest):
 
     def setUp(self):
         super().setUp()
-        mock_timezone(self, datetime.datetime(2026, 11, 5, 12))
+        mock_timezone(test=self, now=datetime.datetime(2026, 11, 5, 12))
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, True
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, value=True
         )
         self.member = MemberFactory.create(
             sepa_consent=datetime.datetime(2026, 11, 1, tzinfo=datetime.UTC)

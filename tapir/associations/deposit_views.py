@@ -48,12 +48,8 @@ class MemberAssociationDepositView(APIView):
         check_permission_or_self(pk=member_id, request=request)
         member = get_object_or_404(Member, pk=member_id)
         details = AssociationDepositMemberService.get_details(
-            member=member, cache=cache
+            member=member, actor=request.user, cache=cache
         )
-        if not request.user.has_perm(Permission.Accounts.MANAGE):
-            details["can_increase"] &= get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, cache=cache
-            )
         return Response(AssociationDepositDetailsSerializer(details).data)
 
     @extend_schema(
@@ -83,6 +79,7 @@ class MemberAssociationDepositView(APIView):
             amount = AssociationDepositMemberService.validate_increase(
                 member=member,
                 total_amount=serializer.validated_data["total_amount"],
+                actor=request.user,
                 cache=cache,
             )
         except DjangoValidationError as error:
@@ -95,6 +92,6 @@ class MemberAssociationDepositView(APIView):
             cache=cache,
         )
         details = AssociationDepositMemberService.get_details(
-            member=member, cache=cache
+            member=member, actor=request.user, cache=cache
         )
         return Response(AssociationDepositDetailsSerializer(details).data)

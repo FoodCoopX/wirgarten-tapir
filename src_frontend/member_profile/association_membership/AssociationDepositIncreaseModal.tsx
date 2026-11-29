@@ -30,11 +30,16 @@ export default function AssociationDepositIncreaseModal({
   const [total, setTotal] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const firstAgreement = details.amount === 0 && details.agreementRequested;
   const newTotal = Number(total);
   const difference = newTotal - details.amount;
   const valid =
     difference > 0 &&
-    isValidDepositAmount(newTotal, details.minimum, details.increment);
+    isValidDepositAmount(
+      newTotal,
+      firstAgreement ? 0.01 : details.minimum,
+      firstAgreement ? 0.01 : details.increment,
+    );
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,7 +57,7 @@ export default function AssociationDepositIncreaseModal({
       .catch((error) =>
         handleRequestError(
           error,
-          "Die Einlage konnte nicht erhöht werden.",
+          "Die Einlage konnte nicht gespeichert werden.",
           setToastDatas,
         ),
       )
@@ -62,23 +67,37 @@ export default function AssociationDepositIncreaseModal({
   return (
     <Modal show onHide={busy ? undefined : onHide} centered>
       <Modal.Header closeButton={!busy}>
-        <Modal.Title>{details.name} erhöhen</Modal.Title>
+        <Modal.Title>
+          {details.name} {firstAgreement ? "vereinbaren" : "erhöhen"}
+        </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <p>
-            Die Einlage beträgt aktuell {formatCurrency(details.amount)}. Gib
-            den gewünschten neuen Gesamtbetrag an. Die Differenz wird einmalig
-            per SEPA-Lastschrift eingezogen.
-          </p>
+          {firstAgreement && (
+            <p>
+              Trage den mit dem Mitglied vereinbarten Betrag ein. Er wird nach
+              deiner Bestätigung einmalig per SEPA-Lastschrift eingezogen.
+            </p>
+          )}
+          {!firstAgreement && (
+            <p>
+              Die Einlage beträgt aktuell {formatCurrency(details.amount)}. Gib
+              den gewünschten neuen Gesamtbetrag an. Die Differenz wird einmalig
+              per SEPA-Lastschrift eingezogen.
+            </p>
+          )}
           <Form.Group controlId="association-deposit-total" className="mb-3">
-            <Form.Label>Neuer Gesamtbetrag (€)</Form.Label>
+            <Form.Label>
+              {firstAgreement
+                ? "Vereinbarter Betrag (€)"
+                : "Neuer Gesamtbetrag (€)"}
+            </Form.Label>
             <Form.Control
               type="number"
               inputMode="decimal"
               value={total}
-              min={details.minimum}
-              step={details.increment}
+              min={firstAgreement ? 0.01 : details.minimum}
+              step={firstAgreement ? 0.01 : details.increment}
               isInvalid={total !== "" && !valid}
               disabled={busy}
               onChange={(event) => {
@@ -87,12 +106,14 @@ export default function AssociationDepositIncreaseModal({
               }}
             />
             <Form.Text>
-              Gesamtbetrag ab {formatCurrency(details.minimum)}, in Schritten
-              von {formatCurrency(details.increment)}.
+              {firstAgreement
+                ? "Bitte den vereinbarten Betrag eingeben."
+                : `Gesamtbetrag ab ${formatCurrency(details.minimum)}, in Schritten von ${formatCurrency(details.increment)}.`}
             </Form.Text>
             <Form.Control.Feedback type="invalid">
-              Bitte einen höheren Gesamtbetrag in den angegebenen Schritten
-              wählen.
+              {firstAgreement
+                ? "Bitte einen positiven Betrag mit höchstens zwei Nachkommastellen eingeben."
+                : "Bitte einen höheren Gesamtbetrag in den angegebenen Schritten wählen."}
             </Form.Control.Feedback>
           </Form.Group>
           {valid && (
@@ -115,7 +136,7 @@ export default function AssociationDepositIncreaseModal({
           <TapirButton
             variant="primary"
             type="submit"
-            text="Einlage erhöhen"
+            text={firstAgreement ? "Einlage vereinbaren" : "Einlage erhöhen"}
             disabled={busy || !valid || !confirmed}
             loading={busy}
           />
