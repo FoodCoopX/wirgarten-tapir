@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from django.test import RequestFactory, override_settings
 
@@ -16,7 +16,7 @@ class TestResetTestData(TapirIntegrationTest):
     @override_settings(DEBUG=True)
     @patch.object(DataGenerator, "generate_all", autospec=True)
     def test_post_creditReferencesPickupLocation_deletesBoth(
-        self, mock_generate_all: Mock
+        self, mock_generate_all: MagicMock
     ):
         location = PickupLocationFactory.create()
         credit = MemberCreditFactory.create(pickup_location=location)
@@ -29,6 +29,6 @@ class TestResetTestData(TapirIntegrationTest):
         response = ResetTestData.as_view()(request)
 
         self.assertStatusCode(response, 302)
-        self.assertFalse(MemberCredit.objects.filter(pk=credit.pk).exists())
-        self.assertFalse(PickupLocation.objects.filter(pk=location.pk).exists())
+        self.assertFalse(MemberCredit.objects.filter(id=credit.id).exists())
+        self.assertFalse(PickupLocation.objects.filter(id=location.id).exists())
         mock_generate_all.assert_called_once_with(Organization.BIOTOP)
