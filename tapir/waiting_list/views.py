@@ -19,6 +19,7 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
+from tapir.associations.models import AssociationMembership
 from tapir.associations.services.association_entry_date_annotater import (
     AssociationEntryDateAnnotater,
 )
@@ -164,9 +165,13 @@ class WaitingListApiView(APIView):
         ).select_related(
             "member",
         )
+        entries = self.filter_by_member_type(
+            member_type=request.query_params.get("member_type"),
+            entries=entries,
+            cache=self.cache,
+        )
 
         filters = [
-            "member_type",
             "entry_type",
             "category",
             "current_pickup_location_id",
@@ -200,28 +205,24 @@ class WaitingListApiView(APIView):
 
         return pagination.get_paginated_response(serializer.data)
 
+    @staticmethod
     def filter_by_member_type(
-        self, member_type: str, entries: QuerySet[WaitingListEntry]
-    ):
-        if legal_status_is_association(cache=self.cache):
-            if member_type == "new_members":
-                return entries.filter(member__isnull=True)
-            if member_type == "existing_members":
-                return entries.filter(member__isnull=False)
-            return entries
-
-        member_ids_with_at_least_one_transaction = (
-            CoopShareTransaction.objects.values_list("member_id", flat=True).distinct()
-        )
-        if member_type == "new_members":
-            return entries.exclude(
-                member_id__in=member_ids_with_at_least_one_transaction
+        member_type: str | None, entries: QuerySet[WaitingListEntry], cache: dict
+    ) -> QuerySet[WaitingListEntry]:
+        if legal_status_is_association(cache=cache):
+            member_ids_with_membership = AssociationMembership.objects.values_list(
+                "member_id", flat=True
             )
+        else:
+            member_ids_with_membership = CoopShareTransaction.objects.values_list(
+                "member_id", flat=True
+            ).distinct()
+
+        if member_type == "new_members":
+            return entries.exclude(member_id__in=member_ids_with_membership)
 
         if member_type == "existing_members":
-            return entries.filter(
-                member_id__in=member_ids_with_at_least_one_transaction
-            )
+            return entries.filter(member_id__in=member_ids_with_membership)
 
         return entries
 
@@ -301,7 +302,7 @@ class WaitingListApiView(APIView):
 
     def order_by_member_entry_date(
         self, entries: QuerySet[WaitingListEntry], descending: bool
-    ):
+    ) -> QuerySet[WaitingListEntry]:
         if legal_status_is_association(cache=self.cache):
             entry_dates = AssociationEntryDateAnnotater.annotate_queryset_with_association_entry_date(
                 queryset=Member.objects.filter(id=OuterRef("member_id"))
@@ -508,12 +509,21 @@ class WaitingListGetCountsApiView(APIView):
     )
     def get(self, request):
         entries = WaitingListEntry.objects.all()
+        cache = {}
+        if legal_status_is_association(cache=cache):
+            existing_members = WaitingListApiView.filter_by_member_type(
+                member_type="existing_members", entries=entries, cache=cache
+            )
+        else:
+            existing_members = entries.filter(member__isnull=False)
+        total_count = entries.count()
+        existing_count = existing_members.count()
 
         return Response(
             {
-                "all": entries.count(),
-                "new_members": entries.filter(member__isnull=True).count(),
-                "existing_members": entries.filter(member__isnull=False).count(),
+                "all": total_count,
+                "new_members": total_count - existing_count,
+                "existing_members": existing_count,
             }
         )
 

@@ -22,7 +22,7 @@ class PaymentDataForm(forms.Form):
         )
 
     @staticmethod
-    def get_sepa_consent_label(cache: dict):
+    def get_sepa_consent_label(cache: dict) -> str:
         coop_shares_part = ""
         if legal_status_is_cooperative(cache=cache):
             coop_shares_part = "die gezeichneten Geschäftsanteile sowie "

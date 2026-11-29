@@ -211,10 +211,16 @@ class TestWaitingListAPIView(TapirIntegrationTest):
     def test_get_association_sortsByFirstMembershipStart(self):
         self._login_as_admin()
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
+        former_member = MemberFactory.create()
         returning_member = MemberFactory.create()
         newer_member = MemberFactory.create()
+        AssociationMembershipFactory.create(
+            member=former_member,
+            start_date=datetime.date(2019, 3, 1),
+            end_date=datetime.date(2020, 2, 29),
+        )
         AssociationMembershipFactory.create(
             member=returning_member,
             start_date=datetime.date(2021, 3, 1),
@@ -226,6 +232,7 @@ class TestWaitingListAPIView(TapirIntegrationTest):
         AssociationMembershipFactory.create(
             member=newer_member, start_date=datetime.date(2023, 3, 1)
         )
+        former = WaitingListEntryFactory.create(member=former_member)
         returning = WaitingListEntryFactory.create(member=returning_member)
         newer = WaitingListEntryFactory.create(member=newer_member)
         without_membership = WaitingListEntryFactory.create(
@@ -233,27 +240,50 @@ class TestWaitingListAPIView(TapirIntegrationTest):
         )
         interested = WaitingListEntryFactory.create()
         url = reverse("waiting_list:api_list")
+        entries_without_membership = sorted([without_membership.id, interested.id])
 
         for order_by, expected in (
-            ("member_since", [returning.id, newer.id, without_membership.id]),
-            ("-member_since", [newer.id, returning.id, without_membership.id]),
+            ("member_since", [former.id, returning.id, newer.id]),
+            ("-member_since", [newer.id, returning.id, former.id]),
         ):
             with self.subTest(order_by=order_by):
                 response = self.client.get(
                     url,
                     {
                         "order_by": order_by,
-                        "member_type": "existing_members",
+                        "member_type": "all",
                         "limit": 10,
                     },
                 )
                 self.assertStatusCode(response, 200)
                 self.assertEqual(
-                    expected, [entry["id"] for entry in response.json()["results"]]
+                    expected + entries_without_membership,
+                    [entry["id"] for entry in response.json()["results"]],
                 )
+
+        response = self.client.get(
+            url,
+            {
+                "member_type": "existing_members",
+                "order_by": "member_since",
+                "limit": 10,
+            },
+        )
+        self.assertStatusCode(response, 200)
+        self.assertEqual(
+            [former.id, returning.id, newer.id],
+            [entry["id"] for entry in response.json()["results"]],
+        )
 
         response = self.client.get(url, {"member_type": "new_members", "limit": 10})
         self.assertStatusCode(response, 200)
+        self.assertCountEqual(
+            entries_without_membership,
+            [entry["id"] for entry in response.json()["results"]],
+        )
+
+        response = self.client.get(reverse("waiting_list:counts"))
+        self.assertStatusCode(response, 200)
         self.assertEqual(
-            [interested.id], [entry["id"] for entry in response.json()["results"]]
+            {"all": 5, "new_members": 2, "existing_members": 3}, response.json()
         )

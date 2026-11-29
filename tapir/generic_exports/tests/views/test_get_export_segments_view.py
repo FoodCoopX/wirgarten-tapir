@@ -106,15 +106,12 @@ class TestGetExportSegmentsView(TapirIntegrationTest):
 
         self.assertStatusCode(response, 403)
 
-    @patch.object(ExportSegmentManager, "registered_export_segments", {})
     def test_get_association_keepsSavedCooperativeSegments(self):
         self._set_parameter(
             key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         self.client.force_login(MemberFactory.create(is_superuser=True))
         url = reverse("generic_exports:export_segments")
-        for segment in MemberSegmentProvider.get_member_segments():
-            ExportSegmentManager.register_segment(segment=segment)
         csv_segment = "members.with_contract_since_more_than_one_year_but_no_coop_share"
         pdf_segment = "members.with_cancelled_shares_in_previous_year"
 
