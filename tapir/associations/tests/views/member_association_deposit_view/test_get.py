@@ -4,6 +4,7 @@ from tapir.associations.models import AssociationDepositTransaction
 from tapir.associations.tests.views.member_association_deposit_view.base import (
     MemberAssociationDepositViewTestCase,
 )
+from tapir.wirgarten.models import Payment
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tests.factories import MemberFactory
 
@@ -33,7 +34,7 @@ class TestMemberAssociationDepositViewGet(MemberAssociationDepositViewTestCase):
         self.assertTrue(response.json()["agreement_requested"])
 
     def test_get_disabledFeature_returns403(self):
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, False)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=False)
         self.assertStatusCode(self.client.get(self.url), 403)
 
     def test_get_otherMember_returns403(self):
@@ -42,13 +43,38 @@ class TestMemberAssociationDepositViewGet(MemberAssociationDepositViewTestCase):
 
     def test_get_memberIncreaseDisabled_hidesIncreaseOption(self):
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, value=False
         )
         self.assertFalse(self.client.get(self.url).json()["can_increase"])
 
     def test_get_adminAndMemberIncreaseDisabled_allowsIncrease(self):
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, value=False
         )
         self.client.force_login(MemberFactory.create(is_superuser=True))
+        self.assertTrue(self.client.get(self.url).json()["can_increase"])
+
+    def test_get_missingConsent_hidesIncreaseOption(self):
+        self.member.sepa_consent = None
+        self.member.save(update_fields=["sepa_consent"])
+
+        self.assertFalse(self.client.get(self.url).json()["can_increase"])
+
+    def test_get_futureConsent_hidesIncreaseOption(self):
+        self.member.sepa_consent = datetime.datetime(2026, 11, 6, tzinfo=datetime.UTC)
+        self.member.save(update_fields=["sepa_consent"])
+
+        self.assertFalse(self.client.get(self.url).json()["can_increase"])
+
+    def test_get_adminPendingFirstAgreement_showsAgreementOption(self):
+        Payment.objects.filter(
+            association_deposit_transaction__member=self.member
+        ).delete()
+        AssociationDepositTransaction.objects.filter(member=self.member).delete()
+        self.membership.deposit_agreement_requested_at = datetime.datetime(
+            2026, 11, 1, tzinfo=datetime.UTC
+        )
+        self.membership.save(update_fields=["deposit_agreement_requested_at"])
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
         self.assertTrue(self.client.get(self.url).json()["can_increase"])

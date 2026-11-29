@@ -47,7 +47,9 @@ export function AssociationDeposit({
       {details.canIncrease && (
         <TapirButton
           variant="outline-primary"
-          text="Einlage erhöhen"
+          text={
+            details.amount === 0 ? "Einlage vereinbaren" : "Einlage erhöhen"
+          }
           onClick={() => setShowIncrease(true)}
         />
       )}
@@ -61,7 +63,7 @@ export function AssociationDeposit({
             setDetails(updated);
             setShowIncrease(false);
             setMessage(
-              "Die Erhöhung wurde für den nächsten Einzug vorgemerkt.",
+              "Die Lastschrift wurde für den nächsten Einzug vorgemerkt.",
             );
           }}
         />
