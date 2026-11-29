@@ -109,7 +109,17 @@
             {% if show_cooperative_content %}
                 <td class="text-end">{{ member.coop_shares_total_value|format_currency }} €&nbsp;&nbsp;</td>
             {% endif %}
-            {% if show_deposits %}<td class="text-end">Vereinbart: {{ member.deposit_agreed|format_currency }} €<br/>Exportiert: {{ member.deposit_exported|format_currency }} €</td>{% endif %}
+            {% if show_deposits %}
+                <td class="text-end text-nowrap">
+                    <span title="Vereinbart">{{ member.deposit_agreed|format_currency }} €</span>
+                    <small class="text-muted" title="Exportiert oder erhalten">({{ member.deposit_exported|format_currency }} €)</small>
+                    {% if member.deposit_agreement_requested %}
+                        <span class="material-icons align-middle fs-6"
+                              title="Individuelle Vereinbarung angefragt"
+                              aria-label="Individuelle Vereinbarung angefragt">pending_actions</span>
+                    {% endif %}
+                </td>
+            {% endif %}
             <td class="text-end">{{ member.monthly_payment|format_currency }} €&nbsp;&nbsp;</td>
             <td class="text-end">
                 {% if not member.current_member_contribution and not member.future_member_contribution_amount %}

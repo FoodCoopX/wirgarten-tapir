@@ -18,6 +18,7 @@ class ParameterKeys:
     ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE = (
         "wirgarten.associations.deposit.allow_member_increase"
     )
+    ASSOCIATION_DEPOSIT_SIGNUP_TEXT = "wirgarten.associations.deposit.signup_text"
     ASSOCIATION_DEPOSIT_NAME = "wirgarten.associations.deposit.name"
     ASSOCIATION_DEPOSIT_MINIMUM = "wirgarten.associations.deposit.minimum"
     ASSOCIATION_DEPOSIT_INCREMENT = "wirgarten.associations.deposit.increment"

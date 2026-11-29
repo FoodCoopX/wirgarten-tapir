@@ -9751,6 +9751,14 @@ components:
         * `no_favorites` - no_favorites
         * `got_favorite` - got_favorite
         * `no_match` - no_match
+    AssociationDepositPaymentOptionEnum:
+      enum:
+      - once
+      - individual_agreement
+      type: string
+      description: |-
+        * `once` - Einmalzahlung
+        * `individual_agreement` - Individuelle Vereinbarung
     AssociationMembership:
       type: object
       properties:
@@ -9773,6 +9781,10 @@ components:
         end_date:
           type: string
           format: date
+          nullable: true
+        deposit_agreement_requested_at:
+          type: string
+          format: date-time
           nullable: true
         cancellation_ts:
           type: string
@@ -9964,6 +9976,8 @@ components:
     BestellWizardBaseDataResponse:
       type: object
       properties:
+        association_deposit:
+          $ref: '#/components/schemas/PublicAssociationDepositSettings'
         price_of_a_share:
           type: number
           format: double
@@ -10049,6 +10063,7 @@ components:
           type: boolean
       required:
       - allow_investing_membership
+      - association_deposit
       - association_membership_types
       - associations_allow_investing_membership
       - contact_mail_address
@@ -10115,6 +10130,18 @@ components:
           type: boolean
         statute_accepted:
           type: boolean
+        association_deposit_amount:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          default: 0.00
+        association_deposit_payment_option:
+          allOf:
+          - $ref: '#/components/schemas/AssociationDepositPaymentOptionEnum'
+          default: once
         number_of_coop_shares:
           type: integer
         pay_coop_shares_in_instalments:
@@ -17733,9 +17760,62 @@ components:
       - product_types_without_capacity
       - show_jokers
       - show_notice_period
+    PublicAssociationDepositSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        name:
+          type: string
+        minimum:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        increment:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        deposit_required_for_supporting_members:
+          type: boolean
+        signup_text:
+          type: string
+        allow_larger_signup:
+          type: boolean
+        allow_individual_agreement:
+          type: boolean
+        individual_agreement_label:
+          type: string
+      required:
+      - allow_individual_agreement
+      - allow_larger_signup
+      - deposit_required_for_supporting_members
+      - enabled
+      - increment
+      - individual_agreement_label
+      - minimum
+      - name
+      - signup_text
     PublicConfirmWaitingListEntryRequestRequest:
       type: object
       properties:
+        association_deposit_amount:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          default: 0.00
+        association_deposit_payment_option:
+          allOf:
+          - $ref: '#/components/schemas/AssociationDepositPaymentOptionEnum'
+          default: once
         entry_id:
           type: string
           minLength: 1

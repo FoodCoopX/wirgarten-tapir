@@ -8,6 +8,8 @@ from tapir.accounts.models import TapirUser
 from tapir.associations.models import (
     AssociationDepositTransaction,
     AssociationDepositAgreedLogEntry,
+    AssociationMembership,
+    AssociationMembershipUpdatedLogEntry,
 )
 from tapir.associations.services.association_deposit_amount_validator import (
     AssociationDepositAmountValidator,
@@ -15,11 +17,28 @@ from tapir.associations.services.association_deposit_amount_validator import (
 from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
 from tapir.payments.services.payment_due_date_calculator import PaymentDueDateCalculator
+from tapir.log.util import freeze_for_log
 from tapir.wirgarten.models import Member, Payment
 from tapir.wirgarten.utils import get_now
 
 
 class AssociationDepositPaymentCreator:
+    @staticmethod
+    def clear_agreement_requests(member: Member, actor: TapirUser | None) -> None:
+        memberships = AssociationMembership.objects.filter(
+            member=member, deposit_agreement_requested_at__isnull=False
+        )
+        for membership in memberships:
+            before_changes = freeze_for_log(membership)
+            membership.deposit_agreement_requested_at = None
+            membership.save(update_fields=["deposit_agreement_requested_at"])
+            AssociationMembershipUpdatedLogEntry().populate(
+                old_frozen=before_changes,
+                new_model=membership,
+                actor=actor,
+                user=member,
+            ).save()
+
     @staticmethod
     def validate_payment(member: Member, amount: Decimal, cache: dict) -> None:
         AssociationDepositAmountValidator.validate_positive_amount(amount)
@@ -28,9 +47,10 @@ class AssociationDepositPaymentCreator:
                 "Für den Einzug ist eine gültige SEPA-Zustimmung erforderlich."
             )
 
-    @staticmethod
+    @classmethod
     @transaction.atomic
     def create_deposit_and_payment(
+        cls,
         member: Member,
         amount: Decimal,
         start_date: datetime.date,
@@ -59,4 +79,5 @@ class AssociationDepositPaymentCreator:
         AssociationDepositAgreedLogEntry(amount=amount).populate(
             actor=actor, user=member
         ).save()
+        cls.clear_agreement_requests(member=member, actor=actor)
         return payment
