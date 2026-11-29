@@ -2,7 +2,8 @@ import datetime
 
 from django.urls import reverse
 
-from tapir.payments.config import IntendedUseTokens
+from tapir.payments.config import IntendedUseTokens, PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+from tapir.payments.views import PaymentIntendedUsePreviewContractsApiView
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
@@ -173,3 +174,30 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
         )
         self.assertEqual("", response_content["error"])
         self.assertEqual(member.id, response_content["members"][2]["id"])
+
+    def test_getRandomPayments_depositSharesMandate_excludesDepositFromContractTotal(
+        self,
+    ):
+        mock_timezone(test=self, now=datetime.datetime(2026, 6, 1))
+        subscription = SubscriptionFactory.create(start_date=datetime.date(2026, 6, 1))
+        contract = PaymentFactory.create(
+            mandate_ref__member=subscription.member,
+            due_date=datetime.date(2026, 6, 15),
+            amount=100,
+            type="Gemüse",
+            subscription_payment_range_start=datetime.date(2026, 6, 1),
+            subscription_payment_range_end=datetime.date(2026, 6, 30),
+        )
+        PaymentFactory.create(
+            mandate_ref=contract.mandate_ref,
+            due_date=contract.due_date,
+            amount=200,
+            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+        )
+
+        payments = PaymentIntendedUsePreviewContractsApiView._get_random_payments(
+            cache={}
+        )
+
+        self.assertEqual(1, len(payments))
+        self.assertEqual(100, payments[0].amount)

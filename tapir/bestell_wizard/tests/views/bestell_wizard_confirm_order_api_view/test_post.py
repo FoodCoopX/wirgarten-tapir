@@ -1691,7 +1691,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         )
         self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT, True
+            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, True
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(

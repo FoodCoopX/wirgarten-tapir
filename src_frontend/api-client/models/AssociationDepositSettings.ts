@@ -65,13 +65,13 @@ export interface AssociationDepositSettings {
    * @type {boolean}
    * @memberof AssociationDepositSettings
    */
-  allowSignupWithoutDeposit: boolean;
+  allowIndividualAgreement: boolean;
   /**
    *
    * @type {string}
    * @memberof AssociationDepositSettings
    */
-  signupWithoutDepositLabel: string;
+  individualAgreementLabel: string;
 }
 
 /**
@@ -97,13 +97,13 @@ export function instanceOfAssociationDepositSettings(
   )
     return false;
   if (
-    !("allowSignupWithoutDeposit" in value) ||
-    value["allowSignupWithoutDeposit"] === undefined
+    !("allowIndividualAgreement" in value) ||
+    value["allowIndividualAgreement"] === undefined
   )
     return false;
   if (
-    !("signupWithoutDepositLabel" in value) ||
-    value["signupWithoutDepositLabel"] === undefined
+    !("individualAgreementLabel" in value) ||
+    value["individualAgreementLabel"] === undefined
   )
     return false;
   return true;
@@ -131,8 +131,8 @@ export function AssociationDepositSettingsFromJSONTyped(
       json["deposit_required_for_supporting_members"],
     signupText: json["signup_text"],
     allowLargerSignup: json["allow_larger_signup"],
-    allowSignupWithoutDeposit: json["allow_signup_without_deposit"],
-    signupWithoutDepositLabel: json["signup_without_deposit_label"],
+    allowIndividualAgreement: json["allow_individual_agreement"],
+    individualAgreementLabel: json["individual_agreement_label"],
   };
 }
 
@@ -159,7 +159,7 @@ export function AssociationDepositSettingsToJSONTyped(
       value["depositRequiredForSupportingMembers"],
     signup_text: value["signupText"],
     allow_larger_signup: value["allowLargerSignup"],
-    allow_signup_without_deposit: value["allowSignupWithoutDeposit"],
-    signup_without_deposit_label: value["signupWithoutDepositLabel"],
+    allow_individual_agreement: value["allowIndividualAgreement"],
+    individual_agreement_label: value["individualAgreementLabel"],
   };
 }

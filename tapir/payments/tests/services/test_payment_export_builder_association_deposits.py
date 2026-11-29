@@ -28,7 +28,7 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
     def setUp(self):
         super().setUp()
         self.today = datetime.date(2026, 11, 5)
-        mock_timezone(self, datetime.datetime(2026, 11, 5, 12))
+        mock_timezone(test=self, now=datetime.datetime(2026, 11, 5, 12))
         for key, value in (
             (ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True),
             (ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION),
@@ -36,9 +36,9 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
             (ParameterKeys.PAYMENT_ORGANISATION_IBAN, "NL88ABNA2011060885"),
             (ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, "DE98ZZZ09999999999"),
         ):
-            self._set_parameter(key, value)
+            self._set_parameter(key=key, value=value)
 
-    def create_membership(
+    def _create_membership(
         self,
         iban: str = "NL88ABNA2011060885",
         last_name: str = "Testperson",
@@ -54,7 +54,7 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
             member=member, start_date=self.today, end_date=None
         )
 
-    def create_payment(self, membership: AssociationMembership):
+    def _create_payment(self, membership: AssociationMembership):
         return AssociationDepositPaymentCreator.create_deposit_and_payment(
             member=membership.member,
             amount=Decimal("200"),
@@ -63,7 +63,7 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
             cache={},
         )
 
-    def export(self):
+    def _export(self):
         return PaymentExportBuilder.export_all_unexported_payments(
             reference_date=self.today, send_mail=False, cache={}
         )
@@ -71,19 +71,21 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
     def test_exportAllUnexportedPayments_default_exportsDepositTransaction(
         self,
     ):
-        membership = self.create_membership()
-        payment = self.create_payment(membership)
+        membership = self._create_membership()
+        payment = self._create_payment(membership=membership)
 
-        self.export()
+        self._export()
         payment.refresh_from_db()
         self.assertEqual(PAYMENT_TYPE_ASSOCIATION_DEPOSIT, payment.transaction.type)
 
     def test_exportAllUnexportedPayments_memberExcluded_exportsDepositLikeCoopShares(
         self,
     ):
-        self._set_parameter(ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, True)
-        membership = self.create_membership()
-        payment = self.create_payment(membership)
+        self._set_parameter(
+            key=ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, value=True
+        )
+        membership = self._create_membership()
+        payment = self._create_payment(membership=membership)
         PaymentExportExclusionPeriodFactory.create(
             member=membership.member, start_date=self.today, end_date=None
         )
@@ -101,7 +103,19 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
                 pk=payment.pk,
             ).exists()
         )
-        self.assertEqual([], self.export())
+        self.assertEqual([], self._export())
         payment.refresh_from_db()
         self.assertIsNotNone(payment.transaction_id)
         self.assertFalse(payment.excluded_from_export)
+
+    def test_exportAllUnexportedPayments_depositsExcluded_leavesDepositUnexported(self):
+        membership = self._create_membership()
+        payment = self._create_payment(membership=membership)
+
+        PaymentExportBuilder.export_all_unexported_payments(
+            reference_date=self.today, send_mail=False, include_deposits=False, cache={}
+        )
+
+        payment.refresh_from_db()
+        self.assertIsNone(payment.transaction_id)
+        self.assertEqual(1, Payment.objects.filter(pk=payment.pk).count())
