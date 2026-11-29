@@ -56,7 +56,7 @@ class TestAssociationDepositDepartureExport(TapirIntegrationTest):
 
         self.assertCountEqual(
             [memberships[1].member_id, memberships[2].member_id],
-            result.values_list("pk", flat=True),
+            result.values_list("id", flat=True),
         )
 
     def test_getMembers_noCompletedGrowingPeriod_returnsEmptyQueryset(self):

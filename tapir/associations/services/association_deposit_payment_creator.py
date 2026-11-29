@@ -47,9 +47,10 @@ class AssociationDepositPaymentCreator:
                 "Für den Einzug ist eine gültige SEPA-Zustimmung erforderlich."
             )
 
-    @staticmethod
+    @classmethod
     @transaction.atomic
     def create_deposit_and_payment(
+        cls,
         member: Member,
         amount: Decimal,
         start_date: datetime.date,
@@ -78,7 +79,5 @@ class AssociationDepositPaymentCreator:
         AssociationDepositAgreedLogEntry(amount=amount).populate(
             actor=actor, user=member
         ).save()
-        AssociationDepositPaymentCreator.clear_agreement_requests(
-            member=member, actor=actor
-        )
+        cls.clear_agreement_requests(member=member, actor=actor)
         return payment

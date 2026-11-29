@@ -12,11 +12,6 @@
  * Do not edit the class manually.
  */
 
-import type { AssociationDepositSettings } from "./AssociationDepositSettings";
-import {
-  AssociationDepositSettingsFromJSON,
-  AssociationDepositSettingsToJSON,
-} from "./AssociationDepositSettings";
 import type { AssociationMembershipType } from "./AssociationMembershipType";
 import {
   AssociationMembershipTypeFromJSON,
@@ -42,6 +37,11 @@ import {
   LegalStatusEnumFromJSON,
   LegalStatusEnumToJSON,
 } from "./LegalStatusEnum";
+import type { PublicAssociationDepositSettings } from "./PublicAssociationDepositSettings";
+import {
+  PublicAssociationDepositSettingsFromJSON,
+  PublicAssociationDepositSettingsToJSON,
+} from "./PublicAssociationDepositSettings";
 import type { SolidarityStepPositionEnum } from "./SolidarityStepPositionEnum";
 import {
   SolidarityStepPositionEnumFromJSON,
@@ -56,10 +56,10 @@ import {
 export interface BestellWizardBaseDataResponse {
   /**
    *
-   * @type {AssociationDepositSettings}
+   * @type {PublicAssociationDepositSettings}
    * @memberof BestellWizardBaseDataResponse
    */
-  associationDeposit: AssociationDepositSettings;
+  associationDeposit: PublicAssociationDepositSettings;
   /**
    *
    * @type {number}
@@ -414,7 +414,7 @@ export function BestellWizardBaseDataResponseFromJSONTyped(
     return json;
   }
   return {
-    associationDeposit: AssociationDepositSettingsFromJSON(
+    associationDeposit: PublicAssociationDepositSettingsFromJSON(
       json["association_deposit"],
     ),
     priceOfAShare: json["price_of_a_share"],
@@ -476,7 +476,7 @@ export function BestellWizardBaseDataResponseToJSONTyped(
   }
 
   return {
-    association_deposit: AssociationDepositSettingsToJSON(
+    association_deposit: PublicAssociationDepositSettingsToJSON(
       value["associationDeposit"],
     ),
     price_of_a_share: value["priceOfAShare"],
