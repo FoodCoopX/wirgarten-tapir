@@ -19,11 +19,11 @@ class TestAssociationDepositDepartureExport(TapirIntegrationTest):
 
     def setUp(self):
         super().setUp()
-        mock_timezone(self, datetime.datetime(2026, 11, 23, 12))
+        mock_timezone(test=self, now=datetime.datetime(2026, 11, 23, 12))
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
 
     def test_getMembers_nonCalendarGrowingPeriod_includesBothBoundariesOnly(self):
         GrowingPeriodFactory.create(
@@ -96,3 +96,23 @@ class TestAssociationDepositDepartureExport(TapirIntegrationTest):
         )
 
         self.assertQuerySetEqual(members, [departed.member], ordered=False)
+
+    def test_getMembers_departedWithOnlyUnpaidDeposit_excludesUnreceivedMoney(self):
+        GrowingPeriodFactory.create(
+            start_date=datetime.date(2025, 3, 1), end_date=datetime.date(2026, 2, 28)
+        )
+        membership = AssociationMembershipFactory.create(
+            start_date=datetime.date(2025, 3, 1), end_date=datetime.date(2026, 2, 28)
+        )
+        AssociationDepositTransaction.objects.create(
+            member=membership.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=200,
+            valid_at=membership.start_date,
+        )
+
+        members = AssociationDepositDepartureExport.get_members(
+            reference_datetime=datetime.datetime(2026, 11, 23, 12)
+        )
+
+        self.assertFalse(members.exists())
