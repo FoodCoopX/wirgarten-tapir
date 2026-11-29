@@ -110,7 +110,10 @@ const Step6DAssociationDeposit: React.FC<
               step={depositSettings.increment}
               value={value}
               disabled={!depositSettings.allowLargerSignup}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setShowError(false);
+              }}
               isInvalid={showError}
             />
             <Form.Text>
