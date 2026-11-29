@@ -1,5 +1,5 @@
 import datetime
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from django.utils import timezone
 from tapir.mail.triggers.transactional_trigger import (
@@ -41,10 +41,10 @@ class TestTriggerAssociationMembershipEndsTodayMails(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_triggerAssociationMembershipEndsTodayMails_importedDeposit_includesImportedAmount(
-        self, mock_fire_action: Mock
+        self, mock_fire_action: MagicMock
     ):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         membership = self.create_membership_that_should_trigger_a_mail()
         AssociationDepositTransaction.objects.create(
