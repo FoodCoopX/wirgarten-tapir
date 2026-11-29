@@ -10,8 +10,8 @@ from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
-from tapir.associations.services.association_deposit_policy import (
-    AssociationDepositPolicy,
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
 )
 from tapir.associations.services.association_deposit_signup_handler import (
     AssociationDepositSignupHandler,
@@ -147,12 +147,7 @@ class WaitingListEntryConfirmationApplier:
                 subscriptions=new_subscriptions,
             )
 
-            if AssociationDepositPolicy.is_deposit_required(
-                has_products=waiting_list_entry.product_wishes.filter(
-                    quantity__gt=0
-                ).exists(),
-                cache=cache,
-            ):
+            if association_deposits_enabled(cache):
                 AssociationDepositSignupHandler.create_signup_deposit(
                     membership=membership,
                     amount=validated_data["association_deposit_amount"],

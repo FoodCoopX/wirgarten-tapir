@@ -700,7 +700,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         )
         self.assertFalse(Member.objects.exists())
 
-    def prepare_deposit_confirmation(self, with_product: bool = False):
+    def _prepare_deposit_confirmation(self, with_product: bool = False):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -710,7 +710,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
             member=None,
             email="deposit-waiting@example.test",
         )
-        mock_timezone(self, datetime.datetime(2026, 11, 5, 12))
+        mock_timezone(test=self, now=datetime.datetime(2026, 11, 5, 12))
         GrowingPeriodFactory.create(
             start_date=datetime.date(2026, 1, 1), end_date=datetime.date(2027, 12, 31)
         )
@@ -737,7 +737,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         }
 
     def test_post_newMemberAgreesDeposit_createsPaymentForMember(self):
-        entry, data = self.prepare_deposit_confirmation(with_product=True)
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
         data["association_deposit_amount"] = "200"
 
         response = self.client.post(
@@ -755,10 +755,52 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
             .amount,
         )
 
+    def test_post_voluntarySupportingDeposit_createsSinglePayment(self):
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+        )
+        data["association_deposit_amount"] = "200"
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        deposit = AssociationDepositTransaction.objects.get()
+        self.assertEqual(
+            AssociationMembership.objects.get().member_id, deposit.member_id
+        )
+        self.assertEqual(Decimal("200"), deposit.payments.get().amount)
+
+    def test_post_exemptSupportingMemberWithoutDepositAndConsent_createsNoDeposit(self):
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+        )
+        data.update(association_deposit_amount="0", sepa_allowed=False)
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertIsNone(
+            AssociationMembership.objects.get().deposit_agreement_requested_at
+        )
+
     def test_post_depositWithoutProductAndSepaConsent_rejectsBeforeExternalUserCreation(
         self,
     ):
-        entry, data = self.prepare_deposit_confirmation()
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+        )
         data.update(association_deposit_amount="200", sepa_allowed=False)
 
         response = self.client.post(
@@ -773,7 +815,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.mock_keycloak_client.create_user.assert_not_called()
 
     def test_post_missingWaitingListDeposit_keepsEntryWithoutCreatingUser(self):
-        entry, data = self.prepare_deposit_confirmation()
+        entry, data = self._prepare_deposit_confirmation()
 
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
@@ -788,13 +830,14 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.mock_keycloak_client.create_user.assert_not_called()
 
     def test_post_zeroQuantityWaitingWish_doesNotRequireSupportingDeposit(self):
-        entry, data = self.prepare_deposit_confirmation()
+        entry, data = self._prepare_deposit_confirmation()
         self._set_parameter(
             ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
         )
         WaitingListProductWish.objects.create(
             waiting_list_entry=entry, product=ProductFactory.create(), quantity=0
         )
+        data.update(sepa_allowed=False, contract_accepted=False)
 
         response = self.client.post(
             reverse("waiting_list:public_confirm_waiting_list_entry"),
@@ -806,7 +849,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.assertFalse(AssociationDepositTransaction.objects.exists())
 
     def test_post_positiveWaitingWish_requiresDepositEvenIfSupportersAreExempt(self):
-        entry, data = self.prepare_deposit_confirmation(with_product=True)
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
             ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
         )
@@ -825,7 +868,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     def test_post_newMemberRequestsIndividualAgreement_recordsRequestWithoutDeposit(
         self,
     ):
-        entry, data = self.prepare_deposit_confirmation(with_product=True)
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
             ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT, True
         )
@@ -844,7 +887,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         )
 
     def test_post_existingMemberWithDeposit_keepsSinglePayment(self):
-        entry, data = self.prepare_deposit_confirmation(with_product=True)
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
         member = MemberFactory.create(email=entry.email)
         AssociationMembership.objects.create(
             member=member,
