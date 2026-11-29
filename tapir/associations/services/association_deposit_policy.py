@@ -66,7 +66,13 @@ class AssociationDepositPolicy:
         cache: dict,
         payment_option: str,
     ) -> None:
-        if not cls.is_deposit_required(has_products=has_products, cache=cache):
+        if not association_deposits_enabled(cache):
+            return
+        if (
+            not cls.is_deposit_required(has_products=has_products, cache=cache)
+            and amount == 0
+            and payment_option == AssociationDepositPaymentOption.ONCE
+        ):
             return
 
         if payment_option == AssociationDepositPaymentOption.INDIVIDUAL_AGREEMENT:

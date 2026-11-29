@@ -1711,7 +1711,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             AssociationMembership.objects.get().deposit_agreement_requested_at
         )
 
-    def test_post_exemptSupportingMembership_createsNoDeposit(self):
+    def test_post_voluntarySupportingDeposit_createsSinglePayment(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
@@ -1729,6 +1729,39 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             pickup_location_ids=[],
             become_member_now=True,
             association_deposit_amount="200",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        deposit = AssociationDepositTransaction.objects.get()
+        self.assertEqual(
+            AssociationMembership.objects.get().member_id, deposit.member_id
+        )
+        self.assertEqual(Decimal("200"), deposit.payments.get().amount)
+
+    def test_post_exemptSupportingMembershipWithoutDeposit_createsNoDeposit(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(
+            ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, True
+        )
+        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(
+            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            shopping_cart_order={},
+            pickup_location_ids=[],
+            become_member_now=True,
+            association_deposit_amount="0",
         )
 
         response = self.client.post(
