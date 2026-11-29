@@ -5,7 +5,7 @@ von Vereinsbeiträgen, Ernteanteilen und Solidarbeiträgen.
 
 ## Konfiguration
 
-Aktiviere unter „Konfiguration“, Kategorie „Betrieb“, die Vereinseinlagen.
+Aktiviere unter „Konfiguration“, Kategorie „Verein“, die Vereinseinlagen.
 Lege Bezeichnung, Mindestbetrag und Schrittgröße fest. Die Schrittgröße gilt
 auch für Erhöhungen durch die Verwaltung und bleibt deshalb bei aktivierten
 Einlagen sichtbar.
