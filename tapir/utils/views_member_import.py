@@ -1,10 +1,11 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.views import View
 from django.views.generic import TemplateView
 from drf_spectacular.utils import extend_schema
 from rest_framework import parsers, permissions
 from rest_framework.exceptions import ValidationError
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -36,12 +37,12 @@ class MemberImportPreviewView(APIView):
         operation_id="member_import_preview",
         tags=["member import"],
     )
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         serializer = MemberImportUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
             token, result = MemberImportService.preview(
-                file=serializer.validated_data["file"], user_id=request.user.pk
+                file=serializer.validated_data["file"], user_id=request.user.id
             )
         except TapirDataImportException as error:
             raise ValidationError({"detail": str(error)}) from error
@@ -59,12 +60,12 @@ class MemberImportApplyView(APIView):
         operation_id="member_import_apply",
         tags=["member import"],
     )
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         serializer = MemberImportApplySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
             result = MemberImportService.apply(
-                user_id=request.user.pk, token=serializer.validated_data["token"]
+                user_id=request.user.id, token=serializer.validated_data["token"]
             )
         except TapirDataImportException as error:
             raise ValidationError({"detail": str(error)}) from error
@@ -74,7 +75,7 @@ class MemberImportApplyView(APIView):
 class MemberImportTemplateView(LoginRequiredMixin, PermissionRequiredMixin, View):
     permission_required = Permission.Coop.MANAGE
 
-    def get(self, request):
+    def get(self, request: HttpRequest) -> HttpResponse:
         response = HttpResponse(
             MemberImportService.build_template(), content_type="text/csv; charset=utf-8"
         )

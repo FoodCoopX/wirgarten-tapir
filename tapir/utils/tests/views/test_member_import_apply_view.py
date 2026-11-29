@@ -34,7 +34,7 @@ class TestMemberImportApplyView(TapirIntegrationTest):
         file = SimpleUploadedFile(
             "members.csv", b"Nr;Mailadresse\n101;mika@example.test\n"
         )
-        token, _ = MemberImportService.preview(file=file, user_id=admin.pk)
+        token, _ = MemberImportService.preview(file=file, user_id=admin.id)
         response = self.client.post(
             reverse("utils:member_import_apply"), {"token": token}
         )
@@ -43,7 +43,7 @@ class TestMemberImportApplyView(TapirIntegrationTest):
         member = Member.objects.get(member_no=101)
         self.assertEqual("mika@example.test", member.email)
         self.assertEqual(
-            admin.pk, MemberImportedLogEntry.objects.get(user=member).actor_id
+            admin.id, MemberImportedLogEntry.objects.get(user=member).actor_id
         )
         self.assertStatusCode(
             self.client.post(reverse("utils:member_import_apply"), {"token": token}),
@@ -56,7 +56,7 @@ class TestMemberImportApplyView(TapirIntegrationTest):
             "members.csv", b"Nr;Mailadresse\n101;mika@example.test\n"
         )
         other_admin = MemberFactory.create(is_superuser=True)
-        token, _ = MemberImportService.preview(file=file, user_id=other_admin.pk)
+        token, _ = MemberImportService.preview(file=file, user_id=other_admin.id)
         response = self.client.post(
             reverse("utils:member_import_apply"), {"token": token}
         )

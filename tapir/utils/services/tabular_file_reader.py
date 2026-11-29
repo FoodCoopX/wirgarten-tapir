@@ -1,6 +1,7 @@
 import csv
 import datetime
 import io
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from zipfile import BadZipFile
@@ -70,7 +71,7 @@ class TabularFileReader:
             ) from error
 
     @classmethod
-    def read_rows(cls, rows) -> TabularData:
+    def read_rows(cls, rows: Iterable[Iterable[object]]) -> TabularData:
         rows = iter(rows)
         headers = [cls.cell_to_string(value).strip() for value in next(rows, [])]
         if not any(headers):
@@ -105,7 +106,7 @@ class TabularFileReader:
         return TabularData(headers=named_headers, rows=result)
 
     @staticmethod
-    def cell_to_string(value) -> str:
+    def cell_to_string(value: object) -> str:
         if value is None:
             return ""
         if isinstance(value, datetime.datetime):

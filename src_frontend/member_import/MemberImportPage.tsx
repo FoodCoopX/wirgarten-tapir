@@ -74,8 +74,9 @@ export default function MemberImportPage({
         versendet.
       </p>
       <p>
-        Abholorte und Vereinsmitgliedschaftstypen müssen vorher angelegt sein.
-        Fehler bitte in der Datei korrigieren und die Datei erneut hochladen.
+        Verwendete Abholorte und Vereinsmitgliedschaftstypen müssen vorher
+        angelegt sein. Fehler bitte in der Datei korrigieren und die Datei
+        erneut hochladen.
       </p>
       <Button href={templateUrl} variant="outline-secondary" className="mb-3">
         Vorlage herunterladen
