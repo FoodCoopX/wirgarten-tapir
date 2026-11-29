@@ -7,7 +7,7 @@ from tapir.associations.models import AssociationDepositPaymentOption
 
 from tapir.associations.serializers import (
     AssociationMembershipTypeSerializer,
-    AssociationDepositSettingsSerializer,
+    PublicAssociationDepositSettingsSerializer,
 )
 from tapir.core.config import LEGAL_STATUS_OPTIONS
 from tapir.bestell_wizard.services.growing_period_choice_builder import (
@@ -198,7 +198,7 @@ class BestellWizardGrowingPeriodChoiceSerializer(serializers.Serializer):
 
 
 class BestellWizardBaseDataResponseSerializer(serializers.Serializer):
-    association_deposit = AssociationDepositSettingsSerializer()
+    association_deposit = PublicAssociationDepositSettingsSerializer()
     price_of_a_share = serializers.FloatField()
     coop_min_shares = serializers.IntegerField()
     coop_share_instalments_enabled = serializers.BooleanField()

@@ -57,7 +57,7 @@ class TestCollectAssociationDepositViewPost(TapirIntegrationTest):
         )
         mock_create_payments.assert_called_once_with(
             member=self.member,
-            actor=TapirUser.objects.get(pk=self.admin.pk),
+            actor=TapirUser.objects.get(id=self.admin.id),
             cache=cache,
         )
 

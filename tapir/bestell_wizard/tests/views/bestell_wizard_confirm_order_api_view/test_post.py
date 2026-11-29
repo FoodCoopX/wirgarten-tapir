@@ -25,6 +25,7 @@ from tapir.bestell_wizard.services.questionnaire_source_service import (
 )
 from tapir.configuration.models import TapirParameter
 from tapir.core.config import LEGAL_STATUS_COMPANY, LEGAL_STATUS_ASSOCIATION
+from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
@@ -1657,9 +1658,9 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     def test_post_missingRequiredDeposit_rejectsBeforeExternalUserCreation(self):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data["association_membership_type_id"] = (
             AssociationMembershipTypeFactory.create().pk
@@ -1678,7 +1679,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     def test_post_depositsDisabled_ignoresDepositSelection(self):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
@@ -1701,11 +1702,11 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     def test_post_individualAgreement_recordsRequestWithoutDeposit(self):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, True
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, value=True
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
@@ -1727,14 +1728,15 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     def test_post_voluntarySupportingDeposit_createsSinglePayment(self):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         self._set_parameter(
-            ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, True
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
@@ -1760,14 +1762,15 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     def test_post_exemptSupportingMembershipWithoutDeposit_createsNoDeposit(self):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         self._set_parameter(
-            ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, True
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
@@ -1789,14 +1792,15 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
 
     def test_post_allProductsWaitlistedAndJoiningNow_createsDepositPayment(self):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         self._set_parameter(
-            ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, True
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
@@ -1820,4 +1824,40 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             Payment.objects.get(
                 association_deposit_transaction__member=entry.member
             ).amount,
+        )
+
+    def test_post_allProductsWaitlistedAndJoiningLater_createsNoDepositPaymentOrRequest(
+        self,
+    ):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            shopping_cart_waiting_list=data["shopping_cart_order"],
+            shopping_cart_order={},
+            become_member_now=False,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            association_deposit_amount="200",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertFalse(
+            Payment.objects.filter(type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT).exists()
+        )
+        self.assertFalse(
+            AssociationMembership.objects.filter(
+                deposit_agreement_requested_at__isnull=False
+            ).exists()
         )

@@ -24,9 +24,13 @@ export function AssociationDeposit({
   const [paymentAction, setPaymentAction] = useState<"change" | "collect">();
   const [message, setMessage] = useState("");
   useEffect(() => {
-    setDetails(undefined);
     setPaymentAction(undefined);
     setMessage("");
+    loadDetails();
+  }, [memberId]);
+
+  function loadDetails() {
+    setDetails(undefined);
     api
       .associationsApiMemberAssociationDepositRetrieve({ memberId })
       .then(setDetails)
@@ -37,7 +41,7 @@ export function AssociationDeposit({
           setToastDatas,
         ),
       );
-  }, [memberId]);
+  }
   if (!details) return null;
   return (
     <section className="mt-3">
@@ -70,6 +74,10 @@ export function AssociationDeposit({
           collecting={paymentAction === "collect"}
           setToastDatas={setToastDatas}
           onHide={() => setPaymentAction(undefined)}
+          onReload={() => {
+            setPaymentAction(undefined);
+            loadDetails();
+          }}
           onSaved={(updated) => {
             setDetails(updated);
             setPaymentAction(undefined);
