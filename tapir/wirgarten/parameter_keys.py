@@ -2,6 +2,25 @@ PREFIX = "wirgarten"
 
 
 class ParameterKeys:
+    ASSOCIATION_DEPOSIT_ENABLED = "wirgarten.associations.deposit.enabled"
+    ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT = (
+        "wirgarten.associations.deposit.allow_individual_agreement"
+    )
+    ASSOCIATION_DEPOSIT_INDIVIDUAL_AGREEMENT_LABEL = (
+        "wirgarten.associations.deposit.individual_agreement_label"
+    )
+    ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT = (
+        "wirgarten.associations.deposit.supporting_members_must_deposit"
+    )
+    ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP = (
+        "wirgarten.associations.deposit.allow_larger_signup"
+    )
+    ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE = (
+        "wirgarten.associations.deposit.allow_member_increase"
+    )
+    ASSOCIATION_DEPOSIT_NAME = "wirgarten.associations.deposit.name"
+    ASSOCIATION_DEPOSIT_MINIMUM = "wirgarten.associations.deposit.minimum"
+    ASSOCIATION_DEPOSIT_INCREMENT = "wirgarten.associations.deposit.increment"
     MEMBER_PICKUP_LOCATION_CHANGE_UNTIL = (
         f"{PREFIX}.member.pickup_location_change_until"
     )
