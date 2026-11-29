@@ -131,6 +131,36 @@ class TestGetExportSegmentsView(TapirIntegrationTest):
         self.assertIn(csv_segment, segment_ids)
         self.assertIn(pdf_segment, segment_ids)
 
+    def test_get_depositsDisabled_hidesDepositSegment(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, False)
+        self._login_as_admin()
+
+        response = self.client.get(reverse("generic_exports:export_segments"))
+
+        self.assertStatusCode(response, 200)
+        self.assertNotIn(
+            "association_deposit_departures",
+            [segment["id"] for segment in response.json()],
+        )
+
+    def test_get_depositsEnabled_includesDepositSegment(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._login_as_admin()
+
+        response = self.client.get(reverse("generic_exports:export_segments"))
+
+        self.assertStatusCode(response, 200)
+        self.assertIn(
+            "association_deposit_departures",
+            [segment["id"] for segment in response.json()],
+        )
+
     def get_test_segments(self):
         return [
             ExportSegment(

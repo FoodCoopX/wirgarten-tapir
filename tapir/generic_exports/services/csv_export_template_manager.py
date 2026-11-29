@@ -1,5 +1,12 @@
 from django.http import Http404
 
+from tapir.associations.services.association_deposit_departure_export import (
+    AssociationDepositDepartureExport,
+)
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
+
 from tapir.generic_exports.services.csv_templates.template_home_delivery_list import (
     TemplateHomeDeliveryList,
 )
@@ -26,7 +33,8 @@ class CsvExportTemplateManager:
         ]
         if legal_status_is_cooperative(cache=cache):
             template_list.insert(0, TemplateMemberListGeng)
-
+        if association_deposits_enabled(cache=cache):
+            template_list.append(AssociationDepositDepartureExport)
         if any(
             pickup_location.is_home_delivery
             for pickup_location in TapirCache.get_all_pickup_locations(cache=cache)

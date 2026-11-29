@@ -1,3 +1,6 @@
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
 import datetime
 
 from django.contrib.auth.mixins import PermissionRequiredMixin
@@ -22,6 +25,9 @@ from tapir.mail.triggers.transactional_trigger import (
 
 from tapir.accounts.models import UpdateTapirUserLogEntry
 from tapir.associations.apps import AssociationsConfig
+from tapir.associations.services.association_deposit_mail_token_provider import (
+    AssociationDepositMailTokenProvider,
+)
 from tapir.associations.models import (
     AssociationMembershipType,
     AssociationMembershipTypePrice,
@@ -170,6 +176,7 @@ class MemberAssociationMembershipDetails(APIView):
                 {
                     "memberships": memberships,
                     "order_wizard_url": order_wizard_url,
+                    "deposits_enabled": association_deposits_enabled(cache),
                     "contact_email": get_parameter_value(
                         ParameterKeys.SITE_EMAIL, cache=cache
                     ),
@@ -413,7 +420,10 @@ class SetAssociationMembershipEndDateApiView(APIView):
                         "end_date_before": format_date(end_date_before),
                         "end_date_after": format_date(membership.end_date),
                         "membership_type_name": membership.type.name,
-                    },
+                    }
+                    | AssociationDepositMailTokenProvider.build_tokens(
+                        member=membership.member, cache=cache
+                    ),
                 ),
             )
 

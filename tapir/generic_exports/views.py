@@ -77,6 +77,8 @@ class GetExportSegmentsView(APIView):
 
         segment_datas = []
         for segment in ExportSegmentManager.registered_export_segments.values():
+            if segment.is_available is not None and not segment.is_available(cache):
+                continue
             if (
                 segment.cooperative_only
                 and not show_cooperative_segments
