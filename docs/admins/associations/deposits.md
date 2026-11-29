@@ -33,8 +33,8 @@ Die Einlagenbeträge stehen auch im CSV-Export der Mitgliederliste.
 Unter den CSV-Exportvorlagen kannst du „Vereinseinlagen ausgeschiedener
 Mitglieder“ anlegen. Die Übersicht enthält Austritte aus der letzten vor dem
 Exporttermin abgeschlossenen Vertragsperiode und die erfassten Einlagen
-mit Bankdaten. Nur vereinbarte, aber noch nicht eingezogene Beträge werden
-nicht als Rückzahlungsbetrag aufgeführt. Die Auszahlung erfolgt außerhalb
+mit Bankdaten. Die Übersicht berücksichtigt exportierte Lastschriften und als erhalten
+übernommene Beträge. Die Auszahlung erfolgt außerhalb
 von Tapir.
 
 Die Vorlage ist zunächst jährlich für den 1. Januar um 09:00 Uhr eingestellt.
