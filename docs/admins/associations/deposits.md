@@ -41,3 +41,21 @@ Die Vorlage ist zunächst jährlich für den 1. Januar um 09:00 Uhr eingestellt.
 Termin und Empfänger kannst du im Exporteditor anpassen. Entscheidend für
 die enthaltene Vertragsperiode ist der Exporttermin; die Übersicht wird
 nicht automatisch unmittelbar nach jedem Periodenende erstellt.
+
+## Individuelle Vereinbarungen und Erhöhungen
+
+Anfragen findest du über den Filter „Individuelle Vereinbarung erbeten“ in
+der Mitgliederliste. Klärt den Betrag persönlich. Im Profil eines aktiven
+Mitglieds kannst du unter „Vereinseinlage“ mit „Einlage vereinbaren“ den
+vereinbarten positiven Betrag eintragen; er darf unter der regulären
+Mindesteinlage liegen.
+
+Mit der ausdrücklichen Bestätigung wird eine einmalige Lastschrift für den
+nächsten Einzug vorgemerkt und die offene Anfrage abgeschlossen. Dafür muss
+eine gültige SEPA-Zustimmung hinterlegt sein. Eine Anfrage allein erzeugt
+weder eine Einlagenbuchung noch eine Zahlung.
+
+Eine bestehende Einlage kannst du als Verwaltung über „Einlage erhöhen“
+ändern. Hier gelten Mindestbetrag und Schrittgröße; eingezogen wird nur die
+Differenz zum bisher vereinbarten Gesamtbetrag. Das Mitglied kann diese
+Funktion selbst nutzen, wenn sie in der Konfiguration freigeschaltet ist.
