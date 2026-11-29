@@ -22,19 +22,9 @@ class ParameterDefinitionsAssociationDeposit:
     def define_all_parameters_association_deposit(
         cls, importer: ParameterDefinitions
     ) -> None:
-        def deposit_increments_enabled(cache: dict) -> bool:
-            return association_deposits_enabled(cache) and (
-                get_parameter_value(
-                    ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP, cache=cache
-                )
-                or get_parameter_value(
-                    ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, cache=cache
-                )
-            )
-
         def deposit_agreement_enabled(cache: dict) -> bool:
             return association_deposits_enabled(cache) and get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
                 cache=cache,
             )
 
@@ -86,11 +76,12 @@ class ParameterDefinitionsAssociationDeposit:
             datatype=TapirParameterDatatype.DECIMAL,
             initial_value=Decimal("50.00"),
             description="Schrittgröße ab der Mindesteinlage. Bei 200 € Mindestbetrag "
-            "und 50 € Schrittgröße sind beispielsweise 200 €, 250 € und 300 € möglich.",
+            "und 50 € Schrittgröße sind beispielsweise 200 €, 250 € und 300 € möglich. "
+            "Die Schrittgröße gilt auch für Erhöhungen durch die Verwaltung.",
             category=ParameterCategory.BUSINESS,
             order_priority=-102,
             meta=ParameterMeta(
-                show_only_when=deposit_increments_enabled,
+                show_only_when=association_deposits_enabled,
                 validators=[AssociationDepositAmountValidator.validate_positive_amount],
             ),
         )
@@ -129,7 +120,7 @@ class ParameterDefinitionsAssociationDeposit:
         )
 
         importer.parameter_definition(
-            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
             label="Anfrage einer individuellen Einlagenvereinbarung erlauben",
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=False,
@@ -140,7 +131,7 @@ class ParameterDefinitionsAssociationDeposit:
         )
 
         importer.parameter_definition(
-            key=ParameterKeys.ASSOCIATION_DEPOSIT_SIGNUP_WITHOUT_DEPOSIT_LABEL,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_INDIVIDUAL_AGREEMENT_LABEL,
             label="Text der Checkbox für eine individuelle Einlagenvereinbarung",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Ich kann die Mindesteinlage nicht aufbringen und möchte eine individuelle Vereinbarung.",
