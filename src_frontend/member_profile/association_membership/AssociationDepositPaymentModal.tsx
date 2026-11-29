@@ -34,17 +34,14 @@ export default function AssociationDepositPaymentModal({
   const [busy, setBusy] = useState(false);
   const firstAgreement =
     !collecting && details.amount === 0 && details.agreementRequested;
+  const minimum = firstAgreement ? 0.01 : details.minimum;
+  const increment = firstAgreement ? 0.01 : details.increment;
   const newTotal = Number(total);
   const difference = newTotal - details.amount;
   const paymentAmount = collecting ? details.collectableAmount : difference;
   const valid = collecting
     ? paymentAmount > 0
-    : difference > 0 &&
-      isValidDepositAmount(
-        newTotal,
-        firstAgreement ? 0.01 : details.minimum,
-        firstAgreement ? 0.01 : details.increment,
-      );
+    : difference > 0 && isValidDepositAmount(newTotal, minimum, increment);
   let actionLabel = "Einlage erhöhen";
   if (collecting) actionLabel = "Offenen Betrag einziehen";
   else if (firstAgreement) actionLabel = "Einlage vereinbaren";
@@ -119,8 +116,8 @@ export default function AssociationDepositPaymentModal({
                 type="number"
                 inputMode="decimal"
                 value={total}
-                min={firstAgreement ? 0.01 : details.minimum}
-                step={firstAgreement ? 0.01 : details.increment}
+                min={minimum}
+                step={increment}
                 isInvalid={total !== "" && !valid}
                 disabled={busy}
                 onChange={(event) => {
