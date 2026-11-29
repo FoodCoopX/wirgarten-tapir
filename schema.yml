@@ -9851,47 +9851,6 @@ components:
       description: |-
         * `once` - Einmalzahlung
         * `individual_agreement` - Individuelle Vereinbarung
-    AssociationDepositSettings:
-      type: object
-      properties:
-        enabled:
-          type: boolean
-        name:
-          type: string
-        minimum:
-          type: number
-          format: double
-          maximum: 1000000
-          minimum: -1000000
-          exclusiveMaximum: true
-          exclusiveMinimum: true
-        increment:
-          type: number
-          format: double
-          maximum: 1000000
-          minimum: -1000000
-          exclusiveMaximum: true
-          exclusiveMinimum: true
-        deposit_required_for_supporting_members:
-          type: boolean
-        signup_text:
-          type: string
-        allow_larger_signup:
-          type: boolean
-        allow_individual_agreement:
-          type: boolean
-        individual_agreement_label:
-          type: string
-      required:
-      - allow_individual_agreement
-      - allow_larger_signup
-      - deposit_required_for_supporting_members
-      - enabled
-      - increment
-      - individual_agreement_label
-      - minimum
-      - name
-      - signup_text
     AssociationMembership:
       type: object
       properties:
@@ -10110,7 +10069,7 @@ components:
       type: object
       properties:
         association_deposit:
-          $ref: '#/components/schemas/AssociationDepositSettings'
+          $ref: '#/components/schemas/PublicAssociationDepositSettings'
         price_of_a_share:
           type: number
           format: double
@@ -17908,6 +17867,47 @@ components:
       - product_types_without_capacity
       - show_jokers
       - show_notice_period
+    PublicAssociationDepositSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        name:
+          type: string
+        minimum:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        increment:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        deposit_required_for_supporting_members:
+          type: boolean
+        signup_text:
+          type: string
+        allow_larger_signup:
+          type: boolean
+        allow_individual_agreement:
+          type: boolean
+        individual_agreement_label:
+          type: string
+      required:
+      - allow_individual_agreement
+      - allow_larger_signup
+      - deposit_required_for_supporting_members
+      - enabled
+      - increment
+      - individual_agreement_label
+      - minimum
+      - name
+      - signup_text
     PublicConfirmWaitingListEntryRequestRequest:
       type: object
       properties:

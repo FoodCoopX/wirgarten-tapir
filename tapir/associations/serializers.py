@@ -106,7 +106,7 @@ class NumberOfAssociationMembersPerMonthResponseSerializer(Serializer):
     datasets = GraphDatasetSerializer(many=True)
 
 
-class AssociationDepositSettingsSerializer(Serializer):
+class PublicAssociationDepositSettingsSerializer(Serializer):
     enabled = serializers.BooleanField()
     name = CharField()
     minimum = serializers.DecimalField(

@@ -1,8 +1,9 @@
 import { type Dispatch, type SetStateAction, useState } from "react";
-import { Form, Modal } from "react-bootstrap";
+import { Alert, Form, Modal } from "react-bootstrap";
 import {
   type AssociationDepositDetails,
   AssociationsApi,
+  ResponseError,
 } from "../../api-client";
 import TapirButton from "../../components/TapirButton";
 import { useApi } from "../../hooks/useApi";
@@ -15,6 +16,7 @@ interface Props {
   memberId: string;
   details: AssociationDepositDetails;
   onHide: () => void;
+  onReload: () => void;
   onSaved: (details: AssociationDepositDetails) => void;
   setToastDatas: Dispatch<SetStateAction<ToastData[]>>;
 }
@@ -23,6 +25,7 @@ export default function AssociationDepositIncreaseModal({
   memberId,
   details,
   onHide,
+  onReload,
   onSaved,
   setToastDatas,
 }: Readonly<Props>) {
@@ -30,6 +33,7 @@ export default function AssociationDepositIncreaseModal({
   const [total, setTotal] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const firstAgreement = details.amount === 0 && details.agreementRequested;
   const newTotal = Number(total);
   const difference = newTotal - details.amount;
@@ -44,6 +48,7 @@ export default function AssociationDepositIncreaseModal({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !valid || !confirmed) return;
+    setErrorMessage("");
     setBusy(true);
     api
       .associationsApiMemberAssociationDepositCreate({
@@ -54,6 +59,18 @@ export default function AssociationDepositIncreaseModal({
         },
       })
       .then(onSaved)
+      .catch(async (error: unknown) => {
+        if (
+          !(error instanceof ResponseError) ||
+          error.response.status !== 400
+        ) {
+          throw error;
+        }
+        const messages: string[] | Record<string, string[]> =
+          await error.response.clone().json();
+        setErrorMessage(Object.values(messages).flat().join(" "));
+        setConfirmed(false);
+      })
       .catch((error) =>
         handleRequestError(
           error,
@@ -73,6 +90,17 @@ export default function AssociationDepositIncreaseModal({
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
+          {errorMessage && (
+            <Alert variant="danger">
+              <p>{errorMessage}</p>
+              <TapirButton
+                variant="outline-secondary"
+                text="Angaben aktualisieren"
+                onClick={onReload}
+                disabled={busy}
+              />
+            </Alert>
+          )}
           {firstAgreement && (
             <p>
               Trage den mit dem Mitglied vereinbarten Betrag ein. Er wird nach
@@ -103,6 +131,7 @@ export default function AssociationDepositIncreaseModal({
               onChange={(event) => {
                 setTotal(event.target.value);
                 setConfirmed(false);
+                setErrorMessage("");
               }}
             />
             <Form.Text>
