@@ -63,8 +63,8 @@ class TestMemberAssociationDepositViewPost(MemberAssociationDepositViewTestCase)
         )
         self.assertStatusCode(self._post_increase(), 200)
         entry = AssociationDepositAgreedLogEntry.objects.get(amount=50)
-        self.assertEqual(admin.pk, entry.actor_id)
-        self.assertEqual(self.member.pk, entry.user_id)
+        self.assertEqual(admin.id, entry.actor_id)
+        self.assertEqual(self.member.id, entry.user_id)
 
     def test_post_adminFirstAgreement_createsNegotiatedPaymentAndClearsRequest(self):
         Payment.objects.filter(
@@ -87,7 +87,7 @@ class TestMemberAssociationDepositViewPost(MemberAssociationDepositViewTestCase)
         self.membership.refresh_from_db()
         self.assertIsNone(self.membership.deposit_agreement_requested_at)
         log = AssociationMembershipUpdatedLogEntry.objects.get(user=self.member)
-        self.assertEqual(admin.pk, log.actor_id)
+        self.assertEqual(admin.id, log.actor_id)
         self.assertStatusCode(self._post_increase(total_amount="100"), 400)
         self.assertEqual(
             1,
