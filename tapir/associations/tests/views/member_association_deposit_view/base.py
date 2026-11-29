@@ -44,5 +44,5 @@ class MemberAssociationDepositViewTestCase(TapirIntegrationTest):
         )
         self.client.force_login(self.member)
         self.url = reverse(
-            "associations:member_association_deposit", args=[self.member.pk]
+            "associations:member_association_deposit", args=[self.member.id]
         )

@@ -100,7 +100,7 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
                 PaymentExportExclusionPeriodService.build_payment_is_excluded_condition(
                     cache={}
                 ),
-                pk=payment.pk,
+                id=payment.id,
             ).exists()
         )
         self.assertEqual([], self._export())
@@ -118,4 +118,4 @@ class TestPaymentExportBuilderAssociationDeposits(TapirIntegrationTest):
 
         payment.refresh_from_db()
         self.assertIsNone(payment.transaction_id)
-        self.assertEqual(1, Payment.objects.filter(pk=payment.pk).count())
+        self.assertEqual(1, Payment.objects.filter(id=payment.id).count())
