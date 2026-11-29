@@ -53,7 +53,7 @@ class MemberAssociationDepositView(AssociationDepositBaseView):
     def get(self, request: Request, member_id: str) -> Response:
         cache = self.cache
         check_permission_or_self(pk=member_id, request=request)
-        member = get_object_or_404(Member, pk=member_id)
+        member = get_object_or_404(Member, id=member_id)
         details = AssociationDepositMemberService.get_details(
             member=member, actor=request.user, cache=cache
         )
@@ -75,7 +75,7 @@ class MemberAssociationDepositView(AssociationDepositBaseView):
             raise PermissionDenied(
                 "Einlagenerhöhungen sind für Mitglieder nicht aktiviert."
             )
-        member = get_object_or_404(Member, pk=member_id)
+        member = get_object_or_404(Member, id=member_id)
         serializer = IncreaseAssociationDepositRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not serializer.validated_data["confirmation"]:
@@ -113,7 +113,7 @@ class CollectAssociationDepositView(AssociationDepositBaseView):
         responses={200: AssociationDepositDetailsSerializer},
     )
     def post(self, request: Request, member_id: str) -> Response:
-        member = get_object_or_404(Member, pk=member_id)
+        member = get_object_or_404(Member, id=member_id)
         serializer = CollectAssociationDepositRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not serializer.validated_data["confirmation"]:

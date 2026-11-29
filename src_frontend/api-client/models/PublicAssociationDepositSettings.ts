@@ -15,71 +15,71 @@
 /**
  *
  * @export
- * @interface AssociationDepositSettings
+ * @interface PublicAssociationDepositSettings
  */
-export interface AssociationDepositSettings {
+export interface PublicAssociationDepositSettings {
   /**
    *
    * @type {boolean}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   enabled: boolean;
   /**
    *
    * @type {string}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   name: string;
   /**
    *
    * @type {number}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   minimum: number;
   /**
    *
    * @type {number}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   increment: number;
   /**
    *
    * @type {boolean}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   depositRequiredForSupportingMembers: boolean;
   /**
    *
    * @type {string}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   signupText: string;
   /**
    *
    * @type {boolean}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   allowLargerSignup: boolean;
   /**
    *
    * @type {boolean}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   allowIndividualAgreement: boolean;
   /**
    *
    * @type {string}
-   * @memberof AssociationDepositSettings
+   * @memberof PublicAssociationDepositSettings
    */
   individualAgreementLabel: string;
 }
 
 /**
- * Check if a given object implements the AssociationDepositSettings interface.
+ * Check if a given object implements the PublicAssociationDepositSettings interface.
  */
-export function instanceOfAssociationDepositSettings(
+export function instanceOfPublicAssociationDepositSettings(
   value: object,
-): value is AssociationDepositSettings {
+): value is PublicAssociationDepositSettings {
   if (!("enabled" in value) || value["enabled"] === undefined) return false;
   if (!("name" in value) || value["name"] === undefined) return false;
   if (!("minimum" in value) || value["minimum"] === undefined) return false;
@@ -109,16 +109,16 @@ export function instanceOfAssociationDepositSettings(
   return true;
 }
 
-export function AssociationDepositSettingsFromJSON(
+export function PublicAssociationDepositSettingsFromJSON(
   json: any,
-): AssociationDepositSettings {
-  return AssociationDepositSettingsFromJSONTyped(json, false);
+): PublicAssociationDepositSettings {
+  return PublicAssociationDepositSettingsFromJSONTyped(json, false);
 }
 
-export function AssociationDepositSettingsFromJSONTyped(
+export function PublicAssociationDepositSettingsFromJSONTyped(
   json: any,
   ignoreDiscriminator: boolean,
-): AssociationDepositSettings {
+): PublicAssociationDepositSettings {
   if (json == null) {
     return json;
   }
@@ -136,14 +136,14 @@ export function AssociationDepositSettingsFromJSONTyped(
   };
 }
 
-export function AssociationDepositSettingsToJSON(
+export function PublicAssociationDepositSettingsToJSON(
   json: any,
-): AssociationDepositSettings {
-  return AssociationDepositSettingsToJSONTyped(json, false);
+): PublicAssociationDepositSettings {
+  return PublicAssociationDepositSettingsToJSONTyped(json, false);
 }
 
-export function AssociationDepositSettingsToJSONTyped(
-  value?: AssociationDepositSettings | null,
+export function PublicAssociationDepositSettingsToJSONTyped(
+  value?: PublicAssociationDepositSettings | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {

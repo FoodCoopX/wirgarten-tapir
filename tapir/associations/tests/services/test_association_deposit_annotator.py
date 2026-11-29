@@ -58,7 +58,7 @@ class TestAssociationDepositAnnotator(TapirIntegrationTest):
         )
 
         result = AssociationDepositAnnotator.annotate_members(
-            Member.objects.filter(pk=member.pk)
+            Member.objects.filter(id=member.id)
         ).get()
 
         self.assertEqual(375, result.deposit_agreed)
@@ -80,7 +80,7 @@ class TestAssociationDepositAnnotator(TapirIntegrationTest):
         )
 
         result = AssociationDepositAnnotator.annotate_members(
-            Member.objects.filter(pk=member.pk)
+            Member.objects.filter(id=member.id)
         ).get()
 
         self.assertEqual(50, result.deposit_agreed)
