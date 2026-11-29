@@ -461,8 +461,9 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
                 )
 
                 self.assertStatusCode(response, 200)
-                self.assertFalse(response.json()["order_confirmed"])
-                self.assertIn("Pflichtprodukte fehlen", response.json()["error"])
+                self.assert_order_not_confirmed(
+                    response.json(), "Manche Pflichtprodukte fehlen in der Bestellung"
+                )
                 self.assertFalse(Subscription.objects.exists())
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
