@@ -36,5 +36,5 @@ class TestCreateOrUpdatePaymentIfNecessary(TapirIntegrationTest):
 
         self.assertFalse(updated)
         self.assertEqual(
-            [payment.pk], list(Payment.objects.values_list("pk", flat=True))
+            [payment.id], list(Payment.objects.values_list("id", flat=True))
         )
