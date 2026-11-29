@@ -1,9 +1,11 @@
 import datetime
+from decimal import Decimal
 
 from django.urls import reverse
 from rest_framework import status
 
 from tapir.associations.models import AssociationDepositTransaction
+from tapir.associations.tests.factories import AssociationMembershipFactory
 from tapir.core.config import LEGAL_STATUS_ASSOCIATION
 from tapir.solidarity_contribution.tests.factories import SolidarityContributionFactory
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -159,3 +161,33 @@ class TestMemberListView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertIn("contract_status", response.context["filter"].form.fields)
+
+    def test_get_depositEnabled_showsAgreedReceivedAndPendingAgreement(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        membership = AssociationMembershipFactory.create(
+            deposit_agreement_requested_at=datetime.datetime(
+                2026, 11, 5, tzinfo=datetime.UTC
+            )
+        )
+        AssociationDepositTransaction.objects.create(
+            member=membership.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT,
+            amount=Decimal("125"),
+            valid_at=datetime.date(2026, 11, 5),
+        )
+        AssociationDepositTransaction.objects.create(
+            member=membership.member,
+            transaction_type=AssociationDepositTransaction.Type.SUBSCRIPTION,
+            amount=Decimal("75"),
+            valid_at=datetime.date(2026, 11, 5),
+        )
+
+        response = self.client.get(reverse("wirgarten:member_list"))
+
+        self.assertContains(response, "200,00")
+        self.assertContains(response, "125,00")
+        self.assertContains(response, "Individuelle Vereinbarung angefragt")

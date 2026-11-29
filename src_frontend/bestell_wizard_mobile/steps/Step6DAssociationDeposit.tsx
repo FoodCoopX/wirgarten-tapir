@@ -8,6 +8,7 @@ import NextStepButton from "../components/NextStepButton.tsx";
 
 interface Step6DAssociationDepositProps {
   settings: BestellWizardSettings;
+  depositRequired: boolean;
   amount: number | null;
   paymentOption: AssociationDepositPaymentOptionEnum;
   setPaymentOption: (option: AssociationDepositPaymentOptionEnum) => void;
@@ -20,6 +21,7 @@ const Step6DAssociationDeposit: React.FC<
   Readonly<Step6DAssociationDepositProps>
 > = ({
   settings,
+  depositRequired,
   amount,
   paymentOption,
   setPaymentOption,
@@ -29,6 +31,9 @@ const Step6DAssociationDeposit: React.FC<
 }) => {
   const depositSettings = settings.associationDeposit;
   const [value, setValue] = useState(String(amount || depositSettings.minimum));
+  const [skipDeposit, setSkipDeposit] = useState(
+    !depositRequired && (amount == null || amount === 0),
+  );
   const [showError, setShowError] = useState(false);
   const [option, setOption] = useState(paymentOption);
   useEffect(() => {
@@ -36,10 +41,23 @@ const Step6DAssociationDeposit: React.FC<
       setValue(String(amount || depositSettings.minimum));
       setShowError(false);
       setOption(paymentOption);
+      setSkipDeposit(!depositRequired && (amount == null || amount === 0));
     }
-  }, [stepActive, amount, paymentOption, depositSettings.minimum]);
+  }, [
+    stepActive,
+    amount,
+    paymentOption,
+    depositSettings.minimum,
+    depositRequired,
+  ]);
 
   function onNextClicked() {
+    if (!depositRequired && skipDeposit) {
+      setAmount(0);
+      setPaymentOption(AssociationDepositPaymentOptionEnum.Once);
+      goToNextStep();
+      return;
+    }
     if (option === AssociationDepositPaymentOptionEnum.IndividualAgreement) {
       setAmount(0);
       setPaymentOption(option);
@@ -69,27 +87,41 @@ const Step6DAssociationDeposit: React.FC<
       <p>
         {depositSettings.name}: {depositSettings.signupText}
       </p>
-      {option !== AssociationDepositPaymentOptionEnum.IndividualAgreement && (
-        <Form.Group controlId="signup-depositSettings-amount">
-          <Form.Label>{depositSettings.name} (€)</Form.Label>
-          <Form.Control
-            type="number"
-            min={depositSettings.minimum}
-            step={depositSettings.increment}
-            value={value}
-            disabled={!depositSettings.allowLargerSignup}
-            onChange={(event) => setValue(event.target.value)}
-            isInvalid={showError}
-          />
-          <Form.Text>
-            Mindestens {formatCurrency(depositSettings.minimum)}
-            {depositSettings.allowLargerSignup &&
-              `; weitere Schritte von ${formatCurrency(depositSettings.increment)}`}
-            .
-          </Form.Text>
-        </Form.Group>
+      {!depositRequired && (
+        <Form.Check
+          className="mb-3"
+          id="signup-deposit-voluntary"
+          label="Ich möchte freiwillig eine Einlage leisten."
+          checked={!skipDeposit}
+          onChange={(event) => {
+            setSkipDeposit(!event.target.checked);
+            setOption(AssociationDepositPaymentOptionEnum.Once);
+            setShowError(false);
+          }}
+        />
       )}
-      {depositSettings.allowSignupWithoutDeposit && (
+      {(depositRequired || !skipDeposit) &&
+        option !== AssociationDepositPaymentOptionEnum.IndividualAgreement && (
+          <Form.Group controlId="signup-depositSettings-amount">
+            <Form.Label>{depositSettings.name} (€)</Form.Label>
+            <Form.Control
+              type="number"
+              min={depositSettings.minimum}
+              step={depositSettings.increment}
+              value={value}
+              disabled={!depositSettings.allowLargerSignup}
+              onChange={(event) => setValue(event.target.value)}
+              isInvalid={showError}
+            />
+            <Form.Text>
+              Mindestens {formatCurrency(depositSettings.minimum)}
+              {depositSettings.allowLargerSignup &&
+                `; weitere Schritte von ${formatCurrency(depositSettings.increment)}`}
+              .
+            </Form.Text>
+          </Form.Group>
+        )}
+      {depositRequired && depositSettings.allowSignupWithoutDeposit && (
         <Form.Check
           className="mt-3"
           id="depositSettings-individual-agreement-request"

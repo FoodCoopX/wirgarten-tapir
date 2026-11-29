@@ -1,6 +1,6 @@
 import datetime
 from decimal import Decimal
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from tapir.associations.models import (
     AssociationDepositPaymentOption,
@@ -18,9 +18,11 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
 class TestAssociationDepositSignupHandler(TapirIntegrationTest):
-    @patch.object(AssociationDepositPaymentCreator, "create_deposit_and_payment")
+    @patch.object(
+        AssociationDepositPaymentCreator, "create_deposit_and_payment", autospec=True
+    )
     def test_createSignupDeposit_default_usesMembershipStartAndActor(
-        self, mock_create_deposit_and_payment: Mock
+        self, mock_create_deposit_and_payment: MagicMock
     ):
         membership = AssociationMembershipFactory.build()
         actor = MemberFactory.build()
@@ -42,9 +44,11 @@ class TestAssociationDepositSignupHandler(TapirIntegrationTest):
             cache=cache,
         )
 
-    @patch.object(AssociationDepositPaymentCreator, "create_deposit_and_payment")
+    @patch.object(
+        AssociationDepositPaymentCreator, "create_deposit_and_payment", autospec=True
+    )
     def test_createSignupDeposit_individualAgreement_recordsAttributedRequestOnly(
-        self, mock_create_deposit_and_payment: Mock
+        self, mock_create_deposit_and_payment: MagicMock
     ):
         now = mock_timezone(test=self, now=datetime.datetime(2026, 11, 5, 12))
         membership = AssociationMembershipFactory.create()
