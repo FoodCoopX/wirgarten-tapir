@@ -24,7 +24,7 @@ from tapir.wirgarten.utils import get_now
 
 class AssociationDepositPaymentCreator:
     @staticmethod
-    def clear_agreement_requests(member: Member, actor: TapirUser | None) -> bool:
+    def clear_agreement_requests(member: Member, actor: TapirUser | None) -> None:
         memberships = AssociationMembership.objects.filter(
             member=member, deposit_agreement_requested_at__isnull=False
         )
@@ -38,7 +38,6 @@ class AssociationDepositPaymentCreator:
                 actor=actor,
                 user=member,
             ).save()
-        return bool(memberships)
 
     @staticmethod
     def validate_payment(member: Member, amount: Decimal, cache: dict) -> None:
