@@ -180,6 +180,23 @@ class TestUpdateSubscriptionsApiView(TapirIntegrationTest):
         self.assertEqual("Original account owner", member.account_owner)
         self.assertEqual("NL76RABO8675663943", member.iban)
 
+    def test_post_savedBankingDataWithoutConsent_rejectsOrder(self):
+        member = MemberFactory.create(
+            iban="NL76RABO8675663943",
+            account_owner="Original account owner",
+            sepa_consent=None,
+        )
+        self.client.force_login(member)
+        data = self.build_valid_post_data_for_member(member.id)
+        data.update(iban="", account_owner="", sepa_allowed=False)
+
+        response_content = self.send_request_and_assert_response_200(data=data)
+
+        self.assert_order_not_confirmed(
+            response_content, "Das SEPA-Mandat muss ermächtigt sein."
+        )
+        self.assertFalse(Subscription.objects.exists())
+
     @patch.object(SubscriptionUpdateViewChangeApplier, "apply_changes", autospec=True)
     def test_post_orderIsInvalid_noChangesApplied(self, mock_apply_changes: Mock):
         member = MemberFactory.create()
