@@ -1626,7 +1626,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         self._set_parameter(ParameterKeys.TRIAL_PERIOD_DURATION, 4)
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
-            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
             association_deposit_amount="200",
         )
 
@@ -1649,7 +1649,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data["association_membership_type_id"] = (
-            AssociationMembershipTypeFactory.create().pk
+            AssociationMembershipTypeFactory.create().id
         )
 
         response = self.client.post(
@@ -1669,7 +1669,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
-            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
             association_deposit_amount="250",
             association_deposit_payment_option="individual_agreement",
         )
@@ -1696,7 +1696,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
-            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
             association_deposit_payment_option="individual_agreement",
         )
 
@@ -1726,7 +1726,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
-            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
             shopping_cart_order={},
             pickup_location_ids=[],
             become_member_now=True,
@@ -1760,7 +1760,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         )
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
-            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
             shopping_cart_order={},
             pickup_location_ids=[],
             become_member_now=True,
@@ -1793,7 +1793,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             shopping_cart_waiting_list=data["shopping_cart_order"],
             shopping_cart_order={},
             become_member_now=True,
-            association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
             association_deposit_amount="200",
         )
 

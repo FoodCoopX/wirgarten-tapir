@@ -95,7 +95,7 @@ class TestAssociationDepositPaymentCreator(TapirIntegrationTest):
         other.refresh_from_db()
         self.assertEqual(requested_at, other.deposit_agreement_requested_at)
         self.assertCountEqual(
-            [(self.member.pk, actor.pk)] * 2,
+            [(self.member.id, actor.id)] * 2,
             AssociationMembershipUpdatedLogEntry.objects.values_list(
                 "user_id", "actor_id"
             ),

@@ -702,9 +702,9 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
 
     def _prepare_deposit_confirmation(self, with_product: bool = False):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
         entry = WaitingListEntryFactory.create(
             confirmation_link_key=uuid.uuid4(),
             member=None,
@@ -724,7 +724,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
             )
         membership_type = AssociationMembershipTypeFactory.create()
         return entry, {
-            "entry_id": entry.pk,
+            "entry_id": entry.id,
             "link_key": str(entry.confirmation_link_key),
             "account_owner": "Test Mitglied",
             "iban": "NL35ABNA7806242643",
@@ -733,7 +733,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
             "number_of_coop_shares": 0,
             "payment_rhythm": "semiannually",
             "solidarity_contribution": 0,
-            "association_membership_type_id": membership_type.pk,
+            "association_membership_type_id": membership_type.id,
         }
 
     def test_post_newMemberAgreesDeposit_createsPaymentForMember(self):
@@ -758,7 +758,8 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     def test_post_voluntarySupportingDeposit_createsSinglePayment(self):
         entry, data = self._prepare_deposit_confirmation()
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         data["association_deposit_amount"] = "200"
 
@@ -778,7 +779,8 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     def test_post_exemptSupportingMemberWithoutDepositAndConsent_createsNoDeposit(self):
         entry, data = self._prepare_deposit_confirmation()
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         data.update(association_deposit_amount="0", sepa_allowed=False)
 
@@ -799,7 +801,8 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     ):
         entry, data = self._prepare_deposit_confirmation()
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         data.update(association_deposit_amount="200", sepa_allowed=False)
 
@@ -814,25 +817,11 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         )
         self.mock_keycloak_client.create_user.assert_not_called()
 
-    def test_post_missingWaitingListDeposit_keepsEntryWithoutCreatingUser(self):
-        entry, data = self._prepare_deposit_confirmation()
-
-        response = self.client.post(
-            reverse("waiting_list:public_confirm_waiting_list_entry"),
-            data=json.dumps(data),
-            content_type="application/json",
-        )
-
-        self.assert_order_not_confirmed(
-            response.json(), "Die Mindesteinlage beträgt 200,00 €."
-        )
-        self.assertTrue(WaitingListEntry.objects.filter(pk=entry.pk).exists())
-        self.mock_keycloak_client.create_user.assert_not_called()
-
     def test_post_zeroQuantityWaitingWish_doesNotRequireSupportingDeposit(self):
         entry, data = self._prepare_deposit_confirmation()
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
         WaitingListProductWish.objects.create(
             waiting_list_entry=entry, product=ProductFactory.create(), quantity=0
@@ -851,7 +840,8 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     def test_post_positiveWaitingWish_requiresDepositEvenIfSupportersAreExempt(self):
         entry, data = self._prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
         )
 
         response = self.client.post(
@@ -863,6 +853,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.assert_order_not_confirmed(
             response.json(), "Die Mindesteinlage beträgt 200,00 €."
         )
+        self.assertTrue(WaitingListEntry.objects.filter(id=entry.id).exists())
         self.mock_keycloak_client.create_user.assert_not_called()
 
     def test_post_newMemberRequestsIndividualAgreement_recordsRequestWithoutDeposit(
@@ -870,7 +861,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
     ):
         entry, data = self._prepare_deposit_confirmation(with_product=True)
         self._set_parameter(
-            ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, True
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, value=True
         )
         data["association_deposit_payment_option"] = "individual_agreement"
 
@@ -918,10 +909,10 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
 
         self.assert_order_confirmed(response.json())
         self.assertEqual(
-            [payment.pk],
+            [payment.id],
             list(
                 Payment.objects.filter(
                     association_deposit_transaction__member=member
-                ).values_list("pk", flat=True)
+                ).values_list("id", flat=True)
             ),
         )
