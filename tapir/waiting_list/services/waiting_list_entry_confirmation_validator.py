@@ -4,6 +4,12 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
 from tapir.associations.models import AssociationMembershipType
 from tapir.coop.services.coop_share_instalment_order_validator import (
     CoopShareInstalmentOrderValidator,
@@ -46,12 +52,18 @@ class WaitingListEntryConfirmationValidator:
                 cache=cache,
             )
 
-        if waiting_list_entry.product_wishes.exists():
-            if not validated_data["sepa_allowed"]:
-                raise ValidationError("SEPA-Mandat muss erlaubt sein")
-
-            if not validated_data["contract_accepted"]:
-                raise ValidationError("Vertragsgrundsätze müssen akzeptiert sein")
+        has_product_wishes = waiting_list_entry.product_wishes.filter(
+            quantity__gt=0
+        ).exists()
+        has_deposit = (
+            waiting_list_entry.member_id is None
+            and association_deposits_enabled(cache)
+            and bool(validated_data["association_deposit_amount"])
+        )
+        if (has_product_wishes or has_deposit) and not validated_data["sepa_allowed"]:
+            raise ValidationError("SEPA-Mandat muss erlaubt sein")
+        if has_product_wishes and not validated_data["contract_accepted"]:
+            raise ValidationError("Vertragsgrundsätze müssen akzeptiert sein")
 
         cls.validate_home_delivery_address(waiting_list_entry=waiting_list_entry)
 
@@ -100,6 +112,13 @@ class WaitingListEntryConfirmationValidator:
                 association_membership_type_id=validated_data.get(
                     "association_membership_type_id", None
                 )
+            )
+
+            AssociationDepositPolicy.validate_registration_selection(
+                amount=validated_data["association_deposit_amount"],
+                has_products=any(quantity > 0 for quantity in order.values()),
+                cache=cache,
+                payment_option=validated_data["association_deposit_payment_option"],
             )
 
         contract_start_date = (

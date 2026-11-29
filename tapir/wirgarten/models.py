@@ -395,6 +395,7 @@ class Member(TapirUser):
     delivery_postcode = models.CharField(max_length=32, blank=True)
     delivery_city = models.CharField(max_length=50, blank=True)
     delivery_country = CountryField(blank=True, default="DE")
+    delivery_drop_off_location = models.CharField(max_length=255, blank=True)
 
     @property
     def pickup_location(self):
@@ -750,6 +751,12 @@ class Payment(TapirModel):
         null=True,
         related_name="payments",
     )
+    association_deposit_transaction = models.ForeignKey(
+        "associations.AssociationDepositTransaction",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="payments",
+    )
     # Only set if the coop shares are paid in instalments
     instalment_number = models.PositiveSmallIntegerField(null=True)
     calculation_explanation = models.TextField(blank=True, default="")
@@ -1033,6 +1040,7 @@ class WaitingListEntry(TapirModel):
     delivery_postcode = models.CharField(max_length=32, blank=True)
     delivery_city = models.CharField(max_length=50, blank=True)
     delivery_country = CountryField(blank=True, default="DE")
+    delivery_drop_off_location = models.CharField(max_length=255, blank=True)
 
 
 class WaitingListPickupLocationWish(TapirModel):

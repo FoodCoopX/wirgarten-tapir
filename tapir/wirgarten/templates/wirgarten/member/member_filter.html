@@ -78,6 +78,7 @@
         {% if show_cooperative_content %}
             <th class="sort-header" data-sort="coop_shares_total_value">{% translate "Geschäftsguthaben" %}</th>
         {% endif %}
+        {% if show_deposits %}<th scope="col">Vereinseinlage</th>{% endif %}
         <th class="sort-header" data-sort="monthly_payment">{% translate "Umsatz/Monat" %}</th>
         <th class="sort-header" data-sort="current_member_contribution">{% translate "Solidarbeitrag" %}</th>
         <th>{% translate "Abholort" %}</th>
@@ -107,6 +108,17 @@
             <td>{{ member.phone_number }}</td>
             {% if show_cooperative_content %}
                 <td class="text-end">{{ member.coop_shares_total_value|format_currency }} €&nbsp;&nbsp;</td>
+            {% endif %}
+            {% if show_deposits %}
+                <td class="text-end text-nowrap">
+                    <span title="Vereinbart">{{ member.deposit_agreed|format_currency }} €</span>
+                    <small class="text-muted" title="Exportiert oder erhalten">({{ member.deposit_exported|format_currency }} €)</small>
+                    {% if member.deposit_agreement_requested %}
+                        <span class="material-icons align-middle fs-6"
+                              title="Individuelle Vereinbarung angefragt"
+                              aria-label="Individuelle Vereinbarung angefragt">pending_actions</span>
+                    {% endif %}
+                </td>
             {% endif %}
             <td class="text-end">{{ member.monthly_payment|format_currency }} €&nbsp;&nbsp;</td>
             <td class="text-end">

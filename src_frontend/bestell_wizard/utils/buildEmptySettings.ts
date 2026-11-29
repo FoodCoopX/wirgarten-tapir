@@ -2,6 +2,17 @@ import { BestellWizardSettings } from "../types/BestellWizardSettings.ts";
 
 export function buildEmptySettings(): BestellWizardSettings {
   return {
+    associationDeposit: {
+      enabled: false,
+      name: "Vereinseinlage",
+      signupText: "",
+      minimum: 200,
+      increment: 50,
+      depositRequiredForSupportingMembers: true,
+      allowLargerSignup: false,
+      allowIndividualAgreement: false,
+      individualAgreementLabel: "",
+    },
     theme: "biotop",
     pickupLocations: [],
     productTypes: [],
@@ -104,6 +115,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       step5BackgroundImage: "",
       step6BackgroundImage: "",
       step8BackgroundImage: "",
+      step8bDeliveryAreaImage: "",
       step9BackgroundImage: "",
       step10BackgroundImage: "",
       step11BackgroundImage: "",
