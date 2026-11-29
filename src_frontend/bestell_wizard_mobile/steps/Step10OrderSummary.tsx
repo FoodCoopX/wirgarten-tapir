@@ -119,11 +119,15 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   setCurrentStep,
   deliveryAddress,
 }) => {
-  const depositSummary =
+  let depositSummary = "Keine Einlage";
+  if (
     associationDepositPaymentOption ===
     AssociationDepositPaymentOptionEnum.IndividualAgreement
-      ? "Individuelle Vereinbarung offen – noch kein Einzug"
-      : `${formatCurrency(associationDepositAmount ?? 0)} als Einmalzahlung`;
+  ) {
+    depositSummary = "Individuelle Vereinbarung offen – noch kein Einzug";
+  } else if (associationDepositAmount != null && associationDepositAmount > 0) {
+    depositSummary = `${formatCurrency(associationDepositAmount)} als Einmalzahlung`;
+  }
 
   function getRelevantPickupLocation(): PublicPickupLocation | undefined {
     if (waitingListEntryDetails === undefined) {
@@ -288,6 +292,9 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
       <>
         <li>Hauslieferung: {pickupLocation.name}</li>
         {address && <li>Lieferadresse: {address}</li>}
+        {address && deliveryAddress?.dropOffLocation && (
+          <li>Alternativer Ablageort: {deliveryAddress.dropOffLocation}</li>
+        )}
         {deliveryChargeBadge && <li>Liefergebühr: {deliveryChargeBadge}</li>}
       </>
     );
@@ -435,6 +442,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
 
     if (
       associationDepositAmount != null &&
+      associationDepositAmount > 0 &&
       associationDepositPaymentOption !==
         AssociationDepositPaymentOptionEnum.IndividualAgreement
     ) {

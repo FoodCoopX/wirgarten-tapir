@@ -24,10 +24,7 @@ from tapir.accounts.services.email_verification_service import (
 from tapir.associations.services.association_deposit_settings import (
     association_deposits_enabled,
 )
-from tapir.associations.models import (
-    AssociationMembershipType,
-    AssociationDepositTransaction,
-)
+from tapir.associations.models import AssociationMembershipType
 from tapir.associations.services.association_deposit_annotator import (
     AssociationDepositAnnotator,
 )
@@ -175,12 +172,8 @@ class MemberFilter(FilterSet):
     deposit_status = ChoiceFilter(
         label="Einlagenstatus",
         choices=[
-            (
-                "outstanding",
-                "Mindesteinlage weder vollständig exportiert noch als erhalten erfasst",
-            ),
+            ("outstanding", "Vereinbarte Einlage noch offen"),
             ("requested", "Individuelle Vereinbarung erbeten"),
-            ("imported_outstanding", "Importierter Restbetrag offen"),
         ],
         method="filter_deposit_status",
     )
@@ -278,14 +271,9 @@ class MemberFilter(FilterSet):
     def filter_deposit_status(self, queryset: QuerySet[Member], name: str, value: str):
         if value == "requested":
             return queryset.filter(deposit_agreement_requested=True)
-        if value == "imported_outstanding":
-            return queryset.filter(
-                associationdeposittransaction__transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
-            ).distinct()
-        minimum = get_parameter_value(
-            ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, cache=self.cache
+        return queryset.filter(
+            deposit_agreed__gt=0, deposit_exported__lt=F("deposit_agreed")
         )
-        return queryset.filter(deposit_agreed__gt=0, deposit_exported__lt=minimum)
 
     def filter_search(self, queryset, name, value):
         return MemberSearchService.filter_queryset(

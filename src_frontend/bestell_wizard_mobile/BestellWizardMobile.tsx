@@ -188,6 +188,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       postcode: "",
       city: "",
       country: "DE",
+      dropOffLocation: "",
     });
 
   useEffect(() => {
@@ -878,6 +879,10 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
         return (
           <Step6DAssociationDeposit
             settings={settings}
+            depositRequired={
+              settings.associationDeposit.depositRequiredForSupportingMembers ||
+              isAtLeastOneProductOrdered(shoppingCart)
+            }
             amount={associationDepositAmount}
             paymentOption={associationDepositPaymentOption}
             setPaymentOption={setAssociationDepositPaymentOption}

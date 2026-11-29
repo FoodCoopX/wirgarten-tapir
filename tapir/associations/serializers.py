@@ -118,8 +118,8 @@ class AssociationDepositSettingsSerializer(Serializer):
     deposit_required_for_supporting_members = serializers.BooleanField()
     signup_text = CharField()
     allow_larger_signup = serializers.BooleanField()
-    allow_signup_without_deposit = serializers.BooleanField()
-    signup_without_deposit_label = CharField()
+    allow_individual_agreement = serializers.BooleanField()
+    individual_agreement_label = CharField()
 
 
 class AssociationDepositDetailsSerializer(Serializer):
@@ -129,6 +129,10 @@ class AssociationDepositDetailsSerializer(Serializer):
     )
     agreement_requested = serializers.BooleanField()
     can_increase = serializers.BooleanField()
+    collectable_amount = serializers.DecimalField(
+        max_digits=10, decimal_places=2, coerce_to_string=False
+    )
+    can_collect = serializers.BooleanField()
     minimum = serializers.DecimalField(
         max_digits=8, decimal_places=2, coerce_to_string=False
     )
@@ -139,4 +143,9 @@ class AssociationDepositDetailsSerializer(Serializer):
 
 class IncreaseAssociationDepositRequestSerializer(Serializer):
     total_amount = serializers.DecimalField(max_digits=8, decimal_places=2)
+    confirmation = serializers.BooleanField()
+
+
+class CollectAssociationDepositRequestSerializer(Serializer):
+    amount = serializers.DecimalField(max_digits=8, decimal_places=2)
     confirmation = serializers.BooleanField()

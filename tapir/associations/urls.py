@@ -2,10 +2,18 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from tapir.associations import views
-from tapir.associations.deposit_views import MemberAssociationDepositView
+from tapir.associations.deposit_views import (
+    CollectAssociationDepositView,
+    MemberAssociationDepositView,
+)
 
 app_name = "associations"
 urlpatterns = [
+    path(
+        "api/member_association_deposit/<str:member_id>/collect",
+        CollectAssociationDepositView.as_view(),
+        name="collect_association_deposit",
+    ),
     path(
         "api/member_association_deposit/<str:member_id>",
         MemberAssociationDepositView.as_view(),

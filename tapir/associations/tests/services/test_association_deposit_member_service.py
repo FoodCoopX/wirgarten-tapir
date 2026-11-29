@@ -1,6 +1,6 @@
 import datetime
 from decimal import Decimal
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from django.core.exceptions import ValidationError
 
@@ -22,7 +22,7 @@ class TestAssociationDepositMemberService(TapirUnitTest):
     def setUp(self):
         super().setUp()
         mock_timezone(test=self, now=datetime.datetime(2026, 11, 5, 12))
-        self.member = MemberFactory.build()
+        self.member = MemberFactory.build(is_superuser=True)
         self.cache = {}
         for key, value in (
             (ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION),
@@ -32,55 +32,78 @@ class TestAssociationDepositMemberService(TapirUnitTest):
         ):
             mock_parameter_value(cache=self.cache, key=key, value=value)
 
-    @patch.object(AssociationMembership.objects, "filter")
-    @patch.object(AssociationDepositMemberService, "get_amount")
-    @patch.object(AssociationDepositPaymentCreator, "validate_payment")
+    @patch.object(AssociationMembership.objects, "filter", autospec=True)
+    @patch.object(AssociationDepositMemberService, "get_amount", autospec=True)
+    @patch.object(AssociationDepositPaymentCreator, "validate_payment", autospec=True)
     def test_validateIncrease_default_validatesAndReturnsDifference(
-        self, mock_validate_payment: Mock, mock_get_amount: Mock, mock_filter: Mock
+        self,
+        mock_validate_payment: MagicMock,
+        mock_get_amount: MagicMock,
+        mock_filter: MagicMock,
     ):
         mock_get_amount.return_value = Decimal("200")
         mock_filter.return_value.active_at.return_value.exists.return_value = True
 
         result = AssociationDepositMemberService.validate_increase(
-            member=self.member, total_amount=Decimal("250"), cache=self.cache
+            member=self.member,
+            actor=self.member,
+            total_amount=Decimal("250"),
+            cache=self.cache,
         )
 
         self.assertEqual(Decimal("50"), result)
-        mock_get_amount.assert_called_once_with(self.member)
+        mock_get_amount.assert_called_once_with(member=self.member)
         mock_filter.assert_called_once_with(member=self.member)
         mock_validate_payment.assert_called_once_with(
             member=self.member, amount=Decimal("50"), cache=self.cache
         )
 
-    @patch.object(AssociationMembership.objects, "filter")
-    @patch.object(AssociationDepositMemberService, "get_amount")
+    @patch.object(AssociationMembership.objects, "filter", autospec=True)
+    @patch.object(AssociationDepositMemberService, "get_amount", autospec=True)
     def test_validateIncrease_missingOrNonIncreasingDeposit_raisesError(
-        self, mock_get_amount: Mock, mock_filter: Mock
+        self, mock_get_amount: MagicMock, mock_filter: MagicMock
     ):
         mock_filter.return_value.active_at.return_value.exists.return_value = True
+        mock_filter.return_value.exists.return_value = False
         for current, total in (("200", "200"), ("200", "150"), ("0", "250")):
             with self.subTest(current=current, total=total):
                 mock_get_amount.return_value = Decimal(current)
-                with self.assertRaisesMessage(ValidationError, "nur erhöht"):
+                with self.assertRaisesMessage(
+                    ValidationError,
+                    "Eine bestehende Einlage kann hier nur erhöht werden.",
+                ):
                     AssociationDepositMemberService.validate_increase(
                         member=self.member,
+                        actor=self.member,
                         total_amount=Decimal(total),
                         cache=self.cache,
                     )
 
-    @patch.object(AssociationMembership.objects, "filter")
-    def test_validateIncrease_inactiveMembership_raisesError(self, mock_filter: Mock):
+    @patch.object(AssociationMembership.objects, "filter", autospec=True)
+    def test_validateIncrease_inactiveMembership_raisesError(
+        self, mock_filter: MagicMock
+    ):
         mock_filter.return_value.active_at.return_value.exists.return_value = False
-        with self.assertRaisesMessage(ValidationError, "aktive Vereinsmitgliedschaft"):
+        with self.assertRaisesMessage(
+            ValidationError, "Eine aktive Vereinsmitgliedschaft ist erforderlich."
+        ):
             AssociationDepositMemberService.validate_increase(
-                member=self.member, total_amount=Decimal("250"), cache=self.cache
+                member=self.member,
+                actor=self.member,
+                total_amount=Decimal("250"),
+                cache=self.cache,
             )
 
     def test_validateIncrease_disabledFeature_raisesError(self):
         mock_parameter_value(
             cache=self.cache, key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=False
         )
-        with self.assertRaisesMessage(ValidationError, "nicht aktiviert"):
+        with self.assertRaisesMessage(
+            ValidationError, "Vereinseinlagen sind nicht aktiviert."
+        ):
             AssociationDepositMemberService.validate_increase(
-                member=self.member, total_amount=Decimal("250"), cache=self.cache
+                member=self.member,
+                actor=self.member,
+                total_amount=Decimal("250"),
+                cache=self.cache,
             )

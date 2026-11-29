@@ -38,12 +38,12 @@ class AssociationDepositPolicy:
             "allow_larger_signup": get_parameter_value(
                 ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP, cache=cache
             ),
-            "allow_signup_without_deposit": get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            "allow_individual_agreement": get_parameter_value(
+                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
                 cache=cache,
             ),
-            "signup_without_deposit_label": get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_SIGNUP_WITHOUT_DEPOSIT_LABEL,
+            "individual_agreement_label": get_parameter_value(
+                ParameterKeys.ASSOCIATION_DEPOSIT_INDIVIDUAL_AGREEMENT_LABEL,
                 cache=cache,
             ),
         }
@@ -66,12 +66,18 @@ class AssociationDepositPolicy:
         cache: dict,
         payment_option: str,
     ) -> None:
-        if not cls.is_deposit_required(has_products=has_products, cache=cache):
+        if not association_deposits_enabled(cache):
+            return
+        if (
+            not cls.is_deposit_required(has_products=has_products, cache=cache)
+            and amount == 0
+            and payment_option == AssociationDepositPaymentOption.ONCE
+        ):
             return
 
         if payment_option == AssociationDepositPaymentOption.INDIVIDUAL_AGREEMENT:
             if not get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
                 cache=cache,
             ):
                 raise ValidationError(

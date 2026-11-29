@@ -4,6 +4,9 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.associations.services.association_deposit_settings import (
     association_deposits_enabled,
 )
@@ -49,7 +52,9 @@ class WaitingListEntryConfirmationValidator:
                 cache=cache,
             )
 
-        has_product_wishes = waiting_list_entry.product_wishes.exists()
+        has_product_wishes = waiting_list_entry.product_wishes.filter(
+            quantity__gt=0
+        ).exists()
         has_deposit = (
             waiting_list_entry.member_id is None
             and association_deposits_enabled(cache)
@@ -107,6 +112,13 @@ class WaitingListEntryConfirmationValidator:
                 association_membership_type_id=validated_data.get(
                     "association_membership_type_id", None
                 )
+            )
+
+            AssociationDepositPolicy.validate_registration_selection(
+                amount=validated_data["association_deposit_amount"],
+                has_products=any(quantity > 0 for quantity in order.values()),
+                cache=cache,
+                payment_option=validated_data["association_deposit_payment_option"],
             )
 
         contract_start_date = (

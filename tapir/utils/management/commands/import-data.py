@@ -156,6 +156,11 @@ class Command(BaseCommand):
         print_stacktrace = options.get("stacktrace", False)
         update_existing = options.get("update")[0] == "yes"
 
+        if import_type == "deposits" and update_existing:
+            raise TapirDataImportException(
+                "Der Einlagenimport unterstützt --update yes nicht. Er ist nur für die Erstübernahme vorgesehen."
+            )
+
         # Open with utf-8-sig so a potential BOM (U+FEFF) is discarded automatically
         # Normalize/clean header names to remove invisible/odd whitespace
         with open(filepath, "r", encoding="utf-8-sig", newline="") as f:

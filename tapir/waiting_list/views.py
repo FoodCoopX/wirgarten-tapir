@@ -19,9 +19,6 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
-from tapir.associations.services.association_deposit_policy import (
-    AssociationDepositPolicy,
-)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
@@ -421,6 +418,7 @@ class WaitingListApiView(APIView):
                 "postcode": entry.delivery_postcode,
                 "city": entry.delivery_city,
                 "country": str(entry.delivery_country),
+                "drop_off_location": entry.delivery_drop_off_location,
             },
         }
 
@@ -896,17 +894,6 @@ class PublicConfirmWaitingListEntryView(APIView):
             waiting_list_entry = WaitingListEntryConfirmationValidator.validate_request_and_get_waiting_list_entry(
                 serializer.validated_data, cache=self.cache
             )
-            if waiting_list_entry.member_id is None:
-                AssociationDepositPolicy.validate_registration_selection(
-                    amount=serializer.validated_data["association_deposit_amount"],
-                    has_products=waiting_list_entry.product_wishes.filter(
-                        quantity__gt=0
-                    ).exists(),
-                    cache=self.cache,
-                    payment_option=serializer.validated_data[
-                        "association_deposit_payment_option"
-                    ],
-                )
         except ValidationError as error:
             return Response(
                 OrderConfirmationResponseSerializer(

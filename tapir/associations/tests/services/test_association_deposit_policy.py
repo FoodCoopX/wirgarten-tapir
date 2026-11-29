@@ -1,6 +1,6 @@
 from copy import deepcopy
 from decimal import Decimal
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from django.core.exceptions import ValidationError
 
@@ -28,7 +28,7 @@ class TestAssociationDepositPolicy(TapirUnitTest):
             (ParameterKeys.ASSOCIATION_DEPOSIT_INCREMENT, Decimal("50")),
             (ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT, False),
             (ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP, False),
-            (ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT, False),
+            (ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, False),
         ):
             mock_parameter_value(cache=self.cache, key=key, value=value)
 
@@ -63,9 +63,13 @@ class TestAssociationDepositPolicy(TapirUnitTest):
                     ),
                 )
 
-    @patch.object(AssociationDepositAmountValidator, "validate_regular_deposit_amount")
+    @patch.object(
+        AssociationDepositAmountValidator,
+        "validate_regular_deposit_amount",
+        autospec=True,
+    )
     def test_validateRegistrationSelection_default_usesAmountValidator(
-        self, mock_validate_regular_deposit_amount: Mock
+        self, mock_validate_regular_deposit_amount: MagicMock
     ):
         AssociationDepositPolicy.validate_registration_selection(
             amount=Decimal("200"),
@@ -78,40 +82,42 @@ class TestAssociationDepositPolicy(TapirUnitTest):
             amount=Decimal("200"), cache=self.cache
         )
 
-    def test_validateRegistrationSelection_largerDeposit_respectsSignupSetting(self):
-        for allowed in (False, True):
-            with self.subTest(allowed=allowed):
-                cache = deepcopy(self.cache)
-                mock_parameter_value(
-                    cache=cache,
-                    key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP,
-                    value=allowed,
-                )
-                if allowed:
-                    AssociationDepositPolicy.validate_registration_selection(
-                        amount=Decimal("250"),
-                        has_products=True,
-                        cache=cache,
-                        payment_option=AssociationDepositPaymentOption.ONCE,
-                    )
-                else:
-                    with self.assertRaisesMessage(
-                        ValidationError, "nur die Mindesteinlage"
-                    ):
-                        AssociationDepositPolicy.validate_registration_selection(
-                            amount=Decimal("250"),
-                            has_products=True,
-                            cache=cache,
-                            payment_option=AssociationDepositPaymentOption.ONCE,
-                        )
+    def test_validateRegistrationSelection_largerDepositDisabled_raisesError(self):
+        with self.assertRaisesMessage(
+            ValidationError, "Bei der Anmeldung ist nur die Mindesteinlage erlaubt."
+        ):
+            AssociationDepositPolicy.validate_registration_selection(
+                amount=Decimal("250"),
+                has_products=True,
+                cache=self.cache,
+                payment_option=AssociationDepositPaymentOption.ONCE,
+            )
 
-    @patch.object(AssociationDepositAmountValidator, "validate_regular_deposit_amount")
+    def test_validateRegistrationSelection_largerDepositEnabled_acceptsAmount(self):
+        mock_parameter_value(
+            cache=self.cache,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP,
+            value=True,
+        )
+
+        AssociationDepositPolicy.validate_registration_selection(
+            amount=Decimal("250"),
+            has_products=True,
+            cache=self.cache,
+            payment_option=AssociationDepositPaymentOption.ONCE,
+        )
+
+    @patch.object(
+        AssociationDepositAmountValidator,
+        "validate_regular_deposit_amount",
+        autospec=True,
+    )
     def test_validateRegistrationSelection_individualAgreement_doesNotValidateAnAmount(
-        self, mock_validate_regular_deposit_amount: Mock
+        self, mock_validate_regular_deposit_amount: MagicMock
     ):
         mock_parameter_value(
             cache=self.cache,
-            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
             value=True,
         )
 
@@ -127,7 +133,10 @@ class TestAssociationDepositPolicy(TapirUnitTest):
     def test_validateRegistrationSelection_individualAgreementDisabled_raisesError(
         self,
     ):
-        with self.assertRaisesMessage(ValidationError, "nicht aktiviert"):
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Anfragen für individuelle Einlagenvereinbarungen sind nicht aktiviert.",
+        ):
             AssociationDepositPolicy.validate_registration_selection(
                 amount=Decimal("0"),
                 has_products=True,
@@ -140,10 +149,13 @@ class TestAssociationDepositPolicy(TapirUnitTest):
     ):
         mock_parameter_value(
             cache=self.cache,
-            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
             value=True,
         )
-        with self.assertRaisesMessage(ValidationError, "kein Einlagenbetrag"):
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Bei einer offenen Vereinbarung darf kein Einlagenbetrag angenommen werden.",
+        ):
             AssociationDepositPolicy.validate_registration_selection(
                 amount=Decimal("200"),
                 has_products=True,
@@ -151,15 +163,38 @@ class TestAssociationDepositPolicy(TapirUnitTest):
                 payment_option=AssociationDepositPaymentOption.INDIVIDUAL_AGREEMENT,
             )
 
-    @patch.object(AssociationDepositAmountValidator, "validate_regular_deposit_amount")
-    def test_validateRegistrationSelection_exemptSupportingMember_ignoresSelection(
-        self, mock_validate_regular_deposit_amount: Mock
+    @patch.object(
+        AssociationDepositAmountValidator,
+        "validate_regular_deposit_amount",
+        autospec=True,
+    )
+    def test_validateRegistrationSelection_exemptSupportingMemberWithoutDeposit_skipsAmountValidation(
+        self, mock_validate_regular_deposit_amount: MagicMock
     ):
         AssociationDepositPolicy.validate_registration_selection(
-            amount=Decimal("100"),
+            amount=Decimal("0"),
             has_products=False,
             cache=self.cache,
-            payment_option=AssociationDepositPaymentOption.INDIVIDUAL_AGREEMENT,
+            payment_option=AssociationDepositPaymentOption.ONCE,
         )
 
         mock_validate_regular_deposit_amount.assert_not_called()
+
+    @patch.object(
+        AssociationDepositAmountValidator,
+        "validate_regular_deposit_amount",
+        autospec=True,
+    )
+    def test_validateRegistrationSelection_voluntarySupportingDeposit_validatesAmount(
+        self, mock_validate_regular_deposit_amount: MagicMock
+    ):
+        AssociationDepositPolicy.validate_registration_selection(
+            amount=Decimal("200"),
+            has_products=False,
+            cache=self.cache,
+            payment_option=AssociationDepositPaymentOption.ONCE,
+        )
+
+        mock_validate_regular_deposit_amount.assert_called_once_with(
+            amount=Decimal("200"), cache=self.cache
+        )
