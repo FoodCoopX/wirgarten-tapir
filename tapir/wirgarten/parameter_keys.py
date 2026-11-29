@@ -2,25 +2,25 @@ PREFIX = "wirgarten"
 
 
 class ParameterKeys:
-    ASSOCIATION_DEPOSIT_ENABLED = "tapir.associations.deposit.enabled"
-    ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT = (
-        "tapir.associations.deposit.allow_signup_without_deposit"
+    ASSOCIATION_DEPOSIT_ENABLED = "wirgarten.associations.deposit.enabled"
+    ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT = (
+        "wirgarten.associations.deposit.allow_individual_agreement"
     )
-    ASSOCIATION_DEPOSIT_SIGNUP_WITHOUT_DEPOSIT_LABEL = (
-        "tapir.associations.deposit.signup_without_deposit_label"
+    ASSOCIATION_DEPOSIT_INDIVIDUAL_AGREEMENT_LABEL = (
+        "wirgarten.associations.deposit.individual_agreement_label"
     )
     ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT = (
-        "tapir.associations.deposit.supporting_members_must_deposit"
+        "wirgarten.associations.deposit.supporting_members_must_deposit"
     )
     ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP = (
-        "tapir.associations.deposit.allow_larger_signup"
+        "wirgarten.associations.deposit.allow_larger_signup"
     )
     ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE = (
-        "tapir.associations.deposit.allow_member_increase"
+        "wirgarten.associations.deposit.allow_member_increase"
     )
-    ASSOCIATION_DEPOSIT_NAME = "tapir.associations.deposit.name"
-    ASSOCIATION_DEPOSIT_MINIMUM = "tapir.associations.deposit.minimum"
-    ASSOCIATION_DEPOSIT_INCREMENT = "tapir.associations.deposit.increment"
+    ASSOCIATION_DEPOSIT_NAME = "wirgarten.associations.deposit.name"
+    ASSOCIATION_DEPOSIT_MINIMUM = "wirgarten.associations.deposit.minimum"
+    ASSOCIATION_DEPOSIT_INCREMENT = "wirgarten.associations.deposit.increment"
     MEMBER_PICKUP_LOCATION_CHANGE_UNTIL = (
         f"{PREFIX}.member.pickup_location_change_until"
     )
@@ -276,6 +276,9 @@ class ParameterKeys:
     BESTELLWIZARD_STEP8_TEXT = f"{PREFIX}.bestellwizard.step8.text"
     BESTELLWIZARD_STEP8_BACKGROUND_IMAGE = (
         f"{PREFIX}.bestellwizard.step8.background_image"
+    )
+    BESTELLWIZARD_STEP8B_DELIVERY_AREA_IMAGE = (
+        f"{PREFIX}.bestellwizard.step8b.delivery_area_image"
     )
     BESTELLWIZARD_STEP9_TITLE = f"{PREFIX}.bestellwizard.step9.title"
     BESTELLWIZARD_STEP9_BACKGROUND_IMAGE = (

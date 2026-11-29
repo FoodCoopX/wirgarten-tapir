@@ -1,6 +1,9 @@
 import datetime
 
-from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
+from tapir.payments.config import (
+    PAYMENT_TYPE_COOP_SHARES,
+    PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+)
 from tapir.payments.services.subscription_payments_rebuilder import (
     SubscriptionPaymentsRebuilder,
 )
@@ -116,3 +119,27 @@ class TestSubscriptionPaymentsRebuilder(TapirIntegrationTest):
         self.assertEqual(2, Payment.objects.count())
         self.assertFalse(Payment.objects.filter(id=payment_2.id).exists())
         self.assertTrue(Payment.objects.filter(id=payment_1.id).exists())
+
+    def test_rebuildSubscriptionPayments_depositsExist_preservesExportedAndPendingPayments(
+        self,
+    ):
+        transaction = PaymentTransactionFactory.create(
+            month=datetime.date(2017, 7, 1), type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+        )
+        exported = PaymentFactory.create(
+            transaction=transaction, type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+        )
+        pending = PaymentFactory.create(
+            transaction=None,
+            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+            due_date=datetime.date(2017, 7, 15),
+        )
+
+        SubscriptionPaymentsRebuilder.rebuild_subscription_payments(
+            from_date=datetime.date(2017, 7, 1), cache={}
+        )
+
+        exported.refresh_from_db()
+        pending.refresh_from_db()
+        self.assertEqual(transaction.pk, exported.transaction_id)
+        self.assertIsNone(pending.transaction_id)

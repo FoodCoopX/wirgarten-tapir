@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("associations", "0011_associationdepositagreedlogentry_and_more"),
-        ("wirgarten", "0160_unique_confirmed_extra_email"),
+        ("wirgarten", "0161_member_delivery_drop_off_location_and_more"),
     ]
 
     operations = [
