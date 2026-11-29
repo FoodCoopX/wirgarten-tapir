@@ -21,3 +21,23 @@ löst noch keinen Einzug aus.
 Die Aktivierung fordert keine Einlagen von bestehenden Mitgliedern nach.
 Auch ein höherer Mindestbetrag führt zu keiner automatischen Nachbelastung.
 Bei Deaktivierung bleiben vorhandene Einlagen erhalten.
+
+## Übersicht und Austritte
+
+Die Mitgliederliste zeigt vereinbarte sowie exportierte oder als erhalten
+übernommene Einlagen. Der Filter „Vereinbarte Einlage noch offen“ vergleicht
+diese Beträge miteinander. Eine vollständig erfasste individuelle
+Vereinbarung unter dem regulären Mindestbetrag gilt deshalb nicht als offen.
+Die Einlagenbeträge stehen auch im CSV-Export der Mitgliederliste.
+
+Unter den CSV-Exportvorlagen kannst du „Vereinseinlagen ausgeschiedener
+Mitglieder“ anlegen. Die Übersicht enthält Austritte aus der letzten vor dem
+Exporttermin abgeschlossenen Vertragsperiode und die erfassten Einlagen
+mit Bankdaten. Die Übersicht berücksichtigt exportierte Lastschriften und als erhalten
+übernommene Beträge. Die Auszahlung erfolgt außerhalb
+von Tapir.
+
+Die Vorlage ist zunächst jährlich für den 1. Januar um 09:00 Uhr eingestellt.
+Termin und Empfänger kannst du im Exporteditor anpassen. Entscheidend für
+die enthaltene Vertragsperiode ist der Exporttermin; die Übersicht wird
+nicht automatisch unmittelbar nach jedem Periodenende erstellt.

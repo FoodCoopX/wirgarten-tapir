@@ -1,4 +1,10 @@
+import csv
+import datetime
+from io import StringIO
+
 from django.urls import reverse
+
+from tapir.associations.models import AssociationDepositTransaction
 from rest_framework import status
 
 from tapir.associations.tests.factories import AssociationMembershipFactory
@@ -61,3 +67,48 @@ class TestExportMembersView(TapirIntegrationTest):
         response = self.client.get(reverse("wirgarten:member_overview_export"))
 
         self.assertStatusCode(response, status.HTTP_200_OK)
+
+    def test_get_normalMember_returns403(self):
+        self.client.force_login(MemberFactory.create())
+
+        response = self.client.get(reverse("wirgarten:member_overview_export"))
+
+        self.assertStatusCode(response, 403)
+
+    def test_get_depositsEnabled_includesAgreedAndReceivedColumns(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        member = MemberFactory.create()
+        for kind, amount in (
+            (AssociationDepositTransaction.Type.IMPORT, 150),
+            (AssociationDepositTransaction.Type.IMPORT_OUTSTANDING, 50),
+        ):
+            AssociationDepositTransaction.objects.create(
+                member=member,
+                transaction_type=kind,
+                amount=amount,
+                valid_at=datetime.date(2026, 3, 1),
+            )
+
+        response = self.client.get(reverse("wirgarten:member_overview_export"))
+
+        rows = list(csv.DictReader(StringIO(response.content.decode()), delimiter=";"))
+        row = next(row for row in rows if row["Email"] == member.email)
+        self.assertEqual("200,00", row["Vereinseinlage vereinbart (€)"])
+        self.assertEqual("150,00", row["Vereinseinlage exportiert (€)"])
+
+    def test_get_depositsDisabled_omitsDepositColumns(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=False)
+
+        response = self.client.get(reverse("wirgarten:member_overview_export"))
+
+        header = next(csv.reader(StringIO(response.content.decode()), delimiter=";"))
+        self.assertNotIn("Vereinseinlage vereinbart (€)", header)
+        self.assertNotIn("Vereinseinlage exportiert (€)", header)
