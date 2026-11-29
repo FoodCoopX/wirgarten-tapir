@@ -119,14 +119,14 @@ class TestHandleDeposits(TapirIntegrationTest):
         )
         self.assertTrue(
             Payment.objects.filter(
-                pk=other.pk, transaction_id=other.transaction_id
+                id=other.id, transaction_id=other.transaction_id
             ).exists()
         )
         requested.refresh_from_db()
         self.assertIsNone(requested.deposit_agreement_requested_at)
-        self.assertTrue(Member.objects.filter(pk=self.membership.member_id).exists())
+        self.assertTrue(Member.objects.filter(id=self.membership.member_id).exists())
         self.assertTrue(
-            AssociationMembership.objects.filter(pk=self.membership.pk).exists()
+            AssociationMembership.objects.filter(id=self.membership.id).exists()
         )
         self.assertFalse(
             TextLogEntry.objects.filter(
@@ -137,9 +137,9 @@ class TestHandleDeposits(TapirIntegrationTest):
     def test_handle_deleteAllDryRun_preservesDepositData(self):
         requested, _ = self._prepare_reset()
         transaction_ids = list(
-            AssociationDepositTransaction.objects.values_list("pk", flat=True)
+            AssociationDepositTransaction.objects.values_list("id", flat=True)
         )
-        payment_ids = list(Payment.objects.values_list("pk", flat=True))
+        payment_ids = list(Payment.objects.values_list("id", flat=True))
 
         self._run_import(
             arguments=["--delete-all", "--dry-run"],
@@ -148,18 +148,18 @@ class TestHandleDeposits(TapirIntegrationTest):
 
         self.assertCountEqual(
             transaction_ids,
-            AssociationDepositTransaction.objects.values_list("pk", flat=True),
+            AssociationDepositTransaction.objects.values_list("id", flat=True),
         )
-        self.assertCountEqual(payment_ids, Payment.objects.values_list("pk", flat=True))
+        self.assertCountEqual(payment_ids, Payment.objects.values_list("id", flat=True))
         requested.refresh_from_db()
         self.assertIsNotNone(requested.deposit_agreement_requested_at)
 
     def test_handle_unsupportedUpdate_rejectsBeforeDeletingData(self):
         requested, _ = self._prepare_reset()
         transaction_ids = list(
-            AssociationDepositTransaction.objects.values_list("pk", flat=True)
+            AssociationDepositTransaction.objects.values_list("id", flat=True)
         )
-        payment_ids = list(Payment.objects.values_list("pk", flat=True))
+        payment_ids = list(Payment.objects.values_list("id", flat=True))
 
         with self.assertRaisesMessage(
             TapirDataImportException,
@@ -172,8 +172,8 @@ class TestHandleDeposits(TapirIntegrationTest):
 
         self.assertCountEqual(
             transaction_ids,
-            AssociationDepositTransaction.objects.values_list("pk", flat=True),
+            AssociationDepositTransaction.objects.values_list("id", flat=True),
         )
-        self.assertCountEqual(payment_ids, Payment.objects.values_list("pk", flat=True))
+        self.assertCountEqual(payment_ids, Payment.objects.values_list("id", flat=True))
         requested.refresh_from_db()
         self.assertIsNotNone(requested.deposit_agreement_requested_at)

@@ -66,5 +66,5 @@ class TestAssociationDepositSignupHandler(TapirIntegrationTest):
         self.assertEqual(now, membership.deposit_agreement_requested_at)
         entry = AssociationMembershipUpdatedLogEntry.objects.get()
         self.assertEqual(membership.member_id, entry.user_id)
-        self.assertEqual(actor.pk, entry.actor_id)
+        self.assertEqual(actor.id, entry.actor_id)
         mock_create_deposit_and_payment.assert_not_called()

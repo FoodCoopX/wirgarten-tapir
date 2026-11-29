@@ -38,7 +38,7 @@ class TestCollectAssociationDepositViewPost(TapirIntegrationTest):
         )
         self.client.force_login(self.admin)
         self.url = reverse(
-            "associations:collect_association_deposit", args=[self.member.pk]
+            "associations:collect_association_deposit", args=[self.member.id]
         )
 
     def test_post_default_validatesThenCreatesWithAdminAndRequestCache(

@@ -47,7 +47,7 @@ class TestImportDeposit(TapirIntegrationTest):
 
         self.assertEqual(MEMBER_IMPORT_STATUS_CREATED, result)
         totals = AssociationDepositAnnotator.annotate_members(
-            Member.objects.filter(pk=self.membership.member_id)
+            Member.objects.filter(id=self.membership.member_id)
         ).get()
         self.assertEqual(200, totals.deposit_agreed)
         self.assertEqual(150, totals.deposit_exported)
@@ -79,7 +79,7 @@ class TestImportDeposit(TapirIntegrationTest):
     def test_importDeposit_repeatedAmounts_rejectsWithoutDuplicateTransactions(self):
         AssociationDepositImporter.import_deposit(row=self.row, cache={})
         transactions = list(
-            AssociationDepositTransaction.objects.values_list("pk", flat=True)
+            AssociationDepositTransaction.objects.values_list("id", flat=True)
         )
 
         with self.assertRaisesMessage(
@@ -91,7 +91,7 @@ class TestImportDeposit(TapirIntegrationTest):
 
         self.assertCountEqual(
             transactions,
-            AssociationDepositTransaction.objects.values_list("pk", flat=True),
+            AssociationDepositTransaction.objects.values_list("id", flat=True),
         )
         self.assertFalse(Payment.objects.exists())
 
