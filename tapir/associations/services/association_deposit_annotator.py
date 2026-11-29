@@ -10,11 +10,11 @@ from tapir.wirgarten.models import Member, Payment
 class AssociationDepositAnnotator:
     @staticmethod
     def annotate_members(members: QuerySet[Member]) -> QuerySet[Member]:
-        member_id = OuterRef("pk")
+        member_id = OuterRef("id")
         transactions = AssociationDepositTransaction.objects.filter(member_id=member_id)
         agreed = transactions.values("member").annotate(total=Sum("amount"))
         exported_payment = Payment.objects.filter(
-            association_deposit_transaction_id=OuterRef("pk"), transaction__isnull=False
+            association_deposit_transaction_id=OuterRef("id"), transaction__isnull=False
         )
         received = (
             transactions.annotate(exported=Exists(exported_payment))
