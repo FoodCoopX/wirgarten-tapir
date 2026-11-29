@@ -27,7 +27,7 @@ Während eines Ausschlusszeitraums:
 - Die ausgeschlossenen Zahlungen werden beim Export trotzdem als bezahlt
   markiert. Auf der Seite
   "Lastschrift" werden sie getrennt als "nicht eingezogen" angezeigt.
-- Zahlungen für Genossenschaftsanteile werden weiterhin eingezogen.
+- Zahlungen für Genossenschaftsanteile und Vereinseinlagen werden weiterhin eingezogen.
 - Alles andere bleibt gleich: Die Zahlungen werden weiterhin erzeugt, Verträge
   und Solidarbeitrag bleiben unverändert, und Statistiken (zum Beispiel der
   Solidartopf) sind nicht betroffen.

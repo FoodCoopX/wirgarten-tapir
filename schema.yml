@@ -16469,6 +16469,9 @@ components:
         amount:
           type: number
           format: double
+        type_label:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -16519,6 +16522,7 @@ components:
       - due_date
       - mandate_ref
       - type
+      - type_label
       - updated_at
     PaymentExportExclusionPeriod:
       type: object
@@ -16667,6 +16671,9 @@ components:
         id:
           type: string
           maxLength: 10
+        type_label:
+          type: string
+          readOnly: true
         payments_count:
           type: integer
           readOnly: true
@@ -16716,6 +16723,7 @@ components:
       - payments_count
       - payments_sum
       - type
+      - type_label
       - updated_at
       - xml_download_url
     PaymentTransactionDetails:
