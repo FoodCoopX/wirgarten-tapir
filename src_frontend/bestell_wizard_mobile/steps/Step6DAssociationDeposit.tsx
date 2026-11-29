@@ -121,11 +121,11 @@ const Step6DAssociationDeposit: React.FC<
             </Form.Text>
           </Form.Group>
         )}
-      {depositRequired && depositSettings.allowSignupWithoutDeposit && (
+      {depositRequired && depositSettings.allowIndividualAgreement && (
         <Form.Check
           className="mt-3"
           id="depositSettings-individual-agreement-request"
-          label={depositSettings.signupWithoutDepositLabel}
+          label={depositSettings.individualAgreementLabel}
           checked={
             option === AssociationDepositPaymentOptionEnum.IndividualAgreement
           }

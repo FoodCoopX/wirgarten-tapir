@@ -38,12 +38,12 @@ class AssociationDepositPolicy:
             "allow_larger_signup": get_parameter_value(
                 ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_LARGER_SIGNUP, cache=cache
             ),
-            "allow_signup_without_deposit": get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+            "allow_individual_agreement": get_parameter_value(
+                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
                 cache=cache,
             ),
-            "signup_without_deposit_label": get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_SIGNUP_WITHOUT_DEPOSIT_LABEL,
+            "individual_agreement_label": get_parameter_value(
+                ParameterKeys.ASSOCIATION_DEPOSIT_INDIVIDUAL_AGREEMENT_LABEL,
                 cache=cache,
             ),
         }
@@ -77,7 +77,7 @@ class AssociationDepositPolicy:
 
         if payment_option == AssociationDepositPaymentOption.INDIVIDUAL_AGREEMENT:
             if not get_parameter_value(
-                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_SIGNUP_WITHOUT_DEPOSIT,
+                ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT,
                 cache=cache,
             ):
                 raise ValidationError(

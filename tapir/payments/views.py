@@ -814,7 +814,7 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
             days=random.randint(0, (max_date - min_date).days)
         )
         payments = (
-            Payment.objects.exclude(type=payments_config.PAYMENT_TYPE_COOP_SHARES)
+            Payment.objects.exclude(type__in=payments_config.ONE_OFF_TRANSACTION_TYPES)
             .filter(due_date__year=random_date.year, due_date__month=random_date.month)
             .select_related("mandate_ref")
         )
