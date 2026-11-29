@@ -57,7 +57,7 @@ class TestTriggerAssociationMembershipEndsTodayMails(TapirIntegrationTest):
         trigger_association_membership_ends_today_mails()
 
         token_data = mock_fire_action.call_args.kwargs["trigger_data"].token_data
-        self.assertEqual("200,00", token_data["association_deposit_amount"])
+        self.assertEqual("200,00", token_data["association_deposit_agreed_amount"])
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_triggerAssociationMembershipEndsTodayMails_membershipEndsAndNoFutureMembership_mailTriggered(
@@ -74,7 +74,7 @@ class TestTriggerAssociationMembershipEndsTodayMails(TapirIntegrationTest):
                 token_data={
                     "membership_type_name": membership.type.name,
                     "end_date_set_on": "13.10.2020",
-                    "association_deposit_amount": "",
+                    "association_deposit_agreed_amount": "",
                 },
             )
         )

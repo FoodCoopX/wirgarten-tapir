@@ -2,7 +2,7 @@ import datetime
 import json
 from decimal import Decimal
 from typing import Any
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from django.urls import reverse
 from keycloak import KeycloakPutError
@@ -14,6 +14,7 @@ from tapir.accounts.services.email_verification_service import EmailVerification
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
+from tapir.associations.mail_tokens import ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN
 from tapir.associations.models import (
     AssociationMembership,
     AssociationDepositTransaction,
@@ -1616,13 +1617,16 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             mock_delete_user_if_exists.call_args.kwargs["user"],
         )
 
-    def test_post_associationSignup_createsDepositAtMembershipStart(self):
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_post_associationSignup_createsDepositAtMembershipStart(
+        self, mock_fire_action: MagicMock
+    ):
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
-        self._set_parameter(ParameterKeys.TRIAL_PERIOD_ENABLED, True)
-        self._set_parameter(ParameterKeys.TRIAL_PERIOD_DURATION, 4)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.TRIAL_PERIOD_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.TRIAL_PERIOD_DURATION, value=4)
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
         data.update(
             association_membership_type_id=AssociationMembershipTypeFactory.create().pk,
@@ -1640,6 +1644,16 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         deposit = AssociationDepositTransaction.objects.get(member=membership.member)
         self.assertEqual(membership.start_date, deposit.valid_at)
         self.assertEqual(Decimal("200"), deposit.payments.get().amount)
+        self.assertIsNone(deposit.payments.get().transaction_id)
+        confirmation = next(
+            call.kwargs["trigger_data"]
+            for call in mock_fire_action.call_args_list
+            if call.kwargs["trigger_data"].key
+            == Events.REGISTER_MEMBERSHIP_AND_SUBSCRIPTION
+        )
+        self.assertEqual(
+            "200,00", confirmation.token_data[ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN]
+        )
 
     def test_post_missingRequiredDeposit_rejectsBeforeExternalUserCreation(self):
         self._set_parameter(

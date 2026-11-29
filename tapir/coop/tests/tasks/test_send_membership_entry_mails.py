@@ -1,13 +1,13 @@
 import datetime
 from decimal import Decimal
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
 )
 
-from tapir.associations.mail_tokens import ASSOCIATION_DEPOSIT_AMOUNT_TOKEN
+from tapir.associations.mail_tokens import ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN
 from tapir.associations.models import AssociationDepositTransaction
 from tapir.associations.tests.factories import AssociationMembershipFactory
 from tapir.coop.tasks import send_membership_entry_mails
@@ -70,7 +70,9 @@ class TestSendMembershipEntryMail(TapirIntegrationTest):
         )
         trigger_data = mock_fire_action.call_args.kwargs["trigger_data"]
         self.assertEqual("01.01.2010", trigger_data.token_data["membership_start_date"])
-        self.assertNotIn(ASSOCIATION_DEPOSIT_AMOUNT_TOKEN, trigger_data.token_data)
+        self.assertNotIn(
+            ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN, trigger_data.token_data
+        )
         member.refresh_from_db()
         self.assertTrue(member.has_received_membership_started_mail)
 
@@ -153,19 +155,14 @@ class TestSendMembershipEntryMail(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_sendMembershipEntryMails_associationMembershipStartedAndMailNotSentYet_sendMailAndUpdateMember(
-        self, mock_fire_action: Mock
+        self, mock_fire_action: MagicMock
     ):
         self._set_parameter(
             key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
         mock_timezone(test=self, now=datetime.datetime(year=2010, month=8, day=1))
         member = MemberFactory.create(has_received_membership_started_mail=False)
-        AssociationMembershipFactory.create(
-            member=member,
-            start_date=datetime.date(2009, 1, 1),
-            end_date=datetime.date(2009, 6, 30),
-        )
-        AssociationMembershipFactory.create(
+        membership = AssociationMembershipFactory.create(
             member=member, start_date=datetime.date(year=2010, month=1, day=1)
         )
 
@@ -173,7 +170,7 @@ class TestSendMembershipEntryMail(TapirIntegrationTest):
             member=member,
             transaction_type=AssociationDepositTransaction.Type.IMPORT,
             amount=Decimal("200.00"),
-            valid_at=datetime.date(2026, 11, 5),
+            valid_at=membership.start_date,
         )
 
         send_membership_entry_mails()
@@ -185,11 +182,11 @@ class TestSendMembershipEntryMail(TapirIntegrationTest):
         )
         trigger_data = mock_fire_action.call_args.kwargs["trigger_data"]
         self.assertEqual(
-            datetime.date(year=2009, month=1, day=1),
+            datetime.date(year=2010, month=1, day=1),
             trigger_data.token_data["membership_start_date"],
         )
         self.assertEqual(
-            "200,00", trigger_data.token_data[ASSOCIATION_DEPOSIT_AMOUNT_TOKEN]
+            "200,00", trigger_data.token_data[ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN]
         )
         member.refresh_from_db()
         self.assertTrue(member.has_received_membership_started_mail)

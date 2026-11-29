@@ -74,3 +74,11 @@ vereinbarten Gesamtbetrag nicht. Bereits vorgemerkte oder exportierte
 Lastschriften werden nicht nochmals zur Auswahl angeboten. Eine spätere
 Einlagenerhöhung zieht nur die neue Differenz ein, nicht zusätzlich diesen
 alten offenen Betrag.
+
+## Platzhalter in E-Mails
+
+Bei Bestellbestätigung, Vereinsbeitritt und Kündigung steht der Platzhalter
+„Vereinseinlage (vereinbarter Gesamtbetrag)“ zur Verfügung. Er enthält die
+vereinbarte Einlage einschließlich noch offener Beträge, keinen bestätigten
+Zahlungseingang oder freigegebenen Rückzahlungsbetrag. Ohne vereinbarten
+Betrag bleibt er leer, auch bei einer offenen individuellen Anfrage.
