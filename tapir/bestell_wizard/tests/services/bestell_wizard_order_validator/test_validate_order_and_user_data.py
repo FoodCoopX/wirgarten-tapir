@@ -1,7 +1,10 @@
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from django.core.exceptions import ValidationError
 
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.bestell_wizard.services.bestell_wizard_order_validator import (
     BestellWizardOrderValidator,
 )
@@ -668,8 +671,12 @@ class TestValidateOrderAndUserData(TapirUnitTest):
     @patch.object(
         PersonalDataValidator, "validate_personal_data_new_member", autospec=True
     )
+    @patch.object(
+        AssociationDepositPolicy, "validate_registration_selection", autospec=True
+    )
     def test_validateOrderAndUserData_statusIsAssociation_validatesAssociationContent(
         self,
+        mock_validate_registration_selection: MagicMock,
         mock_validate_personal_data_new_member: Mock,
         mock_is_contract_required: Mock,
         mock_is_cancellation_policy_required: Mock,
@@ -684,7 +691,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
     ):
         pickup_location_ids = Mock()
         contract_start_date = Mock()
-        shopping_cart = Mock()
+        shopping_cart = {"product": 0}
         order = Mock()
         distribution_channels = Mock()
         data = {
@@ -696,8 +703,10 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             },
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
-            "shopping_cart_waiting_list": {},
             "shopping_cart_order": shopping_cart,
+            "shopping_cart_waiting_list": {"waiting_product": 1},
+            "association_deposit_amount": 200,
+            "association_deposit_payment_option": "once",
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
             "distribution_channels": distribution_channels,
@@ -736,7 +745,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         mock_validate_order.assert_called_once_with(
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
-            waiting_list_shopping_cart={},
+            waiting_list_shopping_cart={"waiting_product": 1},
             order=order,
             cache=cache,
         )
@@ -752,4 +761,8 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         )
         mock_validate_distribution_channels.assert_called_once_with(
             distribution_channels, cache=cache
+        )
+
+        mock_validate_registration_selection.assert_called_once_with(
+            amount=200, has_products=True, cache=cache, payment_option="once"
         )
