@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from django.http import Http404
 
@@ -19,6 +19,7 @@ from tapir.wirgarten.tests.test_utils import TapirUnitTest
 @patch(
     "tapir.generic_exports.services.csv_export_template_manager.association_deposits_enabled",
     return_value=False,
+    autospec=True,
 )
 class TestCsvExportTemplateManager(TapirUnitTest):
     @staticmethod
@@ -31,7 +32,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
         }
 
     def test_getTemplates_default_buildsTemplateDataCorrectly(
-        self, mock_association_deposits_enabled: Mock
+        self, mock_association_deposits_enabled: MagicMock
     ):
         result = CsvExportTemplateManager.get_templates(cache=self._build_cache([]))
 
@@ -43,7 +44,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
 
     def test_getTemplates_noHomeDeliveryLocation_homeDeliveryTemplateNotIncluded(
         self,
-        mock_association_deposits_enabled: Mock,
+        mock_association_deposits_enabled: MagicMock,
     ):
         cache = self._build_cache(
             [PickupLocationFactory.build(id="normal", is_home_delivery=False)]
@@ -55,7 +56,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
 
     def test_getTemplates_homeDeliveryLocationExists_homeDeliveryTemplateIncluded(
         self,
-        mock_association_deposits_enabled: Mock,
+        mock_association_deposits_enabled: MagicMock,
     ):
         cache = self._build_cache(
             [
@@ -69,7 +70,7 @@ class TestCsvExportTemplateManager(TapirUnitTest):
         self.assertIn(TemplateHomeDeliveryList.ID, result)
 
     def test_createExportsFromTemplate_templateIdNotFound_raises404(
-        self, mock_association_deposits_enabled: Mock
+        self, mock_association_deposits_enabled: MagicMock
     ):
         with self.assertRaisesMessage(
             Http404,
@@ -80,14 +81,14 @@ class TestCsvExportTemplateManager(TapirUnitTest):
             )
 
     def test_getTemplates_depositsDisabled_hidesDepositTemplate(
-        self, mock_association_deposits_enabled: Mock
+        self, mock_association_deposits_enabled: MagicMock
     ):
         result = CsvExportTemplateManager.get_templates(cache=self._build_cache([]))
 
         self.assertNotIn("association_deposit_departures", result)
 
     def test_getTemplates_depositsEnabled_includesDepositTemplate(
-        self, mock_association_deposits_enabled: Mock
+        self, mock_association_deposits_enabled: MagicMock
     ):
         mock_association_deposits_enabled.return_value = True
 
