@@ -23,10 +23,10 @@ class TestAssociationDepositPaymentCreator(TapirIntegrationTest):
     def setUp(self):
         super().setUp()
         self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
-        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
-        self._set_parameter(ParameterKeys.PAYMENT_DUE_DAY, 5)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.PAYMENT_DUE_DAY, value=5)
         self.member = MemberFactory.create(
             sepa_consent=datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
         )
