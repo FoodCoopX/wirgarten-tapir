@@ -47,6 +47,18 @@ export interface AssociationDepositDetails {
    * @type {number}
    * @memberof AssociationDepositDetails
    */
+  collectableAmount: number;
+  /**
+   *
+   * @type {boolean}
+   * @memberof AssociationDepositDetails
+   */
+  canCollect: boolean;
+  /**
+   *
+   * @type {number}
+   * @memberof AssociationDepositDetails
+   */
   minimum: number;
   /**
    *
@@ -71,6 +83,13 @@ export function instanceOfAssociationDepositDetails(
     return false;
   if (!("canIncrease" in value) || value["canIncrease"] === undefined)
     return false;
+  if (
+    !("collectableAmount" in value) ||
+    value["collectableAmount"] === undefined
+  )
+    return false;
+  if (!("canCollect" in value) || value["canCollect"] === undefined)
+    return false;
   if (!("minimum" in value) || value["minimum"] === undefined) return false;
   if (!("increment" in value) || value["increment"] === undefined) return false;
   return true;
@@ -94,6 +113,8 @@ export function AssociationDepositDetailsFromJSONTyped(
     amount: json["amount"],
     agreementRequested: json["agreement_requested"],
     canIncrease: json["can_increase"],
+    collectableAmount: json["collectable_amount"],
+    canCollect: json["can_collect"],
     minimum: json["minimum"],
     increment: json["increment"],
   };
@@ -118,6 +139,8 @@ export function AssociationDepositDetailsToJSONTyped(
     amount: value["amount"],
     agreement_requested: value["agreementRequested"],
     can_increase: value["canIncrease"],
+    collectable_amount: value["collectableAmount"],
+    can_collect: value["canCollect"],
     minimum: value["minimum"],
     increment: value["increment"],
   };

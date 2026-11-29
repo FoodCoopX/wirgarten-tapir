@@ -78,6 +78,7 @@ models/CancelSubscriptionsViewResponse.ts
 models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
+models/CollectAssociationDepositRequestRequest.ts
 models/ConfirmSubscriptionChangesRequestRequest.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts

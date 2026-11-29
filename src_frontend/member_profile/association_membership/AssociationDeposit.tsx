@@ -8,7 +8,7 @@ import { useApi } from "../../hooks/useApi";
 import { ToastData } from "../../types/ToastData";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { handleRequestError } from "../../utils/handleRequestError";
-import AssociationDepositIncreaseModal from "./AssociationDepositIncreaseModal";
+import AssociationDepositPaymentModal from "./AssociationDepositPaymentModal";
 
 interface AssociationDepositProps {
   memberId: string;
@@ -21,10 +21,10 @@ export function AssociationDeposit({
 }: Readonly<AssociationDepositProps>) {
   const api = useApi(AssociationsApi);
   const [details, setDetails] = useState<AssociationDepositDetails>();
-  const [showIncrease, setShowIncrease] = useState(false);
+  const [paymentAction, setPaymentAction] = useState<"change" | "collect">();
   const [message, setMessage] = useState("");
   useEffect(() => {
-    setShowIncrease(false);
+    setPaymentAction(undefined);
     setMessage("");
     loadDetails();
   }, [memberId]);
@@ -54,22 +54,33 @@ export function AssociationDeposit({
           text={
             details.amount === 0 ? "Einlage vereinbaren" : "Einlage erhöhen"
           }
-          onClick={() => setShowIncrease(true)}
+          onClick={() => setPaymentAction("change")}
         />
       )}
-      {showIncrease && (
-        <AssociationDepositIncreaseModal
+      {details.collectableAmount > 0 && (
+        <p>Ausstehender Einzug: {formatCurrency(details.collectableAmount)}</p>
+      )}
+      {details.canCollect && (
+        <TapirButton
+          variant="outline-primary"
+          text="Offenen Betrag einziehen"
+          onClick={() => setPaymentAction("collect")}
+        />
+      )}
+      {paymentAction && (
+        <AssociationDepositPaymentModal
           memberId={memberId}
           details={details}
+          collecting={paymentAction === "collect"}
           setToastDatas={setToastDatas}
-          onHide={() => setShowIncrease(false)}
+          onHide={() => setPaymentAction(undefined)}
           onReload={() => {
-            setShowIncrease(false);
+            setPaymentAction(undefined);
             loadDetails();
           }}
           onSaved={(updated) => {
             setDetails(updated);
-            setShowIncrease(false);
+            setPaymentAction(undefined);
             setMessage(
               "Die Lastschrift wurde für den nächsten Einzug vorgemerkt.",
             );

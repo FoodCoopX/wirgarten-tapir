@@ -114,3 +114,35 @@ class TestMemberAssociationDepositViewPost(MemberAssociationDepositViewTestCase)
     def test_post_offStepIncrease_rejectsWithoutPayment(self):
         self.assertStatusCode(self._post_increase(total_amount="225"), 400)
         self.assertEqual(1, AssociationDepositTransaction.objects.count())
+
+    def test_post_increaseWithUnpaidImport_collectsOnlyNewDifference(self):
+        outstanding = AssociationDepositTransaction.objects.create(
+            member=self.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=50,
+            valid_at=self.membership.start_date,
+        )
+
+        self.assertStatusCode(self._post_increase(total_amount="300"), 200)
+        self.assertFalse(outstanding.payments.exists())
+        self.assertEqual(
+            Decimal("50"),
+            AssociationDepositTransaction.objects.get(
+                member=self.member,
+                amount=50,
+                transaction_type=AssociationDepositTransaction.Type.SUBSCRIPTION,
+            )
+            .payments.get()
+            .amount,
+        )
+
+    def test_post_sameTotalWithUnpaidImport_doesNotImplyCollection(self):
+        outstanding = AssociationDepositTransaction.objects.create(
+            member=self.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=50,
+            valid_at=self.membership.start_date,
+        )
+
+        self.assertStatusCode(self._post_increase(total_amount="250"), 400)
+        self.assertFalse(outstanding.payments.exists())

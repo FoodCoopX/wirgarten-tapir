@@ -61,6 +61,7 @@ export * from "./CancelSubscriptionsRequestRequest";
 export * from "./CancelSubscriptionsViewResponse";
 export * from "./ChangeMemberPickupLocationRequestRequest";
 export * from "./ChangeTypeEnum";
+export * from "./CollectAssociationDepositRequestRequest";
 export * from "./ConfirmSubscriptionChangesRequestRequest";
 export * from "./ConvertWeekToDateForSubscriptionChangeResponse";
 export * from "./CoopShareTransaction";

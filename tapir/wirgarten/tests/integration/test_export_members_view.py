@@ -98,7 +98,7 @@ class TestExportMembersView(TapirIntegrationTest):
         rows = list(csv.DictReader(StringIO(response.content.decode()), delimiter=";"))
         row = next(row for row in rows if row["Email"] == member.email)
         self.assertEqual("200,00", row["Vereinseinlage vereinbart (€)"])
-        self.assertEqual("150,00", row["Vereinseinlage exportiert (€)"])
+        self.assertEqual("150,00", row["Vereinseinlage exportiert oder erhalten (€)"])
 
     def test_get_depositsDisabled_omitsDepositColumns(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
@@ -111,4 +111,4 @@ class TestExportMembersView(TapirIntegrationTest):
 
         header = next(csv.reader(StringIO(response.content.decode()), delimiter=";"))
         self.assertNotIn("Vereinseinlage vereinbart (€)", header)
-        self.assertNotIn("Vereinseinlage exportiert (€)", header)
+        self.assertNotIn("Vereinseinlage exportiert oder erhalten (€)", header)

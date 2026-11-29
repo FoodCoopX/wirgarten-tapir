@@ -63,21 +63,31 @@ class AssociationDepositPaymentCreator:
             amount=amount,
             valid_at=start_date,
         )
-        mandate = MandateReferenceProvider.get_or_create_mandate_reference(
-            member=member, cache=cache
-        )
-        due_date = PaymentDueDateCalculator.get_first_due_date_on_or_after(
-            earliest_date=start_date, cache=cache
-        )
-        payment = Payment.objects.create(
-            association_deposit_transaction=deposit_transaction,
-            due_date=due_date,
-            mandate_ref=mandate,
-            amount=amount,
-            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+        payment = cls.create_payment_for_transaction(
+            deposit_transaction=deposit_transaction, start_date=start_date, cache=cache
         )
         AssociationDepositAgreedLogEntry(amount=amount).populate(
             actor=actor, user=member
         ).save()
         cls.clear_agreement_requests(member=member, actor=actor)
         return payment
+
+    @staticmethod
+    def create_payment_for_transaction(
+        deposit_transaction: AssociationDepositTransaction,
+        start_date: datetime.date,
+        cache: dict,
+    ) -> Payment:
+        mandate = MandateReferenceProvider.get_or_create_mandate_reference(
+            member=deposit_transaction.member, cache=cache
+        )
+        due_date = PaymentDueDateCalculator.get_first_due_date_on_or_after(
+            earliest_date=start_date, cache=cache
+        )
+        return Payment.objects.create(
+            association_deposit_transaction=deposit_transaction,
+            due_date=due_date,
+            mandate_ref=mandate,
+            amount=deposit_transaction.amount,
+            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+        )

@@ -78,3 +78,46 @@ class TestMemberAssociationDepositViewGet(MemberAssociationDepositViewTestCase):
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
         self.assertTrue(self.client.get(self.url).json()["can_increase"])
+
+    def test_get_adminWithUnpaidImport_offersExplicitCollection(self):
+        AssociationDepositTransaction.objects.create(
+            member=self.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=50,
+            valid_at=self.membership.start_date,
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(50, response.json()["collectable_amount"])
+        self.assertTrue(response.json()["can_collect"])
+
+    def test_get_memberWithUnpaidImport_showsAmountWithoutCollectionPermission(self):
+        AssociationDepositTransaction.objects.create(
+            member=self.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=50,
+            valid_at=self.membership.start_date,
+        )
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(50, response.json()["collectable_amount"])
+        self.assertFalse(response.json()["can_collect"])
+
+    def test_get_endedMembership_allowsExistingDebtCollectionButNoIncrease(self):
+        self.membership.end_date = datetime.date(2026, 10, 31)
+        self.membership.save(update_fields=["end_date"])
+        AssociationDepositTransaction.objects.create(
+            member=self.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=50,
+            valid_at=self.membership.start_date,
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(self.url)
+
+        self.assertTrue(response.json()["can_collect"])
+        self.assertFalse(response.json()["can_increase"])

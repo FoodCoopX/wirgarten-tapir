@@ -59,3 +59,18 @@ Eine bestehende Einlage kannst du als Verwaltung über „Einlage erhöhen“
 ändern. Hier gelten Mindestbetrag und Schrittgröße; eingezogen wird nur die
 Differenz zum bisher vereinbarten Gesamtbetrag. Das Mitglied kann diese
 Funktion selbst nutzen, wenn sie in der Konfiguration freigeschaltet ist.
+
+## Offene Einlagen aus der Erstübernahme
+
+Bereits vereinbarte, aber noch offene Beträge aus der Erstübernahme werden
+nicht automatisch eingezogen. Im Mitgliedsprofil zeigt „Ausstehender Einzug“
+den noch nicht vorgemerkten Betrag. Als Verwaltung kannst du ihn mit
+„Offenen Betrag einziehen“ ausdrücklich bestätigen, wenn eine gültige
+SEPA-Zustimmung vorliegt. Das gilt auch für bestehende Schulden nach dem
+Austritt; eine neue Einlage lässt sich dann nicht vereinbaren.
+
+Die Lastschrift gehört zur vorhandenen Einlagenbuchung und erhöht den
+vereinbarten Gesamtbetrag nicht. Bereits vorgemerkte oder exportierte
+Lastschriften werden nicht nochmals zur Auswahl angeboten. Eine spätere
+Einlagenerhöhung zieht nur die neue Differenz ein, nicht zusätzlich diesen
+alten offenen Betrag.

@@ -63,3 +63,25 @@ class TestAssociationDepositAnnotator(TapirIntegrationTest):
 
         self.assertEqual(375, result.deposit_agreed)
         self.assertEqual(300, result.deposit_exported)
+
+    def test_annotateMembers_exportedImportedOutstanding_countsAsReceived(self):
+        member = MemberFactory.create()
+        deposit = AssociationDepositTransaction.objects.create(
+            member=member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT_OUTSTANDING,
+            amount=50,
+            valid_at=datetime.date(2026, 11, 5),
+        )
+        PaymentFactory.create(
+            association_deposit_transaction=deposit,
+            mandate_ref__member=member,
+            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+            amount=50,
+        )
+
+        result = AssociationDepositAnnotator.annotate_members(
+            Member.objects.filter(id=member.id)
+        ).get()
+
+        self.assertEqual(50, result.deposit_agreed)
+        self.assertEqual(50, result.deposit_exported)
