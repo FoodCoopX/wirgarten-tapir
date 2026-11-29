@@ -46,7 +46,7 @@ class TestCreatePayments(TapirIntegrationTest):
 
         self.assertEqual(1, len(payments))
         self.assertEqual(
-            self.outstanding.pk, payments[0].association_deposit_transaction_id
+            self.outstanding.id, payments[0].association_deposit_transaction_id
         )
         self.assertEqual(Decimal("50"), payments[0].amount)
         self.assertEqual(
@@ -54,8 +54,8 @@ class TestCreatePayments(TapirIntegrationTest):
             AssociationDepositMemberService.get_amount(member=self.member),
         )
         entry = TextLogEntry.objects.get()
-        self.assertEqual(self.member.pk, entry.user_id)
-        self.assertEqual(self.admin.pk, entry.actor_id)
+        self.assertEqual(self.member.id, entry.user_id)
+        self.assertEqual(self.admin.id, entry.actor_id)
         self.assertEqual(
             [],
             AssociationDepositCollectionService.create_payments(
