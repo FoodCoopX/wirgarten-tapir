@@ -8,6 +8,9 @@ from tapir.associations.models import (
     AssociationDepositTransaction,
     AssociationMembership,
 )
+from tapir.associations.services.association_deposit_collection_service import (
+    AssociationDepositCollectionService,
+)
 from tapir.associations.services.association_deposit_amount_validator import (
     AssociationDepositAmountValidator,
 )
@@ -38,6 +41,14 @@ class AssociationDepositMemberService:
             member=member, deposit_agreement_requested_at__isnull=False
         ).exists()
         is_admin = actor.has_perm(Permission.Accounts.MANAGE)
+        collectable_amount = AssociationDepositCollectionService.get_collectable_amount(
+            member=member
+        )
+        can_pay = (
+            association_deposits_enabled(cache)
+            and member.sepa_consent is not None
+            and member.sepa_consent <= get_now(cache=cache)
+        )
         return {
             "name": get_parameter_value(
                 ParameterKeys.ASSOCIATION_DEPOSIT_NAME, cache=cache
@@ -47,9 +58,7 @@ class AssociationDepositMemberService:
             "can_increase": (
                 amount > 0 or (amount == 0 and is_admin and agreement_requested)
             )
-            and association_deposits_enabled(cache)
-            and member.sepa_consent is not None
-            and member.sepa_consent <= get_now(cache=cache)
+            and can_pay
             and AssociationMembership.objects.filter(member=member)
             .active_at(get_today(cache=cache))
             .exists()
@@ -59,6 +68,8 @@ class AssociationDepositMemberService:
                     ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_MEMBER_INCREASE, cache=cache
                 )
             ),
+            "collectable_amount": collectable_amount,
+            "can_collect": is_admin and can_pay and collectable_amount > 0,
             "minimum": get_parameter_value(
                 ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, cache=cache
             ),

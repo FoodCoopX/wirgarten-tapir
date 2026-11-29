@@ -19,6 +19,7 @@ import type {
   AssociationMembershipTypePrice,
   AssociationMembershipTypePriceRequest,
   AssociationMembershipTypeRequest,
+  CollectAssociationDepositRequestRequest,
   ExistingMemberUpdatesAssociationMembershipRequestRequest,
   IncreaseAssociationDepositRequestRequest,
   MemberAssociationMembershipDetails,
@@ -35,6 +36,7 @@ import {
   AssociationMembershipTypePriceFromJSON,
   AssociationMembershipTypePriceRequestToJSON,
   AssociationMembershipTypeRequestToJSON,
+  CollectAssociationDepositRequestRequestToJSON,
   ExistingMemberUpdatesAssociationMembershipRequestRequestToJSON,
   IncreaseAssociationDepositRequestRequestToJSON,
   MemberAssociationMembershipDetailsFromJSON,
@@ -60,6 +62,11 @@ export interface AssociationsApiAssociationMembershipTypeSoftDeleteDestroyReques
 
 export interface AssociationsApiExistingMemberUpdatesMembershipCreateRequest {
   existingMemberUpdatesAssociationMembershipRequestRequest: ExistingMemberUpdatesAssociationMembershipRequestRequest;
+}
+
+export interface AssociationsApiMemberAssociationDepositCollectCreateRequest {
+  memberId: string;
+  collectAssociationDepositRequestRequest: CollectAssociationDepositRequestRequest;
 }
 
 export interface AssociationsApiMemberAssociationDepositCreateRequest {
@@ -391,6 +398,81 @@ export class AssociationsApi extends runtime.BaseAPI {
   ): Promise<OrderConfirmationResponse> {
     const response =
       await this.associationsApiExistingMemberUpdatesMembershipCreateRaw(
+        requestParameters,
+        initOverrides,
+      );
+    return await response.value();
+  }
+
+  /**
+   */
+  async associationsApiMemberAssociationDepositCollectCreateRaw(
+    requestParameters: AssociationsApiMemberAssociationDepositCollectCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<AssociationDepositDetails>> {
+    if (requestParameters["memberId"] == null) {
+      throw new runtime.RequiredError(
+        "memberId",
+        'Required parameter "memberId" was null or undefined when calling associationsApiMemberAssociationDepositCollectCreate().',
+      );
+    }
+
+    if (requestParameters["collectAssociationDepositRequestRequest"] == null) {
+      throw new runtime.RequiredError(
+        "collectAssociationDepositRequestRequest",
+        'Required parameter "collectAssociationDepositRequestRequest" was null or undefined when calling associationsApiMemberAssociationDepositCollectCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/associations/api/member_association_deposit/{member_id}/collect`.replace(
+          `{${"member_id"}}`,
+          encodeURIComponent(String(requestParameters["memberId"])),
+        ),
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: CollectAssociationDepositRequestRequestToJSON(
+          requestParameters["collectAssociationDepositRequestRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      AssociationDepositDetailsFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async associationsApiMemberAssociationDepositCollectCreate(
+    requestParameters: AssociationsApiMemberAssociationDepositCollectCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<AssociationDepositDetails> {
+    const response =
+      await this.associationsApiMemberAssociationDepositCollectCreateRaw(
         requestParameters,
         initOverrides,
       );

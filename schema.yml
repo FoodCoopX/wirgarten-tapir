@@ -193,6 +193,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssociationDepositDetails'
           description: ''
+  /associations/api/member_association_deposit/{member_id}/collect:
+    post:
+      operationId: associations_api_member_association_deposit_collect_create
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
   /associations/api/member_association_memberships:
     get:
       operationId: associations_api_member_association_memberships_retrieve
@@ -5807,6 +5841,7 @@ paths:
         name: id
         schema:
           type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
         required: true
       tags:
       - pickup_locations
@@ -9772,6 +9807,15 @@ components:
           type: boolean
         can_increase:
           type: boolean
+        collectable_amount:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        can_collect:
+          type: boolean
         minimum:
           type: number
           format: double
@@ -9789,7 +9833,9 @@ components:
       required:
       - agreement_requested
       - amount
+      - can_collect
       - can_increase
+      - collectable_amount
       - increment
       - minimum
       - name
@@ -11570,6 +11616,18 @@ components:
         * `CANCELLED` - Kündigung
         * `RENEWED` - Verlängerung
         * `NOT_RENEWED` - Keine Verlängerung
+    CollectAssociationDepositRequestRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        confirmation:
+          type: boolean
+      required:
+      - amount
+      - confirmation
     ConfirmSubscriptionChangesRequestRequest:
       type: object
       properties:
