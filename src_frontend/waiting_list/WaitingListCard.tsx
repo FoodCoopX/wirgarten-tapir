@@ -107,7 +107,7 @@ const WaitingListCard: React.FC = () => {
       .catch((error) =>
         handleRequestError(
           error,
-          "Fehler beim Laden der Einstellungen für die Warteliste",
+          "Fehler beim Laden der Geno-Daten",
           setToastDatas,
         ),
       );
@@ -198,17 +198,11 @@ const WaitingListCard: React.FC = () => {
               </div>
               <Tabs
                 defaultActiveKey={"all"}
-                onSelect={(memberType) => {
+                onSelect={(memberType) =>
                   setFilterMemberType(
                     memberType as WaitingListApiListListMemberTypeEnum,
-                  );
-                  if (
-                    memberType === "new_members" &&
-                    orderBy.endsWith("member_since")
-                  ) {
-                    setOrderBy("-created_at");
-                  }
-                }}
+                  )
+                }
               >
                 <Tab
                   eventKey={"all"}
@@ -361,7 +355,6 @@ const WaitingListCard: React.FC = () => {
                     <Form.Group>
                       <Form.Label>Sortieren nach:</Form.Label>
                       <Form.Select
-                        value={orderBy}
                         onChange={(event) =>
                           setOrderBy(
                             event.target
@@ -378,10 +371,10 @@ const WaitingListCard: React.FC = () => {
                         {filterMemberType !== "new_members" && (
                           <>
                             <option value="-member_since">
-                              Eintrittsdatum (absteigend)
+                              Eintrittsdatum zur Geno (absteigend)
                             </option>
                             <option value="member_since">
-                              Eintrittsdatum (aufsteigend)
+                              Eintrittsdatum zur Geno (aufsteigend)
                             </option>
                           </>
                         )}

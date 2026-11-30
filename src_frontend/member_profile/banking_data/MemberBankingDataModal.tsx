@@ -10,7 +10,7 @@ import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 interface MemberBankingDataModalProps {
   memberId: string;
-  sepaConsentLabel: string;
+  readonly showCoopShares: boolean;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -18,7 +18,7 @@ interface MemberBankingDataModalProps {
 
 const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   memberId,
-  sepaConsentLabel,
+  showCoopShares,
   setToastDatas,
   show,
   onHide,
@@ -30,6 +30,10 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   const [showValidation, setShowValidation] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [organisationName, setOrganisationName] = useState("");
+  const coopSharesText = showCoopShares
+    ? "die gezeichneten Geschäftsanteile sowie "
+    : "";
 
   useEffect(() => {
     if (!show) return;
@@ -41,6 +45,7 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
       .then((response) => {
         setIban(response.iban);
         setAccountOwner(response.accountOwner);
+        setOrganisationName(response.organisationName);
       })
       .catch((error) =>
         handleRequestError(
@@ -124,7 +129,13 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
                 id={"sepa_consent"}
                 isInvalid={showValidation && !sepaConsent}
                 isValid={showValidation && sepaConsent}
-                label={sepaConsentLabel}
+                label={
+                  "Ich ermächtige die " +
+                  organisationName +
+                  ", " +
+                  coopSharesText +
+                  "die monatlichen Beträge für den Ernteanteil und ggf. weitere Produkte mittels Lastschrift von meinem Bankkonto einzuziehen. Zugleich weise ich mein Kreditinstitut an, die gezogene Lastschrift einzulösen."
+                }
               />
             </Form.Group>
           </Form>

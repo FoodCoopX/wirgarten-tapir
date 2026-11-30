@@ -211,7 +211,7 @@ if (domNodeBankData) {
   root.render(
     <MemberBankingDataBase
       memberId={domNodeBankData.dataset.memberId!}
-      sepaConsentLabel={domNodeBankData.dataset.sepaConsentLabel!}
+      showCoopShares={domNodeBankData.dataset.showCoopShares === "True"}
     />,
   );
 }

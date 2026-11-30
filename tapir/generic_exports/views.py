@@ -34,7 +34,6 @@ from tapir.generic_exports.services.pdf_export_template_manager import (
 )
 from tapir.subscriptions.serializers import OrderConfirmationResponseSerializer
 from tapir.wirgarten.constants import Permission
-from tapir.wirgarten.utils import legal_status_is_cooperative
 
 
 def normalised_email_recipients(
@@ -64,26 +63,9 @@ class GetExportSegmentsView(APIView):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
         cache = {}
-        show_cooperative_segments = legal_status_is_cooperative(cache=cache)
-        saved_segment_ids = set()
-        if not show_cooperative_segments:
-            # Keep the data source available when editing an existing export.
-            saved_segment_ids.update(
-                CsvExport.objects.values_list("export_segment_id", flat=True)
-            )
-            saved_segment_ids.update(
-                PdfExport.objects.values_list("export_segment_id", flat=True)
-            )
-
         segment_datas = []
         for segment in ExportSegmentManager.registered_export_segments.values():
             if segment.is_available is not None and not segment.is_available(cache):
-                continue
-            if (
-                segment.cooperative_only
-                and not show_cooperative_segments
-                and segment.id not in saved_segment_ids
-            ):
                 continue
             segment_datas.append(
                 {

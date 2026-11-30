@@ -20,12 +20,7 @@ const ConfirmRevokeModal: React.FC<ConfirmRevokeModalProps> = ({
   loading,
   selectedChanges,
 }) => {
-  const hasCoopShares = Array.from(selectedChanges).some(
-    (change) => change.sharePurchases.length > 0,
-  );
-  const revokedItems = hasCoopShares
-    ? "Die ausgewählten Zeichnungen werden gelöscht."
-    : "Die ausgewählten Verträge werden gelöscht.";
+  const revokedItems = "Die ausgewählten Änderungen werden rückgängig gemacht.";
 
   function buildRevokeConfirmationModalText() {
     return (

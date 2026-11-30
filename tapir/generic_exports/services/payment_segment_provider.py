@@ -14,7 +14,8 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 
 class PaymentSegmentProvider:
     DESCRIPTION_ALL_PAYMENTS_THIS_MONTH = (
-        "Alle Zahlungen, die in diesem Monat fällig sind."
+        "Alle in diesem Monat fälligen Zahlungen, "
+        "egal ob für Genossenschaftsanteile oder Verträge."
     )
 
     @classmethod

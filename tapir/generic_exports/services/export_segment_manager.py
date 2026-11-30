@@ -17,7 +17,6 @@ class ExportSegment:
     display_name: str
     get_queryset: Callable[[datetime.datetime], Iterable]
     get_available_columns: Callable[[], List[ExportSegmentColumn]]
-    cooperative_only: bool = False
     # Set exactly one of description and get_description
     description: str = ""
     get_description: Callable[[dict], str] | None = None
