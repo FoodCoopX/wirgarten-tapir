@@ -257,7 +257,7 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
             )
             if len(product_types) != 1:
                 return Response(
-                    {"error": _("Bitte genau einen Produkttyp auswählen.")},
+                    {"error": _("Bitte genau einen Produktanteil auswählen.")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             product_type_id = product_types[0].id

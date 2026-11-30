@@ -11,7 +11,7 @@ class MonthlySalesColumnProvider:
         return [
             ExportSegmentColumn(
                 id="monthly_sales_product_type_name",
-                display_name="Produkttyp Name",
+                display_name="Produktanteil Name",
                 description="",
                 get_value=cls.get_value_product_type_name,
             ),

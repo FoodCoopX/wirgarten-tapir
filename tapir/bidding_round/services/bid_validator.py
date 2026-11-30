@@ -73,7 +73,7 @@ class BidValidator:
         product = Product.objects.filter(id=product_id, deleted=False).first()
         if product is None or product.type_id != bidding_round.product_type_id:
             raise ValidationError(
-                _("Das Produkt gehört nicht zum Produkttyp dieser Beitragsrunde.")
+                _("Das Produkt gehört nicht zum Produktanteil dieser Beitragsrunde.")
             )
         return product
 
