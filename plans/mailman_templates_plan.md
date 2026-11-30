@@ -16,7 +16,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 1: default texts in code
 - [x] Phase 2a: model and text resolution
 - [x] Phase 2b: delete overrides with the list
-- [ ] Phase 3: template endpoint
+- [x] Phase 3: template endpoint
 - [ ] Phase 4a: registration service
 - [ ] Phase 4b: registration callers
 - [ ] Phase 5a: admin API, read
@@ -177,6 +177,16 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 - Basic auth: compare the `Authorization` header with the credentials from "Decision: endpoint authentication" using `constant_time_compare`. Missing or wrong credentials return 401 with `WWW-Authenticate: Basic`.
 - The view must answer well within Mailman's 5-second timeout: no Mailman calls, only `TapirCache` reads.
 - Tests: resolution order through the endpoint, unknown name → 404, missing or wrong credentials → 401.
+- The credentials live in `MailmanTemplateCredentialsProvider` (`get_credentials`, `is_authorization_header_valid`), which phase 4a reuses. The HMAC uses `sha256`, since Django warns about its default `sha1`.
+
+### Phase 3 review order
+
+1. `tapir/core/services/mailman/mailman_template_credentials_provider.py`
+2. `tapir/core/tests/services/mailman_template_credentials_provider/test_get_credentials.py`
+3. `tapir/core/tests/services/mailman_template_credentials_provider/test_is_authorization_header_valid.py`
+4. `tapir/core/views/mailman_templates.py`
+5. `tapir/core/urls.py`
+6. `tapir/core/tests/views/test_mailman_template_view.py`
 
 ## Phase 4a: registration service
 
