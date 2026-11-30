@@ -63,11 +63,15 @@ const MailingListTemplateEditor: React.FC<MailingListTemplateEditorProps> = ({
       .finally(() => setLoading(false));
   }, [listName]);
 
+  function getInitialText(template: MailingListTemplate): string {
+    return (
+      getOwnText(template, listName) ?? getFallbackText(template, listName)
+    );
+  }
+
   function selectTemplate(template: MailingListTemplate) {
     setSelectedTemplateName(template.templateName);
-    setText(
-      getOwnText(template, listName) ?? getFallbackText(template, listName),
-    );
+    setText(getInitialText(template));
   }
 
   function onTemplatesUpdated(updatedTemplates: MailingListTemplate[]) {
@@ -142,13 +146,21 @@ const MailingListTemplateEditor: React.FC<MailingListTemplateEditorProps> = ({
         <Form.Label>Vorlage</Form.Label>
         <Form.Select
           value={selectedTemplateName}
+          disabled={saving || resetting}
           onChange={(event) => {
             const template = templates.find(
               (candidate) => candidate.templateName === event.target.value,
             );
-            if (template) {
-              selectTemplate(template);
+            if (!template) {
+              return;
             }
+            if (
+              text !== getInitialText(selectedTemplate) &&
+              !window.confirm("Ungespeicherte Änderungen verwerfen?")
+            ) {
+              return;
+            }
+            selectTemplate(template);
           }}
         >
           {templates.map((template) => (
@@ -192,7 +204,11 @@ const MailingListTemplateEditor: React.FC<MailingListTemplateEditorProps> = ({
         <TapirButton
           variant={"outline-secondary"}
           icon={"undo"}
-          text={"Auf Standard zurücksetzen"}
+          text={
+            listName === undefined
+              ? "Auf Standard zurücksetzen"
+              : "Auf Text für alle Listen zurücksetzen"
+          }
           onClick={onReset}
           loading={resetting}
           disabled={!hasOwnText}

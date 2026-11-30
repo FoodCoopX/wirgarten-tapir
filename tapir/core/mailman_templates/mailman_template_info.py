@@ -45,7 +45,7 @@ MAILMAN_TEMPLATE_INFOS: dict[MailmanTemplateName, MailmanTemplateInfo] = {
     ),
     # Mailman expands this one without the list placeholders, and listname is the display name.
     MailmanTemplateName.REJECTED: MailmanTemplateInfo(
-        label="Nachricht abgelehnt",
+        label="Nachricht automatisch abgelehnt",
         placeholders=(
             "listname",
             "reasons",
@@ -53,7 +53,7 @@ MAILMAN_TEMPLATE_INFOS: dict[MailmanTemplateName, MailmanTemplateInfo] = {
         ),
     ),
     MailmanTemplateName.REFUSE: MailmanTemplateInfo(
-        label="Anfrage abgelehnt",
+        label="Nachricht oder Anmeldung von Moderator:in abgelehnt",
         placeholders=_LIST_PLACEHOLDERS + ("request", "reason"),
     ),
 }

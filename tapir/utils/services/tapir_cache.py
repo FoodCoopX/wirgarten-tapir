@@ -154,7 +154,7 @@ class TapirCache:
         return get_from_cache_or_compute(
             cache,
             "all_mailing_list_templates",
-            lambda: list(MailingListTemplate.objects.order_by("id")),
+            lambda: list(MailingListTemplate.objects.all()),
         )
 
     @classmethod

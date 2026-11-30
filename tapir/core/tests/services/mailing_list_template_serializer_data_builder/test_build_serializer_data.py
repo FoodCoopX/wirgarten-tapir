@@ -1,3 +1,4 @@
+from typing import Callable
 from unittest.mock import MagicMock, patch
 
 from tapir.core.mailman_templates.mailman_template_name import MailmanTemplateName
@@ -18,7 +19,7 @@ from tapir.wirgarten.tests.test_utils import TapirUnitTest
 @patch.object(TapirCache, "get_mailing_list_template", autospec=True)
 class TestBuildSerializerData(TapirUnitTest):
     @staticmethod
-    def _build_overrides_side_effect():
+    def _build_overrides_side_effect() -> Callable[..., MailingListTemplate | None]:
         overrides = {
             (MailmanTemplateName.WELCOME, None): "instance welcome",
             (MailmanTemplateName.WELCOME, "list.example.com"): "list welcome",

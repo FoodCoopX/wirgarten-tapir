@@ -2,6 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from django.test import override_settings
 from django.urls import reverse
+from mailmanclient import MailmanConnectionError
 from rest_framework import status
 
 from tapir.core.mailman_templates.mailman_template_name import MailmanTemplateName
@@ -95,5 +96,19 @@ class TestDelete(TapirIntegrationTest):
         self.assertStatusCode(
             response=response, expected_status_code=status.HTTP_400_BAD_REQUEST
         )
+        self.assertEqual(
+            ["Unbekannte Vorlage: list:user:notice:probe"], response.json()
+        )
         self.assertEqual({None, "list_a.example.com"}, self._get_remaining_list_ids())
         mock_ensure_registered.assert_not_called()
+
+    def test_delete_registrationFails_rollsBackTheDeletion(
+        self, mock_ensure_registered: MagicMock
+    ):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        mock_ensure_registered.side_effect = MailmanConnectionError("test error")
+
+        with self.assertRaises(MailmanConnectionError):
+            self._delete(template_name=MailmanTemplateName.WELCOME, list_name=None)
+
+        self.assertEqual({None, "list_a.example.com"}, self._get_remaining_list_ids())

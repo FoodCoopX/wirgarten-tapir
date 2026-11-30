@@ -60,8 +60,8 @@ The templates members see with Tapir's setup:
 | `list:user:notice:goodbye` | After unsubscribing, if the list's `send_goodbye_message` is on |
 | `list:user:action:invite` | An admin subscribes someone with `invitation=True` |
 | `list:user:notice:hold` | To the poster when their message is held for moderation |
-| `list:user:notice:rejected` | To the poster when a moderator rejects their message |
-| `list:user:notice:refuse` | When a moderator refuses a request |
+| `list:user:notice:rejected` | To the poster when Mailman rejects their message automatically, for example a non-member post with `default_nonmember_action` `reject` |
+| `list:user:notice:refuse` | When a moderator rejects a held message or a subscription request |
 
 ### Templates not managed
 
@@ -284,6 +284,28 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 
 1. `docs/admins/mails/mailing_list_templates.md`
 2. `docs/dev/mailman_templates.md`
+
+## Review fixes
+
+- Template writes and their `ensure_registered` call run in one `transaction.atomic()`: a Mailman failure rolls the change back. One cache per request.
+- View helpers return data; the actions build the `Response`.
+- Deleting a list re-registers when it had overrides, so a list recreated with the same name doesn't get the cached texts of the deleted one.
+- Labels and admin docs for `rejected` and `refuse` match what Mailman does: `rejected` is the automatic rejection, `refuse` covers a moderator rejecting a held message or a subscription request. Migration 0002 was regenerated with the new labels.
+- Editor: the template dropdown is disabled while saving or resetting, switching with unsaved changes asks for confirmation, and the reset button at list level reads "Auf Text für alle Listen zurücksetzen".
+
+### Review fixes review order
+
+1. `tapir/core/views/mailing_lists.py`
+2. `tapir/core/tests/views/mailman/test_mailing_list_delete_view.py`
+3. `tapir/core/tests/views/mailman/mailing_list_template_view/test_put.py`
+4. `tapir/core/tests/views/mailman/mailing_list_template_view/test_delete.py`
+5. `tapir/core/views/mailman_templates.py`
+6. `tapir/utils/services/tapir_cache.py`
+7. `tapir/core/tests/services/mailing_list_template_serializer_data_builder/test_build_serializer_data.py`
+8. `tapir/core/tests/services/mailing_list_template_text_builder/test_build_text.py`
+9. `src_frontend/mailing_lists/MailingListTemplateEditor.tsx`
+10. `tapir/core/mailman_templates/mailman_template_info.py`
+11. `docs/admins/mails/mailing_list_templates.md`
 
 ## Limits that remain
 

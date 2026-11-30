@@ -1,3 +1,4 @@
+from typing import Callable
 from unittest.mock import MagicMock, patch
 
 from django.test import override_settings
@@ -24,7 +25,9 @@ from tapir.wirgarten.tests.test_utils import TapirUnitTest
 @patch.object(TapirCache, "get_mailing_list_template", autospec=True, return_value=None)
 class TestBuildText(TapirUnitTest):
     @staticmethod
-    def _build_overrides_side_effect(texts_by_list_id: dict[str | None, str]):
+    def _build_overrides_side_effect(
+        texts_by_list_id: dict[str | None, str],
+    ) -> Callable[..., MailingListTemplate | None]:
         def side_effect(
             template_name: MailmanTemplateName, list_id: str | None, cache: dict
         ) -> MailingListTemplate | None:

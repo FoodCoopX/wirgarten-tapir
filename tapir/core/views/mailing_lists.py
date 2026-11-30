@@ -4,6 +4,7 @@ from urllib.error import HTTPError
 
 from django.conf import settings
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.http.response import Http404
 from django.shortcuts import get_object_or_404
@@ -214,7 +215,13 @@ class MailingListDeleteView(APIView):
             list_name=list_name, cache=cache
         )
         mailing_list.delete()
-        MailingListTemplate.objects.filter(list_id=mailing_list.list_id).delete()
+        with transaction.atomic():
+            deleted_count, _ = MailingListTemplate.objects.filter(
+                list_id=mailing_list.list_id
+            ).delete()
+            if deleted_count > 0:
+                # A list recreated with the same name must not get the cached texts of the deleted one.
+                MailmanTemplateRegistrar.ensure_registered(cache=cache)
         return Response("deleted")
 
 
@@ -233,7 +240,7 @@ class MailingListTemplatesView(APIView):
 
         list_id = _get_list_id_or_none(list_name=list_name, cache=cache)
 
-        return _build_mailing_list_templates_response(list_id=list_id, cache=cache)
+        return Response(_build_templates_data(list_id=list_id, cache=cache))
 
 
 class MailingListTemplateView(APIView):
@@ -252,17 +259,20 @@ class MailingListTemplateView(APIView):
         template_name = self._get_template_name_or_400(
             serializer.validated_data["template_name"]
         )
+        cache = {}
         list_id = _get_list_id_or_none(
-            list_name=serializer.validated_data.get("list_name"), cache={}
+            list_name=serializer.validated_data.get("list_name"), cache=cache
         )
 
-        MailingListTemplate.objects.update_or_create(
-            template_name=template_name,
-            list_id=list_id,
-            defaults={"text": serializer.validated_data["text"]},
-        )
+        with transaction.atomic():
+            MailingListTemplate.objects.update_or_create(
+                template_name=template_name,
+                list_id=list_id,
+                defaults={"text": serializer.validated_data["text"]},
+            )
+            MailmanTemplateRegistrar.ensure_registered(cache=cache)
 
-        return self._register_and_build_response(list_id=list_id)
+        return Response(_build_templates_data(list_id=list_id, cache=cache))
 
     @extend_schema(
         parameters=[
@@ -277,27 +287,24 @@ class MailingListTemplateView(APIView):
         template_name = self._get_template_name_or_400(
             request.query_params.get("template_name")
         )
+        cache = {}
         list_id = _get_list_id_or_none(
-            list_name=request.query_params.get("list_name"), cache={}
+            list_name=request.query_params.get("list_name"), cache=cache
         )
 
-        MailingListTemplate.objects.filter(
-            template_name=template_name, list_id=list_id
-        ).delete()
+        with transaction.atomic():
+            MailingListTemplate.objects.filter(
+                template_name=template_name, list_id=list_id
+            ).delete()
+            MailmanTemplateRegistrar.ensure_registered(cache=cache)
 
-        return self._register_and_build_response(list_id=list_id)
+        return Response(_build_templates_data(list_id=list_id, cache=cache))
 
     @staticmethod
     def _get_template_name_or_400(template_name: str | None) -> MailmanTemplateName:
         if template_name not in MailmanTemplateName:
             raise ValidationError(f"Unbekannte Vorlage: {template_name}")
         return MailmanTemplateName(template_name)
-
-    @staticmethod
-    def _register_and_build_response(list_id: str | None) -> Response:
-        cache = {}
-        MailmanTemplateRegistrar.ensure_registered(cache=cache)
-        return _build_mailing_list_templates_response(list_id=list_id, cache=cache)
 
 
 def _get_list_id_or_none(list_name: str | None, cache: dict) -> str | None:
@@ -308,17 +315,13 @@ def _get_list_id_or_none(list_name: str | None, cache: dict) -> str | None:
     ).list_id
 
 
-def _build_mailing_list_templates_response(
-    list_id: str | None, cache: dict
-) -> Response:
-    return Response(
-        MailingListTemplateSerializer(
-            MailingListTemplateSerializerDataBuilder.build_serializer_data(
-                list_id=list_id, cache=cache
-            ),
-            many=True,
-        ).data
-    )
+def _build_templates_data(list_id: str | None, cache: dict) -> list:
+    return MailingListTemplateSerializer(
+        MailingListTemplateSerializerDataBuilder.build_serializer_data(
+            list_id=list_id, cache=cache
+        ),
+        many=True,
+    ).data
 
 
 class MailingListRecipientListView(APIView):

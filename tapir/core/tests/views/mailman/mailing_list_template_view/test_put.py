@@ -2,6 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from django.test import override_settings
 from django.urls import reverse
+from mailmanclient import MailmanConnectionError
 from rest_framework import status
 
 from tapir.core.mailman_templates.mailman_template_name import MailmanTemplateName
@@ -101,6 +102,20 @@ class TestPut(TapirIntegrationTest):
         self._put({"template_name": MailmanTemplateName.WELCOME, "text": "new"})
 
         self.assertEqual("new", MailingListTemplate.objects.get().text)
+
+    def test_put_registrationFails_rollsBackTheSave(
+        self, mock_ensure_registered: MagicMock
+    ):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        MailingListTemplate.objects.create(
+            template_name=MailmanTemplateName.WELCOME, list_id=None, text="old"
+        )
+        mock_ensure_registered.side_effect = MailmanConnectionError("test error")
+
+        with self.assertRaises(MailmanConnectionError):
+            self._put({"template_name": MailmanTemplateName.WELCOME, "text": "new"})
+
+        self.assertEqual("old", MailingListTemplate.objects.get().text)
 
     def test_put_unknownTemplateName_returns400(
         self, mock_ensure_registered: MagicMock

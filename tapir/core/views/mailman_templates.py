@@ -11,8 +11,7 @@ from tapir.core.services.mailman.mailman_template_credentials_provider import (
 
 
 class MailmanTemplateView(View):
-    # Mailman fetches the texts from here.
-    # The version in the URL is not used by Tapir, it is only here to busts Mailman's cache.
+    # Mailman fetches the texts from here. The version in the URL only bypasses Mailman's cache.
     def get(
         self, request: HttpRequest, version: str, list_id: str, template_name: str
     ) -> HttpResponse:

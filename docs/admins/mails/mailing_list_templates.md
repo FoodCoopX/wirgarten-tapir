@@ -6,16 +6,16 @@ Nachricht. Diese Texte kannst du in Tapir anpassen.
 
 ## Welche Texte du anpassen kannst
 
-| Vorlage                   | Wann sie verwendet wird                                           |
-|---------------------------|-------------------------------------------------------------------|
-| Kopfzeile jeder Nachricht | Steht über jeder Nachricht an die Liste. Standardmäßig leer.      |
-| Fußzeile jeder Nachricht  | Steht unter jeder Nachricht an die Liste.                         |
-| Willkommensnachricht      | Nach der Anmeldung zu einer Liste.                                |
-| Abmeldebestätigung        | Nach der Abmeldung von einer Liste.                               |
-| Einladung                 | Wenn jemand zu einer Liste eingeladen wird.                       |
-| Nachricht zurückgehalten  | An die Absender:in, wenn eine Nachricht auf Freigabe wartet.      |
-| Nachricht abgelehnt       | An die Absender:in, wenn eine Moderator:in die Nachricht ablehnt. |
-| Anfrage abgelehnt         | Wenn eine Moderator:in eine Anfrage ablehnt.                      |
+| Vorlage                                              | Wann sie verwendet wird                                                                                                    |
+|------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| Kopfzeile jeder Nachricht                            | Steht über jeder Nachricht an die Liste. Standardmäßig leer.                                                               |
+| Fußzeile jeder Nachricht                             | Steht unter jeder Nachricht an die Liste.                                                                                  |
+| Willkommensnachricht                                 | Nach der Anmeldung zu einer Liste.                                                                                         |
+| Abmeldebestätigung                                   | Nach der Abmeldung von einer Liste.                                                                                        |
+| Einladung                                            | Wenn jemand zu einer Liste eingeladen wird.                                                                                |
+| Nachricht zurückgehalten                             | An die Absender:in, wenn eine Nachricht auf Freigabe wartet.                                                               |
+| Nachricht automatisch abgelehnt                      | An die Absender:in, wenn der Mailing-Listen-Server die Nachricht ohne Moderator:in abweist, zum Beispiel von Nicht-Mitgliedern. |
+| Nachricht oder Anmeldung von Moderator:in abgelehnt  | Wenn eine Moderator:in eine zurückgehaltene Nachricht oder eine Anmeldung ablehnt.                                         |
 
 Alle anderen Texte der Mailing-Listen, zum Beispiel Hinweise an die
 Listen-Admins oder zu unzustellbaren Nachrichten, kommen unverändert vom
