@@ -54,6 +54,7 @@ from tapir.wirgarten.models import (
     CoopShareTransaction,
     WaitingListEntry,
     ProductCapacity,
+    ProductType,
     WaitingListProductWish,
     WaitingListPickupLocationWish,
     PickupLocation,
@@ -410,10 +411,16 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         self._set_parameter(
             key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
         )
+        ProductType.objects.filter(
+            id__in=[self.product_1.type_id, self.product_2.type_id]
+        ).update(single_subscription_only=True)
+        self.product_3.type.single_subscription_only = False
+        self.product_3.type.save(update_fields=["single_subscription_only"])
         product_type = self.product_1.type
         product_type.must_be_subscribed_to = True
         product_type.save(update_fields=["must_be_subscribed_to"])
         data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data["shopping_cart_order"][self.product_2.id] = 1
         data["association_membership_type_id"] = (
             AssociationMembershipTypeFactory.create().id
         )
@@ -439,14 +446,29 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         product_type.must_be_subscribed_to = True
         product_type.save(update_fields=["must_be_subscribed_to"])
         membership_type = AssociationMembershipTypeFactory.create()
-        for enabled, legal_status, waitlisted in (
-            (False, LEGAL_STATUS_ASSOCIATION, True),
-            (True, LEGAL_STATUS_COOPERATIVE, True),
-            (True, LEGAL_STATUS_ASSOCIATION, False),
+        for enabled, legal_status, waitlisted, single_subscription, visibility in (
+            (False, LEGAL_STATUS_ASSOCIATION, True, True, "visible"),
+            (True, LEGAL_STATUS_COOPERATIVE, True, True, "visible"),
+            (True, LEGAL_STATUS_ASSOCIATION, False, True, "visible"),
+            (True, LEGAL_STATUS_ASSOCIATION, True, False, "visible"),
+            (True, LEGAL_STATUS_ASSOCIATION, True, True, "hidden"),
+            (True, LEGAL_STATUS_ASSOCIATION, True, True, "deleted"),
         ):
             with self.subTest(
-                enabled=enabled, legal_status=legal_status, waitlisted=waitlisted
+                enabled=enabled,
+                legal_status=legal_status,
+                waitlisted=waitlisted,
+                single_subscription=single_subscription,
+                visibility=visibility,
             ):
+                ProductType.objects.filter(
+                    id__in=[self.product_1.type_id, self.product_2.type_id]
+                ).update(single_subscription_only=single_subscription)
+                self.product_1.hidden_in_bestell_wizard = visibility == "hidden"
+                self.product_1.deleted = visibility == "deleted"
+                self.product_1.save(
+                    update_fields=["hidden_in_bestell_wizard", "deleted"]
+                )
                 self._set_parameter(
                     key=ParameterKeys.BESTELLWIZARD_COMBINE_SHARE_SELECTION,
                     value=enabled,
@@ -455,6 +477,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
                     key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=legal_status
                 )
                 data = self.build_valid_post_data_for_an_order_without_waiting_list()
+                data["shopping_cart_order"][self.product_2.id] = 1
                 quantity = data["shopping_cart_order"].pop(self.product_1.id)
                 if waitlisted:
                     data["shopping_cart_waiting_list"][self.product_1.id] = quantity
@@ -1593,39 +1616,6 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             key=Events.REGISTER_MEMBERSHIP_AND_SUBSCRIPTION,
         )
         self.assertEqual(2, mock_on_subscription_updated.call_count)
-
-    def test_post_associationSupportingMembershipWithRequiredProduct_createsMembershipWithoutShares(
-        self,
-    ):
-        self._set_parameter(
-            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
-        )
-        self._set_parameter(
-            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
-        )
-        product_type = self.product_1.type
-        product_type.must_be_subscribed_to = True
-        product_type.save(update_fields=["must_be_subscribed_to"])
-        membership_type = AssociationMembershipTypeFactory.create()
-        post_data = self.build_valid_post_data_for_an_order_without_waiting_list()
-        post_data.update(
-            association_membership_type_id=membership_type.id,
-            shopping_cart_order={},
-            pickup_location_ids=[],
-            become_member_now=True,
-        )
-
-        response = self.client.post(
-            reverse("bestell_wizard:bestell_wizard_confirm_order"),
-            data=json.dumps(post_data),
-            content_type="application/json",
-        )
-
-        self.assertStatusCode(response, 200)
-        self.assert_order_confirmed(response.json())
-        self.assertEqual(membership_type, AssociationMembership.objects.get().type)
-        self.assertFalse(Subscription.objects.exists())
-        self.assertFalse(MemberPickupLocation.objects.exists())
 
     @patch.object(OnboardingTrigger, "on_subscription_updated", autospec=True)
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)

@@ -26,8 +26,8 @@ export function buildSteps(
   selectedPickupLocation: PublicPickupLocation[],
   pickupLocationsWithCapacityFull: Set<PublicPickupLocation>,
   deliveryMode: DeliveryMode,
+  combinedShareSelection: boolean,
   waitingListEntryDetails?: PublicWaitingListEntryDetails,
-  combinedShareSelection = false,
 ) {
   const newSteps: Step[] = [];
   newSteps.push(

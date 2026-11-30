@@ -76,6 +76,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "sepa_allowed": True,
             "contract_accepted": False,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": {},
         }
         cache = Mock()
@@ -140,6 +141,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "sepa_allowed": True,
             "contract_accepted": False,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": {},
             "solidarity_contribution": 0,
             "pickup_location_ids": pickup_location_ids,
@@ -167,6 +169,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
         )
         mock_is_contract_required.assert_called_once_with(order={}, cache=cache)
         mock_validate_order.assert_called_once_with(
+            growing_period_id="test_period",
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
             waiting_list_shopping_cart={},
@@ -210,6 +213,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": shopping_cart,
             "cancellation_policy_read": False,
             "solidarity_contribution": 12,
@@ -295,6 +299,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": shopping_cart,
             "cancellation_policy_read": False,
             "solidarity_contribution": 12,
@@ -331,6 +336,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             order=order, solidarity_contribution=12
         )
         mock_validate_order.assert_called_once_with(
+            growing_period_id="test_period",
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
             waiting_list_shopping_cart={},
@@ -381,6 +387,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -415,6 +422,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             order=order, solidarity_contribution=12
         )
         mock_validate_order.assert_called_once_with(
+            growing_period_id="test_period",
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
             waiting_list_shopping_cart={},
@@ -476,6 +484,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -511,6 +520,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             order=order, solidarity_contribution=12
         )
         mock_validate_order.assert_called_once_with(
+            growing_period_id="test_period",
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
             waiting_list_shopping_cart={},
@@ -588,6 +598,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "payment_rhythm": "test_payment_rhythm",
             "sepa_allowed": True,
             "shopping_cart_waiting_list": {},
+            "growing_period_id": "test_period",
             "shopping_cart_order": shopping_cart,
             "solidarity_contribution": 12,
             "pickup_location_ids": pickup_location_ids,
@@ -624,6 +635,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             order=order, solidarity_contribution=12
         )
         mock_validate_order.assert_called_once_with(
+            growing_period_id="test_period",
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
             waiting_list_shopping_cart={},
@@ -705,6 +717,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             "sepa_allowed": True,
             "shopping_cart_order": shopping_cart,
             "shopping_cart_waiting_list": {"waiting_product": 1},
+            "growing_period_id": "test_period",
             "association_deposit_amount": 200,
             "association_deposit_payment_option": "once",
             "solidarity_contribution": 12,
@@ -743,6 +756,7 @@ class TestValidateOrderAndUserData(TapirUnitTest):
             order=order, solidarity_contribution=12
         )
         mock_validate_order.assert_called_once_with(
+            growing_period_id="test_period",
             pickup_location_ids=pickup_location_ids,
             contract_start_date=contract_start_date,
             waiting_list_shopping_cart={"waiting_product": 1},

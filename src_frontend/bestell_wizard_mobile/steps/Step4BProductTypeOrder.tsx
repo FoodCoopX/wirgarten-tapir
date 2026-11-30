@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Carousel, Form, Modal } from "react-bootstrap";
+import { Carousel, Form } from "react-bootstrap";
 import { CarouselRef } from "react-bootstrap/Carousel";
 import {
   PublicProduct,
@@ -11,10 +11,9 @@ import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { doesProductBelongsToProductType } from "../../bestell_wizard/utils/doesProductBelongToProductType.ts";
 import { formatShoppingCart } from "../../bestell_wizard/utils/formatShoppingCart.ts";
 import { isProductTypeOrdered } from "../../bestell_wizard/utils/isProductTypeOrdered.ts";
-import TapirButton from "../../components/TapirButton.tsx";
 import NextStepButton from "../components/NextStepButton.tsx";
 import Step4BProductOrder from "../components/Step4BProductOrder.tsx";
-import { BUTTON_VARIANT } from "../utils/BUTTON_VARIANT.ts";
+import WaitingListInfoModal from "../components/WaitingListInfoModal.tsx";
 
 interface Step4BProductTypeOrderProps {
   settings: BestellWizardSettings;
@@ -205,30 +204,12 @@ const Step4BProductTypeOrder: React.FC<Step4BProductTypeOrderProps> = ({
         isOrderStep={isOrderStep}
         stepActive={stepActive}
       />
-      <Modal
+      <WaitingListInfoModal
         show={waitingListInfoModalOpen}
         onHide={() => setWaitingListInfoModalOpen(false)}
-        centered={true}
-      >
-        <Modal.Header>
-          {settings.strings.step4bWaitingListModalTitle}
-        </Modal.Header>
-        <Modal.Body>
-          <p
-            dangerouslySetInnerHTML={{
-              __html: settings.strings.step4bWaitingListModalText,
-            }}
-          ></p>
-        </Modal.Body>
-        <Modal.Footer>
-          <TapirButton
-            text={"Schließen"}
-            variant={BUTTON_VARIANT}
-            onClick={() => setWaitingListInfoModalOpen(false)}
-            icon={"close"}
-          />
-        </Modal.Footer>
-      </Modal>
+        title={settings.strings.step4bWaitingListModalTitle}
+        text={settings.strings.step4bWaitingListModalText}
+      />
     </>
   );
 };

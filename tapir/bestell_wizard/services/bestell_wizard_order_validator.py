@@ -8,6 +8,9 @@ from tapir.associations.models import AssociationMembershipType
 from tapir.associations.services.association_deposit_policy import (
     AssociationDepositPolicy,
 )
+from tapir.bestell_wizard.services.growing_period_choice_builder import (
+    GrowingPeriodChoiceBuilder,
+)
 from tapir.bestell_wizard.services.questionnaire_source_service import (
     QuestionnaireSourceService,
 )
@@ -104,6 +107,7 @@ class BestellWizardOrderValidator:
             raise ValidationError("Die Widerrufsbelehrung muss akzeptiert sein")
 
         cls.validate_order(
+            growing_period_id=validated_serializer_data["growing_period_id"],
             pickup_location_ids=validated_serializer_data["pickup_location_ids"],
             contract_start_date=contract_start_date,
             order=order,
@@ -204,6 +208,7 @@ class BestellWizardOrderValidator:
     @classmethod
     def validate_order(
         cls,
+        growing_period_id: str,
         pickup_location_ids: list[str],
         contract_start_date: datetime.date,
         order: TapirOrder,
@@ -239,10 +244,10 @@ class BestellWizardOrderValidator:
 
         required_products_order = order
         if (
-            waiting_list_shopping_cart
-            and legal_status_is_association(cache=cache)
-            and get_parameter_value(
-                ParameterKeys.BESTELLWIZARD_COMBINE_SHARE_SELECTION, cache=cache
+            order
+            and waiting_list_shopping_cart
+            and cls.is_combined_share_selection_available(
+                growing_period_id=growing_period_id, cache=cache
             )
         ):
             required_products_order = (
@@ -256,6 +261,37 @@ class BestellWizardOrderValidator:
             order=required_products_order, cache=cache
         ):
             raise ValidationError("Manche Pflichtprodukte fehlen in der Bestellung")
+
+    @classmethod
+    def is_combined_share_selection_available(
+        cls, growing_period_id: str, cache: dict
+    ) -> bool:
+        if not legal_status_is_association(cache=cache) or not get_parameter_value(
+            ParameterKeys.BESTELLWIZARD_COMBINE_SHARE_SELECTION, cache=cache
+        ):
+            return False
+
+        growing_period = next(
+            period
+            for period in TapirCache.get_all_growing_periods_ascending(cache=cache)
+            if period.id == growing_period_id
+        )
+        product_types = GrowingPeriodChoiceBuilder.get_product_types(
+            growing_period=growing_period, cache=cache
+        )
+        return bool(product_types) and all(
+            product_type.single_subscription_only
+            and (
+                not product_type.must_be_subscribed_to
+                or any(
+                    not product.deleted and not product.hidden_in_bestell_wizard
+                    for product in TapirCache.get_products_with_product_type(
+                        product_type_id=product_type.id, cache=cache
+                    )
+                )
+            )
+            for product_type in product_types
+        )
 
     @classmethod
     def validate_coop_content(

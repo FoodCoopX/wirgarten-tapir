@@ -1,6 +1,7 @@
 import { Form } from "react-bootstrap";
 import { PublicProductType } from "../../api-client";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
+import TapirButton from "../../components/TapirButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatPercentage } from "../../utils/formatPercentage.ts";
 import { getHtmlDescription } from "../../utils/getHtmlDescription.ts";
@@ -12,6 +13,7 @@ interface CombinedShareSelectionProps {
   shoppingCart: ShoppingCart;
   productTypesInWaitingList: Set<PublicProductType>;
   chooseShare: (productType: PublicProductType, productId: string) => void;
+  onShowWaitingListInfo: () => void;
   showError: boolean;
   stepActive: boolean;
 }
@@ -22,6 +24,7 @@ export default function CombinedShareSelection({
   shoppingCart,
   productTypesInWaitingList,
   chooseShare,
+  onShowWaitingListInfo,
   showError,
   stepActive,
 }: Readonly<CombinedShareSelectionProps>) {
@@ -76,14 +79,19 @@ export default function CombinedShareSelection({
             <Form.Control.Feedback type="invalid">
               Bitte wähle einen Anteil aus.
             </Form.Control.Feedback>
-            {selectedProduct &&
-              [...productTypesInWaitingList].some(
-                (type) => type.id === productType.id,
-              ) && (
+            {selectedProduct && productTypesInWaitingList.has(productType) && (
+              <>
                 <Form.Text className="text-danger">
                   Dieser Anteil kommt auf die Warteliste.
                 </Form.Text>
-              )}
+                <TapirButton
+                  text="Hinweise zur Warteliste"
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={onShowWaitingListInfo}
+                />
+              </>
+            )}
             {selectedProduct?.urlOfImageInBestellwizard && (
               <img
                 className="img-fluid d-block mt-2"

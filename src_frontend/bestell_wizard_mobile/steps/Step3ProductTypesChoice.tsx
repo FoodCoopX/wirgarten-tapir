@@ -10,6 +10,7 @@ import { sortProductTypes } from "../../bestell_wizard/utils/sortProductTypes.ts
 import TapirButton from "../../components/TapirButton.tsx";
 import { getHtmlDescription } from "../../utils/getHtmlDescription.ts";
 import NextStepButton from "../components/NextStepButton.tsx";
+import WaitingListInfoModal from "../components/WaitingListInfoModal.tsx";
 import { BUTTON_VARIANT } from "../utils/BUTTON_VARIANT.ts";
 import { replaceTokens } from "../utils/replaceTokens.ts";
 import CombinedShareSelection from "./CombinedShareSelection.tsx";
@@ -28,11 +29,12 @@ interface Step3ProductTypeChoiceProps {
   combinedShareSelection: boolean;
   checkingCapacities: boolean;
   productTypesInWaitingList: Set<PublicProductType>;
-
   stepActive: boolean;
 }
 
-const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
+const Step3ProductTypesChoice: React.FC<
+  Readonly<Step3ProductTypeChoiceProps>
+> = ({
   settings,
   goToNextStep,
   firstName,
@@ -45,12 +47,12 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
   combinedShareSelection,
   checkingCapacities,
   productTypesInWaitingList,
-
   stepActive,
 }) => {
   const [productTypeForModal, setProductTypeForModal] =
     useState<PublicProductType>();
   const [showError, setShowError] = useState(false);
+  const [waitingListInfoOpen, setWaitingListInfoOpen] = useState(false);
   const productTypes = settings.productTypes;
 
   useEffect(() => {
@@ -147,17 +149,13 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
     }
   }
 
-  const intro = (
-    <>
-      {settings.strings.step3Text && (
-        <p
-          className={"text-center"}
-          dangerouslySetInnerHTML={{
-            __html: replaceTokens(settings.strings.step3Text, firstName),
-          }}
-        />
-      )}
-    </>
+  const intro = settings.strings.step3Text && (
+    <p
+      className={"text-center"}
+      dangerouslySetInnerHTML={{
+        __html: replaceTokens(settings.strings.step3Text, firstName),
+      }}
+    />
   );
 
   if (combinedShareSelection) {
@@ -195,6 +193,7 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
               shoppingCart={shoppingCart}
               productTypesInWaitingList={productTypesInWaitingList}
               chooseShare={chooseShare}
+              onShowWaitingListInfo={() => setWaitingListInfoOpen(true)}
               showError={showError}
               stepActive={stepActive}
             />
@@ -204,6 +203,12 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
           onClick={validate}
           loading={checkingCapacities}
           stepActive={stepActive}
+        />
+        <WaitingListInfoModal
+          show={stepActive && waitingListInfoOpen}
+          onHide={() => setWaitingListInfoOpen(false)}
+          title={settings.strings.step4bWaitingListModalTitle}
+          text={settings.strings.step4bWaitingListModalText}
         />
       </>
     );

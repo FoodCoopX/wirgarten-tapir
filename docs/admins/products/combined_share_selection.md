@@ -2,7 +2,8 @@
 
 Vereine können unter **Konfiguration** die Option
 **Anteile auf einer Seite auswählen** einschalten. Alle Produktarten der
-gewählten Vertragsperiode müssen dafür auf **Einzelabonnement** eingestellt sein.
+gewählten Vertragsperiode müssen dafür **Nur Einzelabonnement möglich** aktiviert
+haben. Pflichtprodukte brauchen mindestens eine sichtbare Anteilsgröße.
 
 Beispiel: Gemüse als Pflichtprodukt und Obst als optionales Produkt konfigurieren.
 Neue Mitglieder wählen dann auf einer Seite jeweils eine Anteilsgröße; die

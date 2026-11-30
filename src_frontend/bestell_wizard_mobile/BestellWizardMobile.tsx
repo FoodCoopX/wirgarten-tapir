@@ -20,7 +20,6 @@ import { PersonalData } from "../bestell_wizard/types/PersonalData.ts";
 import { ShoppingCart } from "../bestell_wizard/types/ShoppingCart.ts";
 import { applyGrowingPeriod } from "../bestell_wizard/utils/applyGrowingPeriod.ts";
 import { areAllOrderedProductsInWaitingList } from "../bestell_wizard/utils/areAllOrderedProductsInWaitingList.ts";
-
 import { buildEmptySettings } from "../bestell_wizard/utils/buildEmptySettings.ts";
 import { buildEmptyShoppingCart } from "../bestell_wizard/utils/buildEmptyShoppingCart.ts";
 import { buildFilteredShoppingCart } from "../bestell_wizard/utils/buildFilteredShoppingCart.ts";
@@ -84,13 +83,11 @@ import { willBecomeMemberNow } from "./utils/willBecomeMemberNow.ts";
 
 interface BestellWizardMobileProps {
   combineShareSelection?: boolean;
-
   waitingListEntryDetails?: PublicWaitingListEntryDetails;
 }
 
-const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
+const BestellWizardMobile: React.FC<Readonly<BestellWizardMobileProps>> = ({
   combineShareSelection = false,
-
   waitingListEntryDetails,
 }) => {
   const bestellWizardApi = useApi(BestellWizardApi);
@@ -494,8 +491,8 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       selectedPickupLocations,
       pickupLocationsWithCapacityFull,
       deliveryMode,
-      waitingListEntryDetails,
       combinedShareSelection,
+      waitingListEntryDetails,
     );
   }
 
@@ -786,7 +783,6 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             combinedShareSelection={combinedShareSelection}
             checkingCapacities={orderEvaluationLoading}
             productTypesInWaitingList={productTypesInWaitingList}
-
             stepActive={step === currentStep}
           />
         );
@@ -805,7 +801,6 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
                 setShoppingCart,
               )
             }
-
             stepActive={step === currentStep}
           />
         );

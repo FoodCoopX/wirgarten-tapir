@@ -36,7 +36,7 @@ class GrowingPeriodChoiceBuilder:
                 growing_period=growing_period, apply_buffer_time=True, cache=cache
             )
         )
-        product_types = cls._get_product_types(
+        product_types = cls.get_product_types(
             growing_period=growing_period, cache=cache
         )
         product_ids_without_free_capacity = (
@@ -69,12 +69,12 @@ class GrowingPeriodChoiceBuilder:
         )
 
     @classmethod
-    def _get_product_types(
+    def get_product_types(
         cls, growing_period: GrowingPeriod, cache: dict
     ) -> list[ProductType]:
         product_types = [
             product_type
-            for product_type in TapirCache.get_all_product_types(cache)
+            for product_type in TapirCache.get_all_product_types(cache=cache)
             if TapirCache.get_product_type_capacity_at_date(
                 cache=cache,
                 reference_date=growing_period.start_date,
