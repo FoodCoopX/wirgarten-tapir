@@ -84,19 +84,23 @@ Mitglieder- und Vertragslisten lesen denselben eingefrorenen Wert (siehe
 `BiddingRoundSubscriptionPriceService`), damit Listen den Rundenpreis auch vor dem Angleichen
 zeigen.
 
-Die Finanzierungsprojektion der Auswertungsseite ist ein Was-wäre-wenn mit zielgedecktem
-Durchschnitt und ändert keine Vertragspreise.
+Die Finanzierungsprojektion der Auswertungsseite ist ein Was-wäre-wenn mit
+jahresbudgetgedecktem Durchschnitt und ändert keine Vertragspreise.
 
 ### E5 — Bietrunden-Werte je Runde und Anteilsgröße
 
-`BiddingRoundProductPrice` hält `reference_value` und `min_amount` je Produkt (Anteilsgröße), der
-Zielbetrag pro Jahr liegt direkt an `BiddingRound`. `reference_value` und `min_amount` gelten 1:1 je
-Anteil; der Vertragspreis multipliziert den Anteilspreis mit `BiddingRoundProductPrice.size`.
-`ProductCapacity` bleibt unverändert.
+`BiddingRoundProductPrice` hält `reference_value` (Richtwert) und `min_amount` (Mindestbeitrag) je
+Produkt (Anteilsgröße), das **zu deckende Jahresbudget** (`target_amount_per_year`) liegt direkt an
+`BiddingRound`. Die Beträge gelten 1:1 je Anteil; der Vertragspreis multipliziert den Anteilspreis
+mit `BiddingRoundProductPrice.size` (Anteilsgröße als Äquivalentfaktor). `ProductCapacity` bleibt
+unverändert.
 
 *Begründung:* Théo und Marcus wollten die Werte pro Anteilsgröße manuell pflegen und nicht linear
-skalieren. Werte an der Runde statt am Produkt halten zwei Runden pro Periode auseinander und lassen
-die Auswertung der ersten Runde stabil.
+skalieren. Die Anteilsgröße wird bewusst an der Runde gepflegt und nicht aus dem Produktkatalog
+übernommen, weil die Kataloggrößen nicht durchgängig zuverlässig gepflegt sind; die Bietrunde braucht
+eine stabile Grundlage für Durchschnittsgebot und Vertragspreise. Werte an der Runde statt am Produkt
+halten außerdem zwei Runden pro Periode auseinander und lassen die Auswertung der ersten Runde
+stabil.
 
 ### E6 — Durchschnittsgebot sperren
 
@@ -164,7 +168,8 @@ bleiben zusätzlich sichtbar; Gebote erfasst man über `Gebot erfassen` in der T
 pro Tabellenzeile (dort mit vorausgewähltem Mitglied). Die Gebote-Tabelle zeigt keine
 E-Mail-Spalte.
 
-`BiddingRoundCreatedSubscription.is_bidder_contract` trennt Bieter- von Auto-Verlängerer-Verträgen.
+`BiddingRoundCreatedSubscription.is_bidder_contract` trennt Bieter- von automatisch verlängerten
+Verträgen.
 Jeder Schreibvorgang einer Runde läuft zusätzlich in einem `BiddingRoundMemberEffect`: Er hält den
 serialisierten Vorzustand der Subscriptions und Solidaritätsbeiträge des Mitglieds, den
 Nachzustand, die Beitrags-Log-Verknüpfungen und die Mandatsreferenzen fest. `rollback_members`
