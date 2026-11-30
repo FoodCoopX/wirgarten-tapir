@@ -1,0 +1,197 @@
+# Plan: Mailman templates served by Tapir
+
+Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs publishes).
+
+## Goal
+
+- Tapir serves the texts of the templates members see in normal use. For these, Mailman's built-in texts are not used while Tapir is reachable.
+- Every managed template has a default text in Tapir's code. Admins can change the default for the instance.
+- Each list can override any managed template, but doesn't have to.
+- The texts don't mention email commands (`-request`, `help`, `-leave`) or Postorius: subscriptions are managed in Tapir only.
+- All other templates (admin notices, bounce notices, digests, confirmation requests, …) keep Mailman's built-in texts. See "Templates not managed".
+
+## Progress
+
+- [x] Phase 0: verify Mailman behaviour
+- [ ] Phase 1: default texts in code
+- [ ] Phase 2: model and text resolution
+- [ ] Phase 3: template endpoint
+- [ ] Phase 4: registration in Mailman
+- [ ] Phase 5: admin API
+- [ ] Phase 6: frontend
+- [ ] Phase 7: docs
+
+## Context
+
+### Constraints
+
+- Prod Mailman runs on the Hostsharing package `fcx05` (`fcx05.hostsharing.net`, user `fcx05-lists`) and is shared by several Tapir instances (`sch`, `demo2`). Its REST API only listens on localhost; Tapir reaches it through an IP-restricted reverse proxy at `https://mailman-api.ops.foodcoopx.de/3.1/` (see wirgarten-tapir#1122). Tapir only has REST access through `mailmanclient`, with the site-wide `restapi` user.
+- Checked on 2026-11-30 from `fcx05-lists`: Mailman Core is 3.3.10, outgoing HTTPS to `demo2.foodcoopx.de` and `solawi.schinkelerhoefe.de` works, and `cache_life` isn't set in `mailman.cfg`, so the 7-day default applies.
+- Each instance has its own Mailman domain, `settings.MAILING_LIST_DOMAIN`. Tapir must only change things on that domain, never site-wide.
+- Tapir identifies lists by `fqdn_listname` (`name@domain`). Mailman's `$list_id` placeholder is `name.domain`. The model and the template endpoint use `list_id`; the admin API takes `list_name` like the other mailing list views and converts with `mailing_list.list_id`.
+
+### How Mailman 3.3 resolves templates (checked in `maxking/mailman-core:rolling`, Mailman 3.3.11)
+
+Source: `mailman/model/template.py`.
+
+- Template text isn't stored in Mailman. Each template is a URI registered for a context: a list (`list_id`), a domain (`mail_host`) or the site. Mailman looks for it in the order list → domain → site → built-in file.
+- A registration can carry a username and password. Mailman sends them as HTTP basic auth when fetching.
+- Before fetching, Mailman expands the URI with `$list_id`, `$listname`, `$domain_name` and `$language`. This means a single URI registered on the domain can still point to per-list texts, for example `…/$list_id/list:user:notice:welcome`.
+- Fetched texts are cached under the expanded URI for `cache_life`, which defaults to 7 days. Changing a template's URI evicts only the unexpanded URI, so the per-list cache entries survive. To make an edit take effect immediately, the URI has to change: it carries a version.
+- If the fetch returns 404, Mailman uses an empty text and logs the URI together with the basic-auth username and password. Other HTTP error statuses fall through to the next context and, in the end, to the built-in template.
+- Connection errors and timeouts (`REQUEST_TIMEOUT = 5` seconds) aren't caught: the exception reaches the caller. See "Phase 0 results".
+- After fetching, Mailman expands its own placeholders in the text with `safe_substitute`: `$display_name`, `$listname`, `$short_listname`, `$domain`, `$user_email`, and so on.
+- Template names are `ALL_TEMPLATES` in `mailman/interfaces/template.py`: 27 `list:*` templates and `domain:admin:notice:new-list`.
+- Email subjects ("Willkommen auf der Mailingliste …") come from gettext, not from templates. They stay as they are.
+
+### Managed templates
+
+The templates members see with Tapir's setup:
+
+| Template | When Mailman sends or uses it |
+|---|---|
+| `list:member:regular:header` | Prepended to every list message |
+| `list:member:regular:footer` | Appended to every list message |
+| `list:user:notice:welcome` | After subscribing, if the list's `send_welcome_message` is on |
+| `list:user:notice:goodbye` | After unsubscribing, if the list's `send_goodbye_message` is on |
+| `list:user:action:invite` | An admin subscribes someone with `invitation=True` |
+| `list:user:notice:hold` | To the poster when their message is held for moderation |
+| `list:user:notice:rejected` | To the poster when a moderator rejects their message |
+| `list:user:notice:refuse` | When a moderator refuses a request |
+
+### Templates not managed
+
+Mailman's built-in texts stay in use for:
+
+- `list:user:notice:probe`, `list:user:notice:warning`: bounce processing. The warning text mentions email commands and the web UI.
+- `list:member:digest:*`: Tapir offers no digest delivery.
+- `list:user:action:subscribe`, `list:user:action:unsubscribe`: Tapir always uses `pre_confirmed`; they're only sent when someone uses email commands.
+- `list:user:notice:post`, `list:user:notice:no-more-today`: only with posting acknowledgments or autoresponses, both off by default.
+- `list:admin:*`, `domain:admin:notice:new-list`: only owners, moderators or the site admin see them.
+
+### Decision: where the editable texts live
+
+The options:
+
+- **One `TapirParameter` per template.**
+  - Pros: the default sits in code as `initial_value`, and the parameter page already exists.
+  - Cons: per-list overrides can't be parameters, because lists live in Mailman and are created at runtime, so they would need a second storage and a second UI for the same text. Saving a parameter doesn't trigger anything, so it would also need a hook to bump the template version.
+- **Recommended: defaults as files in code plus one model for all overrides.** The model `MailingListTemplate` has `template_name`, `list_id` (null means instance-wide) and `text`. There's one storage and one resolution path (list → instance → code), one editor reused for both levels, and saving goes through Tapir's own view, which can re-register the version right away.
+
+### Decision: endpoint authentication
+
+The template endpoint uses HTTP basic auth with credentials derived from `SECRET_KEY`, so nothing has to be configured per instance:
+
+- username: `settings.MAILING_LIST_DOMAIN`
+- password: `salted_hmac(key_salt="mailman_templates", value=settings.MAILING_LIST_DOMAIN).hexdigest()`
+
+Mailman returns the stored username and password in clear through REST (see "Phase 0 results"), so `ensure_registered` compares them too and registers the new credentials after a `SECRET_KEY` change. Until it runs, Mailman's fetches get 401 and fall back to the built-in template on cache misses.
+
+## Phase 0: verify Mailman behaviour
+
+Only the local Mailman is used, started with the existing `docker-compose.mailman.yml`. The prod Mailman is assumed to behave the same. Create a list, then:
+
+1. Register a domain-level URI containing `$list_id` and check that Mailman fetches the per-list URL. The local `mailman-core` container must reach Tapir through `http://web:8000`.
+2. Check that changing the URI re-fetches even though the old text is cached.
+3. Check what a fetch error does: a 404 should give an empty text; a 500 and a 401 should fall back to the built-in template.
+4. Register with a username and password and check that Mailman sends them as basic auth.
+5. Check whether `GET /domains/<mail_host>/uris` returns the stored password.
+
+If any of these behaves differently, stop and update the plan.
+
+### Phase 0 results
+
+Checked on 2026-11-30 against the local `maxking/mailman-core:rolling` (3.3.11b1), with a stub HTTP server inside the container. `mailman-core` reaches Tapir at `http://web:8000`.
+
+1. `$list_id` in a domain-level URI is expanded: `…/list/$list_id/x` fetched `…/list/demo.templ.test/x`.
+2. A changed URI is fetched at once. Fetching the same URI again is served from the cache.
+3. 404 gives an empty text. 500 and 401 give the built-in template.
+4. Username and password are sent as basic auth.
+5. `GET /domains/<mail_host>/uris` returns username and password in clear. Only the site-wide REST user can read it, and that user can already change everything, so this is acceptable.
+
+Not as planned: connection errors and timeouts don't fall back to the built-in template. `TemplateLoader.get` only catches `HTTPError`, and `requests.ConnectionError` and `requests.Timeout` aren't subclasses of it. Observed effects on a cache miss:
+
+- Subscribing through REST with an unreachable welcome template: the member is subscribed, no welcome mail is sent, and the REST call returns 400 with the connection error as description.
+- Posting with an unreachable footer: the out runner logs it as an SMTP connection failure and keeps the message queued. It was delivered, with the footer, once the template URL answered again.
+
+A Tapir instance that is down behind its nginx returns 502, which is an HTTP error and falls back as in 3. Only an unreachable nginx, a DNS failure or a response slower than 5 seconds hits this path.
+
+## Phase 1: default texts in code
+
+- Add `tapir/core/mailman_templates/<template_name>.txt` for every managed template.
+  - Start from Mailman's German defaults. Remove every mention of email commands, the `-request` and `-leave` addresses, passwords and Postorius. Point to Tapir instead, through the Tapir placeholder `$subscription_management_url`, which is `SITE_URL` + `reverse("core:subscription_management_link_request")`.
+  - An empty file is a valid default, for example for the header.
+- Add `MailmanTemplateName` (StrEnum) with the managed names, and a separate `dict[MailmanTemplateName, MailmanTemplateInfo]` (dataclass) with the German label and the placeholders each template supports, for the editor.
+- Tests: every enum value has a file, and no default contains `-request`, `-leave`, `$request_email`, `${request_email}` or command phrasings such as "help" as a command.
+
+## Phase 2: model and text resolution
+
+- Model `MailingListTemplate(TapirModel)` in `tapir/core/models.py`, with a migration:
+  - `template_name: CharField(choices=…)`
+  - `list_id: CharField(null=True)`: null means the instance-wide override
+  - `text: TextField(blank=True)`
+  - Unique constraint on `(template_name, list_id)`, with `nulls_distinct=False`.
+- `TapirCache` accessors: the override for a `(template_name, list_id)`, and all rows (for the version hash).
+- Service `MailingListTemplateTextBuilder.build_text(template_name, list_id, cache)`:
+  - Resolution order: list override → instance override → code default.
+  - Then replace `$subscription_management_url` and `${subscription_management_url}` with `str.replace`. No `string.Template`: it would turn `$$` into `$`, and Mailman would then expand it.
+- `MailingListDeleteView`: delete the list's overrides together with the list.
+- Tests per service method.
+
+## Phase 3: template endpoint
+
+- `GET /core/mailman_templates/<version>/list/<list_id>/<template_name>`, a plain Django view. Returns the result of `build_text` as `text/plain; charset=utf-8`.
+  - `version` only busts Mailman's cache. The view ignores it.
+  - Always return 200 for managed template names, including for list IDs Tapir has no overrides for. Other names return 404.
+- Basic auth: compare the `Authorization` header with the credentials from "Decision: endpoint authentication" using `constant_time_compare`. Missing or wrong credentials return 401 with `WWW-Authenticate: Basic`.
+- The view must answer well within Mailman's 5-second timeout: no Mailman calls, only `TapirCache` reads.
+- Tests: resolution order through the endpoint, unknown name → 404, missing or wrong credentials → 401.
+
+## Phase 4: registration in Mailman
+
+- Setting `MAILMAN_TEMPLATE_BASE_URL`, defaulting to `SITE_URL`. `docker-compose.mailman.yml` sets it to `http://web:8000`.
+- Service `MailmanTemplateRegistrar.ensure_registered(cache)`:
+  - `version` is a short hash over the code defaults and all `MailingListTemplate` rows, so a deploy with changed defaults also gets a new version.
+  - For each managed name, the expected domain-level URI is `<base>/core/mailman_templates/<version>/list/$list_id/<name>`, built with `reverse`.
+  - Compare with `domain.templates` and call `domain.set_template(template_name=…, uri=…, username=…, password=…)` only for names whose URI, username or password differs. Names that aren't managed are never touched.
+- Callers:
+  - Save and delete in the admin API (phase 5).
+  - `MailingListsBaseView.get`, after `ensure_instance_domain_exists`, inside the existing `MailmanConnectionError` handling.
+  - A daily Celery task in `CELERY_BEAT_SCHEDULE` (`tapir/settings/deployment.py`), so that changed code defaults reach Mailman after a deploy even if no admin opens the page. It returns early when `MAILING_LISTS_ENABLED` is false. Until it runs, only cached texts are stale: fetches already get the new text, since the view ignores the version.
+- List-level templates set directly in Mailman would take precedence over the domain-level ones. `ensure_registered` doesn't touch them: Tapir never sets list-level URIs.
+- Tests with a mocked domain: only names with a differing URI, username or password are set, credentials are passed, and the version changes when a text changes.
+
+## Phase 5: admin API
+
+- `GET api/mailing_list_templates?list_name=…` (`list_name` optional): one entry per managed template with name, label, placeholders, code default, instance override and list override. Texts are raw, with placeholders unexpanded.
+- `PUT api/mailing_list_template`: body `template_name`, `list_name` (optional), `text`.
+- `DELETE api/mailing_list_template`: same keys. Resets to the next level.
+- The view converts `list_name` to `list_id` through `MailingListProvider.get_list_by_name_or_404`.
+- The view validates; serializers only deserialize. Permission `HasCoopManagePermission`.
+- After each change: `ensure_registered`.
+- Regenerate schema and client (`make schema`).
+
+## Phase 6: frontend (`src_frontend/mailing_lists`)
+
+- A shared `MailingListTemplateEditor` component: template dropdown, a textarea, the raw text it falls back to (shown read-only), the placeholder hint, and buttons "Speichern" and "Auf Standard zurücksetzen".
+- Instance-wide: a "Vorlagen" button on the mailing lists page opens a modal with the editor.
+- Per list: a "Vorlagen" section in `MailingListEditModal`, with the editor bound to the list.
+
+## Phase 7: docs
+
+- `docs/admins/`: which templates can be edited, and how list overrides fall back to the instance default.
+- `docs/dev/`: how Mailman fetches templates, how the version busts the cache, and how the endpoint credentials are derived.
+
+## Limits that remain
+
+- While an instance is in maintenance mode, nginx answers every path with 503, so Mailman falls back to its built-in text on cache misses.
+- On a cache miss, an HTTP error from Tapir (including nginx's 502 when the app is down) makes Mailman use its built-in template for that message.
+- The plan assumes Tapir is always reachable from Mailman. Connection errors and timeouts (see "Phase 0 results") aren't handled.
+- Templates that aren't managed keep Mailman's built-in texts, which may mention email commands or the web UI.
+- Email subjects aren't templates.
+- The footer is the same for all recipients, so it can only link to a general Tapir page, not to a personal subscription management link.
+- After a `SECRET_KEY` change, Mailman uses its built-in texts on cache misses until `ensure_registered` runs (see "Decision: endpoint authentication").
+
+## Out of scope
+
+- The list settings `administrivia`, `autorespond_requests` and `include_rfc2369_headers` stay as they are. Email commands keep working; the texts just don't advertise them.
