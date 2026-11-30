@@ -10,19 +10,17 @@ Status checked on 2026-12-17 by diffing `16-docs..17-feedback` per file and read
 ## Where the fixes land
 
 The documents belong to layer 16, so the corrections are made there in a new commit (the PR is
-squashed at merge). The docs layer carries the documentation of the finished feature, including the
-parts that only the last layer implements: a reader of the stack gets one consistent text instead
-of a version that is rewritten by the layer above. `17-feedback` therefore changes no line of the
-bidding-round pages and only adds the docs for the files and decisions it introduces.
+squashed at merge). `17-feedback` is then rebased onto the new tip and its own doc revisions
+re-applied, so both PRs stay reviewable on their own.
 
-## Threads that `17-feedback` had already settled
+## Already settled in #1468
 
 | Thread | Reviewer comment | Status in 17 |
 |---|---|---|
-| `begriffe.md:28` (4949673856) | "I thought we got rid of this kind of calculations?" | **Done in 16.** `Richtwert = Produktpreis ÷ Produktgröße` is gone. The reference value is `ProductPrice.price`, the share size no longer enters any price (ADR E17). |
-| `begriffe.md:62` (4949765930) | "M has size 1, L has size 2, a member who bids 150 € on their L share gets counted as 75 €?" | **Done in 16.** E17 removes the size equivalence from all price and bid maths: bids are per share of the product, the minimum contribution applies directly ("ohne Umrechnung"), the factor is `Σ(Gebote) ÷ Σ(Richtwerte)` per round without any size division, `size` is capacity only. |
-| `begriffe.md:41` (4949708291) | "Don't do technical references in a user doc." | **Done in 16.** "Siehe ADR 0001, E16." and "auch das Backend lehnt Preisänderungen ab" are gone (step 2). |
-| `begriffe.md:22` (4949600916) | "sounds like any auto-renewed contract uses the Richtwert, but it's only for people that didn't bid" | **Done in 16.** The section "Automatisch verlängerte Verträge" defines them as contracts of members without a bid and the bullet under "Richtwert" carries the same qualifier (step 1). |
+| `begriffe.md:28` (4949673856) | "I thought we got rid of this kind of calculations?" | **Done.** `Richtwert = Produktpreis ÷ Produktgröße` is gone. The reference value is `ProductPrice.price`, the share size no longer enters any price (ADR E17). |
+| `begriffe.md:62` (4949765930) | "M has size 1, L has size 2, a member who bids 150 € on their L share gets counted as 75 €?" | **Done.** E17 removes the size equivalence from all price and bid maths: bids are per share of the product, the minimum contribution applies directly ("ohne Umrechnung"), the factor is `Σ(Gebote) ÷ Σ(Richtwerte)` per round without any size division, `size` is capacity only. |
+| `begriffe.md:41` (4949708291) | "Don't do technical references in a user doc." | **Partly.** "Siehe ADR 0001, E16." is gone, "auch das Backend lehnt Preisänderungen ab" is still there (step 2). |
+| `begriffe.md:22` (4949600916) | "sounds like any auto-renewed contract uses the Richtwert, but it's only for people that didn't bid" | **Partly.** 17 adds the section "Automatisch verlängerte Verträge" that defines them as contracts of members without a bid, but the bullet under "Richtwert" still reads as if it applied to every auto-renewed contract (step 1). |
 
 ## Action per thread
 
@@ -154,11 +152,13 @@ is on the table again. The deferred part is recorded in
 1. Add a commit to layer 16 with steps 1–2 and 4–11 (`docs/admins/bidding_round/begriffe.md`,
    `docs/dev/bidding_round.md`); step 3 (the deleted lifecycle paragraph) leaves nothing to move in
    16.
-2. `git rebase --onto 16-docs <old-16-tip> 17-feedback`. `begriffe.md`, `ablauf.md` and
-   `dev/bidding_round.md` already carry the final text in 16, so every conflict in those files is
-   resolved by keeping 16's version; the rest of each commit is replayed unchanged.
-3. Check that 17 no longer changes the bidding-round pages, that the code diff of both layers is
-   untouched and that no section was deleted that 17's text refers to.
+2. `git rebase --onto 16-docs <old-16-tip> 17-feedback` and re-apply the 17 doc revisions.
+   Expected conflicts: `begriffe.md` ("Richtwert", "Mindestbeitrag", "Anteilsgröße",
+   "Automatisch verlängerte Verträge") and `dev/bidding_round.md` (terminology table, non-bidder
+   paragraph). Resolution rule: keep the E17 wording from 17, keep the deletions from 16.
+3. Add the moved reference-value sentence to `ablauf.md` (17 only) and check that 17 still
+   documents `locked_bidder_average_factor` and the factor maths in the shortened "Evaluation"
+   section and that no section was deleted that 17's text refers to.
 4. `gh stack push`; then answer the 14 threads with what changed and ask for re-review.
 
 ## Verification

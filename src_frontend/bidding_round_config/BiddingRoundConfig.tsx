@@ -68,7 +68,7 @@ const BiddingRoundConfig: React.FC = () => {
     } catch (error) {
       handleRequestError(
         error,
-        "Die Produkttypen konnten nicht geladen werden.",
+        "Die Produktanteile konnten nicht geladen werden.",
         setToastDatas,
       );
     }
