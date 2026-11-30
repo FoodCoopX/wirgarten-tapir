@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse
@@ -33,6 +34,9 @@ from tapir.core.services.member_extra_email_registration_snapshotter import (
 )
 from tapir.core.services.subscription_management_link_sender import (
     SubscriptionManagementLinkSender,
+)
+from tapir.core.services.subscription_management_token_signer import (
+    SubscriptionManagementTokenSigner,
 )
 from tapir.core.serializers import (
     MemberExtraMailDataSerializer,
@@ -315,7 +319,30 @@ class ConfirmMemberExtraEmailView(View):
             actor=request.user if request.user.is_authenticated else None,
         ).save()
 
-        return redirect("core:member_extra_email_confirmed", token=token)
+        messages.success(
+            request,
+            self._build_confirmation_message(
+                extra_email=member_extra_email, cache=cache
+            ),
+        )
+        return redirect(
+            "core:subscription_management",
+            SubscriptionManagementTokenSigner.sign(address=member_extra_email.email),
+        )
+
+    @staticmethod
+    def _build_confirmation_message(extra_email: MemberExtraEmail, cache: dict) -> str:
+        if extra_email.receives_direct_mails:
+            site_name = get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
+            return (
+                f"Die Adresse {extra_email.email} ist bestätigt und bekommt ab jetzt "
+                f"alle Mails, die an {extra_email.member.email} von {site_name} "
+                "versendet werden."
+            )
+        return (
+            f"Die Adresse {extra_email.email} ist bestätigt. Wähle hier die "
+            "Mail-Kategorien und Mailinglisten, die sie bekommen soll."
+        )
 
     @staticmethod
     def _build_refusal_page_if_address_taken(
@@ -353,14 +380,7 @@ class MemberExtraEmailConfirmedView(View):
         return render(
             request,
             "core/member_extra_email_confirmed.html",
-            {
-                "extra_mail_address": member_extra_email.email,
-                "main_mail_address": member_extra_email.member.email,
-                "site_name": get_parameter_value(
-                    key=ParameterKeys.SITE_NAME, cache=cache
-                ),
-                "cache": cache,
-            },
+            {"extra_mail_address": member_extra_email.email, "cache": cache},
         )
 
 

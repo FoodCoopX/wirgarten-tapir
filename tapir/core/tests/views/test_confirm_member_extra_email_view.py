@@ -2,16 +2,21 @@ import datetime
 from unittest.mock import ANY, MagicMock, patch
 
 from django.http import HttpResponse
-from django.urls import reverse
+from django.contrib.messages import get_messages
+from django.urls import resolve, reverse
 from django.utils import timezone
 from rest_framework import status
 
 from tapir.configuration.models import TapirParameter
+from tapir.configuration.parameter import get_parameter_value
 from tapir.core.services.member_extra_email_confirmation_link_service import (
     MemberExtraEmailConfirmationLinkService,
 )
 from tapir.core.services.member_extra_email_registration_snapshotter import (
     MemberExtraEmailRegistrationSnapshotter,
+)
+from tapir.core.services.subscription_management_token_signer import (
+    SubscriptionManagementTokenSigner,
 )
 from tapir.wirgarten.models import MemberExtraEmail, MemberExtraEmailConfirmedLogEntry
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -140,8 +145,10 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
 
         response = self.client.post(self._build_url(extra_email=extra_email))
 
-        self._assert_redirects_to_confirmed_page(
-            response=response, extra_email=extra_email
+        self._assert_redirects_to_management_page(
+            response=response,
+            extra_email=extra_email,
+            message=f"Die Adresse extra@example.com ist bestätigt und bekommt ab jetzt alle Mails, die an {extra_email.member.email} von {get_parameter_value(key=ParameterKeys.SITE_NAME, cache={})} versendet werden.",
         )
         extra_email.refresh_from_db()
         self.assertIsNotNone(extra_email.confirmed_on)
@@ -158,8 +165,10 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
 
         response = self.client.post(self._build_url(extra_email=extra_email))
 
-        self._assert_redirects_to_confirmed_page(
-            response=response, extra_email=extra_email
+        self._assert_redirects_to_management_page(
+            response=response,
+            extra_email=extra_email,
+            message="Die Adresse extra@example.com ist bestätigt. Wähle hier die Mail-Kategorien und Mailinglisten, die sie bekommen soll.",
         )
         extra_email.refresh_from_db()
         self.assertIsNotNone(extra_email.confirmed_on)
@@ -272,6 +281,21 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
                 "core:member_extra_email_confirmed",
                 kwargs={"token": self._get_token(extra_email=extra_email)},
             ),
+        )
+
+    def _assert_redirects_to_management_page(
+        self, response: HttpResponse, extra_email: MemberExtraEmail, message: str
+    ):
+        self.assertStatusCode(response, status.HTTP_302_FOUND)
+        match = resolve(response.url)
+        self.assertEqual("core:subscription_management", match.view_name)
+        self.assertEqual(
+            extra_email.email,
+            SubscriptionManagementTokenSigner.get_address(token=match.kwargs["token"]),
+        )
+        self.assertEqual(
+            [message],
+            [str(stored) for stored in get_messages(response.wsgi_request)],
         )
 
     def _assert_refused(

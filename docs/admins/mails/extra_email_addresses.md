@@ -57,7 +57,9 @@ zusätzliche Adresse eines Mitglieds, nie beides.
 ## Abos verwalten
 
 Wer eine zusätzliche Adresse besitzt, hat kein eigenes Konto. Die Abos der
-Adresse werden über einen Verwaltungslink geändert:
+Adresse werden über einen Verwaltungslink geändert. Direkt nach der
+Bestätigung landet die Adresse auf ihrer Verwaltungsseite. Danach bekommt sie
+den Link auf diesen Wegen:
 
 - Das Mitglied kann den Link im Profil über "Link senden" an die Adresse
   schicken.
