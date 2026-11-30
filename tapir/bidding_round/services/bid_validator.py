@@ -126,7 +126,7 @@ class BidValidator:
             if price.min_amount is not None and amount < price.min_amount:
                 raise ValidationError(
                     _(
-                        "Der Betrag für %(product)s muss mindestens %(min_amount)s € betragen."
+                        "Der Mindestbeitrag für %(product)s beträgt %(min_amount)s € pro Anteil und Monat."
                     )
                     % {"product": product.name, "min_amount": price.min_amount}
                 )
