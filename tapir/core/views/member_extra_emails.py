@@ -23,6 +23,7 @@ from tapir.core.services.mailman.mailing_list_unsubscriber import (
     MailingListUnsubscriber,
 )
 from tapir.core.config import EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY
+from tapir.core.services.internal_recipient_manager import InternalRecipientManager
 from tapir.core.services.member_extra_email_confirmation_link_service import (
     MemberExtraEmailConfirmationLinkService,
 )
@@ -93,6 +94,14 @@ class MemberExtraEmailApiView(APIView):
                         cache=self.cache,
                     ),
                     "confirmation_link_validity_days": EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY.days,
+                    "management_link_validity_hours": SubscriptionManagementTokenSigner.VALIDITY_HOURS,
+                    "has_mail_categories": len(
+                        InternalRecipientManager.get_categories_for_member(
+                            member=member
+                        )
+                    )
+                    > 0,
+                    "mailing_lists_enabled": settings.MAILING_LISTS_ENABLED,
                 }
             ).data
         )

@@ -15267,10 +15267,19 @@ components:
           type: string
         confirmation_link_validity_days:
           type: integer
+        management_link_validity_hours:
+          type: integer
+        has_mail_categories:
+          type: boolean
+        mailing_lists_enabled:
+          type: boolean
       required:
       - confirmation_link_validity_days
       - explanation_text
       - extra_mails
+      - has_mail_categories
+      - mailing_lists_enabled
+      - management_link_validity_hours
     MemberJokerInformation:
       type: object
       properties:

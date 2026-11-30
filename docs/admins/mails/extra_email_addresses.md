@@ -9,7 +9,8 @@ Organisation auch lesen möchten.
 Die Funktion ist standardmäßig ausgeschaltet. Um sie zu aktivieren, gehe zu
 "Konfiguration", Kategorie "Mail", und aktiviere "Zusätzlich E-Mail-Adressen
 erlauben". Den Text, den Mitglieder beim Eintragen sehen, kannst du unter
-"Erklärungstext zu zusätzliche Adressen" anpassen.
+"Erklärungstext zu zusätzliche Adressen" anpassen. Einen angepassten Text
+ändert Tapir bei Updates nicht.
 
 Beim Ausschalten wird nichts gelöscht: Adressen, Anmeldungen und
 Mailinglisten-Abos bleiben erhalten. Tapir schickt nur keine Mails mehr an
@@ -28,14 +29,19 @@ die Adresse löschen und neu eintragen. Wird ein abgelaufener Link einer schon
 bestätigten Adresse geöffnet, kann dort ein Verwaltungslink angefordert werden.
 
 Beim Eintragen wählt das Mitglied, ob die Adresse auch persönliche Mails
-erhält:
+erhält. Ein Info-Button neben der Auswahl erklärt den Unterschied:
 
 - **Persönliche Mails**: Die Adresse bekommt eine Kopie aller Mails an die
   Hauptadresse (Verträge, Abholung, Rundmails an alle Mitglieder). Bei der
   Bestätigung übernimmt sie außerdem die Anmeldungen des Mitglieds zu
   Mail-Kategorien und Mailinglisten.
-- **Nur Abos**: Die Adresse bekommt nur Mails der Kategorien und
-  Mailinglisten, für die sie selbst angemeldet ist.
+- **Nur Mail-Kategorien und Mailinglisten**: Die Adresse bekommt nur Mails der
+  Kategorien und Mailinglisten, für die sie angemeldet ist.
+
+Mailinglisten kommen in der Auswahl und den Erklärungen nur vor, wenn sie auf
+eurer Instanz eingeschaltet sind, Mail-Kategorien nur, wenn es für das Mitglied
+welche gibt. Gibt es beides nicht, fehlt die Auswahl, und neue Adressen
+bekommen immer die persönlichen Mails.
 
 Die Anmeldungen werden nur bei der ersten Bestätigung übernommen. Danach sind
 die Anmeldungen der Adresse unabhängig von denen des Mitglieds.
