@@ -7,7 +7,7 @@ from tapir.wirgarten.tests.factories import MemberExtraEmailFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-class TestMemberExtraEmailConfirmationLinkService(TapirIntegrationTest):
+class TestGetExtraEmailFromToken(TapirIntegrationTest):
     def setUp(self):
         super().setUp()
         self.extra_email = MemberExtraEmailFactory.create()
@@ -21,15 +21,16 @@ class TestMemberExtraEmailConfirmationLinkService(TapirIntegrationTest):
         )
 
     @patch("django.core.signing.time.time", autospec=True)
-    def test_getExtraEmailFromToken_linkIsOlderThanTheValidity_returnsNone(
+    def test_getExtraEmailFromToken_linkIsOlderThanTheValidity_returnsTheExtraEmail(
         self, mock_time: MagicMock
     ):
         mock_time.return_value = 1_800_000_000
         token = MemberExtraEmailConfirmationLinkService.build_token(self.extra_email)
         mock_time.return_value = 1_800_000_000 + 8 * 24 * 60 * 60
 
-        self.assertIsNone(
-            MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(token)
+        self.assertEqual(
+            self.extra_email,
+            MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(token),
         )
 
     def test_getExtraEmailFromToken_tokenWasChanged_returnsNone(self):

@@ -79,6 +79,37 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
             response=response, extra_email=extra_email
         )
 
+    @patch.object(
+        MemberExtraEmailConfirmationLinkService,
+        "is_token_expired",
+        autospec=True,
+        return_value=True,
+    )
+    def test_get_linkIsExpiredAndExtraIsUnconfirmed_showsTheExpiredPageWithoutConfirming(
+        self, _: MagicMock, mock_snapshot: MagicMock
+    ):
+        extra_email = self._create_extra_email()
+
+        response = self.client.get(self._build_url(extra_email=extra_email))
+
+        self._assert_shows_expired_page(response=response, is_confirmed=False)
+        self._assert_not_confirmed(extra_email=extra_email, mock_snapshot=mock_snapshot)
+
+    @patch.object(
+        MemberExtraEmailConfirmationLinkService,
+        "is_token_expired",
+        autospec=True,
+        return_value=True,
+    )
+    def test_get_linkIsExpiredAndExtraIsConfirmed_showsTheExpiredPage(
+        self, _: MagicMock, __: MagicMock
+    ):
+        extra_email = self._create_extra_email(confirmed_on=timezone.now())
+
+        response = self.client.get(self._build_url(extra_email=extra_email))
+
+        self._assert_shows_expired_page(response=response, is_confirmed=True)
+
     def test_get_addressIsAMainAddress_showsTheRefusal(self, mock_snapshot: MagicMock):
         MemberFactory.create(email="main@example.com")
         extra_email = self._create_extra_email(email="main@example.com")
@@ -149,6 +180,22 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
         self.assertEqual(confirmed_on, extra_email.confirmed_on)
         self.assertFalse(MemberExtraEmailConfirmedLogEntry.objects.exists())
         mock_snapshot.assert_not_called()
+
+    @patch.object(
+        MemberExtraEmailConfirmationLinkService,
+        "is_token_expired",
+        autospec=True,
+        return_value=True,
+    )
+    def test_post_linkIsExpired_showsTheExpiredPageWithoutConfirming(
+        self, _: MagicMock, mock_snapshot: MagicMock
+    ):
+        extra_email = self._create_extra_email()
+
+        response = self.client.post(self._build_url(extra_email=extra_email))
+
+        self._assert_shows_expired_page(response=response, is_confirmed=False)
+        self._assert_not_confirmed(extra_email=extra_email, mock_snapshot=mock_snapshot)
 
     def test_post_addressIsAMainAddress_refusesConfirmation(
         self, mock_snapshot: MagicMock
@@ -240,6 +287,13 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
         )
         self.assertContains(response, message)
         self._assert_not_confirmed(extra_email=extra_email, mock_snapshot=mock_snapshot)
+
+    def _assert_shows_expired_page(self, response: HttpResponse, is_confirmed: bool):
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTemplateUsed(
+            response, "core/member_extra_email_confirmation_link_expired.html"
+        )
+        self.assertEqual(is_confirmed, response.context["is_confirmed"])
 
     def _assert_not_confirmed(
         self, extra_email: MemberExtraEmail, mock_snapshot: MagicMock
