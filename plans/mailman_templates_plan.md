@@ -19,7 +19,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 3: template endpoint
 - [x] Phase 4a: registration service
 - [x] Phase 4b: registration callers
-- [ ] Phase 5a: admin API, read
+- [x] Phase 5a: admin API, read
 - [ ] Phase 5b: admin API, write
 - [ ] Phase 6a: editor and instance-wide modal
 - [ ] Phase 6b: per-list editor
@@ -225,6 +225,16 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 - The view converts `list_name` to `list_id` through `MailingListProvider.get_list_by_name_or_404`. Permission `HasCoopManagePermission`.
 - Tests: entries with and without `list_name`, unknown list → 404, missing permission → 403.
 - Regenerate schema and client (`make schema`).
+- Response fields: `template_name`, `label`, `placeholders`, `default_text`, `instance_text` (null without instance override), `list_text` (null without list override, and always null without `list_name`). Built by `MailingListTemplateSerializerDataBuilder`.
+
+### Phase 5a review order
+
+1. `tapir/core/serializers.py`
+2. `tapir/core/services/mailman/mailing_list_template_serializer_data_builder.py`
+3. `tapir/core/tests/services/mailing_list_template_serializer_data_builder/test_build_serializer_data.py`
+4. `tapir/core/views/mailing_lists.py`
+5. `tapir/core/urls.py`
+6. `tapir/core/tests/views/mailman/test_mailing_list_templates_view.py`
 
 ## Phase 5b: admin API, write
 

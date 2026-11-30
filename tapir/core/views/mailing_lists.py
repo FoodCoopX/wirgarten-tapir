@@ -22,6 +22,7 @@ from tapir.core.serializers import (
     MailingListHeldMessageSerializer,
     MailingListModerateHeldMessageRequestSerializer,
     MailingListRecipientSerializer,
+    MailingListTemplateSerializer,
     MailingListCreateSerializer,
     MailingListSubscribeExternalRecipientRequestSerializer,
     MailingListSubscribeInternalRecipientRequestSerializer,
@@ -48,6 +49,9 @@ from tapir.core.services.mailman.mailing_list_settings_updater import (
 )
 from tapir.core.services.mailman.mailing_lists_enabled_checker import (
     MailingListsEnabledChecker,
+)
+from tapir.core.services.mailman.mailing_list_template_serializer_data_builder import (
+    MailingListTemplateSerializerDataBuilder,
 )
 from tapir.core.services.mailman.tapir_mailman_client import TapirMailmanClient
 from tapir.generic_exports.permissions import HasCoopManagePermission
@@ -206,6 +210,35 @@ class MailingListDeleteView(APIView):
         mailing_list.delete()
         MailingListTemplate.objects.filter(list_id=mailing_list.list_id).delete()
         return Response("deleted")
+
+
+class MailingListTemplatesView(APIView):
+    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
+
+    @extend_schema(
+        parameters=[OpenApiParameter(name="list_name", type=str, required=False)],
+        responses={200: MailingListTemplateSerializer(many=True)},
+    )
+    def get(self, request):
+        MailingListsEnabledChecker.check_mailing_lists_enabled()
+
+        list_name = request.query_params.get("list_name")
+        cache = {}
+
+        list_id = None
+        if list_name is not None:
+            list_id = MailingListProvider.get_list_by_name_or_404(
+                list_name=list_name, cache=cache
+            ).list_id
+
+        return Response(
+            MailingListTemplateSerializer(
+                MailingListTemplateSerializerDataBuilder.build_serializer_data(
+                    list_id=list_id, cache=cache
+                ),
+                many=True,
+            ).data
+        )
 
 
 class MailingListRecipientListView(APIView):

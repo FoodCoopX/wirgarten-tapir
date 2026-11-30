@@ -142,6 +142,7 @@ export * from "./MailingListRecipient";
 export * from "./MailingListRecipientExtraEmailMember";
 export * from "./MailingListSubscribeExternalRecipientRequestRequest";
 export * from "./MailingListSubscribeInternalRecipientRequestRequest";
+export * from "./MailingListTemplate";
 export * from "./MandateReferencePreviewResponse";
 export * from "./Member";
 export * from "./MemberAssociationMembershipDetails";

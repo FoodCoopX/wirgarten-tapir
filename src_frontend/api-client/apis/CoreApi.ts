@@ -20,6 +20,7 @@ import type {
   MailingListRecipient,
   MailingListSubscribeExternalRecipientRequestRequest,
   MailingListSubscribeInternalRecipientRequestRequest,
+  MailingListTemplate,
   MemberDataDisclosure,
   MemberExtraEmailCreateRequestRequest,
   MemberExtraEmailSendManagementLinkRequestRequest,
@@ -41,6 +42,7 @@ import {
   MailingListRecipientFromJSON,
   MailingListSubscribeExternalRecipientRequestRequestToJSON,
   MailingListSubscribeInternalRecipientRequestRequestToJSON,
+  MailingListTemplateFromJSON,
   MemberDataDisclosureFromJSON,
   MemberExtraEmailCreateRequestRequestToJSON,
   MemberExtraEmailSendManagementLinkRequestRequestToJSON,
@@ -86,6 +88,10 @@ export interface CoreApiMailingListSubscribeExternalCreateRequest {
 
 export interface CoreApiMailingListSubscribeInternalCreateRequest {
   mailingListSubscribeInternalRecipientRequestRequest: MailingListSubscribeInternalRecipientRequestRequest;
+}
+
+export interface CoreApiMailingListTemplatesListRequest {
+  listName?: string;
 }
 
 export interface CoreApiMailingListUnsubscribeCreateRequest {
@@ -809,6 +815,62 @@ export class CoreApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
     const response = await this.coreApiMailingListSubscribeInternalCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
+  async coreApiMailingListTemplatesListRaw(
+    requestParameters: CoreApiMailingListTemplatesListRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<Array<MailingListTemplate>>> {
+    const queryParameters: any = {};
+
+    if (requestParameters["listName"] != null) {
+      queryParameters["list_name"] = requestParameters["listName"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/mailing_list_templates`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      jsonValue.map(MailingListTemplateFromJSON),
+    );
+  }
+
+  /**
+   */
+  async coreApiMailingListTemplatesList(
+    requestParameters: CoreApiMailingListTemplatesListRequest = {},
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<Array<MailingListTemplate>> {
+    const response = await this.coreApiMailingListTemplatesListRaw(
       requestParameters,
       initOverrides,
     );

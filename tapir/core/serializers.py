@@ -187,3 +187,12 @@ class SubscriptionManagementExternalRequest(SubscriptionManagementCategoriesRequ
 class SubscriptionManagementMailingListRequest(serializers.Serializer):
     token = serializers.CharField()
     list_name = serializers.CharField()
+
+
+class MailingListTemplateSerializer(serializers.Serializer):
+    template_name = serializers.CharField()
+    label = serializers.CharField()
+    placeholders = serializers.ListField(child=serializers.CharField())
+    default_text = serializers.CharField(allow_blank=True)
+    instance_text = serializers.CharField(allow_blank=True, allow_null=True)
+    list_text = serializers.CharField(allow_blank=True, allow_null=True)
