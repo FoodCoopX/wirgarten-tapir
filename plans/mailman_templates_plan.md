@@ -14,7 +14,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 
 - [x] Phase 0: verify Mailman behaviour
 - [x] Phase 1: default texts in code
-- [ ] Phase 2a: model and text resolution
+- [x] Phase 2a: model and text resolution
 - [ ] Phase 2b: delete overrides with the list
 - [ ] Phase 3: template endpoint
 - [ ] Phase 4a: registration service
@@ -150,6 +150,13 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
   - Resolution order: list override → instance override → code default.
   - Then replace `$subscription_management_url` and `${subscription_management_url}` with `str.replace`. No `string.Template`: it would turn `$$` into `$`, and Mailman would then expand it.
 - Tests per service method.
+
+### Phase 2a review order
+
+1. `tapir/core/models.py`
+2. `tapir/utils/services/tapir_cache.py`
+3. `tapir/core/services/mailman/mailing_list_template_text_builder.py`
+4. `tapir/core/tests/services/mailing_list_template_text_builder/test_build_text.py`
 
 ## Phase 2b: delete overrides with the list
 
