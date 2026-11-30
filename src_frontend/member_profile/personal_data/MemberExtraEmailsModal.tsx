@@ -272,23 +272,19 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       <ListGroup variant={"flush"}>
         {extraEmails.map((extraEmail) => (
           <ListGroup.Item key={extraEmail.id} className={"px-0"}>
-            <div className={"d-flex flex-wrap justify-content-between gap-2"}>
-              <div className={"fw-bold text-break"}>{extraEmail.email}</div>
-              {offersDirectMailsChoice && (
-                <div>
-                  <Badge
-                    className={"text-wrap"}
-                    bg={
-                      extraEmail.receivesDirectMails ? "primary" : "secondary"
-                    }
-                  >
-                    {extraEmail.receivesDirectMails
-                      ? directMailsLabel
-                      : `Nur ${subscriptionsLabel}`}
-                  </Badge>
-                </div>
-              )}
-            </div>
+            <div className={"fw-bold text-break"}>{extraEmail.email}</div>
+            {offersDirectMailsChoice && (
+              <div>
+                <Badge
+                  className={"text-wrap"}
+                  bg={extraEmail.receivesDirectMails ? "primary" : "secondary"}
+                >
+                  {extraEmail.receivesDirectMails
+                    ? directMailsLabel
+                    : `Nur ${subscriptionsLabel}`}
+                </Badge>
+              </div>
+            )}
             {selectedForEdit == extraEmail ? (
               <div className={"d-flex flex-column gap-2 my-2"}>
                 <Form.Control
