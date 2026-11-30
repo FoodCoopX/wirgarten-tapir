@@ -14,11 +14,15 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 
 - [x] Phase 0: verify Mailman behaviour
 - [ ] Phase 1: default texts in code
-- [ ] Phase 2: model and text resolution
+- [ ] Phase 2a: model and text resolution
+- [ ] Phase 2b: delete overrides with the list
 - [ ] Phase 3: template endpoint
-- [ ] Phase 4: registration in Mailman
-- [ ] Phase 5: admin API
-- [ ] Phase 6: frontend
+- [ ] Phase 4a: registration service
+- [ ] Phase 4b: registration callers
+- [ ] Phase 5a: admin API, read
+- [ ] Phase 5b: admin API, write
+- [ ] Phase 6a: editor and instance-wide modal
+- [ ] Phase 6b: per-list editor
 - [ ] Phase 7: docs
 
 ## Context
@@ -124,7 +128,7 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 - Add `MailmanTemplateName` (StrEnum) with the managed names, and a separate `dict[MailmanTemplateName, MailmanTemplateInfo]` (dataclass) with the German label and the placeholders each template supports, for the editor.
 - Tests: every enum value has a file, and no default contains `-request`, `-leave`, `$request_email`, `${request_email}` or command phrasings such as "help" as a command.
 
-## Phase 2: model and text resolution
+## Phase 2a: model and text resolution
 
 - Model `MailingListTemplate(TapirModel)` in `tapir/core/models.py`, with a migration:
   - `template_name: CharField(choices=…)`
@@ -135,8 +139,12 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 - Service `MailingListTemplateTextBuilder.build_text(template_name, list_id, cache)`:
   - Resolution order: list override → instance override → code default.
   - Then replace `$subscription_management_url` and `${subscription_management_url}` with `str.replace`. No `string.Template`: it would turn `$$` into `$`, and Mailman would then expand it.
-- `MailingListDeleteView`: delete the list's overrides together with the list.
 - Tests per service method.
+
+## Phase 2b: delete overrides with the list
+
+- `MailingListDeleteView`: delete the list's overrides together with the list.
+- Tests: the list's overrides are deleted, other lists' and instance-wide overrides are kept.
 
 ## Phase 3: template endpoint
 
@@ -147,35 +155,47 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 - The view must answer well within Mailman's 5-second timeout: no Mailman calls, only `TapirCache` reads.
 - Tests: resolution order through the endpoint, unknown name → 404, missing or wrong credentials → 401.
 
-## Phase 4: registration in Mailman
+## Phase 4a: registration service
 
 - Setting `MAILMAN_TEMPLATE_BASE_URL`, defaulting to `SITE_URL`. `docker-compose.mailman.yml` sets it to `http://web:8000`.
 - Service `MailmanTemplateRegistrar.ensure_registered(cache)`:
   - `version` is a short hash over the code defaults and all `MailingListTemplate` rows, so a deploy with changed defaults also gets a new version.
   - For each managed name, the expected domain-level URI is `<base>/core/mailman_templates/<version>/list/$list_id/<name>`, built with `reverse`.
   - Compare with `domain.templates` and call `domain.set_template(template_name=…, uri=…, username=…, password=…)` only for names whose URI, username or password differs. Names that aren't managed are never touched.
-- Callers:
-  - Save and delete in the admin API (phase 5).
-  - `MailingListsBaseView.get`, after `ensure_instance_domain_exists`, inside the existing `MailmanConnectionError` handling.
-  - A daily Celery task in `CELERY_BEAT_SCHEDULE` (`tapir/settings/deployment.py`), so that changed code defaults reach Mailman after a deploy even if no admin opens the page. It returns early when `MAILING_LISTS_ENABLED` is false. Until it runs, only cached texts are stale: fetches already get the new text, since the view ignores the version.
 - List-level templates set directly in Mailman would take precedence over the domain-level ones. `ensure_registered` doesn't touch them: Tapir never sets list-level URIs.
 - Tests with a mocked domain: only names with a differing URI, username or password are set, credentials are passed, and the version changes when a text changes.
 
-## Phase 5: admin API
+## Phase 4b: registration callers
+
+- Callers (the admin API calls it too, in phase 5b):
+  - `MailingListsBaseView.get`, after `ensure_instance_domain_exists`, inside the existing `MailmanConnectionError` handling.
+  - A daily Celery task in `CELERY_BEAT_SCHEDULE` (`tapir/settings/deployment.py`), so that changed code defaults reach Mailman after a deploy even if no admin opens the page. It returns early when `MAILING_LISTS_ENABLED` is false. Until it runs, only cached texts are stale: fetches already get the new text, since the view ignores the version.
+- Tests: the view and the Celery task call `ensure_registered`; the task does nothing when `MAILING_LISTS_ENABLED` is false.
+
+## Phase 5a: admin API, read
 
 - `GET api/mailing_list_templates?list_name=…` (`list_name` optional): one entry per managed template with name, label, placeholders, code default, instance override and list override. Texts are raw, with placeholders unexpanded.
-- `PUT api/mailing_list_template`: body `template_name`, `list_name` (optional), `text`.
-- `DELETE api/mailing_list_template`: same keys. Resets to the next level.
-- The view converts `list_name` to `list_id` through `MailingListProvider.get_list_by_name_or_404`.
-- The view validates; serializers only deserialize. Permission `HasCoopManagePermission`.
-- After each change: `ensure_registered`.
+- The view converts `list_name` to `list_id` through `MailingListProvider.get_list_by_name_or_404`. Permission `HasCoopManagePermission`.
+- Tests: entries with and without `list_name`, unknown list → 404, missing permission → 403.
 - Regenerate schema and client (`make schema`).
 
-## Phase 6: frontend (`src_frontend/mailing_lists`)
+## Phase 5b: admin API, write
+
+- `PUT api/mailing_list_template`: body `template_name`, `list_name` (optional), `text`.
+- `DELETE api/mailing_list_template`: same keys. Resets to the next level.
+- `list_name` is converted as in 5a. The view validates; serializers only deserialize. Permission `HasCoopManagePermission`.
+- After each change: `ensure_registered`.
+- Tests: create, update and delete at both levels, unknown template name → 400, `ensure_registered` is called.
+- Regenerate schema and client (`make schema`).
+
+## Phase 6a: editor and instance-wide modal (`src_frontend/mailing_lists`)
 
 - A shared `MailingListTemplateEditor` component: template dropdown, a textarea, the raw text it falls back to (shown read-only), the placeholder hint, and buttons "Speichern" and "Auf Standard zurücksetzen".
 - Instance-wide: a "Vorlagen" button on the mailing lists page opens a modal with the editor.
-- Per list: a "Vorlagen" section in `MailingListEditModal`, with the editor bound to the list.
+
+## Phase 6b: per-list editor
+
+- A "Vorlagen" section in `MailingListEditModal`, with the editor from 6a bound to the list.
 
 ## Phase 7: docs
 
