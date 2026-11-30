@@ -23,7 +23,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 5b: admin API, write
 - [x] Phase 6a: editor and instance-wide modal
 - [x] Phase 6b: per-list editor
-- [ ] Phase 7: docs
+- [x] Phase 7: docs
 
 ## Context
 
@@ -268,17 +268,22 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 
 ## Phase 6b: per-list editor
 
-- A "Vorlagen" section in `MailingListEditModal`, with the editor from 6a bound to the list.
-- The section sits below the list settings form, not inside it, since the editor has its own form. The modal is now `lg`.
+- A "Vorlagen" button in each row of `MailingListTable` opens `MailingListTemplatesModal` bound to that list. The modal from 6a takes an optional `listName`; `MailingListEditModal` stays unchanged.
 
 ### Phase 6b review order
 
-1. `src_frontend/mailing_lists/MailingListEditModal.tsx`
+1. `src_frontend/mailing_lists/MailingListTemplatesModal.tsx`
+2. `src_frontend/mailing_lists/MailingListTable.tsx`
 
 ## Phase 7: docs
 
 - `docs/admins/`: which templates can be edited, and how list overrides fall back to the instance default.
 - `docs/dev/`: how Mailman fetches templates, how the version busts the cache, and how the endpoint credentials are derived.
+
+### Phase 7 review order
+
+1. `docs/admins/mails/mailing_list_templates.md`
+2. `docs/dev/mailman_templates.md`
 
 ## Limits that remain
 
