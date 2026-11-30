@@ -186,6 +186,13 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
     .filter(Boolean)
     .join(" und ");
   const offersDirectMailsChoice = subscriptionsLabel !== "";
+  const directMailsLabel = [
+    "Persönliche Mails",
+    hasMailCategories && "Mail-Kategorien",
+    mailingListsEnabled && "Mailinglisten",
+  ]
+    .filter(Boolean)
+    .join(" + ");
 
   function buildDirectMailsCheckbox(
     id: string,
@@ -265,17 +272,18 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       <ListGroup variant={"flush"}>
         {extraEmails.map((extraEmail) => (
           <ListGroup.Item key={extraEmail.id} className={"px-0"}>
-            <div className={"d-flex justify-content-between gap-2"}>
+            <div className={"d-flex flex-wrap justify-content-between gap-2"}>
               <div className={"fw-bold text-break"}>{extraEmail.email}</div>
               {offersDirectMailsChoice && (
                 <div>
                   <Badge
+                    className={"text-wrap"}
                     bg={
                       extraEmail.receivesDirectMails ? "primary" : "secondary"
                     }
                   >
                     {extraEmail.receivesDirectMails
-                      ? "Persönliche Mails"
+                      ? directMailsLabel
                       : `Nur ${subscriptionsLabel}`}
                   </Badge>
                 </div>

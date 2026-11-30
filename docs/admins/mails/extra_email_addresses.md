@@ -31,10 +31,11 @@ bestätigten Adresse geöffnet, kann dort ein Verwaltungslink angefordert werden
 Beim Eintragen wählt das Mitglied, ob die Adresse auch persönliche Mails
 erhält. Ein Info-Button neben der Auswahl erklärt den Unterschied:
 
-- **Persönliche Mails**: Die Adresse bekommt eine Kopie aller Mails an die
-  Hauptadresse (Verträge, Abholung, Rundmails an alle Mitglieder). Bei der
-  Bestätigung übernimmt sie außerdem die Anmeldungen des Mitglieds zu
-  Mail-Kategorien und Mailinglisten.
+- **Persönliche Mails + Mail-Kategorien + Mailinglisten**: Die Adresse
+  bekommt eine Kopie aller Mails an die Hauptadresse (Verträge, Abholung,
+  Rundmails an alle Mitglieder). Bei der Bestätigung übernimmt sie außerdem
+  die Anmeldungen des Mitglieds zu Mail-Kategorien und Mailinglisten und
+  bekommt auch deren Mails.
 - **Nur Mail-Kategorien und Mailinglisten**: Die Adresse bekommt nur Mails der
   Kategorien und Mailinglisten, für die sie angemeldet ist.
 
