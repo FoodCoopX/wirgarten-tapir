@@ -75,6 +75,9 @@ const BiddingRoundSummaryStep: React.FC<BiddingRoundSummaryStepProps> = ({
   const levelLabels = isBidRange
     ? getBidRangeLabels(texts)
     : getAmountLevelLabels(texts, requiredAmountLevels);
+  const deliveryChargeLabel = texts.deliveryChargeLabel || "Lieferzuschlag";
+  const membershipLabel = texts.membershipLabel || "Vereinsmitgliedschaft";
+  const editBidLabel = texts.editBidLabel || "Gebot anpassen";
   const membershipPrice = associationMembership
     ? Number(associationMembership.price)
     : null;
@@ -121,14 +124,14 @@ const BiddingRoundSummaryStep: React.FC<BiddingRoundSummaryStepProps> = ({
         />
         {row.membershipMonthly !== null && (
           <AmountRow
-            label={"Vereinsmitgliedschaft"}
+            label={membershipLabel}
             amount={row.membershipMonthly}
             unit={texts.bid.monthlyUnit}
           />
         )}
         {row.deliveryMonthly !== null && (
           <AmountRow
-            label={"Lieferkosten"}
+            label={deliveryChargeLabel}
             amount={row.deliveryMonthly}
             unit={texts.bid.monthlyUnit}
           />
@@ -146,7 +149,7 @@ const BiddingRoundSummaryStep: React.FC<BiddingRoundSummaryStepProps> = ({
         />
         {row.deliveryYearly !== null && (
           <AmountRow
-            label={"Lieferkosten"}
+            label={deliveryChargeLabel}
             amount={row.deliveryYearly}
             unit={texts.bid.yearlyUnit}
           />
@@ -196,12 +199,16 @@ const BiddingRoundSummaryStep: React.FC<BiddingRoundSummaryStepProps> = ({
             <TapirButton
               variant={BUTTON_VARIANT}
               icon={"edit"}
-              text={"Gebot anpassen"}
+              text={editBidLabel}
               onClick={onAdjustBid}
             />
           </AccordionBody>
         </Accordion.Item>
       </Accordion>
+
+      {texts.priceNote && (
+        <p className={"text-muted small"}>{texts.priceNote}</p>
+      )}
 
       {texts.bid.confirmText && (
         <p

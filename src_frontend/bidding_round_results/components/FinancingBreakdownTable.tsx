@@ -55,7 +55,7 @@ const FinancingBreakdownTable: React.FC<FinancingBreakdownTableProps> = ({
         {includeAutoRenewed && (
           <tr>
             <td>
-              {interpolate("Auto-Verlängerer ({count} Anteile × Ø)", {
+              {interpolate("Automatisch verlängert ({count} Anteile × Ø)", {
                 count: formatNumber(financingProjection.autoShares),
               })}
             </td>
@@ -106,7 +106,7 @@ const FinancingBreakdownTable: React.FC<FinancingBreakdownTableProps> = ({
           </td>
         </tr>
         <tr>
-          <td className="text-muted">{"Differenz zum Ziel"}</td>
+          <td className="text-muted">{"Lücke zum Jahresbudget"}</td>
           <td className="text-end text-muted">
             {formatEuro(
               dynamicProjection.target - dynamicProjection.currentTotal,
@@ -128,11 +128,11 @@ const FinancingBreakdownTable: React.FC<FinancingBreakdownTableProps> = ({
           <td className="text-end">{formatEuro(dynamicProjection.total)}</td>
         </tr>
         <tr>
-          <td>{"Ziel-Deckungsbetrag"}</td>
+          <td>{"Zu deckendes Jahresbudget"}</td>
           <td className="text-end">{formatEuro(dynamicProjection.target)}</td>
         </tr>
         <tr>
-          <td>{"Anteile geboten / Ziel"}</td>
+          <td>{"Gebotene / verfügbare Anteile"}</td>
           <td className="text-end">
             {formatNumber(
               Number(financingProjection.bidShares) +
