@@ -76,11 +76,7 @@ const Step9BankingData: React.FC<Step9BankingDataProps> = ({
   }, [stepActive]);
 
   useEffect(() => {
-    if (
-      !needsBankingData ||
-      !autoFillAccountOwnerFromName ||
-      accountOwnerSetManually
-    ) {
+    if (!autoFillAccountOwnerFromName || accountOwnerSetManually) {
       return;
     }
 

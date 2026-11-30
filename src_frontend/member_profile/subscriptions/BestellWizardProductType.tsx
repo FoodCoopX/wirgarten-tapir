@@ -152,7 +152,9 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
       subscriptionsApi.subscriptionsApiMemberSubscriptionDataRetrieve({
         memberId: memberId,
       }),
-      coopApi.coopApiMemberBankingDataRetrieve({ memberId: memberId }),
+      needsBankingData
+        ? coopApi.coopApiMemberBankingDataRetrieve({ memberId: memberId })
+        : undefined,
       pickupLocationApi.pickupLocationsApiMemberDeliveryAddressRetrieve({
         memberId: memberId,
       }),
@@ -204,8 +206,10 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
             paymentRhythm: canChangePaymentRhythmResponse.currentRhythm,
             firstName: firstName,
             lastName: lastName,
-            iban: bankingData.iban,
-            accountOwner: bankingData.accountOwner,
+            ...(bankingData && {
+              iban: bankingData.iban,
+              accountOwner: bankingData.accountOwner,
+            }),
           });
 
           for (const subscription of subscriptionData.subscriptions) {
@@ -389,10 +393,6 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
     shoppingCart,
   ]);
 
-  useEffect(() => {
-    setSepaAllowed(!needsBankingData);
-  }, [needsBankingData]);
-
   function goToNextStep() {
     const currentIndex = steps.indexOf(currentStep);
     if (currentIndex + 1 >= steps.length) {
@@ -419,7 +419,7 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
         updateSubscriptionsRequestRequest: {
           memberId: memberId,
           shoppingCart: shoppingCart,
-          sepaAllowed: needsBankingData && sepaAllowed,
+          sepaAllowed: sepaAllowed,
           cancellationPolicyRead: cancellationPolicyRead,
           productTypeId: productTypeId,
           pickupLocationId: getFirstPickupLocationWithCapacity(
@@ -427,8 +427,8 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
             pickupLocationsWithCapacityFull,
           )!.id,
           growingPeriodId: selectedGrowingPeriod!.id!,
-          iban: needsBankingData ? personalData.iban : "",
-          accountOwner: needsBankingData ? personalData.accountOwner : "",
+          iban: personalData.iban,
+          accountOwner: personalData.accountOwner,
           paymentRhythm: personalData.paymentRhythm,
           deliveryAddress:
             mustAddPickupLocation && isHomeDeliverySelected()

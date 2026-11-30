@@ -15,8 +15,12 @@ from tapir.pickup_locations.services.member_pickup_location_getter import (
 from tapir.subscriptions.services.subscription_update_view_change_applier import (
     SubscriptionUpdateViewChangeApplier,
 )
+from tapir.subscriptions.services.apply_tapir_order_manager import (
+    ApplyTapirOrderManager,
+)
 from tapir.wirgarten.constants import WEEKLY
 from tapir.wirgarten.models import (
+    Member,
     Subscription,
     SubscriptionChangeLogEntry,
 )
@@ -196,6 +200,36 @@ class TestUpdateSubscriptionsApiView(TapirIntegrationTest):
             response_content, "Das SEPA-Mandat muss ermächtigt sein."
         )
         self.assertFalse(Subscription.objects.exists())
+
+    @patch.object(ApplyTapirOrderManager, "send_order_confirmation_mail", autospec=True)
+    def test_post_bankDetailsChangedDuringOrder_preservesNewMandate(
+        self, mock_send_order_confirmation_mail: Mock
+    ):
+        member = MemberFactory.create(
+            iban="NL76RABO8675663943",
+            account_owner="Original account owner",
+            sepa_consent=self.now - datetime.timedelta(days=30),
+        )
+
+        def change_bank_details(**_kwargs: object) -> None:
+            Member.objects.filter(id=member.id).update(
+                iban="DE89370400440532013000",
+                account_owner="Updated account owner",
+                sepa_consent=self.now,
+            )
+
+        mock_send_order_confirmation_mail.side_effect = change_bank_details
+        self.client.force_login(member)
+        data = self.build_valid_post_data_for_member(member.id)
+        data.update(iban="", account_owner="", sepa_allowed=False)
+
+        response_content = self.send_request_and_assert_response_200(data=data)
+
+        self.assert_order_confirmed(response_content)
+        member.refresh_from_db()
+        self.assertEqual("DE89370400440532013000", member.iban)
+        self.assertEqual("Updated account owner", member.account_owner)
+        self.assertEqual(self.now, member.sepa_consent)
 
     @patch.object(SubscriptionUpdateViewChangeApplier, "apply_changes", autospec=True)
     def test_post_orderIsInvalid_noChangesApplied(self, mock_apply_changes: Mock):

@@ -72,10 +72,11 @@ class SubscriptionUpdateViewChangeApplier:
             cache=cache,
         )
 
-        SubscriptionPrerequisitesApplier.apply_banking_data(
-            member=member,
-            iban=iban,
-            account_owner=account_owner,
-            sepa_consent_given=sepa_allowed,
-            cache=cache,
-        )
+        if sepa_allowed:
+            SubscriptionPrerequisitesApplier.apply_banking_data(
+                member=member,
+                iban=iban,
+                account_owner=account_owner,
+                sepa_consent_given=sepa_allowed,
+                cache=cache,
+            )
