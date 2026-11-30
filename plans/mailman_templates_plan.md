@@ -22,7 +22,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 5a: admin API, read
 - [x] Phase 5b: admin API, write
 - [x] Phase 6a: editor and instance-wide modal
-- [ ] Phase 6b: per-list editor
+- [x] Phase 6b: per-list editor
 - [ ] Phase 7: docs
 
 ## Context
@@ -269,6 +269,11 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 ## Phase 6b: per-list editor
 
 - A "Vorlagen" section in `MailingListEditModal`, with the editor from 6a bound to the list.
+- The section sits below the list settings form, not inside it, since the editor has its own form. The modal is now `lg`.
+
+### Phase 6b review order
+
+1. `src_frontend/mailing_lists/MailingListEditModal.tsx`
 
 ## Phase 7: docs
 
