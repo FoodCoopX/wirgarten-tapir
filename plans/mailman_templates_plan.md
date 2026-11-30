@@ -18,7 +18,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 2b: delete overrides with the list
 - [x] Phase 3: template endpoint
 - [x] Phase 4a: registration service
-- [ ] Phase 4b: registration callers
+- [x] Phase 4b: registration callers
 - [ ] Phase 5a: admin API, read
 - [ ] Phase 5b: admin API, write
 - [ ] Phase 6a: editor and instance-wide modal
@@ -89,7 +89,7 @@ The template endpoint uses HTTP basic auth with credentials derived from `SECRET
 - username: `settings.MAILING_LIST_DOMAIN`
 - password: `salted_hmac(key_salt="mailman_templates", value=settings.MAILING_LIST_DOMAIN).hexdigest()`
 
-Mailman returns the stored username and password in clear through REST (see "Phase 0 results"), so `ensure_registered` compares them too and registers the new credentials after a `SECRET_KEY` change. Until it runs, Mailman's fetches get 401 and fall back to the built-in template on cache misses.
+Mailman returns the stored username and password in clear through REST (see "Phase 0 results"), so `ensure_registered` compares them too and registers the new credentials after a `SECRET_KEY` change, at the next start (see phase 4b). Until then, Mailman's fetches get 401 and fall back to the built-in template on cache misses.
 
 ## Phase 0: verify Mailman behaviour
 
@@ -209,9 +209,15 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 ## Phase 4b: registration callers
 
 - Callers (the admin API calls it too, in phase 5b):
-  - `MailingListsBaseView.get`, after `ensure_instance_domain_exists`, inside the existing `MailmanConnectionError` handling.
-  - A daily Celery task in `CELERY_BEAT_SCHEDULE` (`tapir/settings/deployment.py`), so that changed code defaults reach Mailman after a deploy even if no admin opens the page. It returns early when `MAILING_LISTS_ENABLED` is false. Until it runs, only cached texts are stale: fetches already get the new text, since the view ignores the version.
-- Tests: the view and the Celery task call `ensure_registered`; the task does nothing when `MAILING_LISTS_ENABLED` is false.
+  - A `post_migrate` handler for the `core` app, `MailmanTemplatePostMigrateHandler.register_templates`, connected in `CoreConfig.ready`. Every instance runs `migrate` when its container starts, so changed code defaults and a changed `SECRET_KEY` reach Mailman at the next deploy or restart. It returns early when `MAILING_LISTS_ENABLED` is false, calls `ensure_instance_domain_exists` first (`get_domain` fails on an instance whose admins never opened the mailing lists page), and logs Mailman errors instead of raising, so a Mailman outage doesn't block startup.
+  - Registrations changed in Mailman outside Tapir are only repaired at the next start or template edit. Same for a start during which Mailman was unreachable.
+- Tests: the handler calls `ensure_registered`; the handler does nothing when `MAILING_LISTS_ENABLED` is false and only logs Mailman errors.
+
+### Phase 4b review order
+
+1. `tapir/core/services/mailman/mailman_template_post_migrate_handler.py`
+2. `tapir/core/tests/services/mailman_template_post_migrate_handler/test_register_templates.py`
+3. `tapir/core/apps.py`
 
 ## Phase 5a: admin API, read
 
