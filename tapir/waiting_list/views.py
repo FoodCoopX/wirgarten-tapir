@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import QuerySet, Subquery, OuterRef
+from django.db.models import Count, F, Q, QuerySet, Subquery, OuterRef
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.generic import TemplateView
@@ -19,6 +19,10 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
+from tapir.associations.models import AssociationMembership
+from tapir.associations.services.association_entry_date_annotater import (
+    AssociationEntryDateAnnotater,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
@@ -93,6 +97,7 @@ from tapir.wirgarten.utils import (
     get_today,
     get_now,
     check_permission_or_self,
+    legal_status_is_association,
 )
 
 
@@ -160,9 +165,13 @@ class WaitingListApiView(APIView):
         ).select_related(
             "member",
         )
+        entries = self.filter_by_member_type(
+            member_type=request.query_params.get("member_type"),
+            entries=entries,
+            cache=self.cache,
+        )
 
         filters = [
-            "member_type",
             "entry_type",
             "category",
             "current_pickup_location_id",
@@ -179,7 +188,9 @@ class WaitingListApiView(APIView):
         if "created_at" in order_by:
             entries = entries.order_by(order_by)
         else:
-            entries = self.order_by_coop_entry_date(entries, descending="-" in order_by)
+            entries = self.order_by_member_entry_date(
+                entries=entries, descending="-" in order_by
+            )
 
         entries = entries.distinct()
 
@@ -192,22 +203,24 @@ class WaitingListApiView(APIView):
 
         return pagination.get_paginated_response(serializer.data)
 
-    @classmethod
+    @staticmethod
     def filter_by_member_type(
-        cls, member_type: str, entries: QuerySet[WaitingListEntry]
-    ):
-        member_ids_with_at_least_one_transaction = (
-            CoopShareTransaction.objects.values_list("member_id", flat=True).distinct()
-        )
-        if member_type == "new_members":
-            return entries.exclude(
-                member_id__in=member_ids_with_at_least_one_transaction
+        member_type: str | None, entries: QuerySet[WaitingListEntry], cache: dict
+    ) -> QuerySet[WaitingListEntry]:
+        if legal_status_is_association(cache=cache):
+            member_ids_with_membership = AssociationMembership.objects.values_list(
+                "member_id", flat=True
             )
+        else:
+            member_ids_with_membership = CoopShareTransaction.objects.values_list(
+                "member_id", flat=True
+            ).distinct()
+
+        if member_type == "new_members":
+            return entries.exclude(member_id__in=member_ids_with_membership)
 
         if member_type == "existing_members":
-            return entries.filter(
-                member_id__in=member_ids_with_at_least_one_transaction
-            )
+            return entries.filter(member_id__in=member_ids_with_membership)
 
         return entries
 
@@ -285,12 +298,18 @@ class WaitingListApiView(APIView):
 
         return entries.filter(id__in=filtered_entries)
 
-    @classmethod
-    def order_by_coop_entry_date(
-        cls, entries: QuerySet[WaitingListEntry], descending: bool
-    ):
-        entries = entries.annotate(
-            coop_entry_date=Subquery(
+    def order_by_member_entry_date(
+        self, entries: QuerySet[WaitingListEntry], descending: bool
+    ) -> QuerySet[WaitingListEntry]:
+        is_association = legal_status_is_association(cache=self.cache)
+        if is_association:
+            entry_dates = AssociationEntryDateAnnotater.annotate_queryset_with_association_entry_date(
+                queryset=Member.objects.filter(id=OuterRef("member_id"))
+            ).values(
+                AssociationEntryDateAnnotater.ANNOTATION_ASSOCIATION_ENTRY_DATE
+            )
+        else:
+            entry_dates = (
                 CoopShareTransaction.objects.filter(
                     transaction_type__in=[
                         CoopShareTransaction.CoopShareTransactionType.PURCHASE,
@@ -299,14 +318,21 @@ class WaitingListApiView(APIView):
                     member_id=OuterRef("member_id"),
                 )
                 .order_by("valid_at")
-                .values("valid_at")[:1]
+                .values("valid_at")
             )
-        )
 
-        order_by = "coop_entry_date"
-        if descending:
-            order_by = "-" + order_by
-        return entries.order_by(order_by)
+        entries = entries.annotate(member_entry_date=Subquery(entry_dates[:1]))
+        if not is_association:
+            return entries.order_by(
+                "-member_entry_date" if descending else "member_entry_date"
+            )
+        entry_date = F("member_entry_date")
+        ordering = (
+            entry_date.desc(nulls_last=True)
+            if descending
+            else entry_date.asc(nulls_last=True)
+        )
+        return entries.order_by(ordering, "id")
 
     @classmethod
     def build_entry_data(cls, entry: WaitingListEntry, cache: dict):
@@ -487,13 +513,20 @@ class WaitingListGetCountsApiView(APIView):
     )
     def get(self, request):
         entries = WaitingListEntry.objects.all()
-
+        cache = {}
+        if legal_status_is_association(cache=cache):
+            existing_members = WaitingListApiView.filter_by_member_type(
+                member_type="existing_members", entries=entries, cache=cache
+            )
+        else:
+            existing_members = entries.filter(member__isnull=False)
+        existing_member_filter = Q(id__in=existing_members)
         return Response(
-            {
-                "all": entries.count(),
-                "new_members": entries.filter(member__isnull=True).count(),
-                "existing_members": entries.filter(member__isnull=False).count(),
-            }
+            entries.aggregate(
+                all=Count("id"),
+                new_members=Count("id", filter=~existing_member_filter),
+                existing_members=Count("id", filter=existing_member_filter),
+            )
         )
 
 
