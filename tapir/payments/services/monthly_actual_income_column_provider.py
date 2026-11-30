@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from tapir.generic_exports.services.export_segment_manager import ExportSegmentColumn
 from tapir.payments.dataclasses import MonthlyActualIncome
+from tapir.payments.services.payment_type_label_getter import PaymentTypeLabelGetter
 from tapir.payments.services.month_payment_builder_association_membership import (
     MonthPaymentBuilderAssociationMembership,
 )
@@ -53,7 +54,7 @@ class MonthlyActualIncomeColumnProvider:
         ):
             return "Vereinsmitgliedschaften"
 
-        return data.source_name
+        return PaymentTypeLabelGetter.get_label(payment_type=data.source_name)
 
     @classmethod
     def get_value_income(cls, data: MonthlyActualIncome, _, __):

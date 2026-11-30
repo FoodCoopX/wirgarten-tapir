@@ -138,6 +138,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrderConfirmationResponse'
           description: ''
+  /associations/api/member_association_deposit/{member_id}:
+    get:
+      operationId: associations_api_member_association_deposit_retrieve
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
+    post:
+      operationId: associations_api_member_association_deposit_create
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncreaseAssociationDepositRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IncreaseAssociationDepositRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IncreaseAssociationDepositRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
+  /associations/api/member_association_deposit/{member_id}/collect:
+    post:
+      operationId: associations_api_member_association_deposit_collect_create
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
   /associations/api/member_association_memberships:
     get:
       operationId: associations_api_member_association_memberships_retrieve
@@ -9751,6 +9840,62 @@ components:
         * `no_favorites` - no_favorites
         * `got_favorite` - got_favorite
         * `no_match` - no_match
+    AssociationDepositDetails:
+      type: object
+      properties:
+        name:
+          type: string
+        amount:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        agreement_requested:
+          type: boolean
+        can_increase:
+          type: boolean
+        collectable_amount:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        can_collect:
+          type: boolean
+        minimum:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        increment:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+      required:
+      - agreement_requested
+      - amount
+      - can_collect
+      - can_increase
+      - collectable_amount
+      - increment
+      - minimum
+      - name
+    AssociationDepositPaymentOptionEnum:
+      enum:
+      - once
+      - individual_agreement
+      type: string
+      description: |-
+        * `once` - Einmalzahlung
+        * `individual_agreement` - Individuelle Vereinbarung
     AssociationMembership:
       type: object
       properties:
@@ -9773,6 +9918,10 @@ components:
         end_date:
           type: string
           format: date
+          nullable: true
+        deposit_agreement_requested_at:
+          type: string
+          format: date-time
           nullable: true
         cancellation_ts:
           type: string
@@ -9964,6 +10113,8 @@ components:
     BestellWizardBaseDataResponse:
       type: object
       properties:
+        association_deposit:
+          $ref: '#/components/schemas/PublicAssociationDepositSettings'
         price_of_a_share:
           type: number
           format: double
@@ -10049,6 +10200,7 @@ components:
           type: boolean
       required:
       - allow_investing_membership
+      - association_deposit
       - association_membership_types
       - associations_allow_investing_membership
       - contact_mail_address
@@ -10115,6 +10267,18 @@ components:
           type: boolean
         statute_accepted:
           type: boolean
+        association_deposit_amount:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          default: 0.00
+        association_deposit_payment_option:
+          allOf:
+          - $ref: '#/components/schemas/AssociationDepositPaymentOptionEnum'
+          default: once
         number_of_coop_shares:
           type: integer
         pay_coop_shares_in_instalments:
@@ -11511,6 +11675,18 @@ components:
         * `CANCELLED` - Kündigung
         * `RENEWED` - Verlängerung
         * `NOT_RENEWED` - Keine Verlängerung
+    CollectAssociationDepositRequestRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        confirmation:
+          type: boolean
+      required:
+      - amount
+      - confirmation
     ConfirmSubscriptionChangesRequestRequest:
       type: object
       properties:
@@ -14050,6 +14226,18 @@ components:
       - joker_restrictions
       - jokers_enabled
       - max_jokers_per_member
+    IncreaseAssociationDepositRequestRequest:
+      type: object
+      properties:
+        total_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        confirmation:
+          type: boolean
+      required:
+      - confirmation
+      - total_amount
     Ingredient:
       type: object
       properties:
@@ -14706,8 +14894,11 @@ components:
         contact_email:
           type: string
           format: email
+        deposits_enabled:
+          type: boolean
       required:
       - contact_email
+      - deposits_enabled
       - memberships
       - order_wizard_url
     MemberBankDataResponse:
@@ -16469,6 +16660,9 @@ components:
         amount:
           type: number
           format: double
+        type_label:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -16519,6 +16713,7 @@ components:
       - due_date
       - mandate_ref
       - type
+      - type_label
       - updated_at
     PaymentExportExclusionPeriod:
       type: object
@@ -16667,6 +16862,9 @@ components:
         id:
           type: string
           maxLength: 10
+        type_label:
+          type: string
+          readOnly: true
         payments_count:
           type: integer
           readOnly: true
@@ -16716,6 +16914,7 @@ components:
       - payments_count
       - payments_sum
       - type
+      - type_label
       - updated_at
       - xml_download_url
     PaymentTransactionDetails:
@@ -17725,9 +17924,62 @@ components:
       - product_types_without_capacity
       - show_jokers
       - show_notice_period
+    PublicAssociationDepositSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        name:
+          type: string
+        minimum:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        increment:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        deposit_required_for_supporting_members:
+          type: boolean
+        signup_text:
+          type: string
+        allow_larger_signup:
+          type: boolean
+        allow_individual_agreement:
+          type: boolean
+        individual_agreement_label:
+          type: string
+      required:
+      - allow_individual_agreement
+      - allow_larger_signup
+      - deposit_required_for_supporting_members
+      - enabled
+      - increment
+      - individual_agreement_label
+      - minimum
+      - name
+      - signup_text
     PublicConfirmWaitingListEntryRequestRequest:
       type: object
       properties:
+        association_deposit_amount:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          default: 0.00
+        association_deposit_payment_option:
+          allOf:
+          - $ref: '#/components/schemas/AssociationDepositPaymentOptionEnum'
+          default: once
         entry_id:
           type: string
           minLength: 1
