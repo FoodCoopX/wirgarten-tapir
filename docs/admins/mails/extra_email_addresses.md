@@ -23,6 +23,10 @@ Das Mitglied trägt die Adresse in seinem Profil unter "Zusätzliche
 Mail-Adressen verwalten" ein. Tapir schickt einen Bestätigungslink an die
 neue Adresse. Erst nach der Bestätigung erhält die Adresse Mails.
 
+Der Bestätigungslink ist 7 Tage gültig. Ist er abgelaufen, muss das Mitglied
+die Adresse löschen und neu eintragen. Wird ein abgelaufener Link einer schon
+bestätigten Adresse geöffnet, kann dort ein Verwaltungslink angefordert werden.
+
 Beim Eintragen wählt das Mitglied, ob die Adresse auch persönliche Mails
 erhält:
 

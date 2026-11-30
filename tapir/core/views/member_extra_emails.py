@@ -1,13 +1,10 @@
-import uuid
-
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
-from django.views.generic import TemplateView
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.exceptions import (
     ValidationError as RestValidationError,
@@ -23,6 +20,10 @@ from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.services.mailman.mailing_list_unsubscriber import (
     MailingListUnsubscriber,
+)
+from tapir.core.config import EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY
+from tapir.core.services.member_extra_email_confirmation_link_service import (
+    MemberExtraEmailConfirmationLinkService,
 )
 from tapir.core.services.member_extra_email_confirmation_validator import (
     MemberExtraEmailConfirmationValidator,
@@ -87,6 +88,7 @@ class MemberExtraEmailApiView(APIView):
                         ParameterKeys.EXPLANATION_TEXT_EXTRA_MAIL_ADDRESSES,
                         cache=self.cache,
                     ),
+                    "confirmation_link_validity_days": EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY.days,
                 }
             ).data
         )
@@ -134,7 +136,7 @@ class MemberExtraEmailApiView(APIView):
             extra_email_object=member_extra_email, user=member, actor=request.user
         ).save()
 
-        confirmation_link = f"{settings.SITE_URL}{reverse('core:member_extra_email_confirm', kwargs={"secret": member_extra_email.secret})}"
+        confirmation_link = f"{settings.SITE_URL}{reverse('core:member_extra_email_confirm', kwargs={"token": MemberExtraEmailConfirmationLinkService.build_token(member_extra_email)})}"
         TransactionalTrigger.fire_action(
             TransactionalTriggerData(
                 key=Events.EXTRA_MAIL_CONFIRMATION,
@@ -254,11 +256,16 @@ class MemberExtraEmailSendManagementLinkApiView(APIView):
 
 
 class ConfirmMemberExtraEmailView(View):
-    def get(self, request: HttpRequest, secret: uuid.UUID) -> HttpResponse:
+    def get(self, request: HttpRequest, token: str) -> HttpResponse:
         cache = {}
-        member_extra_email = self._get_extra_email(secret=secret, cache=cache)
+        member_extra_email = get_extra_email_from_token_or_404(token=token, cache=cache)
+        if MemberExtraEmailConfirmationLinkService.is_token_expired(token):
+            return render_expired_link_page(
+                request=request, extra_email=member_extra_email, cache=cache
+            )
+
         if member_extra_email.is_confirmed:
-            return redirect("core:member_extra_email_confirmed", secret=secret)
+            return redirect("core:member_extra_email_confirmed", token=token)
 
         refusal_page = self._build_refusal_page_if_address_taken(
             request=request, extra_email=member_extra_email, cache=cache
@@ -277,11 +284,16 @@ class ConfirmMemberExtraEmailView(View):
         )
 
     @transaction.atomic
-    def post(self, request: HttpRequest, secret: uuid.UUID) -> HttpResponse:
+    def post(self, request: HttpRequest, token: str) -> HttpResponse:
         cache = {}
-        member_extra_email = self._get_extra_email(secret=secret, cache=cache)
+        member_extra_email = get_extra_email_from_token_or_404(token=token, cache=cache)
+        if MemberExtraEmailConfirmationLinkService.is_token_expired(token):
+            return render_expired_link_page(
+                request=request, extra_email=member_extra_email, cache=cache
+            )
+
         if member_extra_email.is_confirmed:
-            return redirect("core:member_extra_email_confirmed", secret=secret)
+            return redirect("core:member_extra_email_confirmed", token=token)
 
         refusal_page = self._build_refusal_page_if_address_taken(
             request=request, extra_email=member_extra_email, cache=cache
@@ -303,15 +315,7 @@ class ConfirmMemberExtraEmailView(View):
             actor=request.user if request.user.is_authenticated else None,
         ).save()
 
-        return redirect("core:member_extra_email_confirmed", secret=secret)
-
-    @staticmethod
-    def _get_extra_email(secret: uuid.UUID, cache: dict) -> MemberExtraEmail:
-        if not get_parameter_value(
-            key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
-        ):
-            raise PermissionDenied(MemberExtraEmailApiView.FEATURE_DISABLED_MESSAGE)
-        return get_object_or_404(MemberExtraEmail, secret=secret)
+        return redirect("core:member_extra_email_confirmed", token=token)
 
     @staticmethod
     def _build_refusal_page_if_address_taken(
@@ -334,19 +338,56 @@ class ConfirmMemberExtraEmailView(View):
         return None
 
 
-class MemberExtraEmailConfirmedView(TemplateView):
-    template_name = "core/member_extra_email_confirmed.html"
-
-    def get_context_data(self, **kwargs):
-        context_data = super().get_context_data(**kwargs)
+class MemberExtraEmailConfirmedView(View):
+    def get(self, request: HttpRequest, token: str) -> HttpResponse:
         cache = {}
-        member_extra_email = get_object_or_404(
-            MemberExtraEmail, secret=kwargs["secret"]
+        member_extra_email = get_extra_email_from_token_or_404(token=token, cache=cache)
+        if MemberExtraEmailConfirmationLinkService.is_token_expired(token):
+            return render_expired_link_page(
+                request=request, extra_email=member_extra_email, cache=cache
+            )
+
+        if not member_extra_email.is_confirmed:
+            return redirect("core:member_extra_email_confirm", token=token)
+
+        return render(
+            request,
+            "core/member_extra_email_confirmed.html",
+            {
+                "extra_mail_address": member_extra_email.email,
+                "main_mail_address": member_extra_email.member.email,
+                "site_name": get_parameter_value(
+                    key=ParameterKeys.SITE_NAME, cache=cache
+                ),
+                "cache": cache,
+            },
         )
-        context_data["extra_mail_address"] = member_extra_email.email
-        context_data["main_mail_address"] = member_extra_email.member.email
-        context_data["site_name"] = get_parameter_value(
-            ParameterKeys.SITE_NAME, cache=cache
-        )
-        context_data["cache"] = cache
-        return context_data
+
+
+def render_expired_link_page(
+    request: HttpRequest, extra_email: MemberExtraEmail, cache: dict
+) -> HttpResponse:
+    return render(
+        request,
+        "core/member_extra_email_confirmation_link_expired.html",
+        {
+            "extra_mail_address": extra_email.email,
+            "main_mail_address": extra_email.member.email,
+            "is_confirmed": extra_email.is_confirmed,
+            "cache": cache,
+        },
+    )
+
+
+def get_extra_email_from_token_or_404(token: str, cache: dict) -> MemberExtraEmail:
+    if not get_parameter_value(
+        key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
+    ):
+        raise PermissionDenied(MemberExtraEmailApiView.FEATURE_DISABLED_MESSAGE)
+
+    extra_email = MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(
+        token
+    )
+    if extra_email is None:
+        raise Http404("Der Link ist ungültig.")
+    return extra_email

@@ -4,6 +4,7 @@ import { Badge, Form, ListGroup, Modal, Spinner } from "react-bootstrap";
 import { v4 as uuidv4 } from "uuid";
 import { CoreApi, MemberExtraEmail } from "../../api-client";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { addToast } from "../../utils/addToast.ts";
@@ -29,6 +30,8 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
   const api = useApi(CoreApi);
   const [extraEmails, setExtraEmails] = useState<MemberExtraEmail[]>([]);
   const [explanationText, setExplanationText] = useState("");
+  const [confirmationLinkValidityDays, setConfirmationLinkValidityDays] =
+    useState(0);
   const [newAddress, setNewAddress] = useState("");
   const [newFirstName, setNewFirstName] = useState("");
   const [newLastName, setNewLastName] = useState("");
@@ -57,6 +60,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       .then((response) => {
         setExtraEmails(response.extraMails);
         setExplanationText(response.explanationText);
+        setConfirmationLinkValidityDays(response.confirmationLinkValidityDays);
       })
       .catch((error) =>
         handleRequestError(
@@ -226,11 +230,23 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                 "d-flex flex-wrap justify-content-between align-items-center gap-2"
               }
             >
-              <small className={"text-muted"}>
-                {extraEmail.confirmedOn
-                  ? "Bestätigt am " + formatDateNumeric(extraEmail.confirmedOn)
-                  : "Nicht bestätigt"}
-              </small>
+              {extraEmail.confirmedOn ? (
+                <small className={"text-muted"}>
+                  Bestätigt am {formatDateNumeric(extraEmail.confirmedOn)}
+                </small>
+              ) : (
+                <div className={"d-flex align-items-center gap-1"}>
+                  <small className={"text-muted"}>Nicht bestätigt</small>
+                  <TapirHelpButton
+                    buttonSize={"sm"}
+                    text={
+                      "Der Bestätigungslink in der Mail ist " +
+                      confirmationLinkValidityDays +
+                      " Tage gültig. Ist er abgelaufen, ist diese zusätzliche Mailadresse zu löschen und neu anzulegen."
+                    }
+                  />
+                </div>
+              )}
               <div className={"d-flex gap-2"}>
                 {extraEmail.confirmedOn && (
                   <TapirButton
