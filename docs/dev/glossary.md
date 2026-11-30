@@ -15,3 +15,12 @@ The current code and frontend may not match these recommendations. Update files 
 | pickup location (`PickupLocation`)  | Abholort              | Where the member picks up deliveries                                                                               |
 | solidarity contribution             | Solidarbeitrag        | Voluntary monthly amount on top of or below the subscription prices                                                |
 | trial period                        | Probezeit             | Period after a subscription start during which the member can cancel at short notice                               |
+| bidding round (`BiddingRound`) | Beitragsrunde (Bietrunde) | The yearly round in which members submit their contribution bids |
+| annual budget to cover (`BiddingRound.target_amount_per_year`) | Zu deckendes Jahresbudget | The total the season's contributions should cover, from the Wirtschaftsplan; the reference for coverage |
+| reference value (`BiddingRoundProductPrice.reference_value`) | Richtwert | Orientation amount per share and month; not a fixed price, and the floor for auto-renewed contracts |
+| minimum contribution (`BiddingRoundProductPrice.min_amount`) | Mindestbeitrag | Lower bound per share and month that every bid must reach |
+| round share size (`BiddingRoundProductPrice.size`) | Anteilsgröße (Äquivalent) | Factor that converts a share size to the simple share; maintained per round, not read from the catalog price |
+| coverage (`coverage_percent`) | Deckung | Reached contributions divided by the annual budget to cover |
+| utilization (`utilization_percent`) | Auslastung | Bidden shares divided by the available shares |
+| bidder average (`bidder_average_per_month`) | Durchschnittsgebot der Bietenden | Bid-weighted average per share and month |
+| auto-renewed contract (`include_auto_renewed`, `is_auto_renewed`) | Automatisch verlängerte Verträge | Contracts that renew at the start of the growing period without a bid; they pay at least the reference value |
