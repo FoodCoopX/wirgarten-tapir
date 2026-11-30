@@ -3256,6 +3256,63 @@ paths:
               schema:
                 type: string
           description: ''
+  /core/api/mailing_list_template:
+    put:
+      operationId: core_api_mailing_list_template_update
+      tags:
+      - core
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
+    delete:
+      operationId: core_api_mailing_list_template_destroy
+      parameters:
+      - in: query
+        name: list_name
+        schema:
+          type: string
+      - in: query
+        name: template_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
   /core/api/mailing_list_templates:
     get:
       operationId: core_api_mailing_list_templates_list
@@ -14752,6 +14809,21 @@ components:
       - list_text
       - placeholders
       - template_name
+    MailingListTemplateUpdateRequestRequest:
+      type: object
+      properties:
+        template_name:
+          type: string
+          minLength: 1
+        list_name:
+          type: string
+          nullable: true
+          minLength: 1
+        text:
+          type: string
+      required:
+      - template_name
+      - text
     MandateReferencePreviewResponse:
       type: object
       properties:

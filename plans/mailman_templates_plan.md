@@ -20,7 +20,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 4a: registration service
 - [x] Phase 4b: registration callers
 - [x] Phase 5a: admin API, read
-- [ ] Phase 5b: admin API, write
+- [x] Phase 5b: admin API, write
 - [ ] Phase 6a: editor and instance-wide modal
 - [ ] Phase 6b: per-list editor
 - [ ] Phase 7: docs
@@ -244,6 +244,15 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 - After each change: `ensure_registered`.
 - Tests: create, update and delete at both levels, unknown template name → 400, `ensure_registered` is called.
 - Regenerate schema and client (`make schema`).
+- `DELETE` takes `template_name` and `list_name` as query parameters, like `MailingListDeleteView`. Both methods answer with the same entries as the 5a `GET` for that level, so the editor doesn't need a second request. `text` isn't trimmed: leading and trailing whitespace is kept.
+
+### Phase 5b review order
+
+1. `tapir/core/serializers.py`
+2. `tapir/core/views/mailing_lists.py`
+3. `tapir/core/urls.py`
+4. `tapir/core/tests/views/mailman/mailing_list_template_view/test_put.py`
+5. `tapir/core/tests/views/mailman/mailing_list_template_view/test_delete.py`
 
 ## Phase 6a: editor and instance-wide modal (`src_frontend/mailing_lists`)
 

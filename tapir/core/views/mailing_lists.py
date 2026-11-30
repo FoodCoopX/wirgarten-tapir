@@ -12,10 +12,12 @@ from django.views.generic import TemplateView
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from mailmanclient import MailmanConnectionError
 from rest_framework import permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
+from tapir.core.mailman_templates.mailman_template_name import MailmanTemplateName
 from tapir.core.models import MailingListTemplate
 from tapir.core.serializers import (
     MailingListAdminSerializer,
@@ -23,6 +25,7 @@ from tapir.core.serializers import (
     MailingListModerateHeldMessageRequestSerializer,
     MailingListRecipientSerializer,
     MailingListTemplateSerializer,
+    MailingListTemplateUpdateRequestSerializer,
     MailingListCreateSerializer,
     MailingListSubscribeExternalRecipientRequestSerializer,
     MailingListSubscribeInternalRecipientRequestSerializer,
@@ -52,6 +55,9 @@ from tapir.core.services.mailman.mailing_lists_enabled_checker import (
 )
 from tapir.core.services.mailman.mailing_list_template_serializer_data_builder import (
     MailingListTemplateSerializerDataBuilder,
+)
+from tapir.core.services.mailman.mailman_template_registrar import (
+    MailmanTemplateRegistrar,
 )
 from tapir.core.services.mailman.tapir_mailman_client import TapirMailmanClient
 from tapir.generic_exports.permissions import HasCoopManagePermission
@@ -225,20 +231,94 @@ class MailingListTemplatesView(APIView):
         list_name = request.query_params.get("list_name")
         cache = {}
 
-        list_id = None
-        if list_name is not None:
-            list_id = MailingListProvider.get_list_by_name_or_404(
-                list_name=list_name, cache=cache
-            ).list_id
+        list_id = _get_list_id_or_none(list_name=list_name, cache=cache)
 
-        return Response(
-            MailingListTemplateSerializer(
-                MailingListTemplateSerializerDataBuilder.build_serializer_data(
-                    list_id=list_id, cache=cache
-                ),
-                many=True,
-            ).data
+        return _build_mailing_list_templates_response(list_id=list_id, cache=cache)
+
+
+class MailingListTemplateView(APIView):
+    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
+
+    @extend_schema(
+        request=MailingListTemplateUpdateRequestSerializer(),
+        responses={200: MailingListTemplateSerializer(many=True)},
+    )
+    def put(self, request):
+        MailingListsEnabledChecker.check_mailing_lists_enabled()
+
+        serializer = MailingListTemplateUpdateRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        template_name = self._get_template_name_or_400(
+            serializer.validated_data["template_name"]
         )
+        list_id = _get_list_id_or_none(
+            list_name=serializer.validated_data.get("list_name"), cache={}
+        )
+
+        MailingListTemplate.objects.update_or_create(
+            template_name=template_name,
+            list_id=list_id,
+            defaults={"text": serializer.validated_data["text"]},
+        )
+
+        return self._register_and_build_response(list_id=list_id)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="template_name", type=str, required=True),
+            OpenApiParameter(name="list_name", type=str, required=False),
+        ],
+        responses={200: MailingListTemplateSerializer(many=True)},
+    )
+    def delete(self, request):
+        MailingListsEnabledChecker.check_mailing_lists_enabled()
+
+        template_name = self._get_template_name_or_400(
+            request.query_params.get("template_name")
+        )
+        list_id = _get_list_id_or_none(
+            list_name=request.query_params.get("list_name"), cache={}
+        )
+
+        MailingListTemplate.objects.filter(
+            template_name=template_name, list_id=list_id
+        ).delete()
+
+        return self._register_and_build_response(list_id=list_id)
+
+    @staticmethod
+    def _get_template_name_or_400(template_name: str | None) -> MailmanTemplateName:
+        if template_name not in MailmanTemplateName:
+            raise ValidationError(f"Unbekannte Vorlage: {template_name}")
+        return MailmanTemplateName(template_name)
+
+    @staticmethod
+    def _register_and_build_response(list_id: str | None) -> Response:
+        cache = {}
+        MailmanTemplateRegistrar.ensure_registered(cache=cache)
+        return _build_mailing_list_templates_response(list_id=list_id, cache=cache)
+
+
+def _get_list_id_or_none(list_name: str | None, cache: dict) -> str | None:
+    if list_name is None:
+        return None
+    return MailingListProvider.get_list_by_name_or_404(
+        list_name=list_name, cache=cache
+    ).list_id
+
+
+def _build_mailing_list_templates_response(
+    list_id: str | None, cache: dict
+) -> Response:
+    return Response(
+        MailingListTemplateSerializer(
+            MailingListTemplateSerializerDataBuilder.build_serializer_data(
+                list_id=list_id, cache=cache
+            ),
+            many=True,
+        ).data
+    )
 
 
 class MailingListRecipientListView(APIView):

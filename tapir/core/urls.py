@@ -136,6 +136,11 @@ urlpatterns = [
         name="mailing_list_templates",
     ),
     path(
+        "api/mailing_list_template",
+        mailing_lists.MailingListTemplateView.as_view(),
+        name="mailing_list_template",
+    ),
+    path(
         "api/mailing_list_subscribe_external",
         mailing_lists.MailingListSubscribeExternalRecipientView.as_view(),
         name="mailing_list_subscribe_external",
