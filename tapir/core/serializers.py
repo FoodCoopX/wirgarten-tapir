@@ -13,6 +13,9 @@ class MemberExtraMailDataSerializer(serializers.Serializer):
     extra_mails = MemberExtraEmailSerializer(many=True)
     explanation_text = serializers.CharField()
     confirmation_link_validity_days = serializers.IntegerField()
+    management_link_validity_hours = serializers.IntegerField()
+    has_mail_categories = serializers.BooleanField()
+    mailing_lists_enabled = serializers.BooleanField()
 
 
 class MemberExtraEmailCreateRequest(serializers.Serializer):
