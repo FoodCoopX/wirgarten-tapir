@@ -701,6 +701,34 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
 
+    def test_get_productTypeConnectedWithZeroCapacity_returnsIt(self):
+        growing_period = GrowingPeriodFactory.create()
+        product_type = ProductTypeFactory.create()
+        ProductCapacityFactory.create(
+            period=growing_period, product_type=product_type, capacity=0
+        )
+        ProductFactory.create(type=product_type)
+
+        response = self.client.get(
+            reverse("bidding_rounds:available_product_types"),
+            {"growing_period_id": growing_period.id},
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([product_type.id], [entry["id"] for entry in response.data])
+
+    def test_get_productTypeWithoutCapacityRow_returnsEmptyList(self):
+        growing_period = GrowingPeriodFactory.create()
+        ProductTypeFactory.create()
+
+        response = self.client.get(
+            reverse("bidding_rounds:available_product_types"),
+            {"growing_period_id": growing_period.id},
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([], response.data)
+
     def test_startCloseAndResults(self):
         growing_period = GrowingPeriodFactory.create()
         product_type = ProductTypeFactory.create()
