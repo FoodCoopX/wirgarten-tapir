@@ -105,7 +105,7 @@ def validate_base_product_type_exists(base_product_type_id: str):
 
     if not ProductType.objects.filter(id=base_product_type_id).exists():
         raise ValidationError(
-            f"Ungültige ProduktTyp ID ({base_product_type_id}). Versuche die Seite neue zu laden. Wenn das Problem wieder auftaucht, wende dich bitte an die Verwaltung."
+            f"Ungültige Produktanteil ID ({base_product_type_id}). Versuche die Seite neue zu laden. Wenn das Problem wieder auftaucht, wende dich bitte an die Verwaltung."
         )
 
 

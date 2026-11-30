@@ -16,7 +16,7 @@ Ein Teilmonat kostet:
 
 > Monatspreis × Liefertermine des Vertrags im Monat ÷ alle Liefertermine des Monats
 
-Gezählt werden die Liefertermine des Produkttyps am Abholort des Mitglieds.
+Gezählt werden die Liefertermine des Produktanteils am Abholort des Mitglieds.
 
 Beispiel Oktober 2026, Lieferung donnerstags (1., 8., 15., 22. und 29.):
 Ein Mitglied hat bis zum 26.10. zwei mittlere Kisten à 95 €, ab dem 27.10. eine
@@ -34,10 +34,10 @@ Besonderheiten:
   Monatspreises, nicht 1/2. Eine kurzfristig eingetragene lieferfreie Woche
   ändert die Beträge also nicht.
 - Gibt es im Monat keinen Liefertermin, kostet der Teilmonat 0 €.
-- Produkttypen mit "Keine Lieferung" werden taggenau abgerechnet:
+- Produktanteile mit "Keine Lieferung" werden taggenau abgerechnet:
   Monatspreis × Vertragstage im Monat ÷ Tage im Monat. Der Solidarbeitrag wird
   immer taggenau abgerechnet.
-- Produkttypen mit individuellen Lieferwochen werden weiterhin pro Lieferung
+- Produktanteile mit individuellen Lieferwochen werden weiterhin pro Lieferung
   abgerechnet: Preis pro Lieferung × Anzahl Anteile × Liefertermine des
   Vertrags im Monat. Ein Sonderpreis ersetzt Preis × Anteile.
 
@@ -51,9 +51,9 @@ Beispiel Kiste à 95 €, wöchentlich: Im Oktober 2026 (5 Liefertermine) ist ei
 Joker 19,00 € wert, im November 2026 (4 Liefertermine) 23,75 €. Joker an allen
 Lieferterminen eines Monats ergeben zusammen den Monatspreis.
 
-Ist im Parameter "Produkttyp für Solidarbeitrag bei Jokern" ein Produkttyp
+Ist im Parameter "Produktanteil für Solidarbeitrag bei Jokern" ein Produktanteil
 ausgewählt, wird der Solidarbeitrag genauso erstattet: monatlicher
-Solidarbeitrag ÷ Liefertermine dieses Produkttyps im Monat. Ein Lieferzuschlag
+Solidarbeitrag ÷ Liefertermine dieses Produktanteils im Monat. Ein Lieferzuschlag
 der Verteilstation wird wie bisher erstattet.
 
 ## Monate vor dem Start-Datum

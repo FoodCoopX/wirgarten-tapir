@@ -121,7 +121,7 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
           </Col>
           <Col md={3}>
             <Form.Group>
-              <Form.Label>Produkttyp</Form.Label>
+              <Form.Label>Produktanteil</Form.Label>
               <Form.Select
                 value={form.productTypeId}
                 disabled={!canEditProductType}

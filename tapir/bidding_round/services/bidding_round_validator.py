@@ -96,7 +96,7 @@ class BiddingRoundValidator:
             )
         if price.product_id not in valid_product_ids:
             raise ValidationError(
-                _("Das gewählte Produkt gehört nicht zum Produkttyp der Beitragsrunde.")
+                _("Das gewählte Produkt gehört nicht zum Produktanteil der Beitragsrunde.")
             )
         cls.validate_non_negative(
             price.reference_value, _("Der Richtwert darf nicht negativ sein.")
@@ -157,6 +157,6 @@ class BiddingRoundValidator:
         if sensitive:
             raise ValidationError(
                 _(
-                    "Produkttyp und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden."
+                    "Produktanteil und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden."
                 )
             )
