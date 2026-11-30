@@ -392,6 +392,9 @@ aggregates for the live card.
 - `filter` accepts `active_in_contract_period` (default in the UI), `all`, `has_bid`, `no_bid` and
   `auto_renewed`; `sort` accepts `name` and `date`. Filtering/sorting applies to
   `results_table.members` before the table is serialized; the separate `bids` list stays complete.
+- The "Gebote" and "Erzeugte Verträge" cards have a client-side member-name search. It only
+  narrows the rendered rows and the scope of "Alle auswählen"; the API payload, `filter` and `sort`
+  stay unchanged.
 - **Performance invariants**: the results endpoint caches bid items, product sizes, auto-renewed
   contributions, extra positions and pickup capacity in the request cache, serializes each bid
   once and reuses that serialized bid in `results_table.members`. The admin page precomputes the

@@ -118,7 +118,9 @@ const BiddingRoundResults: React.FC = () => {
             setOpenSections((prev) => ({ ...prev, bids: !prev.bids }))
           }
           roundId={results.roundId}
-          members={results.members}
+          members={results.visibleMembers}
+          memberSearch={results.memberSearch}
+          onMemberSearchChange={results.setMemberSearch}
           autoRenewedEnabled={results.data?.autoRenewedEnabled ?? false}
           unconfirmedBidCount={results.data?.unconfirmedBidCount ?? 0}
           isBidRange={results.isBidRange}
@@ -160,7 +162,9 @@ const BiddingRoundResults: React.FC = () => {
                 contracts: !prev.contracts,
               }))
             }
-            contracts={results.contracts}
+            contracts={results.visibleContracts}
+            memberSearch={results.contractSearch}
+            onMemberSearchChange={results.setContractSearch}
             growingPeriodId={results.data?.growingPeriodId ?? null}
             rollbackUntracked={results.data?.rollbackUntracked ?? false}
             onRollback={(memberIds, memberNames) =>
