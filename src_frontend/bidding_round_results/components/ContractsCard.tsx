@@ -209,11 +209,11 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                     <li key={product.id}>
                       {product.name}: Vertragsperiode Standardpreis{" "}
                       {formatEuro(Number(product.standardPrice ?? 0))} / Monat,
-                      Bietrunde Richtwert{" "}
+                      Richtwert der Beitragsrunde{" "}
                       {formatEuro(Number(product.referenceValue ?? 0))} / Monat,
                       Durchschnittsgebot{" "}
-                      {formatEuro(biddersAveragePerMonth * size)} / Monat (Größe{" "}
-                      {formatNumber(product.size)}).
+                      {formatEuro(biddersAveragePerMonth * size)} / Monat
+                      (Anteilsgröße {formatNumber(product.size)}).
                     </li>
                   );
                 })}
@@ -280,7 +280,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
               type="switch"
               id="create-auto-renewed-switch"
               label={
-                "Auch Auto-Verlängerer-Verträge vor Ablauf der Kündigungsfrist anlegen"
+                "Auch automatisch verlängerte Verträge vor Ablauf der Kündigungsfrist anlegen"
               }
               checked={createAutoRenewed}
               onChange={(event) =>

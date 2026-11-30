@@ -34,7 +34,7 @@ const FinancingSurchargePanel: React.FC<FinancingSurchargePanelProps> = ({
         <h6 className="mb-1">{"Aufschlag (Ausgleich offener Anteile)"}</h6>
         <p className="text-muted small mb-2">
           {
-            "Hebe die Beiträge an, damit das Ziel auch ohne die offenen Anteile gedeckt ist."
+            "Hebe die Beiträge an, damit das Jahresbudget auch ohne die offenen Anteile gedeckt ist."
           }
           {isBidRange ? (
             <>

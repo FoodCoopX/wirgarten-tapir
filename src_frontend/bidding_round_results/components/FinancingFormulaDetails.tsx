@@ -45,17 +45,19 @@ const FinancingFormulaDetails: React.FC<FinancingFormulaDetailsProps> = ({
           </p>
         )}
         <p className="mb-1">
-          <strong>{"Bietende Ø"}</strong>{" "}
+          <strong>{"Durchschnittsgebot der Bietenden"}</strong>{" "}
           {
             "= Summe aller Gebote der Saison ÷ gebotene Ernteanteile ÷ 12 (Monate). Das ist der durchschnittliche Beitrag pro Anteil und Monat."
           }
         </p>
         <p className="mb-1">
-          <strong>{"Nicht-Bietende Ø"}</strong>{" "}
+          <strong>{"Beitrag der Nicht-Bietenden"}</strong>{" "}
           {
-            "= (Ziel − Gebote der Bietenden − Mitgliedsbeiträge − Lieferzuschlag) ÷ (Auto-Verlängerer-Anteile + offene Anteile) ÷ 12. Er ist so gewählt, dass das Ziel bei voller Auslastung gedeckt ist."
+            "= (Jahresbudget − Gebote der Bietenden − Mitgliedsbeiträge − Lieferzuschlag) ÷ (Anteile automatisch verlängerter Verträge + offene Anteile) ÷ 12. Er ist so gewählt, dass das Jahresbudget bei voller Auslastung gedeckt ist."
           }{" "}
-          {"Nicht-Bietende zahlen dabei mindestens das Ø-Gebot der Bietenden."}
+          {
+            "Nicht-Bietende zahlen dabei mindestens das Durchschnittsgebot der Bietenden."
+          }
           {membershipIncludedInProductType && (
             <>
               {" "}
@@ -76,7 +78,7 @@ const FinancingFormulaDetails: React.FC<FinancingFormulaDetailsProps> = ({
         <p className="mb-1">
           <strong>{"Summe bei voller Auslastung"}</strong>{" "}
           {
-            "= Gebote der Bietenden + Mitgliedsbeiträge + Lieferzuschlag + Nicht-Bietende Ø × (Auto-Verlängerer-Anteile + offene Anteile) × 12. Bei voller Auslastung deckt diese Summe das Ziel."
+            "= Gebote der Bietenden + Mitgliedsbeiträge + Lieferzuschlag + Beitrag der Nicht-Bietenden × (Anteile automatisch verlängerter Verträge + offene Anteile) × 12. Bei voller Auslastung deckt diese Summe das Jahresbudget."
           }
         </p>
         <p className="mt-1 mb-0">

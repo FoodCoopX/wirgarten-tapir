@@ -10,6 +10,7 @@ interface BuildBiddingRoundStepsParams {
   isAuthenticated: boolean;
   productTypeId?: string | null;
   hasProductIntro: boolean;
+  productIntroEnabled: boolean;
   sepaEnabled: boolean;
   feedbackEnabled: boolean;
 }
@@ -19,6 +20,7 @@ export function buildBiddingRoundSteps({
   isAuthenticated,
   productTypeId,
   hasProductIntro,
+  productIntroEnabled,
   sepaEnabled,
   feedbackEnabled,
 }: BuildBiddingRoundStepsParams): MobileWizardStep[] {
@@ -27,7 +29,7 @@ export function buildBiddingRoundSteps({
   }
 
   const steps = ["bidding_round_intro"];
-  if (hasProductIntro) {
+  if (hasProductIntro && productIntroEnabled) {
     steps.push(productTypeId + "_intro");
   }
   steps.push(productTypeId + "_bid");
