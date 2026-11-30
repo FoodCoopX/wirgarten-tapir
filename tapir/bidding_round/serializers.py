@@ -521,12 +521,17 @@ class ProductOptionSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "size", "reference_value"]
 
     @extend_schema_field(serializers.DecimalField(max_digits=8, decimal_places=4))
-    def get_size(self, product: Product) -> Decimal:
-        return ProductSizeService.get_size(
-            product,
-            growing_period=self.context["growing_period"],
-            cache=self.context["cache"],
-        )
+    def get_size(self, product: Product) -> Decimal | None:
+        from tapir.core.exceptions import TapirImproperlyConfigured
+
+        try:
+            return ProductSizeService.get_size(
+                product,
+                growing_period=self.context["growing_period"],
+                cache=self.context["cache"],
+            )
+        except TapirImproperlyConfigured:
+            return None
 
     @extend_schema_field(
         serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)

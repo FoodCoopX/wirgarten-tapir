@@ -382,7 +382,6 @@ class BiddingRoundService:
         bidding_round.delete()
 
     @classmethod
-    @classmethod
     def get_current_open_round(cls, cache: dict) -> BiddingRound | None:
         now = get_now(cache=cache)
         return BiddingRound.objects.filter(
