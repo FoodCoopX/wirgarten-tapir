@@ -7,10 +7,12 @@ import MemberBankingDataModal from "./MemberBankingDataModal.tsx";
 
 interface MemberBankingDataBaseProps {
   memberId: string;
+  readonly showCoopShares: boolean;
 }
 
 const MemberBankingDataBase: React.FC<MemberBankingDataBaseProps> = ({
   memberId,
+  showCoopShares,
 }) => {
   const [showModal, setShowModal] = useState(false);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -25,6 +27,7 @@ const MemberBankingDataBase: React.FC<MemberBankingDataBaseProps> = ({
       />
       <MemberBankingDataModal
         memberId={memberId}
+        showCoopShares={showCoopShares}
         setToastDatas={setToastDatas}
         show={showModal}
         onHide={() => setShowModal(false)}
