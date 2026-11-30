@@ -250,10 +250,8 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
         )
         product_type_id = validated.get("product_type_id")
         if not product_type_id:
-            product_types = (
-                BiddingRoundService.get_product_types_with_capacity_for_period(
-                    growing_period
-                )
+            product_types = BiddingRoundService.get_product_types_for_period(
+                growing_period
             )
             if len(product_types) != 1:
                 return Response(
@@ -353,9 +351,7 @@ class AvailableProductTypesView(BiddingRoundFeatureFlagMixin, APIView):
             )
         if growing_period is None:
             return Response([], status=status.HTTP_200_OK)
-        product_types = BiddingRoundService.get_product_types_with_capacity_for_period(
-            growing_period
-        )
+        product_types = BiddingRoundService.get_product_types_for_period(growing_period)
         serializer = ProductTypeOptionSerializer(
             product_types,
             many=True,

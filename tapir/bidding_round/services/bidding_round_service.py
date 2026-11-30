@@ -364,13 +364,18 @@ class BiddingRoundService:
         ).first()
 
     @classmethod
-    def get_product_types_with_capacity_for_period(
+    def get_product_types_for_period(
         cls, growing_period: GrowingPeriod
     ) -> list[ProductType]:
+        """Product types connected to the period, regardless of their capacity.
+
+        A capacity of 0 still means the type is connected: the product config
+        connects a type to a period by creating the ProductCapacity row, and the
+        value itself may not be planned yet.
+        """
         return list(
             ProductType.objects.filter(
-                productcapacity__period=growing_period,
-                productcapacity__capacity__gt=0,
+                productcapacity__period=growing_period
             ).distinct()
         )
 

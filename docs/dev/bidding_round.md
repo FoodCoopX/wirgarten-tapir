@@ -464,6 +464,15 @@ move contracts that are already fixed when the catalog is edited later.
   times the round product size into the catalog so every path that reads `ProductPrice` agrees
   again, including later joiners in the same season. It is a convenience, not the source of truth.
 
+## Admin configuration
+
+A round belongs to one product type of its growing period. The "Neue Beitragsrunde" modal offers the
+product types that are connected to the selected period: a `ProductCapacity` row must exist for the
+period. Its capacity value does not filter the list, so a type that is connected but not planned yet
+(capacity `0`, the default when connecting a type in the product configuration) is selectable; the
+evaluation then reports `0` available shares. Types without a `ProductCapacity` row are not offered
+and the modal links to the product configuration of the period instead.
+
 ## Admin tools
 
 - **Confirm bids**: single or all, sets `admin_confirmed`.
