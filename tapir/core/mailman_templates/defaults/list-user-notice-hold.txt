@@ -1,0 +1,12 @@
+Deine Nachricht an "${display_name}" mit dem Betreff
+
+    ${subject}
+
+wurde zurückgehalten, bis eine Moderator*in sie freigegeben hat.
+
+Der Grund dafür ist:
+
+${reasons}
+
+Deine Nachricht wird entweder an die Liste zugestellt, oder du wirst
+über die Entscheidung der Moderator*innen benachrichtigt.

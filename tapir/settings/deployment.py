@@ -185,6 +185,8 @@ EMAIL_REPLY_TO = env.str("EMAIL_REPLY_TO", default=None)
 SERVER_EMAIL = env("SERVER_EMAIL", default="tapir@foodcoopx.de")
 
 SITE_URL = env("SITE_URL", default="http://localhost:8000")
+# Base URL Mailman fetches the templates from.
+MAILMAN_TEMPLATE_BASE_URL = env("MAILMAN_TEMPLATE_BASE_URL", default=SITE_URL)
 
 KEYCLOAK_ADMIN_CONFIG = {
     "SERVER_URL": env.str("KEYCLOAK_ADMIN_SERVER_URL", default="http://keycloak:8080"),

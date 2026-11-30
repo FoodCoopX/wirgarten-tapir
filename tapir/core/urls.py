@@ -2,6 +2,7 @@ from django.urls import path
 
 from tapir.core.views import general
 from tapir.core.views import mailing_lists
+from tapir.core.views import mailman_templates
 from tapir.core.views import member_data
 from tapir.core.views import member_extra_emails
 from tapir.core.views import subscription_management
@@ -9,6 +10,11 @@ from tapir.core.views import subscription_management_api
 
 app_name = "core"
 urlpatterns = [
+    path(
+        "mailman_templates/<str:version>/list/<str:list_id>/<str:template_name>",
+        mailman_templates.MailmanTemplateView.as_view(),
+        name="mailman_template",
+    ),
     path(
         "api/get_theme",
         general.GetThemeView.as_view(),
@@ -123,6 +129,16 @@ urlpatterns = [
         "api/mailing_list_recipient_list",
         mailing_lists.MailingListRecipientListView.as_view(),
         name="mailing_list_recipient_list",
+    ),
+    path(
+        "api/mailing_list_templates",
+        mailing_lists.MailingListTemplatesView.as_view(),
+        name="mailing_list_templates",
+    ),
+    path(
+        "api/mailing_list_template",
+        mailing_lists.MailingListTemplateView.as_view(),
+        name="mailing_list_template",
     ),
     path(
         "api/mailing_list_subscribe_external",
