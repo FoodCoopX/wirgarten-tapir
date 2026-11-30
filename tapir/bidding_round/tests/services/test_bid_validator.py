@@ -114,7 +114,7 @@ class TestBidValidator(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Das Produkt gehört nicht zum Produkttyp dieser Beitragsrunde.",
+            "Das Produkt gehört nicht zum Produktanteil dieser Beitragsrunde.",
         ):
             BidValidator.validate(
                 bidding_round,
