@@ -1,3 +1,4 @@
+import { formatAmountNumber } from "./formatAmountNumber.ts";
 import { formatCurrency } from "./formatCurrency.ts";
 
 export function formatEuro(value: number | string | null | undefined): string {
@@ -13,9 +14,7 @@ export function formatNumber(
   if (value === null || value === undefined || value === "") {
     return "–";
   }
-  return Number(value).toLocaleString("de-DE", {
-    maximumFractionDigits: 2,
-  });
+  return formatAmountNumber(Number(value));
 }
 
 export { formatPercent } from "./formatPercent.ts";
