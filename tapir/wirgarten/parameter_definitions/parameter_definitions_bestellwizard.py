@@ -665,7 +665,7 @@ class ParameterDefinitionsBestellwizard:
             key=ParameterKeys.BESTELLWIZARD_STEP9_TITLE,
             label="Seite 9: Bankverbindung - Titel",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Für die Abwicklung der Zahlungen benötigen wir noch deine Bankverbindung.",
+            initial_value="Zahlung",
             description="",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,

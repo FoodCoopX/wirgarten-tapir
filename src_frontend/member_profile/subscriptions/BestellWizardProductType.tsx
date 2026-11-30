@@ -179,9 +179,6 @@ const BestellWizardProductType: React.FC<BestellWizardProductTypeProps> = ({
               productType.mustBeSubscribedTo = true;
             }
           }
-          if (!needsBankingData) {
-            newSettings.strings.step9Title = "Zahlung und Vertragsgrundsätze";
-          }
           setBaseSettings(newSettings);
           setSettingsLoaded(true);
 
