@@ -57,7 +57,14 @@ const domNodeUpdateAssociationMembership = document.getElementById(
 );
 if (domNodeUpdateAssociationMembership) {
   const root = createRoot(domNodeUpdateAssociationMembership);
-  root.render(<AssociationMembershipUpdateButton csrfToken={getCsrfToken()} />);
+  root.render(
+    <AssociationMembershipUpdateButton
+      csrfToken={getCsrfToken()}
+      nextContractStartDate={
+        domNodeUpdateAssociationMembership.dataset.nextContractStartDate
+      }
+    />,
+  );
 }
 
 const domNodeCancelAssociationMembership = document.getElementById(

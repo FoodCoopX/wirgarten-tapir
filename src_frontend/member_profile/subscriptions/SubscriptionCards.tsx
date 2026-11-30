@@ -1,17 +1,17 @@
-import React, { useEffect, useState } from "react";
 import "dayjs/locale/de";
+import React, { useEffect, useState } from "react";
+import { Spinner } from "react-bootstrap";
 import {
   PublicProductType,
   PublicSubscription,
   SubscriptionsApi,
 } from "../../api-client";
+import { sortProductTypes } from "../../bestell_wizard/utils/sortProductTypes.ts";
+import TapirToastContainer from "../../components/TapirToastContainer.tsx";
 import { useApi } from "../../hooks/useApi.ts";
+import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 import SubscriptionCard from "./SubscriptionCard.tsx";
-import { Spinner } from "react-bootstrap";
-import TapirToastContainer from "../../components/TapirToastContainer.tsx";
-import { ToastData } from "../../types/ToastData.ts";
-import { sortProductTypes } from "../../bestell_wizard/utils/sortProductTypes.ts";
 
 interface SubscriptionCardsProps {
   memberId: string;
@@ -19,6 +19,9 @@ interface SubscriptionCardsProps {
   showContractEdit: boolean;
   contactEmail: string;
   adminVersion: boolean;
+  isSupportingMemberAtNextContractStart: boolean;
+  nextContractStartDate?: string;
+  nextNonSupportingMembershipStartDate?: string;
 }
 
 const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
@@ -27,6 +30,9 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   showContractEdit,
   contactEmail,
   adminVersion,
+  isSupportingMemberAtNextContractStart,
+  nextContractStartDate,
+  nextNonSupportingMembershipStartDate,
 }) => {
   const api = useApi(SubscriptionsApi, csrfToken);
   const [subscriptions, setSubscriptions] = useState<PublicSubscription[]>([]);
@@ -77,6 +83,13 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
             showContractEdit={showContractEdit}
             contactEmail={contactEmail}
             adminVersion={adminVersion}
+            isSupportingMemberAtNextContractStart={
+              isSupportingMemberAtNextContractStart
+            }
+            nextContractStartDate={nextContractStartDate}
+            nextNonSupportingMembershipStartDate={
+              nextNonSupportingMembershipStartDate
+            }
           />
         ))
       )}

@@ -60,6 +60,16 @@ if (contractTilesElement) {
         }
         contactEmail={contractTilesElement.dataset.contactEmail!}
         adminVersion={contractTilesElement.dataset.userIsAdmin === "True"}
+        isSupportingMemberAtNextContractStart={
+          contractTilesElement.dataset.isSupportingMemberAtNextContractStart ===
+          "True"
+        }
+        nextContractStartDate={
+          contractTilesElement.dataset.nextContractStartDate
+        }
+        nextNonSupportingMembershipStartDate={
+          contractTilesElement.dataset.nextNonSupportingMembershipStartDate
+        }
       />
       {showCancellationCard && (
         <SubscriptionCancellationCard

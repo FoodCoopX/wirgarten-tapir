@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import "dayjs/locale/de";
 import React, { useEffect, useState } from "react";
-import { Col, Form, Modal, Row, Spinner } from "react-bootstrap";
+import { Alert, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
 import {
   AssociationMembership,
   AssociationMembershipType,
@@ -16,6 +16,7 @@ import { getCurrentMembership } from "../member_profile/association_membership/g
 import { getFutureMemberships } from "../member_profile/association_membership/getFutureMemberships.tsx";
 import { getPastMemberships } from "../member_profile/association_membership/getPastMemberships.tsx";
 import { ToastData } from "../types/ToastData.ts";
+import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface AssociationMembershipUpdateModalProps {
@@ -25,11 +26,20 @@ interface AssociationMembershipUpdateModalProps {
   onHide: () => void;
   reloadData: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+  nextContractStartDate?: string;
 }
 
 const AssociationMembershipUpdateModal: React.FC<
   AssociationMembershipUpdateModalProps
-> = ({ memberId, csrfToken, show, onHide, reloadData, setToastDatas }) => {
+> = ({
+  memberId,
+  csrfToken,
+  show,
+  onHide,
+  reloadData,
+  setToastDatas,
+  nextContractStartDate,
+}) => {
   const associationApi = useApi(AssociationsApi, csrfToken);
   const coopApi = useApi(CoopApi, csrfToken);
   const [loading, setLoading] = useState(true);
@@ -174,6 +184,20 @@ const AssociationMembershipUpdateModal: React.FC<
         </div>
       </Modal.Header>
       <Modal.Body>
+        <Alert variant={"warning"}>
+          Beachte: Die Änderung der Vereinsmitgliedschaft gilt ab dem gewählten
+          Start-Datum. Produktverträge kann das Mitglied ab diesem Datum
+          abschließen – auch schon vorher beauftragen, solange der Vertragsstart
+          am oder nach dem Start-Datum liegt. Für frühere Start-Daten bleibt es
+          gesperrt.
+          {nextContractStartDate && (
+            <>
+              {" "}
+              Der nächste mögliche Vertragsstart ist der{" "}
+              <strong>{formatDateNumeric(nextContractStartDate)}</strong>.
+            </>
+          )}
+        </Alert>
         {loading ? (
           <Spinner />
         ) : (

@@ -7,6 +7,9 @@ from django.views import generic
 from tapir_mail.models import MailCategory
 
 from tapir.accounts.models import EmailChangeRequest
+from tapir.associations.services.member_supporting_membership_checker import (
+    MemberSupportingMembershipChecker,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
@@ -28,6 +31,9 @@ from tapir.payments.services.payment_export_exclusion_period_service import (
 )
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
+)
+from tapir.subscriptions.services.contract_start_date_calculator import (
+    ContractStartDateCalculator,
 )
 from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
@@ -249,10 +255,42 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["show_mailing_list_content"] = settings.MAILING_LISTS_ENABLED
 
         self.add_delivery_address_context(context=context, today=today, cache=cache)
+        self.add_supporting_membership_context(
+            context=context, today=today, cache=cache
+        )
 
         context["cache"] = cache
 
         return context
+
+    def add_supporting_membership_context(
+        self, context: dict, today: datetime.date, cache: dict
+    ):
+        if not legal_status_is_association(cache=cache):
+            context["is_supporting_member_at_next_contract_start"] = False
+            context["next_non_supporting_membership_start_date"] = None
+            return
+
+        next_contract_start_date = (
+            ContractStartDateCalculator.get_next_contract_start_date(
+                reference_date=today, apply_buffer_time=True, cache=cache
+            )
+        )
+        context["next_contract_start_date"] = next_contract_start_date
+        context["is_supporting_member_at_next_contract_start"] = (
+            MemberSupportingMembershipChecker.is_supporting_member(
+                member=self.object,
+                reference_date=next_contract_start_date,
+                cache=cache,
+            )
+        )
+        context["next_non_supporting_membership_start_date"] = (
+            MemberSupportingMembershipChecker.get_next_non_supporting_membership_start_date(
+                member=self.object,
+                reference_date=next_contract_start_date,
+                cache=cache,
+            )
+        )
 
     def add_payment_export_exclusion_context(
         self, context: dict, today: datetime.date, cache: dict

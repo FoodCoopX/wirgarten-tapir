@@ -56,7 +56,8 @@
         {% if show_association_content %}
             <div class="d-flex gap-2">
                 <span id="association_membership_cancel_button"></span>
-                <span id="association_membership_update_button"></span>
+                <span id="association_membership_update_button"
+                      data-next-contract-start-date="{{ next_contract_start_date|date:'Y-m-d' }}"></span>
             </div>
         {% endif %}
         {% include 'wirgarten/generic/action-button.html' with onclick='handleResendVerifyEmail()' disabled=True title='Email Verifizierungslink erneut senden (z. B. wenn die erste Mail nicht angekommen ist)' type='primary' icon='mark_email_read' class='needs-member' %}

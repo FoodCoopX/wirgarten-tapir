@@ -8,11 +8,12 @@ import AssociationMembershipUpdateModal from "./AssociationMembershipUpdateModal
 
 interface AssociationMembershipUpdateButtonProps {
   csrfToken: string;
+  nextContractStartDate?: string;
 }
 
 const AssociationMembershipUpdateButton: React.FC<
   AssociationMembershipUpdateButtonProps
-> = ({ csrfToken }) => {
+> = ({ csrfToken, nextContractStartDate }) => {
   const [showModal, setShowModal] = useState(false);
   const [memberId, setMemberId] = useState();
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -42,6 +43,7 @@ const AssociationMembershipUpdateButton: React.FC<
           onHide={() => setShowModal(false)}
           reloadData={() => location.reload()}
           setToastDatas={setToastDatas}
+          nextContractStartDate={nextContractStartDate}
         />
       )}
       <TapirToastContainer

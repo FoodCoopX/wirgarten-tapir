@@ -58,7 +58,10 @@
            data-member-id="{{ object.pk }}"
            data-show-contract-edit="{{ show_contract_edit }}"
            data-contact-email="{{ contactEmail }}"
-           data-user-is-admin="{{ perms.accounts.manage }}">
+           data-user-is-admin="{{ perms.accounts.manage }}"
+           data-is-supporting-member-at-next-contract-start="{{ is_supporting_member_at_next_contract_start }}"
+           data-next-contract-start-date="{{ next_contract_start_date|date:'Y-m-d' }}"
+           data-next-non-supporting-membership-start-date="{{ next_non_supporting_membership_start_date|date:'Y-m-d' }}">
         <div id="subscription_cards" data-member-id="{{ object.pk }}">
           {% include "wirgarten/member/loading_spinner.html" %}
         </div>
