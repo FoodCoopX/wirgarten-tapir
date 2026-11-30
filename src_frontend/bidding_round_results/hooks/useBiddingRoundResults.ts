@@ -14,6 +14,7 @@ import {
   computeFinancingProjection,
   findTargetCoveragePosition,
 } from "../utils/financingProjection.ts";
+import { matchesMemberSearch } from "../utils/memberSearch.ts";
 import { computeTwelveMonthProjection } from "../utils/twelveMonthProjection.ts";
 import { useBidEditor } from "./useBidEditor.ts";
 import { useContractCreation } from "./useContractCreation.ts";
@@ -46,6 +47,8 @@ export function useBiddingRoundResults() {
   const [positionInitialized, setPositionInitialized] = useState(false);
   const [filter, setFilter] = useState("active_in_contract_period");
   const [sort, setSort] = useState("name");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [contractSearch, setContractSearch] = useState("");
   const [selectedBidIds, setSelectedBidIds] = useState<string[]>([]);
   const [selectedAutoRenewedMemberIds, setSelectedAutoRenewedMemberIds] =
     useState<string[]>([]);
@@ -215,8 +218,27 @@ export function useBiddingRoundResults() {
     });
   };
 
+  const members = useMemo(
+    () => data?.resultsTable.members ?? [],
+    [data?.resultsTable.members],
+  );
+  const visibleMembers = useMemo(
+    () =>
+      members.filter((entry) =>
+        matchesMemberSearch(entry.memberName, memberSearch),
+      ),
+    [members, memberSearch],
+  );
+  const visibleContracts = useMemo(
+    () =>
+      contracts.filter((contract) =>
+        matchesMemberSearch(contract.memberName, contractSearch),
+      ),
+    [contracts, contractSearch],
+  );
+
   const toggleAllBids = () => {
-    const roundMembers = data?.resultsTable.members ?? [];
+    const roundMembers = visibleMembers;
     const displayedBidIds = roundMembers
       .map((entry) => entry.bid?.id)
       .filter((id): id is string => Boolean(id));
@@ -314,10 +336,6 @@ export function useBiddingRoundResults() {
     }
   };
 
-  const members = useMemo(
-    () => data?.resultsTable.members ?? [],
-    [data?.resultsTable.members],
-  );
   const allBids = useMemo<MemberWithBid[]>(
     () => data?.bids ?? members,
     [data?.bids, members],
@@ -327,15 +345,15 @@ export function useBiddingRoundResults() {
     [data?.resultsTable.pickupLocations],
   );
   const displayedBidIds = useMemo(
-    () => members.flatMap((entry) => (entry.bid ? [entry.bid.id] : [])),
-    [members],
+    () => visibleMembers.flatMap((entry) => (entry.bid ? [entry.bid.id] : [])),
+    [visibleMembers],
   );
   const displayedAutoRenewedMemberIds = useMemo(
     () =>
-      members
+      visibleMembers
         .filter((entry) => !entry.hasBid && entry.isAutoRenewed)
         .map((entry) => entry.memberId),
-    [members],
+    [visibleMembers],
   );
   const allDisplayedSelected = useMemo(
     () =>
@@ -507,6 +525,12 @@ export function useBiddingRoundResults() {
     sort,
     setSort,
     members,
+    memberSearch,
+    setMemberSearch,
+    visibleMembers,
+    contractSearch,
+    setContractSearch,
+    visibleContracts,
     pickupFill,
     biddableProduct: data?.biddableProduct ?? null,
     bidOptions: data?.bidOptions ?? {

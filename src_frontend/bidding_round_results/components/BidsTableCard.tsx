@@ -12,12 +12,15 @@ import {
   renderMemberItems,
 } from "../utils/bidFormatting.ts";
 import CollapsibleCard from "./CollapsibleCard.tsx";
+import MemberSearchField from "./MemberSearchField.tsx";
 
 interface BidsTableCardProps {
   open: boolean;
   onToggle: () => void;
   roundId: string;
   members: BiddingRoundMemberRow[];
+  memberSearch: string;
+  onMemberSearchChange: (value: string) => void;
   rollbackAvailable: boolean;
   onRollbackAll: () => void;
   autoRenewedEnabled: boolean;
@@ -55,6 +58,8 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
   onToggle,
   roundId,
   members,
+  memberSearch,
+  onMemberSearchChange,
   rollbackAvailable,
   onRollbackAll,
   autoRenewedEnabled,
@@ -90,6 +95,10 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
     <CollapsibleCard title={"Gebote"} open={open} onToggle={onToggle}>
       <div className="d-flex flex-row justify-content-end align-items-center">
         <div className="d-flex gap-2">
+          <MemberSearchField
+            value={memberSearch}
+            onChange={onMemberSearchChange}
+          />
           <Form.Select
             size="sm"
             value={filter}
@@ -361,7 +370,11 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
           </tbody>
         </Table>
       ) : (
-        <p>{"Keine Mitglieder vorhanden."}</p>
+        <p>
+          {memberSearch
+            ? "Keine Mitglieder gefunden."
+            : "Keine Mitglieder vorhanden."}
+        </p>
       )}
       <TapirButton
         variant="primary"
