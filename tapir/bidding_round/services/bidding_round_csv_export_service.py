@@ -21,7 +21,7 @@ class BiddingRoundCsvExportService:
             [
                 _("Mitglied"),
                 _("E-Mail"),
-                _("Produkttyp"),
+                _("Produktanteil"),
                 _("Produkt"),
                 _("Anteile"),
                 _("Betrag (effektive Stufe)"),

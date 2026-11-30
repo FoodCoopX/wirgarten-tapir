@@ -64,7 +64,7 @@ class TestValidatePrices(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Das gewählte Produkt gehört nicht zum Produkttyp der Beitragsrunde.",
+            "Das gewählte Produkt gehört nicht zum Produktanteil der Beitragsrunde.",
         ):
             BiddingRoundValidator.validate_prices(
                 [self._price(product.id)],
