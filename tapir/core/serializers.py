@@ -12,6 +12,10 @@ class MemberMailCategoryRequestSerializer(serializers.Serializer):
 class MemberExtraMailDataSerializer(serializers.Serializer):
     extra_mails = MemberExtraEmailSerializer(many=True)
     explanation_text = serializers.CharField()
+    confirmation_link_validity_days = serializers.IntegerField()
+    management_link_validity_hours = serializers.IntegerField()
+    has_mail_categories = serializers.BooleanField()
+    mailing_lists_enabled = serializers.BooleanField()
 
 
 class MemberExtraEmailCreateRequest(serializers.Serializer):
@@ -186,3 +190,18 @@ class SubscriptionManagementExternalRequest(SubscriptionManagementCategoriesRequ
 class SubscriptionManagementMailingListRequest(serializers.Serializer):
     token = serializers.CharField()
     list_name = serializers.CharField()
+
+
+class MailingListTemplateSerializer(serializers.Serializer):
+    template_name = serializers.CharField()
+    label = serializers.CharField()
+    placeholders = serializers.ListField(child=serializers.CharField())
+    default_text = serializers.CharField(allow_blank=True)
+    instance_text = serializers.CharField(allow_blank=True, allow_null=True)
+    list_text = serializers.CharField(allow_blank=True, allow_null=True)
+
+
+class MailingListTemplateUpdateRequestSerializer(serializers.Serializer):
+    template_name = serializers.CharField()
+    list_name = serializers.CharField(required=False, allow_null=True)
+    text = serializers.CharField(allow_blank=True, trim_whitespace=False)

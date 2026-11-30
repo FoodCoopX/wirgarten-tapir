@@ -1,0 +1,12 @@
+Deine E-Mail-Adresse „${user_email}“ wurde eingeladen, der Mailingliste
+"${display_name}" beizutreten.
+
+Um die Einladung anzunehmen, antworte einfach auf diese E-Mail. Was du
+in die Antwort schreibst, spielt keine Rolle, sie darf auch leer sein.
+
+Du kannst die Einladung auch hier annehmen oder ablehnen:
+
+  ${subscription_management_url}
+
+Wenn du die Einladung nicht annehmen möchtest, kannst du diese Nachricht
+auch einfach ignorieren. Bei Fragen wende dich bitte an ${owner_email}.
