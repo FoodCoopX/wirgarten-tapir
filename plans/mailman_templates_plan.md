@@ -17,7 +17,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 2a: model and text resolution
 - [x] Phase 2b: delete overrides with the list
 - [x] Phase 3: template endpoint
-- [ ] Phase 4a: registration service
+- [x] Phase 4a: registration service
 - [ ] Phase 4b: registration callers
 - [ ] Phase 5a: admin API, read
 - [ ] Phase 5b: admin API, write
@@ -197,6 +197,14 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
   - Compare with `domain.templates` and call `domain.set_template(template_name=…, uri=…, username=…, password=…)` only for names whose URI, username or password differs. Names that aren't managed are never touched.
 - List-level templates set directly in Mailman would take precedence over the domain-level ones. `ensure_registered` doesn't touch them: Tapir never sets list-level URIs.
 - Tests with a mocked domain: only names with a differing URI, username or password are set, credentials are passed, and the version changes when a text changes.
+
+### Phase 4a review order
+
+1. `tapir/settings/deployment.py`
+2. `docker-compose.mailman.yml`
+3. `tapir/core/services/mailman/mailman_template_registrar.py`
+4. `tapir/core/tests/services/mailman_template_registrar/test_ensure_registered.py`
+5. `tapir/core/tests/services/mailman_template_registrar/test_build_version.py`
 
 ## Phase 4b: registration callers
 
