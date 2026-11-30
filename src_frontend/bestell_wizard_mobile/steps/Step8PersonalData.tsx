@@ -19,6 +19,7 @@ import { isPersonalDataValidShort } from "../utils/isPersonalDataValidShort.ts";
 import "./Step8PersonalData.css";
 
 interface Step8PersonalDataProps {
+  readonly memberAreaUrl: string;
   settings: BestellWizardSettings;
   goToNextStep: () => void;
   personalData: PersonalData;
@@ -67,6 +68,7 @@ function getType(key: keyof PersonalData) {
 }
 
 const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
+  memberAreaUrl,
   settings,
   goToNextStep,
   personalData,
@@ -210,11 +212,13 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
   function getExtraText(key: keyof PersonalData) {
     switch (key) {
       case "email":
-        return emailAddressAlreadyInUse && !emailAddressAlreadyInUseLoading ? (
+        return stepActive &&
+          emailAddressAlreadyInUse &&
+          !emailAddressAlreadyInUseLoading ? (
           <>
             Diese E-Mail-Adresse ist schon vergeben. Falls du bereits ein Konto
             hast, kannst du dich im Mitgliederbereich anmelden.{" "}
-            <a href="/">Zum Mitgliederbereich</a>
+            <a href={memberAreaUrl}>Zum Mitgliederbereich</a>
           </>
         ) : null;
       case "emailConfirm":
