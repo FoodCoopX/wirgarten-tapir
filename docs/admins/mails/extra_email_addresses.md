@@ -72,8 +72,10 @@ den Link auf diesen Wegen:
   frischen Verwaltungslink, an Hauptadressen einen Link zum Mitgliederprofil.
 
 Der Link ist 72 Stunden gültig. Danach muss ein neuer angefordert werden. Auf
-der Seite kann die Adresse ihre Kategorien und Mailinglisten ändern oder die
-Verbindung zum Mitglied trennen, was die zusätzliche Adresse löscht.
+der Seite kann die Adresse ihre Kategorien und Mailinglisten ändern oder sich
+über "Von allen E-Mails abmelden" abmelden, was die zusätzliche Adresse löscht.
+Ein Info-Button daneben erklärt die Folgen und wie die Adresse wieder
+eingetragen wird.
 
 ## Ehemalige Mitglieder
 

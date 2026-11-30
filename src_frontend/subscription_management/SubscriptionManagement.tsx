@@ -174,6 +174,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           <SubscriptionManagementExtraCard
             extra={data.extra}
             saving={saving}
+            alsoExternal={data.external !== null}
             onSave={onSaveExtraCategories}
             onRemove={() => setPendingRemoval("extra")}
           />
