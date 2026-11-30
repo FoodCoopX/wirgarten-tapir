@@ -35,6 +35,7 @@ class AssociationMembershipTypeSerializer(ModelSerializer):
     class Meta:
         model = AssociationMembershipType
         fields = "__all__"
+        validators = []
 
     prices = SerializerMethodField()
     can_be_hard_deleted = SerializerMethodField()
@@ -60,6 +61,29 @@ class AssociationMembershipTypeSerializer(ModelSerializer):
             for membership in TapirCache.get_all_association_memberships(cache=cache)
         )
         return not at_least_one_membership_exists
+
+    def validate(self, attrs):
+        is_supporting = attrs.get(
+            "is_supporting_membership",
+            getattr(self.instance, "is_supporting_membership", False),
+        )
+        is_deleted = attrs.get("deleted", getattr(self.instance, "deleted", False))
+        if is_supporting and not is_deleted:
+            existing = AssociationMembershipType.objects.filter(
+                is_supporting_membership=True, deleted=False
+            )
+            if self.instance is not None:
+                existing = existing.exclude(pk=self.instance.pk)
+            if existing.exists():
+                raise serializers.ValidationError(
+                    {
+                        "is_supporting_membership": (
+                            "Es kann nur ein Mitgliedschaftstyp als "
+                            "Fördermitgliedschaft markiert werden."
+                        )
+                    }
+                )
+        return attrs
 
 
 class AssociationMembershipSerializer(ModelSerializer):

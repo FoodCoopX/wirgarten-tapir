@@ -21,6 +21,15 @@ class AssociationMembershipType(TapirModel):
     hidden_in_bestell_wizard = models.BooleanField(default=False)
     is_supporting_membership = models.BooleanField(default=False)
 
+    class Meta:
+        constraints = [
+            UniqueConstraint(
+                fields=["is_supporting_membership"],
+                condition=Q(is_supporting_membership=True, deleted=False),
+                name="unique_supporting_membership",
+            )
+        ]
+
     def __str__(self):
         result = f"{self.name}"
         if self.deleted:

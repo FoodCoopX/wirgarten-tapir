@@ -71,6 +71,13 @@ class AssociationMembershipConfigView(PermissionRequiredMixin, TemplateView):
     permission_required = Permission.Coop.MANAGE
     template_name = "associations/association_membership_config_view.html"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["intro_enabled"] = get_parameter_value(
+            key=ParameterKeys.BESTELLWIZARD_SHOW_INTRO, cache={}
+        )
+        return context
+
 
 class AssociationMembershipTypeViewSet(viewsets.ModelViewSet):
     queryset = AssociationMembershipType.objects.all()

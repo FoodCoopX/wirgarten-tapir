@@ -154,8 +154,8 @@ class ParameterDefinitionsBusiness:
             initial_value=True,
             description="Wenn ausgeschaltet, kann keine Vereinsmitgliedschaft ohne Produktvertrag "
             "abgeschlossen werden (wirkt nur auf der Intro-Seite). Damit die Fördermitgliedschaft den "
-            "richtigen Mitgliedschaftstyp erhält, muss unter „Vereinsmitgliedschaften“ bei mindestens "
-            "einem Mitgliedschaftstyp „Ist Fördermitgliedschaft“ aktiviert sein. Deren Namen erscheinen "
+            "richtigen Mitgliedschaftstyp erhält, muss unter „Vereinsmitgliedschaften“ bei genau einem "
+            "Mitgliedschaftstyp „Ist Fördermitgliedschaft“ aktiviert sein. Dessen Name erscheint "
             "auf Seite 3; ohne Markierung greift „Seite 3: Produktauswahl - Name für "
             "Fördermitgliedschaften“.",
             category=ParameterCategory.BUSINESS,

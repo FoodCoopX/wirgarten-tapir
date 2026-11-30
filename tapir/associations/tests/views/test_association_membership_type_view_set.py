@@ -1,3 +1,5 @@
+import json
+
 from django.urls import reverse
 from rest_framework import status
 
@@ -67,3 +69,100 @@ class TestAssociationMembershipTypeViewSet(TapirIntegrationTest):
         self.assertStatusCode(response, status.HTTP_201_CREATED)
         membership_type = AssociationMembershipType.objects.get(name="Fördermitglied")
         self.assertTrue(membership_type.is_supporting_membership)
+
+    def test_create_supportingMembershipAlreadyMarked_returns400(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        AssociationMembershipTypeFactory.create(is_supporting_membership=True)
+
+        response = self.client.post(
+            reverse("associations:association_membership_types-list"),
+            data={
+                "name": "Neues Fördermitglied",
+                "description_in_bestell_wizard": "Beschreibung",
+                "order_in_bestell_wizard": 2,
+                "is_supporting_membership": True,
+            },
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("is_supporting_membership", response.json())
+
+    def test_create_supportingMembershipAlreadyMarkedButDeleted_succeeds(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        AssociationMembershipTypeFactory.create(
+            is_supporting_membership=True, deleted=True
+        )
+
+        response = self.client.post(
+            reverse("associations:association_membership_types-list"),
+            data={
+                "name": "Neues Fördermitglied",
+                "description_in_bestell_wizard": "Beschreibung",
+                "order_in_bestell_wizard": 2,
+                "is_supporting_membership": True,
+            },
+        )
+
+        self.assertStatusCode(response, status.HTTP_201_CREATED)
+
+    def test_patch_supportingMembershipAlreadyMarked_returns400(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        AssociationMembershipTypeFactory.create(is_supporting_membership=True)
+        other_type = AssociationMembershipTypeFactory.create()
+
+        response = self.client.patch(
+            reverse(
+                "associations:association_membership_types-detail",
+                args=[other_type.id],
+            ),
+            data=json.dumps({"is_supporting_membership": True}),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_patch_currentSupportingMembership_keepsFlagAndSucceeds(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        membership_type = AssociationMembershipTypeFactory.create(
+            is_supporting_membership=True
+        )
+
+        response = self.client.patch(
+            reverse(
+                "associations:association_membership_types-detail",
+                args=[membership_type.id],
+            ),
+            data=json.dumps(
+                {
+                    "description_in_bestell_wizard": "Neue Beschreibung",
+                    "is_supporting_membership": True,
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        membership_type.refresh_from_db()
+        self.assertEqual(
+            "Neue Beschreibung", membership_type.description_in_bestell_wizard
+        )
+        self.assertTrue(membership_type.is_supporting_membership)
+
+    def test_patch_currentSupportingMembership_toFalse_succeeds(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        membership_type = AssociationMembershipTypeFactory.create(
+            is_supporting_membership=True
+        )
+
+        response = self.client.patch(
+            reverse(
+                "associations:association_membership_types-detail",
+                args=[membership_type.id],
+            ),
+            data=json.dumps({"is_supporting_membership": False}),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        membership_type.refresh_from_db()
+        self.assertFalse(membership_type.is_supporting_membership)

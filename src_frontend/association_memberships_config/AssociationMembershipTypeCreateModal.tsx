@@ -12,11 +12,19 @@ interface AssociationMembershipTypeCreateModalProps {
   onHide: () => void;
   onCreated: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+  otherSupportingMembershipTypeName?: string;
 }
 
 const AssociationMembershipTypeCreateModal: React.FC<
   AssociationMembershipTypeCreateModalProps
-> = ({ csrfToken, onCreated, onHide, show, setToastDatas }) => {
+> = ({
+  csrfToken,
+  onCreated,
+  onHide,
+  show,
+  setToastDatas,
+  otherSupportingMembershipTypeName,
+}) => {
   const api = useApi(AssociationsApi, csrfToken);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
@@ -135,14 +143,25 @@ const AssociationMembershipTypeCreateModal: React.FC<
               onChange={(e) => setIsSupportingMembership(e.target.checked)}
               id={"is_supporting_membership"}
               label={"Ist Fördermitgliedschaft"}
+              disabled={
+                !isSupportingMembership &&
+                otherSupportingMembershipTypeName !== undefined
+              }
             />
             <Form.Text>
               Dieser Typ wird im Bestell-Wizard auf Seite 3 als
               Fördermitgliedschaft angezeigt und beim Vereinsbeitritt
               vorausgewählt. Der Typ muss im Bestell-Wizard sichtbar sein (nicht
-              versteckt). Ohne markierten Typ oder bei der Rechtsform
-              Genossenschaft greift der Text unter „Seite 3: Produktauswahl -
-              Name für Fördermitgliedschaften“.
+              versteckt). Es kann nur ein Mitgliedschaftstyp als
+              Fördermitgliedschaft markiert werden. Ohne markierten Typ greift
+              der Text unter „Seite 3: Produktauswahl - Name für
+              Fördermitgliedschaften“.
+              {otherSupportingMembershipTypeName && (
+                <>
+                  {" "}
+                  Aktuell ist „{otherSupportingMembershipTypeName}“ markiert.
+                </>
+              )}
             </Form.Text>
           </Form.Group>
           <Form.Text className={"d-block mt-2"}>

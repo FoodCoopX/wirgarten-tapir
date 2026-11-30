@@ -33,6 +33,17 @@ const AssociationMembershipTypeTable: React.FC<
     useState<AssociationMembershipType>();
   const [deleteLoading, setDeleteLoading] = useState(false);
 
+  function getOtherSupportingMembershipTypeName(
+    type: AssociationMembershipType,
+  ) {
+    return membershipTypes.find(
+      (candidate) =>
+        candidate.id !== type.id &&
+        candidate.isSupportingMembership &&
+        !candidate.deleted,
+    )?.name;
+  }
+
   function getNextPrice(type: AssociationMembershipType) {
     const today = toApiDate(new Date());
     return type.prices.find((price) => price.validFrom > today);
@@ -193,6 +204,9 @@ const AssociationMembershipTypeTable: React.FC<
           }}
           setToastDatas={setToastDatas}
           membershipType={typeSelectedForEdit}
+          otherSupportingMembershipTypeName={getOtherSupportingMembershipTypeName(
+            typeSelectedForEdit,
+          )}
         />
       )}
       {typeSelectedForPrice && (

@@ -54,6 +54,8 @@ const Step6BAssociationMemberships: React.FC<
     settings.associationMembershipTypes,
     investingMembership,
   );
+  const isSingleDisplayedSupportingType =
+    investingMembership && displayedMembershipTypes.length === 1;
 
   useEffect(() => {
     setShowError(false);
@@ -91,6 +93,9 @@ const Step6BAssociationMemberships: React.FC<
                   controlId={type.id!}
                   checked={type === selectedAssociationMembershipType}
                   onChange={(checked) => {
+                    if (isSingleDisplayedSupportingType) {
+                      return;
+                    }
                     if (checked) {
                       setSelectedAssociationMembershipType(type);
                     } else {
@@ -101,6 +106,7 @@ const Step6BAssociationMemberships: React.FC<
                   showError={
                     showError && selectedAssociationMembershipType === undefined
                   }
+                  disabled={isSingleDisplayedSupportingType}
                 />
               </Accordion.Header>
               <Accordion.Body>
