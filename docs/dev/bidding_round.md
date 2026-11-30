@@ -395,6 +395,11 @@ aggregates for the live card.
 - The "Gebote" and "Erzeugte Verträge" cards have a client-side member-name search. It only
   narrows the rendered rows and the scope of "Alle auswählen"; the API payload, `filter` and `sort`
   stay unchanged.
+- The admin page renders "Deckung"/"Auslastung" and the formulas under "Wie wird gerechnet?" as
+  MathML fractions (numerator over denominator), while the plain-language sentences stay next to
+  them. "Abholort-Füllstand" is a single horizontal bar per pickup location for `fillPercent`
+  (coloured by fullness, over-capacity bars extend past 100 %), with capacity/demand in the
+  two-line axis labels and the tooltip; there is no separate table.
 - **Performance invariants**: the results endpoint caches bid items, product sizes, auto-renewed
   contributions, extra positions and pickup capacity in the request cache, serializes each bid
   once and reuses that serialized bid in `results_table.members`. The admin page precomputes the
