@@ -21,7 +21,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 4b: registration callers
 - [x] Phase 5a: admin API, read
 - [x] Phase 5b: admin API, write
-- [ ] Phase 6a: editor and instance-wide modal
+- [x] Phase 6a: editor and instance-wide modal
 - [ ] Phase 6b: per-list editor
 - [ ] Phase 7: docs
 
@@ -258,6 +258,13 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 
 - A shared `MailingListTemplateEditor` component: template dropdown, a textarea, the raw text it falls back to (shown read-only), the placeholder hint, and buttons "Speichern" and "Auf Standard zurücksetzen".
 - Instance-wide: a "Vorlagen" button on the mailing lists page opens a modal with the editor.
+- The textarea starts with the level's own text, or with the text it falls back to when there's none, so an admin edits from what is in effect. "Auf Standard zurücksetzen" is disabled while the level has no own text.
+
+### Phase 6a review order
+
+1. `src_frontend/mailing_lists/MailingListTemplateEditor.tsx`
+2. `src_frontend/mailing_lists/MailingListTemplatesModal.tsx`
+3. `src_frontend/mailing_lists/MailingListCard.tsx`
 
 ## Phase 6b: per-list editor
 
