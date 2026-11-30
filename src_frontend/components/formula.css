@@ -1,0 +1,33 @@
+.tapir-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 0;
+}
+
+.tapir-formula--inline {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 0.3rem;
+}
+
+.tapir-formula--block {
+  display: block;
+  margin: 0.35rem 0;
+  text-align: left;
+}
+
+.tapir-formula math {
+  font-family: inherit;
+  font-size: 1em;
+  line-height: 1.3;
+}
+
+.tapir-formula--block math {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.tapir-formula-row + .tapir-formula-row {
+  margin-top: 0.75rem;
+}
