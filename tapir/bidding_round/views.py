@@ -177,6 +177,9 @@ class PublicDataView(BiddingRoundFeatureFlagMixin, APIView):
             "bid_options": BiddingRoundViewService.build_bid_options(cache),
             "sepa_enabled": BiddingRoundViewService.is_sepa_enabled(cache),
             "feedback_enabled": BiddingRoundViewService.is_feedback_enabled(cache),
+            "product_intro_enabled": (
+                BiddingRoundViewService.is_product_intro_enabled(cache)
+            ),
             "first_name": member.first_name if member is not None else None,
             "association_membership": None,
         }

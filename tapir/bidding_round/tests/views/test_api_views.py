@@ -301,6 +301,27 @@ class TestPublicDataView(BiddingRoundApiTestBase):
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertFalse(response.data["feedback_enabled"])
 
+    def test_publicData_productIntroEnabledByDefault(self):
+        self._enable()
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.data["product_intro_enabled"])
+
+    def test_publicData_productIntroDisabled_returnsFalse(self):
+        self._enable()
+        create_open_round()
+        self._set_parameter(
+            ParameterKeys.BIDDING_ROUND_BID_PRODUCT_INTRO_ENABLED, False
+        )
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(response.data["product_intro_enabled"])
+
     def test_publicData_textsContainPersonalizedSummaryTitleAndFinalSubmitLabel(
         self,
     ):

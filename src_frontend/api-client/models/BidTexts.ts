@@ -47,7 +47,31 @@ export interface BidTexts {
    * @type {string}
    * @memberof BidTexts
    */
+  referenceValueLabel: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
   referenceValueHint: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  minAmountHint: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  minAmountError: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  changeBeforeBidHint: string;
   /**
    *
    * @type {string}
@@ -135,8 +159,22 @@ export function instanceOfBidTexts(value: object): value is BidTexts {
   if (!("amountLabel" in value) || value["amountLabel"] === undefined)
     return false;
   if (
+    !("referenceValueLabel" in value) ||
+    value["referenceValueLabel"] === undefined
+  )
+    return false;
+  if (
     !("referenceValueHint" in value) ||
     value["referenceValueHint"] === undefined
+  )
+    return false;
+  if (!("minAmountHint" in value) || value["minAmountHint"] === undefined)
+    return false;
+  if (!("minAmountError" in value) || value["minAmountError"] === undefined)
+    return false;
+  if (
+    !("changeBeforeBidHint" in value) ||
+    value["changeBeforeBidHint"] === undefined
   )
     return false;
   if (
@@ -186,7 +224,11 @@ export function BidTextsFromJSONTyped(
     level2Label: json["level_2_label"],
     level3Label: json["level_3_label"],
     amountLabel: json["amount_label"],
+    referenceValueLabel: json["reference_value_label"],
     referenceValueHint: json["reference_value_hint"],
+    minAmountHint: json["min_amount_hint"],
+    minAmountError: json["min_amount_error"],
+    changeBeforeBidHint: json["change_before_bid_hint"],
     simpleExplanation: json["simple_explanation"],
     bidRangeExplanation: json["bid_range_explanation"],
     greenLabel: json["green_label"],
@@ -219,7 +261,11 @@ export function BidTextsToJSONTyped(
     level_2_label: value["level2Label"],
     level_3_label: value["level3Label"],
     amount_label: value["amountLabel"],
+    reference_value_label: value["referenceValueLabel"],
     reference_value_hint: value["referenceValueHint"],
+    min_amount_hint: value["minAmountHint"],
+    min_amount_error: value["minAmountError"],
+    change_before_bid_hint: value["changeBeforeBidHint"],
     simple_explanation: value["simpleExplanation"],
     bid_range_explanation: value["bidRangeExplanation"],
     green_label: value["greenLabel"],

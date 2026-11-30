@@ -409,7 +409,11 @@ class BidTextsSerializer(serializers.Serializer):
     level_2_label = serializers.CharField()
     level_3_label = serializers.CharField()
     amount_label = serializers.CharField()
+    reference_value_label = serializers.CharField()
     reference_value_hint = serializers.CharField()
+    min_amount_hint = serializers.CharField(allow_blank=True)
+    min_amount_error = serializers.CharField(allow_blank=True)
+    change_before_bid_hint = serializers.CharField(allow_blank=True)
     simple_explanation = serializers.CharField()
     bid_range_explanation = serializers.CharField()
     green_label = serializers.CharField()
@@ -430,11 +434,18 @@ class RoundTextsSerializer(serializers.Serializer):
     ended_text = serializers.CharField()
     login_title = serializers.CharField()
     login_text = serializers.CharField()
+    status_title = serializers.CharField()
+    status_explanation = serializers.CharField(allow_blank=True)
     summary_title = serializers.CharField()
     privacy_title = serializers.CharField()
     pickup_location_title = serializers.CharField()
+    pickup_location_hint = serializers.CharField(allow_blank=True)
+    price_note = serializers.CharField(allow_blank=True)
     submit_label = serializers.CharField()
     final_submit_label = serializers.CharField()
+    edit_bid_label = serializers.CharField()
+    delivery_charge_label = serializers.CharField()
+    membership_label = serializers.CharField()
     bid = BidTextsSerializer()
 
 
@@ -467,6 +478,7 @@ class PublicDataResponseSerializer(serializers.Serializer):
     status_public_enabled = serializers.BooleanField(required=False)
     sepa_enabled = serializers.BooleanField(required=False)
     feedback_enabled = serializers.BooleanField(required=False)
+    product_intro_enabled = serializers.BooleanField(required=False)
     first_name = serializers.CharField(required=False, allow_null=True)
     association_membership = PublicAssociationMembershipSerializer(
         allow_null=True, required=False

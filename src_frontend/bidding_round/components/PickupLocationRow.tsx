@@ -3,7 +3,7 @@ import React from "react";
 import { CurrentPickupLocation, RoundTexts } from "../../api-client";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import {
-  DELIVERY_CHARGE_LABEL,
+  getDeliveryChargeLabel,
   getPickupLocationTitle,
 } from "../utils/pickupLocation.ts";
 import PickupLocationHint from "./PickupLocationHint.tsx";
@@ -26,6 +26,7 @@ const PickupLocationRow: React.FC<PickupLocationRowProps> = ({
   }
 
   const title = getPickupLocationTitle(texts);
+  const deliveryChargeLabel = getDeliveryChargeLabel(texts);
   const yearlyDeliveryCharge = Number(
     currentPickupLocation.yearlyDeliveryCharge,
   );
@@ -40,9 +41,9 @@ const PickupLocationRow: React.FC<PickupLocationRowProps> = ({
             {currentPickupLocation.name}
             {showDeliveryCharge &&
               monthlyDeliveryCharge > 0 &&
-              ` (+ ${formatCurrency(monthlyDeliveryCharge)} ${DELIVERY_CHARGE_LABEL})`}
+              ` (+ ${formatCurrency(monthlyDeliveryCharge)} ${deliveryChargeLabel})`}
           </strong>
-          <PickupLocationHint />
+          <PickupLocationHint hint={texts.pickupLocationHint} />
         </span>
       </div>
     );
@@ -54,12 +55,12 @@ const PickupLocationRow: React.FC<PickupLocationRowProps> = ({
         <span className={"text-muted"}>{title}</span>
         <span>
           <strong>{currentPickupLocation.name}</strong>
-          <PickupLocationHint />
+          <PickupLocationHint hint={texts.pickupLocationHint} />
         </span>
       </div>
       {showDeliveryCharge && monthlyDeliveryCharge > 0 && (
         <div className={"d-flex justify-content-between"}>
-          <span className={"text-muted"}>{DELIVERY_CHARGE_LABEL}</span>
+          <span className={"text-muted"}>{deliveryChargeLabel}</span>
           <strong>{formatCurrency(monthlyDeliveryCharge)}</strong>
         </div>
       )}

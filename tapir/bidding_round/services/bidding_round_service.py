@@ -96,7 +96,7 @@ class BiddingRoundService:
         if value is None:
             return
         BiddingRoundValidator.validate_non_negative(
-            value, _("Der Zielbetrag pro Jahr darf nicht negativ sein.")
+            value, _("Das zu deckende Jahresbudget darf nicht negativ sein.")
         )
         bidding_round.target_amount_per_year = value
         bidding_round.save(update_fields=["target_amount_per_year", "updated_at"])
@@ -134,7 +134,9 @@ class BiddingRoundService:
             )
         if bidding_round.target_amount_per_year is None:
             raise ValidationError(
-                _("Vor dem Start der Runde ist ein Zielbetrag pro Jahr erforderlich.")
+                _(
+                    "Vor dem Start der Runde ist ein zu deckendes Jahresbudget erforderlich."
+                )
             )
         if not bidding_round.prices.filter(size__gt=0).exists():
             raise ValidationError(
@@ -354,6 +356,7 @@ class BiddingRoundService:
             )
         bidding_round.delete()
 
+    @classmethod
     @classmethod
     def get_current_open_round(cls, cache: dict) -> BiddingRound | None:
         now = get_now(cache=cache)

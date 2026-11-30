@@ -118,6 +118,12 @@ class BiddingRoundViewService:
         )
 
     @classmethod
+    def is_product_intro_enabled(cls, cache: dict) -> bool:
+        return cls._get_boolean_parameter(
+            ParameterKeys.BIDDING_ROUND_BID_PRODUCT_INTRO_ENABLED, True, cache
+        )
+
+    @classmethod
     def is_auto_renewal_enabled(cls, cache: dict) -> bool:
         return cls._get_boolean_parameter(
             ParameterKeys.SUBSCRIPTION_AUTOMATIC_RENEWAL, False, cache
@@ -270,19 +276,40 @@ class BiddingRoundViewService:
             "ended_text": ParameterKeys.BIDDING_ROUND_PUBLIC_ENDED_TEXT,
             "login_title": ParameterKeys.BIDDING_ROUND_PUBLIC_LOGIN_TITLE,
             "login_text": ParameterKeys.BIDDING_ROUND_PUBLIC_LOGIN_TEXT,
+            "status_title": ParameterKeys.BIDDING_ROUND_PUBLIC_STATUS_TITLE,
+            "status_explanation": (
+                ParameterKeys.BIDDING_ROUND_PUBLIC_STATUS_EXPLANATION
+            ),
             "summary_title": ParameterKeys.BIDDING_ROUND_PUBLIC_SUMMARY_TITLE,
             "privacy_title": ParameterKeys.BIDDING_ROUND_PUBLIC_PRIVACY_TITLE,
             "pickup_location_title": (
                 ParameterKeys.BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_TITLE
             ),
+            "pickup_location_hint": (
+                ParameterKeys.BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_HINT
+            ),
+            "price_note": ParameterKeys.BIDDING_ROUND_PUBLIC_PRICE_NOTE,
             "submit_label": ParameterKeys.BIDDING_ROUND_PUBLIC_SUBMIT_LABEL,
             "final_submit_label": (
                 ParameterKeys.BIDDING_ROUND_PUBLIC_FINAL_SUBMIT_LABEL
             ),
+            "edit_bid_label": ParameterKeys.BIDDING_ROUND_PUBLIC_EDIT_BID_LABEL,
+            "delivery_charge_label": (
+                ParameterKeys.BIDDING_ROUND_PUBLIC_DELIVERY_CHARGE_LABEL
+            ),
+            "membership_label": (ParameterKeys.BIDDING_ROUND_PUBLIC_MEMBERSHIP_LABEL),
         }
         bid_string_id_to_parameter_key_map = {
             "amount_label": ParameterKeys.BIDDING_ROUND_BID_AMOUNT_LABEL,
+            "reference_value_label": (
+                ParameterKeys.BIDDING_ROUND_BID_REFERENCE_VALUE_LABEL
+            ),
             "reference_value_hint": ParameterKeys.BIDDING_ROUND_BID_REFERENCE_VALUE_HINT,
+            "min_amount_hint": ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_HINT,
+            "min_amount_error": ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_ERROR,
+            "change_before_bid_hint": (
+                ParameterKeys.BIDDING_ROUND_BID_CHANGE_BEFORE_BID_HINT
+            ),
             "simple_explanation": ParameterKeys.BIDDING_ROUND_BID_SIMPLE_EXPLANATION,
             "bid_range_explanation": (
                 ParameterKeys.BIDDING_ROUND_BID_RANGE_EXPLANATION
