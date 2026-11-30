@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
+from tapir.core.models import MailingListTemplate
 from tapir.core.serializers import (
     MailingListAdminSerializer,
     MailingListHeldMessageSerializer,
@@ -203,6 +204,7 @@ class MailingListDeleteView(APIView):
             list_name=list_name, cache=cache
         )
         mailing_list.delete()
+        MailingListTemplate.objects.filter(list_id=mailing_list.list_id).delete()
         return Response("deleted")
 
 

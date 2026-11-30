@@ -92,6 +92,7 @@ class MailmanTestHelper:
         mock_list.fqdn_listname = (
             f"{mailing_list_data.name}@{settings.MAILING_LIST_DOMAIN}"
         )
+        mock_list.list_id = f"{mailing_list_data.name}.{settings.MAILING_LIST_DOMAIN}"
         mock_list.members = [
             Mock(address=MockAddress(recipient))
             for recipient in mailing_list_data.confirmed_recipients

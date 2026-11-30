@@ -15,7 +15,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 - [x] Phase 0: verify Mailman behaviour
 - [x] Phase 1: default texts in code
 - [x] Phase 2a: model and text resolution
-- [ ] Phase 2b: delete overrides with the list
+- [x] Phase 2b: delete overrides with the list
 - [ ] Phase 3: template endpoint
 - [ ] Phase 4a: registration service
 - [ ] Phase 4b: registration callers
@@ -162,6 +162,12 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 
 - `MailingListDeleteView`: delete the list's overrides together with the list.
 - Tests: the list's overrides are deleted, other lists' and instance-wide overrides are kept.
+
+### Phase 2b review order
+
+1. `tapir/core/views/mailing_lists.py`
+2. `tapir/core/tests/mailman_test_helper.py`
+3. `tapir/core/tests/views/mailman/test_mailing_list_delete_view.py`
 
 ## Phase 3: template endpoint
 
