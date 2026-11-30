@@ -95,7 +95,7 @@ class TestMemberExtraEmailApiViewGet(TapirIntegrationTest):
                     },
                 ],
                 "explanation_text": "test text",
-                "confirmation_link_validity_minutes": 7 * 24 * 60,
+                "confirmation_link_validity_days": 7,
             },
             response_content,
         )

@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -89,9 +89,7 @@ class MemberExtraEmailApiView(APIView):
                         ParameterKeys.EXPLANATION_TEXT_EXTRA_MAIL_ADDRESSES,
                         cache=self.cache,
                     ),
-                    "confirmation_link_validity_minutes": int(
-                        EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY.total_seconds() // 60
-                    ),
+                    "confirmation_link_validity_days": EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY.days,
                 }
             ).data
         )
@@ -316,7 +314,7 @@ class ConfirmMemberExtraEmailView(View):
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
         ):
             raise PermissionDenied(MemberExtraEmailApiView.FEATURE_DISABLED_MESSAGE)
-        return MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(token)
+        return get_extra_email_from_token_or_404(token)
 
     @staticmethod
     def _build_refusal_page_if_address_taken(
@@ -345,11 +343,7 @@ class MemberExtraEmailConfirmedView(TemplateView):
     def get_context_data(self, **kwargs):
         context_data = super().get_context_data(**kwargs)
         cache = {}
-        member_extra_email = (
-            MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(
-                kwargs["token"]
-            )
-        )
+        member_extra_email = get_extra_email_from_token_or_404(kwargs["token"])
         context_data["extra_mail_address"] = member_extra_email.email
         context_data["main_mail_address"] = member_extra_email.member.email
         context_data["site_name"] = get_parameter_value(
@@ -357,3 +351,12 @@ class MemberExtraEmailConfirmedView(TemplateView):
         )
         context_data["cache"] = cache
         return context_data
+
+
+def get_extra_email_from_token_or_404(token: str) -> MemberExtraEmail:
+    extra_email = MemberExtraEmailConfirmationLinkService.get_extra_email_from_token(
+        token
+    )
+    if extra_email is None:
+        raise Http404("Der Link ist ungültig oder abgelaufen.")
+    return extra_email

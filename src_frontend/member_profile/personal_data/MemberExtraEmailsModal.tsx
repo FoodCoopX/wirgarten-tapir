@@ -9,7 +9,6 @@ import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { addToast } from "../../utils/addToast.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
-import { formatDuration } from "../../utils/formatDuration.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 const RECEIVES_DIRECT_MAILS_LABEL =
@@ -31,7 +30,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
   const api = useApi(CoreApi);
   const [extraEmails, setExtraEmails] = useState<MemberExtraEmail[]>([]);
   const [explanationText, setExplanationText] = useState("");
-  const [confirmationLinkValidityMinutes, setConfirmationLinkValidityMinutes] =
+  const [confirmationLinkValidityDays, setConfirmationLinkValidityDays] =
     useState(0);
   const [newAddress, setNewAddress] = useState("");
   const [newFirstName, setNewFirstName] = useState("");
@@ -61,9 +60,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       .then((response) => {
         setExtraEmails(response.extraMails);
         setExplanationText(response.explanationText);
-        setConfirmationLinkValidityMinutes(
-          response.confirmationLinkValidityMinutes,
-        );
+        setConfirmationLinkValidityDays(response.confirmationLinkValidityDays);
       })
       .catch((error) =>
         handleRequestError(
@@ -244,8 +241,8 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                     buttonSize={"sm"}
                     text={
                       "Der Bestätigungslink in der Mail ist " +
-                      formatDuration(confirmationLinkValidityMinutes) +
-                      " gültig. Ist er abgelaufen, ist diese zusätzliche Mailadresse zu löschen und neu anzulegen."
+                      confirmationLinkValidityDays +
+                      " Tage gültig. Ist er abgelaufen, ist diese zusätzliche Mailadresse zu löschen und neu anzulegen."
                     }
                   />
                 </div>

@@ -1,5 +1,4 @@
 from django.core.signing import BadSignature, TimestampSigner
-from django.http import Http404
 
 from tapir.core.config import EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY
 from tapir.wirgarten.models import MemberExtraEmail
@@ -13,7 +12,7 @@ class MemberExtraEmailConfirmationLinkService:
         return TimestampSigner(salt=cls.SALT).sign(extra_email.id)
 
     @classmethod
-    def get_extra_email_from_token(cls, token: str) -> MemberExtraEmail:
+    def get_extra_email_from_token(cls, token: str) -> MemberExtraEmail | None:
         try:
             extra_email_id = TimestampSigner(salt=cls.SALT).unsign(
                 token,
@@ -21,9 +20,6 @@ class MemberExtraEmailConfirmationLinkService:
             )
         except BadSignature:
             # also raised for expired links (SignatureExpired)
-            raise Http404("Der Link ist ungültig oder abgelaufen.")
+            return None
 
-        extra_email = MemberExtraEmail.objects.filter(id=extra_email_id).first()
-        if extra_email is None:
-            raise Http404("Der Link ist ungültig oder abgelaufen.")
-        return extra_email
+        return MemberExtraEmail.objects.filter(id=extra_email_id).first()

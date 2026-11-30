@@ -41,7 +41,7 @@ export interface MemberExtraMailData {
    * @type {number}
    * @memberof MemberExtraMailData
    */
-  confirmationLinkValidityMinutes: number;
+  confirmationLinkValidityDays: number;
 }
 
 /**
@@ -55,8 +55,8 @@ export function instanceOfMemberExtraMailData(
   if (!("explanationText" in value) || value["explanationText"] === undefined)
     return false;
   if (
-    !("confirmationLinkValidityMinutes" in value) ||
-    value["confirmationLinkValidityMinutes"] === undefined
+    !("confirmationLinkValidityDays" in value) ||
+    value["confirmationLinkValidityDays"] === undefined
   )
     return false;
   return true;
@@ -78,7 +78,7 @@ export function MemberExtraMailDataFromJSONTyped(
       MemberExtraEmailFromJSON,
     ),
     explanationText: json["explanation_text"],
-    confirmationLinkValidityMinutes: json["confirmation_link_validity_minutes"],
+    confirmationLinkValidityDays: json["confirmation_link_validity_days"],
   };
 }
 
@@ -99,7 +99,6 @@ export function MemberExtraMailDataToJSONTyped(
       MemberExtraEmailToJSON,
     ),
     explanation_text: value["explanationText"],
-    confirmation_link_validity_minutes:
-      value["confirmationLinkValidityMinutes"],
+    confirmation_link_validity_days: value["confirmationLinkValidityDays"],
   };
 }

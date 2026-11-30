@@ -1,4 +1,4 @@
-from unittest.mock import patch, Mock
+from unittest.mock import MagicMock, patch
 
 from django.conf import settings
 from django.urls import reverse
@@ -43,7 +43,7 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
     @patch.object(MemberExtraEmailConfirmationLinkService, "build_token", autospec=True)
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_default_createsUnconfirmedRecipientAndCreatesLogEntryAndFireTrigger(
-        self, mock_fire_action: Mock, mock_build_token: Mock
+        self, mock_fire_action: MagicMock, mock_build_token: MagicMock
     ):
         mock_build_token.return_value = "test_token"
         member = MemberFactory.create()
@@ -96,7 +96,7 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
     @patch.object(MemberExtraEmailConfirmationLinkService, "build_token", autospec=True)
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_adminCreatesExtraMailForAnotherMember_createsRecipient(
-        self, mock_fire_action: Mock, mock_build_token: Mock
+        self, mock_fire_action: MagicMock, mock_build_token: MagicMock
     ):
         mock_build_token.return_value = "test_token"
         admin = MemberFactory.create(is_superuser=True)
@@ -150,7 +150,7 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_normalMemberCreatesExtraMailForAnotherMember_returns403(
-        self, mock_fire_action: Mock
+        self, mock_fire_action: MagicMock
     ):
         admin = MemberFactory.create(is_superuser=False)
         other_member = MemberFactory.create()
@@ -174,7 +174,7 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
         mock_fire_action.assert_not_called()
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_emailIsInvalid_returns400(self, mock_fire_action: Mock):
+    def test_post_emailIsInvalid_returns400(self, mock_fire_action: MagicMock):
         member = MemberFactory.create()
         self.client.force_login(member)
 
@@ -189,7 +189,7 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
         mock_fire_action.assert_not_called()
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_emailAlreadyExists_returns400(self, mock_fire_action: Mock):
+    def test_post_emailAlreadyExists_returns400(self, mock_fire_action: MagicMock):
         member = MemberFactory.create()
         self.client.force_login(member)
 
@@ -208,7 +208,9 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
         mock_fire_action.assert_not_called()
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_emailIsTheOwnMainAddress_returns400(self, mock_fire_action: Mock):
+    def test_post_emailIsTheOwnMainAddress_returns400(
+        self, mock_fire_action: MagicMock
+    ):
         member = MemberFactory.create(email="main@example.com")
         self.client.force_login(member)
 
@@ -226,7 +228,7 @@ class TestMemberExtraEmailApiViewPost(TapirIntegrationTest):
         mock_fire_action.assert_not_called()
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
-    def test_post_mixedCaseAddress_storesTheNormalisedAddress(self, _: Mock):
+    def test_post_mixedCaseAddress_storesTheNormalisedAddress(self, _: MagicMock):
         member = MemberFactory.create()
         self.client.force_login(member)
 
