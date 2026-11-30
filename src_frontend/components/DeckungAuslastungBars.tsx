@@ -47,7 +47,7 @@ const DeckungAuslastungBars: React.FC<DeckungAuslastungBarsProps> = ({
       />
 
       <div className="d-flex justify-content-between align-items-center mt-2">
-        <span>{"Aktuelle Deckung"}</span>
+        <span>{"Aktuelle Deckung des Jahresbudgets"}</span>
         <Badge bg={coverageVariant(currentCoverage)}>
           {formatPercent(currentCoverage)}
         </Badge>

@@ -116,6 +116,12 @@ export interface PublicDataResponse {
   feedbackEnabled?: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof PublicDataResponse
+   */
+  productIntroEnabled?: boolean;
+  /**
+   *
    * @type {string}
    * @memberof PublicDataResponse
    */
@@ -210,6 +216,10 @@ export function PublicDataResponseFromJSONTyped(
       json["sepa_enabled"] == null ? undefined : json["sepa_enabled"],
     feedbackEnabled:
       json["feedback_enabled"] == null ? undefined : json["feedback_enabled"],
+    productIntroEnabled:
+      json["product_intro_enabled"] == null
+        ? undefined
+        : json["product_intro_enabled"],
     firstName: json["first_name"] == null ? undefined : json["first_name"],
     associationMembership:
       json["association_membership"] == null
@@ -257,6 +267,7 @@ export function PublicDataResponseToJSONTyped(
     status_public_enabled: value["statusPublicEnabled"],
     sepa_enabled: value["sepaEnabled"],
     feedback_enabled: value["feedbackEnabled"],
+    product_intro_enabled: value["productIntroEnabled"],
     first_name: value["firstName"],
     association_membership: PublicAssociationMembershipToJSON(
       value["associationMembership"],
