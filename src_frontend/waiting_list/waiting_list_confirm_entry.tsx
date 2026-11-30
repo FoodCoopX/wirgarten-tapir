@@ -6,7 +6,6 @@ if (domNode) {
   const root = createRoot(domNode);
   root.render(
     <WaitingListConfirmBase
-      memberAreaUrl={domNode.dataset.memberAreaUrl!}
       waitingListEntryId={domNode.dataset.entryId ?? ""}
       waitingListLinkKey={domNode.dataset.linkKey ?? ""}
       adminEmail={domNode.dataset.adminEmail ?? ""}

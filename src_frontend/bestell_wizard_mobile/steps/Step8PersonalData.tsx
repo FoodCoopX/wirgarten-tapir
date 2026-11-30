@@ -19,7 +19,7 @@ import { isPersonalDataValidShort } from "../utils/isPersonalDataValidShort.ts";
 import "./Step8PersonalData.css";
 
 interface Step8PersonalDataProps {
-  readonly memberAreaUrl: string;
+  readonly memberAreaUrl?: string;
   settings: BestellWizardSettings;
   goToNextStep: () => void;
   personalData: PersonalData;
@@ -83,6 +83,7 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
 }) => {
   const [isOver18, setIsOver18] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
+  const [controller, setController] = useState<AbortController>();
   const bestellWizardApi = useApi(BestellWizardApi);
 
   useEffect(() => {
@@ -96,45 +97,37 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
   }, [changesDisabled]);
 
   useEffect(() => {
-    setEmailAddressAlreadyInUse(false);
-    if (changesDisabled || !isEmailValid(personalData.email)) {
-      setEmailAddressAlreadyInUseLoading(false);
+    if (changesDisabled) {
+      return;
+    }
+    if (controller) controller.abort();
+
+    if (!isEmailValid(personalData.email)) {
       return;
     }
 
     setEmailAddressAlreadyInUseLoading(true);
-    const controller = new AbortController();
+    const localController = new AbortController();
+    setController(localController);
 
-    void bestellWizardApi
+    bestellWizardApi
       .bestellWizardApiIsEmailAddressValidRetrieve(
         { email: personalData.email },
-        { signal: controller.signal },
+        { signal: localController.signal },
       )
       .then((valid) => {
-        if (!controller.signal.aborted) setEmailAddressAlreadyInUse(!valid);
+        setEmailAddressAlreadyInUse(!valid);
       })
       .catch((error) => {
-        if (controller.signal.aborted) return;
+        if (error.cause?.name === "AbortError") return;
         handleRequestError(
           error,
           "Fehler beim Prüfen der Mail-Gültigkeit",
           setToastDatas,
         );
       })
-      .finally(() => {
-        if (!controller.signal.aborted)
-          setEmailAddressAlreadyInUseLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [
-    bestellWizardApi,
-    changesDisabled,
-    personalData.email,
-    setEmailAddressAlreadyInUse,
-    setEmailAddressAlreadyInUseLoading,
-    setToastDatas,
-  ]);
+      .finally(() => setEmailAddressAlreadyInUseLoading(false));
+  }, [personalData.email, changesDisabled]);
 
   function validate() {
     setShowValidation(true);
@@ -145,7 +138,6 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
         emailAddressAlreadyInUse,
         settings.phoneNumberRequired,
       ) &&
-      !emailAddressAlreadyInUseLoading &&
       isOver18
     ) {
       goToNextStep();
@@ -216,9 +208,13 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
           emailAddressAlreadyInUse &&
           !emailAddressAlreadyInUseLoading ? (
           <>
-            Diese E-Mail-Adresse ist schon vergeben. Falls du bereits ein Konto
-            hast, kannst du dich im Mitgliederbereich anmelden.{" "}
-            <a href={memberAreaUrl}>Zum Mitgliederbereich</a>
+            Diese E-Mail-Adresse ist schon vergeben.
+            {memberAreaUrl && (
+              <>
+                {" "}
+                <a href={memberAreaUrl}>Anmelden</a>
+              </>
+            )}
           </>
         ) : null;
       case "emailConfirm":

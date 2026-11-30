@@ -6,14 +6,12 @@ import { useApi } from "../hooks/useApi.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface WaitingListConfirmBaseProps {
-  readonly memberAreaUrl: string;
   waitingListEntryId: string;
   waitingListLinkKey: string;
   adminEmail: string;
 }
 
 const WaitingListConfirmBase: React.FC<WaitingListConfirmBaseProps> = ({
-  memberAreaUrl,
   waitingListEntryId,
   waitingListLinkKey,
   adminEmail,
@@ -43,10 +41,7 @@ const WaitingListConfirmBase: React.FC<WaitingListConfirmBaseProps> = ({
 
   if (waitingListEntryDetails) {
     return (
-      <BestellWizardMobile
-        memberAreaUrl={memberAreaUrl}
-        waitingListEntryDetails={waitingListEntryDetails}
-      />
+      <BestellWizardMobile waitingListEntryDetails={waitingListEntryDetails} />
     );
   }
 

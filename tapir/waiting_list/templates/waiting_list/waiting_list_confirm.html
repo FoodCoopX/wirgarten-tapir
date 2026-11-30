@@ -25,7 +25,6 @@
     <body style="{{ body_style }}; width: 100dvw; height: 100dvh;">
         {% csrf_token %}
         <span id="waiting_list_confirm"
-              data-member-area-url="{% url 'index' %}"
               data-entry-id="{{ entry_id }}"
               data-link-key="{{ link_key }}"
               data-admin-email="{% get_parameter_value_tag "wirgarten.site.email" cache %}"></span>

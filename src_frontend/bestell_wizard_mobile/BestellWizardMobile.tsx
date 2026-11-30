@@ -80,7 +80,7 @@ import { updateWaitingList } from "./utils/updateWaitingList.ts";
 import { willBecomeMemberNow } from "./utils/willBecomeMemberNow.ts";
 
 interface BestellWizardMobileProps {
-  readonly memberAreaUrl: string;
+  readonly memberAreaUrl?: string;
   waitingListEntryDetails?: PublicWaitingListEntryDetails;
 }
 
