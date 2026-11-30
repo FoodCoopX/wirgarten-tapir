@@ -13,7 +13,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 ## Progress
 
 - [x] Phase 0: verify Mailman behaviour
-- [ ] Phase 1: default texts in code
+- [x] Phase 1: default texts in code
 - [ ] Phase 2a: model and text resolution
 - [ ] Phase 2b: delete overrides with the list
 - [ ] Phase 3: template endpoint
@@ -30,7 +30,7 @@ Repo copy: `plans/mailman_templates_plan.md` (not under `docs/`, which mkdocs pu
 ### Constraints
 
 - Prod Mailman runs on the Hostsharing package `fcx05` (`fcx05.hostsharing.net`, user `fcx05-lists`) and is shared by several Tapir instances (`sch`, `demo2`). Its REST API only listens on localhost; Tapir reaches it through an IP-restricted reverse proxy at `https://mailman-api.ops.foodcoopx.de/3.1/` (see wirgarten-tapir#1122). Tapir only has REST access through `mailmanclient`, with the site-wide `restapi` user.
-- Checked on 2026-11-30 from `fcx05-lists`: Mailman Core is 3.3.10, outgoing HTTPS to `demo2.foodcoopx.de` and `solawi.schinkelerhoefe.de` works, and `cache_life` isn't set in `mailman.cfg`, so the 7-day default applies.
+- Checked on 2026-11-30 from `fcx05-lists`: Mailman Core is 3.3.10, outgoing HTTPS to `demo2.foodcoopx.de` and `solawi.schinkelerhoefe.de` works, and `cache_life` isn't set in `mailman.cfg`, so the 7-day default applies. `verp_confirmations` isn't set either, so invitations come from `<list>-confirm+<token>@<domain>`. Incoming mail reaches Mailman through `~/.forward` (msmtp over LMTP), which strips the `+<token>` from the envelope recipient; Mailman reads the token from the `To` header instead, so an empty reply accepts an invitation.
 - Each instance has its own Mailman domain, `settings.MAILING_LIST_DOMAIN`. Tapir must only change things on that domain, never site-wide.
 - Tapir identifies lists by `fqdn_listname` (`name@domain`). Mailman's `$list_id` placeholder is `name.domain`. The model and the template endpoint use `list_id`; the admin API takes `list_name` like the other mailing list views and converts with `mailing_list.list_id`.
 
@@ -122,11 +122,21 @@ A Tapir instance that is down behind its nginx returns 502, which is an HTTP err
 
 ## Phase 1: default texts in code
 
-- Add `tapir/core/mailman_templates/<template_name>.txt` for every managed template.
+- Add `tapir/core/mailman_templates/defaults/<template_name>.txt` for every managed template, with `:` replaced by `-` in the file name (colons aren't allowed in Windows paths). `MailmanTemplateDefaultTextLoader.load` reads them.
   - Start from Mailman's German defaults. Remove every mention of email commands, the `-request` and `-leave` addresses, passwords and Postorius. Point to Tapir instead, through the Tapir placeholder `$subscription_management_url`, which is `SITE_URL` + `reverse("core:subscription_management_link_request")`.
   - An empty file is a valid default, for example for the header.
+  - The invitation keeps Mailman's "reply to this message to accept", next to the management link. A plain reply needs no command text.
 - Add `MailmanTemplateName` (StrEnum) with the managed names, and a separate `dict[MailmanTemplateName, MailmanTemplateInfo]` (dataclass) with the German label and the placeholders each template supports, for the editor.
 - Tests: every enum value has a file, and no default contains `-request`, `-leave`, `$request_email`, `${request_email}` or command phrasings such as "help" as a command.
+
+### Phase 1 review order
+
+1. `tapir/core/mailman_templates/mailman_template_name.py`
+2. `tapir/core/mailman_templates/mailman_template_info.py`
+3. `tapir/core/tests/mailman_templates/test_mailman_template_infos.py`
+4. `tapir/core/services/mailman/mailman_template_default_text_loader.py`
+5. `tapir/core/tests/services/mailman_template_default_text_loader/test_load.py`
+6. `tapir/core/mailman_templates/defaults/*.txt`
 
 ## Phase 2a: model and text resolution
 
