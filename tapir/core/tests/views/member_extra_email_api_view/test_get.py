@@ -1,10 +1,14 @@
 import datetime
+from unittest.mock import patch
 
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 
 from tapir.configuration.models import TapirParameter
+from tapir.core.services.internal_recipient_manager import InternalRecipientManager
+from tapir.mail.models import MailCategory
 from tapir.wirgarten.models import MemberExtraEmail
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -96,6 +100,9 @@ class TestMemberExtraEmailApiViewGet(TapirIntegrationTest):
                 ],
                 "explanation_text": "test text",
                 "confirmation_link_validity_days": 7,
+                "management_link_validity_hours": 72,
+                "has_mail_categories": False,
+                "mailing_lists_enabled": False,
             },
             response_content,
         )
@@ -121,3 +128,29 @@ class TestMemberExtraEmailApiViewGet(TapirIntegrationTest):
         response = self.client.get(url)
 
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
+
+    @patch.object(InternalRecipientManager, "get_categories_for_member")
+    def test_get_memberHasMailCategories_returnsHasMailCategoriesTrue(
+        self, mock_get_categories_for_member
+    ):
+        member = MemberFactory.create()
+        self.client.force_login(member)
+        mock_get_categories_for_member.return_value = [MailCategory(name="category")]
+
+        url = reverse("core:member_extra_emails")
+        response = self.client.get(f"{url}?member_id={member.id}")
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.json()["has_mail_categories"])
+        mock_get_categories_for_member.assert_called_once_with(member=member)
+
+    @override_settings(MAILING_LISTS_ENABLED=True)
+    def test_get_mailingListsEnabled_returnsMailingListsEnabledTrue(self):
+        member = MemberFactory.create()
+        self.client.force_login(member)
+
+        url = reverse("core:member_extra_emails")
+        response = self.client.get(f"{url}?member_id={member.id}")
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.json()["mailing_lists_enabled"])
