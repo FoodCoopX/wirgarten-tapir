@@ -5,6 +5,7 @@ import type { FinancingProjection } from "../../api-client/models/FinancingProje
 import type { RoundResultsResponse } from "../../api-client/models/RoundResultsResponse.ts";
 import { applyDisplayName } from "../../bidding_round/utils/applyDisplayName.ts";
 import DeckungAuslastungBars from "../../components/DeckungAuslastungBars.tsx";
+import { Fraction, MathText } from "../../components/Formula.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import {
@@ -126,11 +127,28 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
             />
           </div>
         </div>
-        <p className="text-muted small mb-0">
-          {
-            "Deckung = erreichte Beiträge ÷ zu deckendes Jahresbudget. Auslastung = gebotene Anteile ÷ verfügbare Anteile."
-          }
-        </p>
+        <div className="text-muted small mb-0 d-flex flex-wrap align-items-center gap-3">
+          <span className="d-inline-flex align-items-center gap-1">
+            {"Deckung ="}
+            <Fraction
+              label={
+                "Deckung gleich erreichte Beiträge geteilt durch zu deckendes Jahresbudget"
+              }
+              numerator={<MathText>erreichte Beiträge</MathText>}
+              denominator={<MathText>zu deckendes Jahresbudget</MathText>}
+            />
+          </span>
+          <span className="d-inline-flex align-items-center gap-1">
+            {"Auslastung ="}
+            <Fraction
+              label={
+                "Auslastung gleich gebotene Anteile geteilt durch verfügbare Anteile"
+              }
+              numerator={<MathText>gebotene Anteile</MathText>}
+              denominator={<MathText>verfügbare Anteile</MathText>}
+            />
+          </span>
+        </div>
         {isBidRange ? (
           <>
             <p className="text-muted mt-2 mb-1">
