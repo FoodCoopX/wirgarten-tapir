@@ -155,7 +155,8 @@ const AssociationMembershipTypeCreateModal: React.FC<
               versteckt). Es kann nur ein Mitgliedschaftstyp als
               Fördermitgliedschaft markiert werden. Ohne markierten Typ greift
               der Text unter „Seite 3: Produktauswahl - Name für
-              Fördermitgliedschaften“.
+              Fördermitgliedschaften“. Mindestens ein Mitgliedschaftstyp muss
+              sichtbar und nicht als Fördermitgliedschaft markiert bleiben.
               {otherSupportingMembershipTypeName && (
                 <>
                   {" "}

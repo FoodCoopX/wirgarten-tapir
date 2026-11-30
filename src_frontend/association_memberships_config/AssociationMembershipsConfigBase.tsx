@@ -56,6 +56,13 @@ const AssociationMembershipsConfigBase: React.FC<
       membershipType.isSupportingMembership && !membershipType.deleted,
   );
 
+  const selectableMembershipTypes = membershipTypes.filter(
+    (type) =>
+      !type.deleted &&
+      !type.hiddenInBestellWizard &&
+      !type.isSupportingMembership,
+  );
+
   function getBody() {
     if (loading) {
       return <Spinner />;
@@ -86,6 +93,13 @@ const AssociationMembershipsConfigBase: React.FC<
             Seite 3 wird der Text unter „Seite 3: Produktauswahl - Name für
             Fördermitgliedschaften“ angezeigt und beim Vereinsbeitritt werden
             alle Typen angeboten.
+          </Alert>
+        )}
+        {selectableMembershipTypes.length === 0 && (
+          <Alert variant={"danger"}>
+            Es muss mindestens ein sichtbarer Mitgliedschaftstyp existieren, der
+            nicht als Fördermitgliedschaft markiert ist. Sonst können
+            Nicht-Fördermitglieder beim Vereinsbeitritt keinen Typ auswählen.
           </Alert>
         )}
         <AssociationMembershipTypeTable

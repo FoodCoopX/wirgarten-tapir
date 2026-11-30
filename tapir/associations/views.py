@@ -40,6 +40,9 @@ from tapir.associations.serializers import (
 from tapir.associations.services.association_membership_change_handler import (
     AssociationMembershipChangeHandler,
 )
+from tapir.associations.services.association_membership_type_availability_validator import (
+    AssociationMembershipTypeAvailabilityValidator,
+)
 from tapir.associations.services.dashboard_data_builder import DashboardDataBuilder
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_needs_banking_data_checker import (
@@ -64,7 +67,27 @@ from tapir.wirgarten.utils import (
     get_today,
     get_now,
     format_date,
+    legal_status_is_association,
 )
+
+
+def validate_membership_type_can_be_removed(
+    membership_type: AssociationMembershipType, cache: dict
+):
+    if not legal_status_is_association(cache=cache):
+        return
+
+    if AssociationMembershipTypeAvailabilityValidator.at_least_one_selectable_type_remains(
+        existing_id=membership_type.id,
+        is_supporting=membership_type.is_supporting_membership,
+        is_hidden=membership_type.hidden_in_bestell_wizard,
+        is_deleted=True,
+    ):
+        return
+
+    raise RestValidationError(
+        AssociationMembershipTypeAvailabilityValidator.ERROR_MESSAGE
+    )
 
 
 class AssociationMembershipConfigView(PermissionRequiredMixin, TemplateView):
@@ -112,6 +135,7 @@ class AssociationMembershipTypeSoftDeleteApiView(APIView):
                 "This membership type has no membership, it should be hard-deleted instead of soft-deleted"
             )
 
+        validate_membership_type_can_be_removed(membership_type, cache={})
         membership_type.deleted = True
         membership_type.save()
 
@@ -134,6 +158,7 @@ class AssociationMembershipTypeHardDeleteApiView(APIView):
                 "Memberships with this type exist, it should be soft-deleted instead of hard-deleted"
             )
 
+        validate_membership_type_can_be_removed(membership_type, cache={})
         membership_type.delete()
 
         return Response("deleted")

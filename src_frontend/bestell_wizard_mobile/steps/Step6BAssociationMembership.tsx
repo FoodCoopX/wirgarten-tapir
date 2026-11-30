@@ -56,6 +56,9 @@ const Step6BAssociationMemberships: React.FC<
   );
   const isSingleDisplayedSupportingType =
     investingMembership && displayedMembershipTypes.length === 1;
+  const selectedTypeIsDisplayed =
+    selectedAssociationMembershipType !== undefined &&
+    displayedMembershipTypes.includes(selectedAssociationMembershipType);
 
   useEffect(() => {
     setShowError(false);
@@ -67,19 +70,33 @@ const Step6BAssociationMemberships: React.FC<
 
     if (
       investingMembership ||
-      selectedAssociationMembershipType === undefined
+      selectedAssociationMembershipType === undefined ||
+      !selectedTypeIsDisplayed
     ) {
       setSelectedAssociationMembershipType(displayedMembershipTypes[0]);
     }
-  }, [stepActive, investingMembership]);
+  }, [stepActive, investingMembership, selectedAssociationMembershipType]);
 
   function onNextClicked() {
-    if (selectedAssociationMembershipType === undefined || !statuteAccepted) {
+    if (
+      selectedAssociationMembershipType === undefined ||
+      !displayedMembershipTypes.includes(selectedAssociationMembershipType) ||
+      !statuteAccepted
+    ) {
       setShowError(true);
       return;
     }
 
     goToNextStep();
+  }
+
+  if (displayedMembershipTypes.length === 0) {
+    return (
+      <p className={"text-danger text-center"}>
+        Es ist kein passender Mitgliedschaftstyp konfiguriert. Bitte wende dich
+        an die Verwaltung.
+      </p>
+    );
   }
 
   return (

@@ -16,7 +16,11 @@ from tapir.associations.models import (
     AssociationMembershipTypePrice,
     AssociationMembership,
 )
+from tapir.associations.services.association_membership_type_availability_validator import (
+    AssociationMembershipTypeAvailabilityValidator,
+)
 from tapir.utils.services.tapir_cache import TapirCache
+from tapir.wirgarten.utils import legal_status_is_association
 
 
 class AssociationMembershipTypePriceSerializer(ModelSerializer):
@@ -67,6 +71,10 @@ class AssociationMembershipTypeSerializer(ModelSerializer):
             "is_supporting_membership",
             getattr(self.instance, "is_supporting_membership", False),
         )
+        is_hidden = attrs.get(
+            "hidden_in_bestell_wizard",
+            getattr(self.instance, "hidden_in_bestell_wizard", False),
+        )
         is_deleted = attrs.get("deleted", getattr(self.instance, "deleted", False))
         if is_supporting and not is_deleted:
             existing = AssociationMembershipType.objects.filter(
@@ -83,6 +91,23 @@ class AssociationMembershipTypeSerializer(ModelSerializer):
                         )
                     }
                 )
+
+        if legal_status_is_association(cache=self.context.get("cache", {})):
+            existing_id = self.instance.pk if self.instance is not None else None
+            if not AssociationMembershipTypeAvailabilityValidator.at_least_one_selectable_type_remains(
+                existing_id=existing_id,
+                is_supporting=is_supporting,
+                is_hidden=is_hidden,
+                is_deleted=is_deleted,
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "non_field_errors": [
+                            AssociationMembershipTypeAvailabilityValidator.ERROR_MESSAGE
+                        ]
+                    }
+                )
+
         return attrs
 
 

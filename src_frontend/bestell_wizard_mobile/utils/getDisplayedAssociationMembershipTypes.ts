@@ -10,7 +10,7 @@ export function getDisplayedAssociationMembershipTypes(
   );
 
   if (!investingMembership) {
-    return visibleTypes;
+    return visibleTypes.filter((type) => !type.isSupportingMembership);
   }
 
   const supportingTypes = visibleTypes.filter(
