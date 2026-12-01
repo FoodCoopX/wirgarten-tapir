@@ -47,7 +47,7 @@ Shared fixture: the Jasmin `Tenant` with `schema_name=settings.JASMIN_TENANT_SCH
   - A product that can't be mapped raises `JasminSynchronisationException`.
 - **Views.** `GET /jasmin/` returns 200 and runs the sync. `/jasmin/home` returns 200. `POST /api/auth/refresh/` with a session returns 200 with `access`. Login with wrong credentials gets a 4xx from Jasmin's handler.
 - **API sweep.**
-  - Walk `apps.commissioning.urls` for parameterless routes and GET each with a Jasmin bearer token, as in this session's `api.py` script. Assert every status is below 500.
+  - Walk `apps.commissioning.urls` for parameterless routes and GET each, logged in through the Tapir session. Tapir's DRF authentication has no JWT class, so Jasmin's frontend inside Tapir also authenticates by session, and a bearer token alone gets a 401 everywhere. Assert every status is below 500.
   - Any endpoint that legitimately can't run in Tapir goes into an explicit skip list with a reason.
   - Use subtests, so one run lists all failures.
 
