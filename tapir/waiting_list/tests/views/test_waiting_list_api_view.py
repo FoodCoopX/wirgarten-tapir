@@ -3,12 +3,15 @@ import datetime
 from django.urls import reverse
 from tapir.mail.services.shortcuts import make_timezone_aware
 
+from tapir.associations.tests.factories import AssociationMembershipFactory
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION
 from tapir.waiting_list.tests.factories import WaitingListEntryFactory
 from tapir.wirgarten.models import (
     MemberPickupLocation,
     WaitingListProductWish,
     WaitingListPickupLocationWish,
 )
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     MemberFactory,
@@ -205,3 +208,67 @@ class TestWaitingListAPIView(TapirIntegrationTest):
             response_content["results"][1]["url_to_member_profile"],
         )
         self.assertTrue(response_content["results"][1]["can_be_fulfilled"])
+
+    def test_get_association_sortsByFirstMembershipStart(self):
+        self._login_as_admin()
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        first_membership = AssociationMembershipFactory.create(
+            start_date=datetime.date(2021, 3, 1), end_date=datetime.date(2022, 2, 28)
+        )
+        AssociationMembershipFactory.create(
+            member=first_membership.member, start_date=datetime.date(2024, 3, 1)
+        )
+        newer_membership = AssociationMembershipFactory.create(
+            start_date=datetime.date(2023, 3, 1)
+        )
+        returning = WaitingListEntryFactory.create(member=first_membership.member)
+        newer = WaitingListEntryFactory.create(member=newer_membership.member)
+        without_membership = WaitingListEntryFactory.create(
+            member=MemberFactory.create()
+        )
+        interested = WaitingListEntryFactory.create()
+        unknown_dates = [without_membership.id, interested.id]
+
+        for order_by, expected in (
+            ("member_since", [returning.id, newer.id]),
+            ("-member_since", [newer.id, returning.id]),
+        ):
+            with self.subTest(order_by=order_by):
+                response = self.client.get(
+                    reverse("waiting_list:api_list"),
+                    {"order_by": order_by, "member_type": "all", "limit": 10},
+                )
+                self.assertStatusCode(response, 200)
+                entry_ids = [entry["id"] for entry in response.json()["results"]]
+                self.assertEqual(expected, entry_ids[:2])
+                self.assertCountEqual(unknown_dates, entry_ids[2:])
+
+    def test_get_association_filtersByMembershipHistory(self):
+        self._login_as_admin()
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        membership = AssociationMembershipFactory.create(
+            start_date=datetime.date(2021, 3, 1), end_date=datetime.date(2022, 2, 28)
+        )
+        existing = WaitingListEntryFactory.create(member=membership.member)
+        without_membership = WaitingListEntryFactory.create(
+            member=MemberFactory.create()
+        )
+        interested = WaitingListEntryFactory.create()
+
+        for member_type, expected in (
+            ("existing_members", [existing.id]),
+            ("new_members", [without_membership.id, interested.id]),
+        ):
+            with self.subTest(member_type=member_type):
+                response = self.client.get(
+                    reverse("waiting_list:api_list"),
+                    {"member_type": member_type, "limit": 10},
+                )
+                self.assertStatusCode(response, 200)
+                self.assertCountEqual(
+                    expected, [entry["id"] for entry in response.json()["results"]]
+                )
