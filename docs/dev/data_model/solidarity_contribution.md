@@ -1,0 +1,64 @@
+# solidarity_contribution
+
+Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+## Entity relationship diagram
+
+```mermaid
+erDiagram
+    SolidarityContribution {
+        CharField id PK
+        DateTimeField created_at "auto_now_add"
+        DateTimeField updated_at "auto_now"
+        ForeignKey member FK
+        DecimalField amount
+        DateField start_date
+        DateField end_date
+        BooleanField trial_disabled
+        DateField trial_end_date_override
+        DateField cancellation_ts
+    }
+    SolidarityContributionChangedLogEntry {
+        OneToOneField logentry_ptr PK
+        DecimalField old_contribution_amount
+        DateField old_contribution_end_date
+        DecimalField new_contribution_amount
+        DateField new_contribution_start_date
+        ForeignKey old_contribution FK
+        ForeignKey new_contribution FK
+    }
+    Member ||--o{ SolidarityContribution : "member CASCADE"
+    LogEntry ||--o| SolidarityContributionChangedLogEntry : "logentry_ptr CASCADE"
+    SolidarityContribution |o--o{ SolidarityContributionChangedLogEntry : "old_contribution SET_NULL"
+    SolidarityContribution |o--o{ SolidarityContributionChangedLogEntry : "new_contribution SET_NULL"
+```
+
+## Class diagram
+
+```mermaid
+classDiagram
+    class SolidarityContribution {
+        +CharField id
+        +DateTimeField created_at auto_now_add
+        +DateTimeField updated_at auto_now
+        +ForeignKey member
+        +DecimalField amount
+        +DateField start_date
+        +DateField end_date
+        +BooleanField trial_disabled
+        +DateField trial_end_date_override
+        +DateField cancellation_ts
+    }
+    class SolidarityContributionChangedLogEntry {
+        +DecimalField old_contribution_amount
+        +DateField old_contribution_end_date
+        +DecimalField new_contribution_amount
+        +DateField new_contribution_start_date
+        +ForeignKey old_contribution
+        +ForeignKey new_contribution
+    }
+    SolidarityContribution "*" --> "1" Member : member CASCADE
+    LogEntry <|-- SolidarityContributionChangedLogEntry
+    SolidarityContributionChangedLogEntry "*" --> "0..1" SolidarityContribution : old_contribution SET_NULL
+    SolidarityContributionChangedLogEntry "*" --> "0..1" SolidarityContribution : new_contribution SET_NULL
+```

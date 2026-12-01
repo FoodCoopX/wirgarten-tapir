@@ -206,14 +206,18 @@ In addition to the base services, this starts:
 - Mailman web UI at http://localhost:8002 (the user's email is admin@example.com, use the password reset
   function to set it. The reset mail will be accessible in Mailpit)
 
-## Class diagram
+## Data model
 
-[![models.png](models.png)](https://raw.githubusercontent.com/FoodCoopX/wirgarten-tapir/master/models.png)
+The data model is documented as [Mermaid](https://mermaid.js.org/) diagrams in
+[docs/dev/data_model](docs/dev/data_model/README.md). The overview shows the references between apps, the models
+referenced across apps and the triggers (signal receivers, overridden `save()`/`delete()`, automatic timestamps).
+Each app has its own page with an entity relationship diagram and a class diagram. Relations show their `on_delete`
+behaviour. GitHub renders the diagrams directly.
 
-If this graph is outdated, you can re-generate it with:
+If the pages are outdated, re-generate them with:
 
 ```shell
-docker compose exec web sh -c "apt update && apt install -y graphviz graphviz-dev && poetry run pip install pygraphviz && poetry run python manage.py graph_models -a -g -o models.png"
+make manage ARGS="mermaid_model_diagrams"
 ```
 
 ## The other Tapir
