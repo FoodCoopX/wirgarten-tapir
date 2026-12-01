@@ -58,7 +58,7 @@
            data-member-id="{{ object.pk }}"
            data-show-contract-edit="{{ show_contract_edit }}"
            data-contact-email="{{ contactEmail }}"
-           data-user-is-admin="{{ perms.accounts.manage }}"
+           data-user-is-admin="{{ perms.accounts.manage }}">
         <div id="subscription_cards" data-member-id="{{ object.pk }}">
           {% include "wirgarten/member/loading_spinner.html" %}
         </div>
@@ -207,7 +207,9 @@
               {% endif %}
               <a class="card-text text-reset text-decoration-none d-flex align-items-center gap-2 text-break"
                  href="mailto:{% get_parameter_value_tag 'wirgarten.site.email' cache %}"
-                 target="_blank"><span class="material-icons" aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}</a>
+                 target="_blank"><span class="material-icons"
+                                       aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
+              </a>
             </div>
             <img src="{% get_parameter_value_tag 'wirgarten.site.admin_image' cache %}"
                  alt="{% get_parameter_value_tag 'wirgarten.site.admin_name' cache %}"
