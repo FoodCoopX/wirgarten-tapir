@@ -69,7 +69,7 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
         self.assertEqual("", data["error"])
         self.assertEqual([pattern for _ in data["previews_new"]], data["previews_new"])
 
-    def test_get_patternLongerThanMaxLength_returnsError(self):
+    def test_get_patternLongerThanMaxLength_returnsTruncatedPreviews(self):
         self._login_as_admin()
         too_long = "X" * 141
 
@@ -78,10 +78,8 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(
-            f"Der Verwendungszweck ist zu lang (141 Zeichen, maximal 140): '{too_long}'",
-            response.json()["error"],
-        )
+        self.assertEqual("", response.json()["error"])
+        self.assertEqual(["X" * 140, "X" * 140], response.json()["previews_new"])
 
     def test_get_default_returnsTokenListWithCommonAndContractTokens(self):
         self._login_as_admin()

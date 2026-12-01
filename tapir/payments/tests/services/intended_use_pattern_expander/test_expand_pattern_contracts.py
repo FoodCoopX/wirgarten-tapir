@@ -174,6 +174,49 @@ class TestExpandPatternContracts(TapirIntegrationTest):
 
         self.assertEqual("John\nDoe\nHalbjährlich", result)
 
+    def test_expandPatternContracts_tooLongWithAllContracts_trailingContractsReplacedByMarker(
+        self,
+    ):
+        result = self._expand_with_prefix("a" * 126)
+
+        self.assertEqual("a" * 126 + " 1×p1 u.a. end", result)
+
+    def test_expandPatternContracts_tooLongWithOneContract_allContractsReplacedByMarker(
+        self,
+    ):
+        result = self._expand_with_prefix("a" * 130)
+
+        self.assertEqual("a" * 130 + " u.a. end", result)
+
+    def test_expandPatternContracts_lengthAfterSanitizingTooLong_contractsShortened(
+        self,
+    ):
+        result = self._expand_with_prefix("ä" * 63)
+
+        self.assertEqual("ä" * 63 + " 1×p1 u.a. end", result)
+
+    def test_expandPatternContracts_fixedPartsTooLong_truncatedToMaxLength(self):
+        result = self._expand_with_prefix("a" * 141)
+
+        self.assertEqual("a" * 140, result)
+
+    def test_expandPatternContracts_contractListOverridden_overrideNotShortened(self):
+        result = IntendedUsePatternExpander.expand_pattern_contracts(
+            pattern=f"{"a" * 126} {{{IntendedUseTokens.CONTRACT_LIST}}} end",
+            payment=self.payment,
+            cache={},
+            token_value_overrides={IntendedUseTokens.CONTRACT_LIST: "x" * 20},
+        )
+
+        self.assertEqual("a" * 126 + " " + "x" * 13, result)
+
+    def _expand_with_prefix(self, prefix: str):
+        return IntendedUsePatternExpander.expand_pattern_contracts(
+            pattern=f"{prefix} {{{IntendedUseTokens.CONTRACT_LIST}}} end",
+            payment=self.payment,
+            cache={},
+        )
+
     def _expand_token(self, token: str):
         return IntendedUsePatternExpander.expand_pattern_contracts(
             pattern=f"{{{token}}}",

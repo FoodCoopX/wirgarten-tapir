@@ -121,6 +121,19 @@ class TestExpandPatternCoopSharesBought(TapirIntegrationTest):
 
         self.assertEqual("/", result)
 
+    def test_expandPatternCoopSharesBought_resultLongerThanMaxLength_truncatedToMaxLength(
+        self,
+    ):
+        result = IntendedUsePatternExpander.expand_pattern_coop_shares_bought(
+            pattern=f"{"a" * 141}{{{IntendedUseTokens.NUMBER_OF_COOP_SHARES}}}",
+            member=Mock(),
+            payment=Mock(),
+            number_of_shares=12,
+            cache={},
+        )
+
+        self.assertEqual("a" * 140, result)
+
     def _expand_token(self, token: str, member: Member, payment: Payment = None):
         return IntendedUsePatternExpander.expand_pattern_coop_shares_bought(
             pattern=f"{{{token}}}",

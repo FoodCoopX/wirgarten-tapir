@@ -1,7 +1,5 @@
 import datetime
 
-from django.core.exceptions import ValidationError
-
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
@@ -29,6 +27,7 @@ from tapir.wirgarten.utils import format_date, format_currency
 
 class IntendedUsePatternExpander:
     MAX_LENGTH = 140
+    SHORTENED_CONTRACT_LIST_MARKER = "u.a."
 
     @classmethod
     def expand_pattern_contracts(
@@ -56,6 +55,7 @@ class IntendedUsePatternExpander:
             )
             for subscription in subscriptions
         )
+        contract_names = [subscription.short_str() for subscription in subscriptions]
         monthly_price_just_solidarity = (
             MemberSolidarityContributionService.get_member_contribution(
                 member_id=member.id,
@@ -92,9 +92,6 @@ class IntendedUsePatternExpander:
                     member=member, reference_date=reference_date, cache=cache
                 )
             ),
-            IntendedUseTokens.CONTRACT_LIST: lambda: ", ".join(
-                subscription.short_str() for subscription in subscriptions
-            ),
             IntendedUseTokens.PAYMENT_RHYTHM: lambda: MemberPaymentRhythmService.get_rhythm_display_name(
                 rhythm=MemberPaymentRhythmService.get_member_payment_rhythm(
                     member=member,
@@ -104,9 +101,31 @@ class IntendedUsePatternExpander:
             ),
         }
 
-        return cls._apply_replacements(
-            pattern, replacements, token_value_overrides=token_value_overrides
-        )
+        result = ""
+        for contract_list in cls._get_contract_list_variants(contract_names):
+            result = cls._apply_replacements(
+                pattern,
+                replacements
+                | {
+                    IntendedUseTokens.CONTRACT_LIST: lambda contract_list=contract_list: contract_list
+                },
+                token_value_overrides=token_value_overrides,
+            )
+            if cls._get_length_in_export(result) <= cls.MAX_LENGTH:
+                break
+
+        return cls._fit_to_max_length(result)
+
+    @classmethod
+    def _get_contract_list_variants(cls, contract_names: list[str]) -> list[str]:
+        # Full list first, then fewer contracts followed by the marker
+        variants = [", ".join(contract_names)]
+        for number_of_contracts in range(len(contract_names) - 1, -1, -1):
+            shown_contracts = ", ".join(contract_names[:number_of_contracts])
+            variants.append(
+                f"{shown_contracts} {cls.SHORTENED_CONTRACT_LIST_MARKER}".strip()
+            )
+        return variants
 
     @classmethod
     def get_relevant_subscriptions(cls, member: Member, payment: Payment, cache: dict):
@@ -171,7 +190,9 @@ class IntendedUsePatternExpander:
             ),
         }
 
-        return cls._apply_replacements(pattern, replacements, token_value_overrides)
+        return cls._fit_to_max_length(
+            cls._apply_replacements(pattern, replacements, token_value_overrides)
+        )
 
     @classmethod
     def _get_number_of_instalments(cls, payment: Payment):
@@ -231,21 +252,26 @@ class IntendedUsePatternExpander:
                 )
             )
 
-        result = "\n".join(expanded_lines)
-        cls._validate_length(result)
-        return result
+        return "\n".join(expanded_lines)
 
     @classmethod
-    def _validate_length(cls, intended_use: str):
+    def _get_length_in_export(cls, intended_use: str) -> int:
+        return len(cls._sanitize_as_in_export(intended_use))
+
+    @classmethod
+    def _fit_to_max_length(cls, intended_use: str) -> str:
+        if cls._get_length_in_export(intended_use) <= cls.MAX_LENGTH:
+            return intended_use
+
+        return cls._sanitize_as_in_export(intended_use)[: cls.MAX_LENGTH].rstrip()
+
+    @staticmethod
+    def _sanitize_as_in_export(intended_use: str) -> str:
         from tapir.payments.services.pain_008_xml_string_generator import (
             Pain008XmlStringGenerator,
         )
 
-        as_in_export = Pain008XmlStringGenerator.sanitize_text(intended_use)
-        if len(as_in_export) > cls.MAX_LENGTH:
-            raise ValidationError(
-                f"Der Verwendungszweck ist zu lang ({len(as_in_export)} Zeichen, maximal {cls.MAX_LENGTH}): '{as_in_export}'"
-            )
+        return Pain008XmlStringGenerator.sanitize_text(intended_use)
 
     @classmethod
     def _apply_replacements_for_line(
@@ -300,8 +326,10 @@ class IntendedUsePatternExpander:
             ),
         }
 
-        return cls._apply_replacements(
-            pattern, replacements, token_value_overrides=token_value_overrides
+        return cls._fit_to_max_length(
+            cls._apply_replacements(
+                pattern, replacements, token_value_overrides=token_value_overrides
+            )
         )
 
     @classmethod
