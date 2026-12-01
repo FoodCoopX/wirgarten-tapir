@@ -48,6 +48,7 @@ class Pain008XmlStringGenerator:
     NOT_PROVIDED = "NOTPROVIDED"
     # EPC character set for SEPA texts (EPC131-08 Implementation Guidelines, section 1.4)
     FORBIDDEN_TEXT_CHARACTERS = re.compile(r"[^A-Za-z0-9/\-?:().,'+ ]")
+    MAX_NAME_LENGTH = 70
 
     @classmethod
     def build_xml_string(
@@ -111,6 +112,10 @@ class Pain008XmlStringGenerator:
         updated_string = unidecode(updated_string)
         updated_string = cls.FORBIDDEN_TEXT_CHARACTERS.sub(" ", updated_string)
         return " ".join(updated_string.split())
+
+    @classmethod
+    def sanitize_name(cls, name: str) -> str:
+        return cls.sanitize_text(name)[: cls.MAX_NAME_LENGTH].rstrip()
 
     @classmethod
     def validate_single_payment(
@@ -226,9 +231,7 @@ class Pain008XmlStringGenerator:
 
         debitor = cls._append_element(direct_debit_transaction_info, "Dbtr")
         debitor_name = cls._append_element(debitor, "Nm")
-        debitor_name.text = cls.sanitize_text(
-            f"{payment.mandate_ref.member.first_name} {payment.mandate_ref.member.last_name}"
-        )
+        debitor_name.text = cls.sanitize_name(payment.mandate_ref.member.account_owner)
 
         debitor_account = cls._append_element(direct_debit_transaction_info, "DbtrAcct")
         debitor_account_id = cls._append_element(debitor_account, "Id")
@@ -289,7 +292,7 @@ class Pain008XmlStringGenerator:
 
         creditor = cls._append_element(payments_container, "Cdtr")
         creditor_name = cls._append_element(creditor, "Nm")
-        creditor_name.text = cls.sanitize_text(
+        creditor_name.text = cls.sanitize_name(
             get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
         )
 
@@ -370,7 +373,7 @@ class Pain008XmlStringGenerator:
 
         initiator = cls._append_element(header, "InitgPty")
         name = cls._append_element(initiator, "Nm")
-        name.text = cls.sanitize_text(
+        name.text = cls.sanitize_name(
             get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
         )
 
