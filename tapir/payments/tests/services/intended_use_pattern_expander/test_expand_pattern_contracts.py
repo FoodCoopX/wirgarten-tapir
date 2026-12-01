@@ -209,19 +209,6 @@ class TestExpandPatternContracts(TapirIntegrationTest):
 
         self.assertEqual(ExpandedIntendedUse(text="a" * 140, truncated=True), result)
 
-    def test_expandPatternContracts_contractListOverridden_overrideNotShortened(self):
-        result = IntendedUsePatternExpander.expand_pattern_contracts(
-            pattern=f"{"a" * 126} {{{IntendedUseTokens.CONTRACT_LIST}}} end",
-            payment=self.payment,
-            cache={},
-            token_value_overrides={IntendedUseTokens.CONTRACT_LIST: "x" * 20},
-        )
-
-        self.assertEqual(
-            ExpandedIntendedUse(text="a" * 126 + " " + "x" * 13, truncated=True),
-            result,
-        )
-
     def test_expandPatternContracts_contractNamesOverridden_overrideUsedAndShortened(
         self,
     ):

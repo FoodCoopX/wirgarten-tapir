@@ -44,7 +44,7 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
 
         self.assertStatusCode(response, 200)
         self.assertEqual(
-            "Der feste Text der Vorlage ist zu lang: In mindestens einer Vorschau wurde der Verwendungszweck auf 140 Zeichen gekürzt.",
+            "Der Verwendungszweck ist zu lang: In mindestens einer Vorschau wurde er auf 140 Zeichen gekürzt.",
             response.json()["warning"],
         )
 

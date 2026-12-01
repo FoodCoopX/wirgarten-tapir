@@ -123,7 +123,6 @@ class IntendedUsePatternExpander:
 
     @classmethod
     def _get_contract_list_variants(cls, contract_names: list[str]) -> list[str]:
-        # Full list first, then fewer contracts followed by the marker
         variants = [", ".join(contract_names)]
         for number_of_contracts in range(len(contract_names) - 1, -1, -1):
             shown_contracts = ", ".join(contract_names[:number_of_contracts])

@@ -14,5 +14,7 @@ class TestValidateBic(TapirUnitTest):
         PaymentParameterValidator.validate_bic("GENODEM1GLS")
 
     def test_validateBic_wrongLength_raisesValidationError(self):
-        with self.assertRaises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "BIC-Codes haben entweder 8 oder 11 Stellen."
+        ):
             PaymentParameterValidator.validate_bic("GENODEM1G")

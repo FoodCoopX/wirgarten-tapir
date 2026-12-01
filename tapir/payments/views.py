@@ -751,7 +751,7 @@ class BaseIntendedUsePreviewApiView(APIView):
     @classmethod
     def _finalize_previews(cls, response_data: dict) -> None:
         response_data["warning"] = (
-            "Der feste Text der Vorlage ist zu lang: In mindestens einer Vorschau wurde der Verwendungszweck "
+            "Der Verwendungszweck ist zu lang: In mindestens einer Vorschau wurde er "
             f"auf {IntendedUsePatternExpander.MAX_LENGTH} Zeichen gekürzt."
             if any(preview.truncated for preview in response_data["previews_new"])
             else ""
