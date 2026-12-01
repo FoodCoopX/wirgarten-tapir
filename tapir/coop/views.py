@@ -18,6 +18,9 @@ from tapir.core.services.mailman.mailing_list_unsubscriber import (
     MailingListUnsubscriber,
 )
 from tapir.mail.models import EmailConfigurationDispatch, StaticSegmentRecipient
+from tapir.mail.services.media_library_uploader_releaser import (
+    MediaLibraryUploaderReleaser,
+)
 from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
@@ -349,6 +352,7 @@ class DeleteMemberApiView(APIView):
                     confirmed_on__isnull=False
                 ).values_list("email", flat=True)
             )
+            MediaLibraryUploaderReleaser.release_uploads_of_user(user=member)
             member.delete()
             transaction.on_commit(
                 lambda: self._unsubscribe_addresses(addresses=addresses),

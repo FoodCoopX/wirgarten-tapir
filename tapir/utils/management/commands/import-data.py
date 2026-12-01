@@ -18,6 +18,9 @@ from tapir.utils.services.association_deposit_importer import (
     AssociationDepositImporter,
 )
 from tapir.deliveries.models import Joker
+from tapir.mail.services.media_library_uploader_releaser import (
+    MediaLibraryUploaderReleaser,
+)
 from tapir.payments.config import ONE_OFF_TRANSACTION_TYPES
 from tapir.payments.models import MemberCredit
 from tapir.solidarity_contribution.models import SolidarityContribution
@@ -134,6 +137,7 @@ class Command(BaseCommand):
             Joker.objects.all().delete()
             for member in Member.objects.all():
                 KeycloakUserDeleteService.delete_user_if_exists(user=member)
+                MediaLibraryUploaderReleaser.release_uploads_of_user(user=member)
                 member.delete()
             return
 
@@ -209,6 +213,9 @@ class Command(BaseCommand):
                                 KeycloakUserDeleteService.delete_user_if_exists(
                                     user=member
                                 )
+                            MediaLibraryUploaderReleaser.release_uploads_of_user(
+                                user=member
+                            )
                             member.delete()
 
                     if import_type == "shares":
