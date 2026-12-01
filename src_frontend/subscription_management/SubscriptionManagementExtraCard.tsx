@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Card } from "react-bootstrap";
+import { ButtonGroup, Card } from "react-bootstrap";
 import { SubscriptionManagementExtraPart } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import TapirHelpButton from "../components/TapirHelpButton.tsx";
@@ -42,7 +42,7 @@ const SubscriptionManagementExtraCard: React.FC<
       </Card.Body>
       <Card.Footer>
         <span className={"d-flex flex-wrap justify-content-between gap-2"}>
-          <span className={"d-flex gap-2"}>
+          <ButtonGroup>
             <TapirButton
               variant={"outline-danger"}
               icon={"person_remove"}
@@ -50,6 +50,7 @@ const SubscriptionManagementExtraCard: React.FC<
               onClick={onRemove}
             />
             <TapirHelpButton
+              variant={"outline-danger"}
               title={"Von allen E-Mails abmelden"}
               text={
                 <>
@@ -80,7 +81,7 @@ const SubscriptionManagementExtraCard: React.FC<
                 </>
               }
             />
-          </span>
+          </ButtonGroup>
           <TapirButton
             variant={"primary"}
             icon={"save"}
