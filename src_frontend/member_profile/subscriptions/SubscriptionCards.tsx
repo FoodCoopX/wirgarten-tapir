@@ -32,7 +32,15 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   const [loading, setLoading] = useState(true);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [bestellWizardUrlTemplate, setBestellWizardUrlTemplate] = useState("");
-
+  const [
+    isSupportingMemberAtNextContractStart,
+    setIsSupportingMemberAtNextContractStart,
+  ] = useState(false);
+  const [nextContractStartDate, setNextContractStartDate] = useState<string>();
+  const [
+    nextNonSupportingMembershipStartDate,
+    setNextNonSupportingMembershipStartDate,
+  ] = useState<string>();
   useEffect(() => {
     loadSubscriptions();
   }, []);
@@ -45,6 +53,13 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
         setProductTypes(sortProductTypes(response.productTypes));
         setSubscriptions(response.subscriptions);
         setBestellWizardUrlTemplate(response.bestellWizardUrlTemplate);
+        setIsSupportingMemberAtNextContractStart(
+          response.isSupportingMemberAtNextContractStart,
+        );
+        setNextContractStartDate(response.nextContractStartDate ?? undefined);
+        setNextNonSupportingMembershipStartDate(
+          response.nextNonSupportingMembershipStartDate ?? undefined,
+        );
       })
       .catch((error) =>
         handleRequestError(
@@ -75,6 +90,13 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
             showContractEdit={showContractEdit}
             contactEmail={contactEmail}
             adminVersion={adminVersion}
+            isSupportingMemberAtNextContractStart={
+              isSupportingMemberAtNextContractStart
+            }
+            nextContractStartDate={nextContractStartDate}
+            nextNonSupportingMembershipStartDate={
+              nextNonSupportingMembershipStartDate
+            }
           />
         ))
       )}

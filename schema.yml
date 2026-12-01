@@ -10054,6 +10054,8 @@ components:
           minimum: -2147483648
         hidden_in_bestell_wizard:
           type: boolean
+        is_supporting_membership:
+          type: boolean
       required:
       - can_be_hard_deleted
       - created_at
@@ -10138,6 +10140,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
       required:
       - description_in_bestell_wizard
@@ -15645,8 +15649,21 @@ components:
         bestell_wizard_url_template:
           type: string
           format: uri
+        is_supporting_member_at_next_contract_start:
+          type: boolean
+        next_contract_start_date:
+          type: string
+          format: date
+          nullable: true
+        next_non_supporting_membership_start_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - bestell_wizard_url_template
+      - is_supporting_member_at_next_contract_start
+      - next_contract_start_date
+      - next_non_supporting_membership_start_date
       - product_types
       - subscriptions
     MissingTrigger:
@@ -16039,6 +16056,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
     PatchedBreadContentRequest:
       type: object

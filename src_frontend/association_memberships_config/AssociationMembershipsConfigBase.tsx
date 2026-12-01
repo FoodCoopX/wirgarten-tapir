@@ -9,7 +9,13 @@ import { handleRequestError } from "../utils/handleRequestError.ts";
 import AssociationMembershipTypeCreateModal from "./AssociationMembershipTypeCreateModal.tsx";
 import AssociationMembershipTypeTable from "./AssociationMembershipTypeTable.tsx";
 
-const AssociationMembershipsConfigBase: React.FC = () => {
+interface AssociationMembershipsConfigProps {
+  introEnabled: boolean;
+}
+
+const AssociationMembershipsConfigBase: React.FC<
+  AssociationMembershipsConfigProps
+> = ({ introEnabled }) => {
   const api = useApi(AssociationsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [membershipTypes, setMembershipTypes] = useState<
@@ -44,6 +50,18 @@ const AssociationMembershipsConfigBase: React.FC = () => {
       .finally(() => setLoading(false));
   }
 
+  const supportingMembershipType = membershipTypes.find(
+    (membershipType) =>
+      membershipType.isSupportingMembership && !membershipType.deleted,
+  );
+
+  const selectableMembershipTypes = membershipTypes.filter(
+    (type) =>
+      !type.deleted &&
+      !type.hiddenInBestellWizard &&
+      !type.isSupportingMembership,
+  );
+
   function getBody() {
     if (loading) {
       return <Spinner />;
@@ -59,11 +77,36 @@ const AssociationMembershipsConfigBase: React.FC = () => {
     }
 
     return (
-      <AssociationMembershipTypeTable
-        membershipTypes={membershipTypes}
-        setToastDatas={setToastDatas}
-        loadData={loadMembershipTypes}
-      />
+      <>
+        <Alert variant={"warning"}>
+          Mitgliedschaftstypen, die als Fördermitgliedschaft gelten, mit „Ist
+          Fördermitgliedschaft“ markieren. Es kann nur ein Typ markiert werden.
+          Ist ein Typ markiert, erscheint sein Name im Bestell-Wizard auf Seite
+          3 und im Schritt Vereinsbeitritt wird nur dieser Typ angeboten. Ohne
+          markierten Typ greift der Text unter „Seite 3: Produktauswahl - Name
+          für Fördermitgliedschaften“.
+        </Alert>
+        {introEnabled && supportingMembershipType === undefined && (
+          <Alert variant={"info"}>
+            Kein Mitgliedschaftstyp ist als Fördermitgliedschaft markiert. Auf
+            Seite 3 wird der Text unter „Seite 3: Produktauswahl - Name für
+            Fördermitgliedschaften“ angezeigt und beim Vereinsbeitritt werden
+            alle Typen angeboten.
+          </Alert>
+        )}
+        {selectableMembershipTypes.length === 0 && (
+          <Alert variant={"danger"}>
+            Es muss mindestens ein sichtbarer Mitgliedschaftstyp existieren, der
+            nicht als Fördermitgliedschaft markiert ist. Sonst können
+            Nicht-Fördermitglieder beim Vereinsbeitritt keinen Typ auswählen.
+          </Alert>
+        )}
+        <AssociationMembershipTypeTable
+          membershipTypes={membershipTypes}
+          setToastDatas={setToastDatas}
+          loadData={loadMembershipTypes}
+        />
+      </>
     );
   }
 
@@ -97,6 +140,7 @@ const AssociationMembershipsConfigBase: React.FC = () => {
           setShowCreateModal(false);
         }}
         setToastDatas={setToastDatas}
+        otherSupportingMembershipTypeName={supportingMembershipType?.name}
       />
       <TapirToastContainer
         toastDatas={toastDatas}

@@ -2,6 +2,9 @@ from unittest.mock import patch, Mock
 
 from django.core.exceptions import ValidationError
 
+from tapir.associations.services.member_supporting_membership_checker import (
+    MemberSupportingMembershipChecker,
+)
 from tapir.subscriptions.services.subscription_prerequisites_validator import (
     SubscriptionPrerequisitesValidator,
 )
@@ -50,6 +53,11 @@ class TestSubscriptionUpdateViewValidatorValidateEverything(TapirUnitTest):
             SubscriptionUpdateViewValidator.validate_everything(**params)
 
     @patch.object(
+        MemberSupportingMembershipChecker,
+        "validate_can_conclude_product_contract",
+        autospec=True,
+    )
+    @patch.object(
         SubscriptionUpdateViewValidator, "may_member_reduce_size", autospec=True
     )
     @patch.object(
@@ -85,6 +93,7 @@ class TestSubscriptionUpdateViewValidatorValidateEverything(TapirUnitTest):
         mock_validate_at_least_one_change: Mock,
         mock_validate_additional_product_can_be_ordered_without_base_product_subscription: Mock,
         mock_may_member_reduce_size: Mock,
+        mock_validate_can_conclude_product_contract: Mock,
     ):
         mock_may_member_reduce_size.return_value = False
         mock_pickup_location = Mock()
@@ -92,6 +101,11 @@ class TestSubscriptionUpdateViewValidatorValidateEverything(TapirUnitTest):
         params = self.build_default_params()
 
         SubscriptionUpdateViewValidator.validate_everything(**params)
+        mock_validate_can_conclude_product_contract.assert_called_once_with(
+            member=self.mock_member,
+            contract_start_date=self.mock_contract_start_date,
+            cache=self.mock_cache,
+        )
 
         mock_validate_all_products_belong_to_product_type.assert_called_once_with(
             order=self.mock_order,

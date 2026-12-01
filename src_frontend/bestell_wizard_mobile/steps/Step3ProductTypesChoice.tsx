@@ -11,6 +11,7 @@ import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARI
 import { replaceTokens } from "../../components/mobile_wizard/utils/replaceTokens.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { getHtmlDescription } from "../../utils/getHtmlDescription.ts";
+import { getSupportingMembershipLabel } from "../utils/getSupportingMembershipLabel.ts";
 import "./Step3ProductTypesChoice.css";
 
 interface Step3ProductTypeChoiceProps {
@@ -202,7 +203,7 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
                     style={{ pointerEvents: "none" }}
                     readOnly={true}
                   />
-                  <span>{settings.strings.step3SupportingMembershipName}</span>
+                  <span>{getSupportingMembershipLabel(settings)}</span>
                 </div>
               </label>
             </div>

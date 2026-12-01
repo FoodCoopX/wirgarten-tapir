@@ -7,7 +7,7 @@ import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import TapirCheckbox from "../components/TapirCheckbox.tsx";
 import "../utils/flexColOnSmallScreen.css";
-import { getVisibleAssociationMembershipTypes } from "../utils/getVisibleAssociationMembershipTypes.ts";
+import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
 import { scrollIntoView } from "../utils/scrollIntoView.ts";
 
 interface Step6BAssociationMembershipsProps {
@@ -20,6 +20,7 @@ interface Step6BAssociationMembershipsProps {
   contractStartDate: Date;
   stepActive: boolean;
   isOrderStep: boolean;
+  investingMembership?: boolean;
 }
 
 function buildLabel(type: AssociationMembershipType, contractStartDate: Date) {
@@ -45,9 +46,19 @@ const Step6BAssociationMemberships: React.FC<
   contractStartDate,
   stepActive,
   isOrderStep,
+  investingMembership = false,
 }) => {
   const [showError, setShowError] = useState(false);
   const [statuteAccepted, setStatuteAccepted] = useState(false);
+  const displayedMembershipTypes = getDisplayedAssociationMembershipTypes(
+    settings.associationMembershipTypes,
+    investingMembership,
+  );
+  const isSingleDisplayedSupportingType =
+    investingMembership && displayedMembershipTypes.length === 1;
+  const selectedTypeIsDisplayed =
+    selectedAssociationMembershipType !== undefined &&
+    displayedMembershipTypes.includes(selectedAssociationMembershipType);
 
   useEffect(() => {
     setShowError(false);
@@ -55,20 +66,23 @@ const Step6BAssociationMemberships: React.FC<
 
   useEffect(() => {
     if (!stepActive) return;
+    if (displayedMembershipTypes.length === 0) return;
 
-    const visibleMembershipTypes = getVisibleAssociationMembershipTypes(
-      settings.associationMembershipTypes,
-    );
     if (
-      selectedAssociationMembershipType === undefined &&
-      visibleMembershipTypes.length > 0
+      investingMembership ||
+      selectedAssociationMembershipType === undefined ||
+      !selectedTypeIsDisplayed
     ) {
-      setSelectedAssociationMembershipType(visibleMembershipTypes[0]);
+      setSelectedAssociationMembershipType(displayedMembershipTypes[0]);
     }
-  }, [stepActive]);
+  }, [stepActive, investingMembership, selectedAssociationMembershipType]);
 
   function onNextClicked() {
-    if (selectedAssociationMembershipType === undefined || !statuteAccepted) {
+    if (
+      selectedAssociationMembershipType === undefined ||
+      !displayedMembershipTypes.includes(selectedAssociationMembershipType) ||
+      !statuteAccepted
+    ) {
       setShowError(true);
       return;
     }
@@ -76,12 +90,19 @@ const Step6BAssociationMemberships: React.FC<
     goToNextStep();
   }
 
+  if (displayedMembershipTypes.length === 0) {
+    return (
+      <p className={"text-danger text-center"}>
+        Es ist kein passender Mitgliedschaftstyp konfiguriert. Bitte wende dich
+        an die Verwaltung.
+      </p>
+    );
+  }
+
   return (
     <>
       <div style={{ width: "100%" }} className={"d-flex flex-column gap-2"}>
-        {getVisibleAssociationMembershipTypes(
-          settings.associationMembershipTypes,
-        ).map((type) => (
+        {displayedMembershipTypes.map((type) => (
           <Accordion style={{ width: "100%" }} key={type.id}>
             <Accordion.Item eventKey={type.id!} onClick={scrollIntoView}>
               <Accordion.Header>
@@ -89,6 +110,9 @@ const Step6BAssociationMemberships: React.FC<
                   controlId={type.id!}
                   checked={type === selectedAssociationMembershipType}
                   onChange={(checked) => {
+                    if (isSingleDisplayedSupportingType) {
+                      return;
+                    }
                     if (checked) {
                       setSelectedAssociationMembershipType(type);
                     } else {
@@ -99,6 +123,7 @@ const Step6BAssociationMemberships: React.FC<
                   showError={
                     showError && selectedAssociationMembershipType === undefined
                   }
+                  disabled={isSingleDisplayedSupportingType}
                 />
               </Accordion.Header>
               <Accordion.Body>
