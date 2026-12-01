@@ -111,7 +111,6 @@ from tapir.wirgarten.models import (
     Member,
     PickupLocation,
     Subscription,
-    ProductType,
     PaymentTransaction,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -888,15 +887,16 @@ class PaymentIntendedUsePreviewContractsApiView(BaseIntendedUsePreviewApiView):
                 IntendedUseTokens.TOTAL_PRICE_JUST_SOLI: format_currency(
                     -5 if is_short_member else 300
                 ),
-                IntendedUseTokens.CONTRACT_LIST: cls._build_fake_contract_list(
-                    short_version=is_short_member, cache=cache
-                ),
                 IntendedUseTokens.PAYMENT_RHYTHM: (
                     MemberPaymentRhythm.Rhythm.MONTHLY.label
                     if is_short_member
                     else MemberPaymentRhythm.Rhythm.QUARTERLY.label
                 ),
             }
+
+            contract_names = cls._build_fake_contract_names(
+                short_version=is_short_member, cache=cache
+            )
 
             response_data["members"].insert(0, fake_member)
             payment = Payment(
@@ -917,6 +917,7 @@ class PaymentIntendedUsePreviewContractsApiView(BaseIntendedUsePreviewApiView):
                     payment=payment,
                     cache=cache,
                     token_value_overrides=token_value_overrides,
+                    contract_names_override=contract_names,
                 ),
             )
             response_data["previews_new"].insert(
@@ -926,52 +927,35 @@ class PaymentIntendedUsePreviewContractsApiView(BaseIntendedUsePreviewApiView):
                     payment=payment,
                     cache=cache,
                     token_value_overrides=token_value_overrides,
+                    contract_names_override=contract_names,
                 ),
             )
 
     @classmethod
-    def _build_fake_contract_list(cls, short_version: bool, cache: dict):
-        product_types = TapirCache.get_all_product_types(cache=cache)
+    def _build_fake_contract_names(cls, short_version: bool, cache: dict) -> list[str]:
         product_types = sorted(
-            product_types,
+            TapirCache.get_all_product_types(cache=cache),
             key=lambda product_type: product_type.name,
-            reverse=not short_version,
         )
+        if short_version:
+            product_types = product_types[:1]
 
-        product_type = product_types[0]
-        product = cls._get_product_with_according_to_name_length(
-            product_type=product_type, cache=cache, shortest=short_version
-        )
-        quantity = 1 if short_version else 13
-        contract_list = Subscription(product=product, quantity=quantity).short_str()
-
-        if short_version or len(product_types) == 1:
-            return contract_list
-
-        product_type = product_types[1]
-        product = cls._get_product_with_according_to_name_length(
-            product_type=product_type, cache=cache, shortest=short_version
-        )
-        quantity = 17
-        contract_list += (
-            ", " + Subscription(product=product, quantity=quantity).short_str()
-        )
-
-        return contract_list
-
-    @classmethod
-    def _get_product_with_according_to_name_length(
-        cls, product_type: ProductType, cache: dict, shortest: bool
-    ):
-        products = TapirCache.get_products_with_product_type(
-            cache=cache, product_type_id=product_type.id
-        )
-        products = sorted(
-            products,
-            key=lambda product: product.name,
-            reverse=not shortest,
-        )
-        return products[0]
+        contract_names = []
+        for product_type in product_types:
+            products = sorted(
+                TapirCache.get_products_with_product_type(
+                    cache=cache, product_type_id=product_type.id
+                ),
+                key=lambda product: (len(product.name), product.name),
+            )
+            if len(products) == 0:
+                continue
+            product = products[0] if short_version else products[-1]
+            quantity = 1 if short_version else 13
+            contract_names.append(
+                Subscription(product=product, quantity=quantity).short_str()
+            )
+        return contract_names
 
 
 class CreditIntendedUsePreviewJokerApiView(BaseIntendedUsePreviewApiView):

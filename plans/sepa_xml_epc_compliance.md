@@ -131,9 +131,10 @@ noted. Steps 1–6 touch `pain_008_xml_string_generator.py`, steps 7–8 the pur
 10. `MandateReferenceProvider.build_mandate_ref`: name tokens keep only letters and digits (after
    `unidecode`) before taking the first 5; the result gets the slash rules applied (`//` collapsed,
    leading/trailing `/` removed), which also covers empty tokens and slashes in the pattern itself.
-11. `ParameterView.form_valid`: strip `\r` from string parameters before saving.
-12. Verwendungszweck editor: fake worst-case member gets one contract per product type (currently at
-    most two), so the preview shows when shortening kicks in.
+11. `ParameterForm.clean`: `\r\n` and `\r` in string parameters become `\n` before saving.
+12. Verwendungszweck editor: the long fake member gets one contract per product type (longest product
+    name, quantity 13), passed as `contract_names_override` to `expand_pattern_contracts`, so the preview
+    shows the contract list shortening like for real members.
 
 ## Out of scope
 

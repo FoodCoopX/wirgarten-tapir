@@ -36,6 +36,7 @@ class IntendedUsePatternExpander:
         payment: Payment,
         cache: dict,
         token_value_overrides: dict[str, str] | None = None,
+        contract_names_override: list[str] | None = None,
     ) -> ExpandedIntendedUse:
         if token_value_overrides is None:
             token_value_overrides = {}
@@ -55,7 +56,11 @@ class IntendedUsePatternExpander:
             )
             for subscription in subscriptions
         )
-        contract_names = [subscription.short_str() for subscription in subscriptions]
+        contract_names = (
+            contract_names_override
+            if contract_names_override is not None
+            else [subscription.short_str() for subscription in subscriptions]
+        )
         monthly_price_just_solidarity = (
             MemberSolidarityContributionService.get_member_contribution(
                 member_id=member.id,

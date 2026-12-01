@@ -222,6 +222,21 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             result,
         )
 
+    def test_expandPatternContracts_contractNamesOverridden_overrideUsedAndShortened(
+        self,
+    ):
+        result = IntendedUsePatternExpander.expand_pattern_contracts(
+            pattern=f"{"a" * 126} {{{IntendedUseTokens.CONTRACT_LIST}}} end",
+            payment=self.payment,
+            cache={},
+            contract_names_override=["1×x1", "2×x2"],
+        )
+
+        self.assertEqual(
+            ExpandedIntendedUse(text="a" * 126 + " 1×x1 u.a. end", truncated=False),
+            result,
+        )
+
     def _expand_with_prefix(self, prefix: str):
         return IntendedUsePatternExpander.expand_pattern_contracts(
             pattern=f"{prefix} {{{IntendedUseTokens.CONTRACT_LIST}}} end",
