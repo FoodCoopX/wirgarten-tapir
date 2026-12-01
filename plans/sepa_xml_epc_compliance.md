@@ -53,8 +53,8 @@ noted. Steps 1–6 touch `pain_008_xml_string_generator.py`, steps 7–8 the pur
 1. **DK schema.** `_get_schema` loads `pain.008.001.08_GBIC_5.xsd`. Comment above it: which schema
    files exist, that the DK one is used because it encodes the EPC rules and every file valid against
    it is also valid against the generic ISO schema.
-   - Tests: existing `test_build_xml_string.py` passes unchanged; a file with an amount of 0 fails
-     schema validation.
+   - Tests: existing tests pass once fixtures use a valid creditor ID (`DE98ZZZ09999999999`) and a
+     mandate reference pattern without `_`; a file with an amount of 0 fails schema validation.
 2. **Character set for free text.** Replace the loop over all elements in `build_xml_string` with
    sanitizing at the places that set `Nm` and `Ustrd`. `sanitize_text`: German replacements,
    `unidecode`, every character outside the EPC set → space, collapse whitespace. Identifiers are set

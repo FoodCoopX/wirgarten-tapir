@@ -373,7 +373,11 @@ class Pain008XmlStringGenerator:
     @classmethod
     @functools.cache
     def _get_schema(cls) -> etree.XMLSchema:
-        path = Path(__file__).with_name("pain.008.001.08.xsd")
+        # pain.008.001.08.xsd and pain.008.001.12.xsd are the generic ISO 20022 schemas.
+        # pain.008.001.08_GBIC_5.xsd is the Deutsche Kreditwirtschaft subset of pain.008.001.08 implementing
+        # the EPC rules (https://www.ebics.de/de/datenformate/ergaenzende-dokumente). It is used because
+        # banks check these rules, and every file valid against it is also valid against the ISO schema.
+        path = Path(__file__).with_name("pain.008.001.08_GBIC_5.xsd")
         with path.open("rb") as file:
             schema_root = etree.XML(file.read())
 

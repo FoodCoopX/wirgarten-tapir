@@ -36,7 +36,7 @@ class TestBuildXmlString(TapirUnitTest):
         mock_parameter_value(
             cache=self.cache,
             key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER,
-            value="Test-creditor-id",
+            value="DE98ZZZ09999999999",
         )
         mock_parameter_value(
             cache=self.cache,
@@ -336,6 +336,19 @@ class TestBuildXmlString(TapirUnitTest):
         payment = PaymentFactory.build(amount=Decimal("-5"))
 
         with self.assertRaises(Pain008XmlGlobalException):
+            Pain008XmlStringGenerator.build_xml_string(
+                payments=[payment],
+                collection_date=datetime.date(year=2019, month=9, day=17),
+                cache=self.cache,
+            )
+
+    def test_buildXmlString_zeroPayment_raisesGlobalError(self):
+        payment = PaymentFactory.build(amount=Decimal("0"))
+
+        with self.assertRaisesMessage(
+            Pain008XmlGlobalException,
+            "The value '0.00' is less than the minimum value allowed ('0.01')",
+        ):
             Pain008XmlStringGenerator.build_xml_string(
                 payments=[payment],
                 collection_date=datetime.date(year=2019, month=9, day=17),
