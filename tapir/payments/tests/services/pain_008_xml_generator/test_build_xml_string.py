@@ -572,7 +572,7 @@ class TestBuildXmlString(TapirUnitTest):
     def test_buildXmlString_invalidMemberIban_raisesSGlobalError(self):
         payment = PaymentFactory.build(
             amount=Decimal("10"),
-            mandate_ref__member__iban="DE00-INVALID",
+            mandate_ref__member__iban="DE00#INVALID",
             mandate_ref__member__first_name="John",
             mandate_ref__member__last_name="Doe",
             mandate_ref__member__member_no=123,
@@ -580,7 +580,7 @@ class TestBuildXmlString(TapirUnitTest):
 
         with self.assertRaisesMessage(
             Pain008XmlGlobalException,
-            "The value 'DE00-INVALID' is not accepted by the pattern",
+            "The value 'DE00#INVALID' is not accepted by the pattern",
         ):
             Pain008XmlStringGenerator.build_xml_string(
                 payments=[payment],

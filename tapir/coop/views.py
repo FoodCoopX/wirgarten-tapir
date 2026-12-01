@@ -14,6 +14,9 @@ from rest_framework.exceptions import (
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.core.services.mailman.mailing_list_unsubscriber import (
     MailingListUnsubscriber,
 )
@@ -160,7 +163,7 @@ class ExistingMemberPurchasesSharesApiView(APIView):
                 pay_in_instalments=False,
             )
             if needs_banking_data:
-                member.iban = iban
+                member.iban = AccountIdentifierNormalizer.normalize(iban)
                 member.account_owner = account_owner
                 member.sepa_consent = get_now(cache=self.cache)
                 member.save()
@@ -413,7 +416,7 @@ class MemberBankDataApiView(APIView):
         member_before = freeze_for_log(member)
 
         member.account_owner = serializer.validated_data["account_owner"]
-        member.iban = iban
+        member.iban = AccountIdentifierNormalizer.normalize(iban)
         member.sepa_consent = get_now(cache={})
 
         with transaction.atomic():

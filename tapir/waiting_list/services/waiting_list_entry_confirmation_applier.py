@@ -4,6 +4,9 @@ from decimal import Decimal
 from django.db import transaction
 from keycloak import KeycloakPutError
 
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_verification_service import EmailVerificationService
 from tapir.accounts.services.keycloak_user_delete_service import (
@@ -225,7 +228,7 @@ class WaitingListEntryConfirmationApplier:
             city=waiting_list_entry.city,
             country=waiting_list_entry.country,
             account_owner=validated_data["account_owner"],
-            iban=validated_data["iban"],
+            iban=AccountIdentifierNormalizer.normalize(validated_data["iban"]),
             pseudonym=waiting_list_entry.pseudonym,
             **contracts_signed,
         )

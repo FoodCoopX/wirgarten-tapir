@@ -114,18 +114,20 @@ noted. Steps 1–6 touch `pain_008_xml_string_generator.py`, steps 7–8 the pur
 
 ## Part B — follow-ups
 
-8. Read-only check on all instances (confirm each before running): mandate references not matching the
-   pattern, IBANs with spaces/lowercase, names or account owners longer than 70 characters.
+8. Done (2026-12-01, the 18 instances on hs-cont-03; lnp and mmp not checked). No member IBANs to
+   normalize, no account owner over 70. Creditor ID invalid on ghb and sta (empty, no XML export;
+   ignored). Invalid mandate references: ack #78 (`//`, slash in the names), alf #2 (`&`); these
+   payments will be left out of the export, accepted.
 9. Normalize and validate on save. The export keeps its own normalization and checks regardless.
-   - First list every field that ends up in the XML as an identifier and every save path writing it.
-     Known so far: `Member.iban` (bestell wizard, `coop/views.py`, `associations/views.py`,
-     `coop/services/personal_data_validator.py`, legacy wirgarten forms, Django admin); parameters
-     `PAYMENT_ORGANISATION_IBAN`, `PAYMENT_ORGANISATION_BIC`, `PAYMENT_CREDITOR_IDENTIFIER` (config page);
-     `MandateReference.ref` (generated, editable?). Direct shell or DB access is out of scope.
-   - On each path: normalize with `Pain008XmlStringGenerator.normalize_account_identifier` (IBAN, BIC)
-     and validate (`IBANValidator`, BIC pattern, DK creditor ID pattern). Parameters get validators in
-     `parameter_definitions_payments.py`, like `MandateReferencePatternValidator`.
-   - Data migration normalizing existing IBANs only if step 8 finds rows.
+   - `Member.iban` is normalized with `AccountIdentifierNormalizer` at every write: bank data view and
+     share purchase (`coop/views.py`), association membership view, `SubscriptionPrerequisitesApplier`
+     (subscription changes, member profile, admin changes), bestell wizard and waiting list member
+     creation, member importer. These paths already validate with `IBANValidator`.
+   - `AccountIdentifierNormalizer` (spaces, hyphens, upper case) is shared by these paths and the export.
+   - Parameters `PAYMENT_ORGANISATION_IBAN`, `PAYMENT_ORGANISATION_BIC`, `PAYMENT_CREDITOR_IDENTIFIER`
+     get validators (`PaymentParameterValidator`, empty allowed). They are not normalized on save; the
+     export normalizes them.
+   - `MandateReference.ref` is only written by `MandateReferenceProvider` (step 10).
 10. `MandateReferenceProvider.build_mandate_ref`: filter name tokens to the EPC set and apply the slash
    rules. Optionally add space and `'` to `MandateReferencePatternValidator.ALLOWED_SYMBOLS`.
 11. `ParameterView.form_valid`: strip `\r` from string parameters before saving.

@@ -1,3 +1,6 @@
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.associations.services.association_deposit_settings import (
     association_deposits_enabled,
 )
@@ -351,7 +354,7 @@ class ExistingMemberUpdatesAssociationMembershipApiView(APIView):
 
             if update_banking_data:
                 frozen_before = freeze_for_log(member)
-                member.iban = iban
+                member.iban = AccountIdentifierNormalizer.normalize(iban)
                 member.account_owner = account_owner
                 member.sepa_consent = get_now(cache=cache)
                 member.save()

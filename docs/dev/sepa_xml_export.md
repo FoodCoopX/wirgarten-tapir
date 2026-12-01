@@ -35,7 +35,8 @@ then truncated to 70 characters (`sanitize_name`).
 The DK allows a few more characters (umlauts, `ß`, `&`, `*`, `$`, `%`) that Tapir doesn't allow.
 
 Identifiers are never altered: the mandate reference must match the signed mandate. IBANs and the BIC
-are only normalized (spaces removed, upper case).
+are only normalized (`AccountIdentifierNormalizer`: spaces and hyphens removed, upper case). Member
+IBANs are also normalized when saved.
 
 ## Purpose text length
 

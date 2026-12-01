@@ -14,7 +14,13 @@ from unidecode import unidecode
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.models import ID_LENGTH
 from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.payments.services.month_payment_builder_utils import MonthPaymentBuilderUtils
+from tapir.payments.services.payment_parameter_validator import (
+    PaymentParameterValidator,
+)
 from tapir.payments.services.payment_export_intended_use_builder import (
     PaymentExportIntendedUseBuilder,
 )
@@ -52,10 +58,6 @@ class Pain008XmlStringGenerator:
     # EPC131-08 Implementation Guidelines, section 1.5.3
     MANDATE_REFERENCE_PATTERN = re.compile(r"[A-Za-z0-9+?/\-:().,' ]{1,35}")
     MIN_AMOUNT = Decimal("0.01")
-    # Creditor identifier pattern from pain.008.001.08_GBIC_5.xsd
-    CREDITOR_IDENTIFIER_PATTERN = re.compile(
-        r"[A-Za-z]{2}[0-9]{2}[A-Za-z0-9+?/\-:().,']{4,31}"
-    )
 
     @classmethod
     def build_xml_string(
@@ -125,10 +127,6 @@ class Pain008XmlStringGenerator:
         return cls.sanitize_text(name)[: cls.MAX_NAME_LENGTH].rstrip()
 
     @classmethod
-    def normalize_account_identifier(cls, iban_or_bic: str) -> str:
-        return "".join(iban_or_bic.split()).upper()
-
-    @classmethod
     def validate_single_payment(
         cls, payment: Payment, cache: dict, collection_date: datetime.date
     ):
@@ -141,7 +139,7 @@ class Pain008XmlStringGenerator:
                 f"Mitglied {member_display_name} hat kein IBAN"
             )
         try:
-            IBANValidator()(cls.normalize_account_identifier(member.iban))
+            IBANValidator()(AccountIdentifierNormalizer.normalize(member.iban))
         except ValidationError as error:
             error_message = " ".join(error.messages)
             raise Pain008XmlSinglePaymentException(
@@ -263,7 +261,7 @@ class Pain008XmlStringGenerator:
         debitor_account = cls._append_element(direct_debit_transaction_info, "DbtrAcct")
         debitor_account_id = cls._append_element(debitor_account, "Id")
         debitor_iban = cls._append_element(debitor_account_id, "IBAN")
-        debitor_iban.text = cls.normalize_account_identifier(
+        debitor_iban.text = AccountIdentifierNormalizer.normalize(
             payment.mandate_ref.member.iban
         )
 
@@ -328,7 +326,7 @@ class Pain008XmlStringGenerator:
         creditor_account = cls._append_element(payments_container, "CdtrAcct")
         creditor_id = cls._append_element(creditor_account, "Id")
         creditor_iban = cls._append_element(creditor_id, "IBAN")
-        creditor_iban.text = cls.normalize_account_identifier(
+        creditor_iban.text = AccountIdentifierNormalizer.normalize(
             get_parameter_value(
                 key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, cache=cache
             )
@@ -343,7 +341,7 @@ class Pain008XmlStringGenerator:
         financial_institution_id_container = cls._append_element(
             creditor_agent, "FinInstnId"
         )
-        bic = cls.normalize_account_identifier(
+        bic = AccountIdentifierNormalizer.normalize(
             get_parameter_value(key=ParameterKeys.PAYMENT_ORGANISATION_BIC, cache=cache)
         )
         if bic == "":
@@ -379,7 +377,7 @@ class Pain008XmlStringGenerator:
             raise Pain008XmlGlobalException(
                 "Der Parameter 'Gläubiger-Identifikationsnummer' muss in der Konfig gesetzt werden"
             )
-        if cls.CREDITOR_IDENTIFIER_PATTERN.fullmatch(creditor_id.text) is None:
+        if not PaymentParameterValidator.is_creditor_identifier_valid(creditor_id.text):
             raise Pain008XmlGlobalException(
                 f"Der Parameter 'Gläubiger-Identifikationsnummer' in der Konfig ist ungültig: '{creditor_id.text}'. "
                 f"Erwartet wird z.B. 'DE98ZZZ09999999999', ohne Leerzeichen."
