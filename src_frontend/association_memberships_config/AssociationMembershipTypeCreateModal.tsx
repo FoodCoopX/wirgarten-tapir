@@ -5,6 +5,7 @@ import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import AssociationMembershipTypeSupportingMembershipField from "./AssociationMembershipTypeSupportingMembershipField.tsx";
 
 interface AssociationMembershipTypeCreateModalProps {
   show: boolean;
@@ -135,34 +136,13 @@ const AssociationMembershipTypeCreateModal: React.FC<
               Mitgliederliste verteilt werden .
             </Form.Text>
           </Form.Group>
-          <Form.Group className={"mt-2"}>
-            <Form.Check
-              checked={isSupportingMembership}
-              onChange={(e) => setIsSupportingMembership(e.target.checked)}
-              id={"is_supporting_membership"}
-              label={"Ist Fördermitgliedschaft"}
-              disabled={
-                !isSupportingMembership &&
-                otherSupportingMembershipTypeName !== undefined
-              }
-            />
-            <Form.Text>
-              Dieser Typ wird im Bestell-Wizard auf Seite 3 als
-              Fördermitgliedschaft angezeigt und beim Vereinsbeitritt
-              vorausgewählt. Der Typ muss im Bestell-Wizard sichtbar sein (nicht
-              versteckt). Es kann nur ein Mitgliedschaftstyp als
-              Fördermitgliedschaft markiert werden. Ohne markierten Typ greift
-              der Text unter „Seite 3: Produktauswahl - Name für
-              Fördermitgliedschaften“. Mindestens ein Mitgliedschaftstyp muss
-              sichtbar und nicht als Fördermitgliedschaft markiert bleiben.
-              {otherSupportingMembershipTypeName && (
-                <>
-                  {" "}
-                  Aktuell ist „{otherSupportingMembershipTypeName}“ markiert.
-                </>
-              )}
-            </Form.Text>
-          </Form.Group>
+          <AssociationMembershipTypeSupportingMembershipField
+            checked={isSupportingMembership}
+            onChange={setIsSupportingMembership}
+            otherSupportingMembershipTypeName={
+              otherSupportingMembershipTypeName
+            }
+          />
           <Form.Text className={"d-block mt-2"}>
             Der Preis wird nach dem Erzeugen über das €-Symbol in der Liste
             festgelegt. Ohne Preis kostet die Mitgliedschaft 0,00 €.
