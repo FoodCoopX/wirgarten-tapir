@@ -1,9 +1,3 @@
-from tapir.payments.services.account_identifier_normalizer import (
-    AccountIdentifierNormalizer,
-)
-from tapir.associations.services.association_deposit_settings import (
-    association_deposits_enabled,
-)
 import datetime
 
 from django.contrib.auth.mixins import PermissionRequiredMixin
@@ -21,16 +15,9 @@ from rest_framework.exceptions import (
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from tapir.mail.triggers.transactional_trigger import (
-    TransactionalTrigger,
-    TransactionalTriggerData,
-)
 
 from tapir.accounts.models import UpdateTapirUserLogEntry
 from tapir.associations.apps import AssociationsConfig
-from tapir.associations.services.association_deposit_mail_token_provider import (
-    AssociationDepositMailTokenProvider,
-)
 from tapir.associations.models import (
     AssociationMembershipType,
     AssociationMembershipTypePrice,
@@ -46,22 +33,35 @@ from tapir.associations.serializers import (
     SetAssociationMembershipEndDateRequestSerializer,
     NumberOfAssociationMembersPerMonthResponseSerializer,
 )
+from tapir.associations.services.association_deposit_mail_token_provider import (
+    AssociationDepositMailTokenProvider,
+)
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
 from tapir.associations.services.association_membership_change_handler import (
     AssociationMembershipChangeHandler,
-)
-from tapir.associations.services.association_membership_type_availability_validator import (
-    AssociationMembershipTypeAvailabilityValidator,
 )
 from tapir.associations.services.association_membership_type_change_validator import (
     AssociationMembershipTypeChangeValidator,
 )
 from tapir.associations.services.dashboard_data_builder import DashboardDataBuilder
+from tapir.associations.services.membership_type_can_be_removed_validator import (
+    MembershipTypeCanBeRemovedValidator,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_needs_banking_data_checker import (
     MemberNeedsBankingDataChecker,
 )
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.log.util import freeze_for_log
+from tapir.mail.triggers.transactional_trigger import (
+    TransactionalTrigger,
+    TransactionalTriggerData,
+)
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.subscriptions.serializers import OrderConfirmationResponseSerializer
 from tapir.subscriptions.services.contract_start_date_calculator import (
     ContractStartDateCalculator,
@@ -79,27 +79,7 @@ from tapir.wirgarten.utils import (
     get_today,
     get_now,
     format_date,
-    legal_status_is_association,
 )
-
-
-def validate_membership_type_can_be_removed(
-    membership_type: AssociationMembershipType, cache: dict
-):
-    if not legal_status_is_association(cache=cache):
-        return
-
-    if AssociationMembershipTypeAvailabilityValidator.at_least_one_selectable_type_remains(
-        existing_id=membership_type.id,
-        is_supporting=membership_type.is_supporting_membership,
-        is_hidden=membership_type.hidden_in_bestell_wizard,
-        is_deleted=True,
-    ):
-        return
-
-    raise RestValidationError(
-        AssociationMembershipTypeAvailabilityValidator.ERROR_MESSAGE
-    )
 
 
 class AssociationMembershipConfigView(PermissionRequiredMixin, TemplateView):
@@ -185,7 +165,9 @@ class AssociationMembershipTypeSoftDeleteApiView(APIView):
                 "This membership type has no membership, it should be hard-deleted instead of soft-deleted"
             )
 
-        validate_membership_type_can_be_removed(membership_type, cache={})
+        MembershipTypeCanBeRemovedValidator.validate_membership_type_can_be_removed(
+            membership_type, cache={}
+        )
         membership_type.deleted = True
         membership_type.save()
 
@@ -208,7 +190,9 @@ class AssociationMembershipTypeHardDeleteApiView(APIView):
                 "Memberships with this type exist, it should be soft-deleted instead of hard-deleted"
             )
 
-        validate_membership_type_can_be_removed(membership_type, cache={})
+        MembershipTypeCanBeRemovedValidator.validate_membership_type_can_be_removed(
+            membership_type, cache={}
+        )
         membership_type.delete()
 
         return Response("deleted")
