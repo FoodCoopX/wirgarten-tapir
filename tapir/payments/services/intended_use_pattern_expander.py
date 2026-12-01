@@ -11,7 +11,7 @@ from tapir.payments.config import IntendedUseTokens
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
-from tapir.payments.types import TokenReplacers
+from tapir.payments.types import TokenReplacers, ExpandedIntendedUse
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
 )
@@ -36,7 +36,7 @@ class IntendedUsePatternExpander:
         payment: Payment,
         cache: dict,
         token_value_overrides: dict[str, str] | None = None,
-    ):
+    ) -> ExpandedIntendedUse:
         if token_value_overrides is None:
             token_value_overrides = {}
 
@@ -162,7 +162,7 @@ class IntendedUsePatternExpander:
         number_of_shares: int,
         cache: dict,
         token_value_overrides: dict | None = None,
-    ):
+    ) -> ExpandedIntendedUse:
         if token_value_overrides is None:
             token_value_overrides = {}
 
@@ -259,11 +259,14 @@ class IntendedUsePatternExpander:
         return len(cls._sanitize_as_in_export(intended_use))
 
     @classmethod
-    def _fit_to_max_length(cls, intended_use: str) -> str:
+    def _fit_to_max_length(cls, intended_use: str) -> ExpandedIntendedUse:
         if cls._get_length_in_export(intended_use) <= cls.MAX_LENGTH:
-            return intended_use
+            return ExpandedIntendedUse(text=intended_use, truncated=False)
 
-        return cls._sanitize_as_in_export(intended_use)[: cls.MAX_LENGTH].rstrip()
+        return ExpandedIntendedUse(
+            text=cls._sanitize_as_in_export(intended_use)[: cls.MAX_LENGTH].rstrip(),
+            truncated=True,
+        )
 
     @staticmethod
     def _sanitize_as_in_export(intended_use: str) -> str:
@@ -302,7 +305,7 @@ class IntendedUsePatternExpander:
         reference_date: datetime.date,
         cache: dict,
         token_value_overrides: dict[str, str] | None = None,
-    ):
+    ) -> ExpandedIntendedUse:
         if token_value_overrides is None:
             token_value_overrides = {}
 

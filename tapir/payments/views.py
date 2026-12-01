@@ -84,6 +84,7 @@ from tapir.payments.services.payment_export_builder import PaymentExportBuilder
 from tapir.payments.services.payment_export_intended_use_builder import (
     PaymentExportIntendedUseBuilder,
 )
+from tapir.payments.types import ExpandedIntendedUse
 from tapir.payments.services.subscription_payments_rebuilder import (
     SubscriptionPaymentsRebuilder,
 )
@@ -745,7 +746,22 @@ class MandateReferencePreviewApiView(APIView):
         return f"{member.first_name} {member.last_name} #{member.member_no}"
 
 
-class PaymentIntendedUsePreviewContractsApiView(APIView):
+class BaseIntendedUsePreviewApiView(APIView):
+    EMPTY_PREVIEW = ExpandedIntendedUse(text="", truncated=False)
+
+    @classmethod
+    def _finalize_previews(cls, response_data: dict) -> None:
+        response_data["warning"] = (
+            "Der feste Text der Vorlage ist zu lang: In mindestens einer Vorschau wurde der Verwendungszweck "
+            f"auf {IntendedUsePatternExpander.MAX_LENGTH} Zeichen gekürzt."
+            if any(preview.truncated for preview in response_data["previews_new"])
+            else ""
+        )
+        for key in ["previews_old", "previews_new"]:
+            response_data[key] = [preview.text for preview in response_data[key]]
+
+
+class PaymentIntendedUsePreviewContractsApiView(BaseIntendedUsePreviewApiView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
@@ -763,8 +779,8 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
         payments = self._get_random_payments(cache=cache)
 
         response_data = {
-            "previews_old": ["" for _ in payments],
-            "previews_new": ["" for _ in payments],
+            "previews_old": [self.EMPTY_PREVIEW for _ in payments],
+            "previews_new": [self.EMPTY_PREVIEW for _ in payments],
             "error": "",
             "tokens": IntendedUseTokens.COMMON_TOKENS
             + IntendedUseTokens.CONTRACT_TOKENS,
@@ -793,6 +809,7 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
         except Exception as error:
             response_data["error"] = getattr(error, "message", repr(error))
 
+        self._finalize_previews(response_data)
         return Response(PaymentIntendedUsePreviewResponseSerializer(response_data).data)
 
     @classmethod
@@ -957,7 +974,7 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
         return products[0]
 
 
-class CreditIntendedUsePreviewJokerApiView(APIView):
+class CreditIntendedUsePreviewJokerApiView(BaseIntendedUsePreviewApiView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
@@ -976,8 +993,8 @@ class CreditIntendedUsePreviewJokerApiView(APIView):
         member_credits = [0 for _ in members_with_joker]
 
         response_data = {
-            "previews_old": ["" for _ in members_with_joker],
-            "previews_new": ["" for _ in members_with_joker],
+            "previews_old": [self.EMPTY_PREVIEW for _ in members_with_joker],
+            "previews_new": [self.EMPTY_PREVIEW for _ in members_with_joker],
             "error": "",
             "tokens": IntendedUseTokens.COMMON_TOKENS + IntendedUseTokens.JOKER_TOKENS,
             "credits": member_credits,
@@ -1013,6 +1030,7 @@ class CreditIntendedUsePreviewJokerApiView(APIView):
         except Exception as error:
             response_data["error"] = getattr(error, "message", repr(error))
 
+        self._finalize_previews(response_data)
         return Response(
             JokerCreditIntendedUsePreviewResponseSerializer(response_data).data
         )
@@ -1085,7 +1103,7 @@ class CreditIntendedUsePreviewJokerApiView(APIView):
             )
 
 
-class PaymentIntendedUsePreviewCoopSharesApiView(APIView):
+class PaymentIntendedUsePreviewCoopSharesApiView(BaseIntendedUsePreviewApiView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
@@ -1109,8 +1127,8 @@ class PaymentIntendedUsePreviewCoopSharesApiView(APIView):
             tokens = tokens + IntendedUseTokens.COOP_SHARE_INSTALMENT_TOKENS
 
         response_data = {
-            "previews_old": ["" for _ in payments],
-            "previews_new": ["" for _ in payments],
+            "previews_old": [self.EMPTY_PREVIEW for _ in payments],
+            "previews_new": [self.EMPTY_PREVIEW for _ in payments],
             "error": "",
             "tokens": tokens,
             "payments": payments,
@@ -1135,6 +1153,7 @@ class PaymentIntendedUsePreviewCoopSharesApiView(APIView):
         except Exception as error:
             response_data["error"] = getattr(error, "message", repr(error))
 
+        self._finalize_previews(response_data)
         return Response(PaymentIntendedUsePreviewResponseSerializer(response_data).data)
 
     @classmethod

@@ -4,6 +4,7 @@ from tapir.payments.config import IntendedUseTokens
 from tapir.payments.services.intended_use_pattern_expander import (
     IntendedUsePatternExpander,
 )
+from tapir.payments.types import ExpandedIntendedUse
 from tapir.wirgarten.tests.factories import GrowingPeriodFactory, MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
@@ -19,4 +20,4 @@ class TestExpandPatternJoker(TapirIntegrationTest):
             cache={},
         )
 
-        self.assertEqual("a" * 140, result)
+        self.assertEqual(ExpandedIntendedUse(text="a" * 140, truncated=True), result)

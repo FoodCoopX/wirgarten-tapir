@@ -8,6 +8,7 @@ from tapir.payments.services.intended_use_pattern_expander import (
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
+from tapir.payments.types import ExpandedIntendedUse
 from tapir.solidarity_contribution.tests.factories import SolidarityContributionFactory
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -79,7 +80,7 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             payment=self.payment,
             cache={},
             token_value_overrides={"monatsbeitrag_ohne_soli": "override value"},
-        )
+        ).text
 
         self.assertEqual("AA override value BB", result)
 
@@ -88,7 +89,7 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             pattern=f"{{{IntendedUseTokens.SITE_NAME}}}\n{{{IntendedUseTokens.FIRST_NAME}}} {{{IntendedUseTokens.LAST_NAME}}}\n{{{IntendedUseTokens.MEMBER_NUMBER_SHORT}}} {{{IntendedUseTokens.MEMBER_NUMBER_LONG}}} {{{IntendedUseTokens.MEMBER_NUMBER_WITHOUT_PREFIX}}}",
             payment=self.payment,
             cache={},
-        )
+        ).text
 
         self.assertEqual("TestSiteName\nJohn Doe\n123 PF00123 00123", result)
 
@@ -99,7 +100,7 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             pattern=f"{{{IntendedUseTokens.SITE_NAME}}}\n{{{IntendedUseTokens.FIRST_NAME}}} {{{IntendedUseTokens.LAST_NAME}}}\n{{{IntendedUseTokens.MEMBER_NUMBER_SHORT}}} {{{IntendedUseTokens.MEMBER_NUMBER_LONG}}} {{{IntendedUseTokens.MEMBER_NUMBER_WITHOUT_PREFIX}}}",
             payment=self.payment,
             cache={},
-        )
+        ).text
 
         self.assertEqual("TestSiteName\nJohn Doe\n0 PF00000 00000", result)
 
@@ -170,7 +171,7 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             pattern="\t\n\t   {vorname}\n{nachname}\n{zahlungsintervall}\n   \n\n\t",
             payment=self.payment,
             cache={},
-        )
+        ).text
 
         self.assertEqual("John\nDoe\nHalbjährlich", result)
 
@@ -179,26 +180,34 @@ class TestExpandPatternContracts(TapirIntegrationTest):
     ):
         result = self._expand_with_prefix("a" * 126)
 
-        self.assertEqual("a" * 126 + " 1×p1 u.a. end", result)
+        self.assertEqual(
+            ExpandedIntendedUse(text="a" * 126 + " 1×p1 u.a. end", truncated=False),
+            result,
+        )
 
     def test_expandPatternContracts_tooLongWithOneContract_allContractsReplacedByMarker(
         self,
     ):
         result = self._expand_with_prefix("a" * 130)
 
-        self.assertEqual("a" * 130 + " u.a. end", result)
+        self.assertEqual(
+            ExpandedIntendedUse(text="a" * 130 + " u.a. end", truncated=False), result
+        )
 
     def test_expandPatternContracts_lengthAfterSanitizingTooLong_contractsShortened(
         self,
     ):
         result = self._expand_with_prefix("ä" * 63)
 
-        self.assertEqual("ä" * 63 + " 1×p1 u.a. end", result)
+        self.assertEqual(
+            ExpandedIntendedUse(text="ä" * 63 + " 1×p1 u.a. end", truncated=False),
+            result,
+        )
 
     def test_expandPatternContracts_fixedPartsTooLong_truncatedToMaxLength(self):
         result = self._expand_with_prefix("a" * 141)
 
-        self.assertEqual("a" * 140, result)
+        self.assertEqual(ExpandedIntendedUse(text="a" * 140, truncated=True), result)
 
     def test_expandPatternContracts_contractListOverridden_overrideNotShortened(self):
         result = IntendedUsePatternExpander.expand_pattern_contracts(
@@ -208,7 +217,10 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             token_value_overrides={IntendedUseTokens.CONTRACT_LIST: "x" * 20},
         )
 
-        self.assertEqual("a" * 126 + " " + "x" * 13, result)
+        self.assertEqual(
+            ExpandedIntendedUse(text="a" * 126 + " " + "x" * 13, truncated=True),
+            result,
+        )
 
     def _expand_with_prefix(self, prefix: str):
         return IntendedUsePatternExpander.expand_pattern_contracts(
@@ -222,4 +234,4 @@ class TestExpandPatternContracts(TapirIntegrationTest):
             pattern=f"{{{token}}}",
             payment=self.payment,
             cache={},
-        )
+        ).text
