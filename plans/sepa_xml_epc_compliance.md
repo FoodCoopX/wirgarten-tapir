@@ -128,8 +128,9 @@ noted. Steps 1–6 touch `pain_008_xml_string_generator.py`, steps 7–8 the pur
      get validators (`PaymentParameterValidator`, empty allowed). They are not normalized on save; the
      export normalizes them.
    - `MandateReference.ref` is only written by `MandateReferenceProvider` (step 10).
-10. `MandateReferenceProvider.build_mandate_ref`: filter name tokens to the EPC set and apply the slash
-   rules. Optionally add space and `'` to `MandateReferencePatternValidator.ALLOWED_SYMBOLS`.
+10. `MandateReferenceProvider.build_mandate_ref`: name tokens keep only letters and digits (after
+   `unidecode`) before taking the first 5; the result gets the slash rules applied (`//` collapsed,
+   leading/trailing `/` removed), which also covers empty tokens and slashes in the pattern itself.
 11. `ParameterView.form_valid`: strip `\r` from string parameters before saving.
 12. Verwendungszweck editor: fake worst-case member gets one contract per product type (currently at
     most two), so the preview shows when shortening kicks in.
