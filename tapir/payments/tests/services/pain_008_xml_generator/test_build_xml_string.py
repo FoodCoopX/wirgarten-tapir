@@ -36,7 +36,7 @@ class TestBuildXmlString(TapirUnitTest):
         mock_parameter_value(
             cache=self.cache,
             key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER,
-            value="Test-creditor-id",
+            value="DE98ZZZ09999999999",
         )
         mock_parameter_value(
             cache=self.cache,
@@ -171,8 +171,7 @@ class TestBuildXmlString(TapirUnitTest):
         payment_1 = PaymentFactory.build(
             amount=Decimal("75.20"),
             type="Test type & Grün",
-            mandate_ref__member__first_name="Jörg",
-            mandate_ref__member__last_name="René",
+            mandate_ref__member__account_owner="Jörg René",
             subscription_payment_range_start=datetime.date(year=2019, month=9, day=17),
         )
 
@@ -216,8 +215,7 @@ class TestBuildXmlString(TapirUnitTest):
 
         payment_1 = PaymentFactory.build(
             amount=Decimal("75.20"),
-            mandate_ref__member__first_name="Jörg\r\n",
-            mandate_ref__member__last_name="René",
+            mandate_ref__member__account_owner="Jörg\r\nRené",
         )
 
         result_string = Pain008XmlStringGenerator.build_xml_string(
@@ -239,7 +237,168 @@ class TestBuildXmlString(TapirUnitTest):
             self._get_child("RmtInf/Ustrd", first_payment).text,
         )
 
-    def test_buildXmlString_organizationIbanHasSpaces_exportContainsIbanWithoutSpaces(
+    @patch.object(PaymentExportIntendedUseBuilder, "build_intended_use", autospec=True)
+    def test_buildXmlString_textsContainCharactersOutsideEpcSet_charactersReplaced(
+        self, mock_build_intended_use: MagicMock
+    ):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        mock_parameter_value(
+            cache=self.cache, key=ParameterKeys.SITE_NAME, value="Solawi <Süd> & Co_KG"
+        )
+        mock_build_intended_use.return_value = "Beitrag #13; 50% für *Gemüse*"
+
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__member__account_owner="Anna_Lena Müller@home",
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        tree = etree.XML(result_string)
+        self.assertEqual(
+            "Solawi Sued und Co KG",
+            self._get_child("CstmrDrctDbtInitn/GrpHdr/InitgPty/Nm", tree).text,
+        )
+        payment_information = self._get_child("CstmrDrctDbtInitn/PmtInf", tree)
+        self.assertEqual(
+            "Solawi Sued und Co KG",
+            self._get_child("Cdtr/Nm", payment_information).text,
+        )
+        first_payment = self._get_child("DrctDbtTxInf", payment_information)
+        self.assertEqual(
+            "Anna Lena Mueller home",
+            self._get_child("Dbtr/Nm", first_payment).text,
+        )
+        self.assertEqual(
+            "Beitrag 13 50 fuer Gemuese",
+            self._get_child("RmtInf/Ustrd", first_payment).text,
+        )
+
+    def test_buildXmlString_default_debtorNameIsAccountOwner(self):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__member__first_name="John",
+            mandate_ref__member__last_name="Doe",
+            mandate_ref__member__account_owner="Jane Doe",
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertEqual(
+            "Jane Doe",
+            self._get_child(
+                "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf/Dbtr/Nm",
+                etree.XML(result_string),
+            ).text,
+        )
+
+    def test_buildXmlString_namesLongerThan70Characters_namesTruncatedTo70(self):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        mock_parameter_value(
+            cache=self.cache, key=ParameterKeys.SITE_NAME, value="S" * 71
+        )
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"), mandate_ref__member__account_owner="A" * 71
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        tree = etree.XML(result_string)
+        self.assertEqual(
+            "S" * 70,
+            self._get_child("CstmrDrctDbtInitn/GrpHdr/InitgPty/Nm", tree).text,
+        )
+        payment_information = self._get_child("CstmrDrctDbtInitn/PmtInf", tree)
+        self.assertEqual("S" * 70, self._get_child("Cdtr/Nm", payment_information).text)
+        self.assertEqual(
+            "A" * 70,
+            self._get_child("DrctDbtTxInf/Dbtr/Nm", payment_information).text,
+        )
+
+    def test_buildXmlString_mandateReferenceWithDoubleSpace_mandateReferenceExportedUnchanged(
+        self,
+    ):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"), mandate_ref__ref="abc  DEF/1"
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertEqual(
+            "abc  DEF/1",
+            self._get_child(
+                "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf/DrctDbtTx/MndtRltdInf/MndtId",
+                etree.XML(result_string),
+            ).text,
+        )
+
+    def test_buildXmlString_memberIbanHasSpacesAndLowercase_exportContainsNormalizedIban(
+        self,
+    ):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__member__iban="de89 3704 0044 0532 0130 00",
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertEqual(
+            "DE89370400440532013000",
+            self._get_child(
+                "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf/DbtrAcct/Id/IBAN",
+                etree.XML(result_string),
+            ).text,
+        )
+
+    def test_buildXmlString_organizationIbanHasSpacesAndLowercase_exportContainsNormalizedIban(
         self,
     ):
         mock_timezone(
@@ -251,7 +410,7 @@ class TestBuildXmlString(TapirUnitTest):
         mock_parameter_value(
             cache=self.cache,
             key=ParameterKeys.PAYMENT_ORGANISATION_IBAN,
-            value="DE60 5001 0517 2436 2568 38",
+            value="de60 5001 0517 2436 2568 38",
         )
 
         payment_1 = PaymentFactory.build(amount=Decimal("75.20"), type="Test type")
@@ -301,7 +460,7 @@ class TestBuildXmlString(TapirUnitTest):
             self._get_child("CdtrAgt/FinInstnId/Othr/Id", payment_information).text,
         )
 
-    def test_buildXmlString_bicSetInConfig_setsCreditorInstitutionIdToBic(
+    def test_buildXmlString_bicSetInConfig_setsCreditorInstitutionIdToNormalizedBic(
         self,
     ):
         mock_timezone(
@@ -313,7 +472,7 @@ class TestBuildXmlString(TapirUnitTest):
         mock_parameter_value(
             cache=self.cache,
             key=ParameterKeys.PAYMENT_ORGANISATION_BIC,
-            value="TESTBIC1234",
+            value=" testbic 1234",
         )
 
         payment_1 = PaymentFactory.build(amount=Decimal("75.20"), type="Test type")
@@ -342,6 +501,19 @@ class TestBuildXmlString(TapirUnitTest):
                 cache=self.cache,
             )
 
+    def test_buildXmlString_zeroPayment_raisesGlobalError(self):
+        payment = PaymentFactory.build(amount=Decimal("0"))
+
+        with self.assertRaisesMessage(
+            Pain008XmlGlobalException,
+            "The value '0.00' is less than the minimum value allowed ('0.01')",
+        ):
+            Pain008XmlStringGenerator.build_xml_string(
+                payments=[payment],
+                collection_date=datetime.date(year=2019, month=9, day=17),
+                cache=self.cache,
+            )
+
     def test_buildXmlString_missingOrgIban_raisesGlobalError(self):
         payment = PaymentFactory.build(amount=Decimal("10"))
         mock_parameter_value(
@@ -353,6 +525,25 @@ class TestBuildXmlString(TapirUnitTest):
         with self.assertRaisesMessage(
             Pain008XmlGlobalException,
             "Der Parameter 'IBAN der Organisation' muss in der Konfig gesetzt werden",
+        ):
+            Pain008XmlStringGenerator.build_xml_string(
+                payments=[payment],
+                collection_date=datetime.date(year=2019, month=9, day=17),
+                cache=self.cache,
+            )
+
+    def test_buildXmlString_invalidOrgIdentifier_raisesGlobalError(self):
+        payment = PaymentFactory.build(amount=Decimal("10"))
+        mock_parameter_value(
+            cache=self.cache,
+            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER,
+            value="DE98 ZZZ 09999999999",
+        )
+
+        with self.assertRaisesMessage(
+            Pain008XmlGlobalException,
+            "Der Parameter 'Gläubiger-Identifikationsnummer' in der Konfig ist ungültig: 'DE98 ZZZ 09999999999'. "
+            "Erwartet wird z.B. 'DE98ZZZ09999999999', ohne Leerzeichen.",
         ):
             Pain008XmlStringGenerator.build_xml_string(
                 payments=[payment],
@@ -381,7 +572,7 @@ class TestBuildXmlString(TapirUnitTest):
     def test_buildXmlString_invalidMemberIban_raisesSGlobalError(self):
         payment = PaymentFactory.build(
             amount=Decimal("10"),
-            mandate_ref__member__iban="DE00 INVALID",
+            mandate_ref__member__iban="DE00#INVALID",
             mandate_ref__member__first_name="John",
             mandate_ref__member__last_name="Doe",
             mandate_ref__member__member_no=123,
@@ -389,7 +580,7 @@ class TestBuildXmlString(TapirUnitTest):
 
         with self.assertRaisesMessage(
             Pain008XmlGlobalException,
-            "The value 'DE00 INVALID' is not accepted by the pattern",
+            "The value 'DE00#INVALID' is not accepted by the pattern",
         ):
             Pain008XmlStringGenerator.build_xml_string(
                 payments=[payment],

@@ -112,7 +112,7 @@ class ConfigurationGenerator:
         ).update(value="DE00TEST")
         TapirParameter.objects.filter(
             key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER
-        ).update(value="TEST-IDENTIFIER")
+        ).update(value="DE98ZZZ09999999999")
 
         TapirParameter.objects.filter(
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES

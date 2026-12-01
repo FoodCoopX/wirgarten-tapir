@@ -136,3 +136,11 @@ class ParameterForm(forms.Form):
 
         for visible in self.visible_fields():
             visible.category = get_category(visible.name)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        # Browsers submit textarea line breaks as \r\n
+        for key, value in cleaned_data.items():
+            if isinstance(value, str):
+                cleaned_data[key] = value.replace("\r\n", "\n").replace("\r", "\n")
+        return cleaned_data

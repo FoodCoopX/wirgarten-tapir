@@ -3,6 +3,9 @@ import datetime
 from django.core.management.base import OutputWrapper
 from django.utils import timezone
 
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
@@ -191,8 +194,8 @@ class MemberImporter:
 
         map_from_row_header_to_converter = {
             "Geburtstag/Gründungsdatum": DataImportUtils.to_date,
-            "IBAN": lambda value: DataImportUtils.normalize_cell(value).replace(
-                " ", ""
+            "IBAN": lambda value: AccountIdentifierNormalizer.normalize(
+                DataImportUtils.normalize_cell(value)
             ),
         }
 

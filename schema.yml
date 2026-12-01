@@ -14402,6 +14402,8 @@ components:
             type: string
         error:
           type: string
+        warning:
+          type: string
         tokens:
           type: array
           items:
@@ -14422,6 +14424,7 @@ components:
       - previews_new
       - previews_old
       - tokens
+      - warning
     JokerRestriction:
       type: object
       properties:
@@ -16950,6 +16953,8 @@ components:
             type: string
         error:
           type: string
+        warning:
+          type: string
         tokens:
           type: array
           items:
@@ -16969,6 +16974,7 @@ components:
       - previews_new
       - previews_old
       - tokens
+      - warning
     PaymentList:
       type: object
       properties:

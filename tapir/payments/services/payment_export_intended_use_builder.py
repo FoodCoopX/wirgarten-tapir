@@ -61,7 +61,7 @@ class PaymentExportIntendedUseBuilder:
                 pattern=get_parameter_value(key=parameter_key, cache=cache),
                 payment=payment,
                 cache=cache,
-            )
+            ).text
         return IntendedUsePatternExpander.expand_pattern_coop_shares_bought(
             pattern=get_parameter_value(
                 key=(
@@ -77,7 +77,7 @@ class PaymentExportIntendedUseBuilder:
                 payment=payment, cache=cache
             ),
             cache=cache,
-        )
+        ).text
 
     @classmethod
     def get_number_of_coop_shares(cls, payment: Payment, cache: dict) -> int:
