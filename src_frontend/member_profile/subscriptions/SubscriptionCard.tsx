@@ -74,33 +74,6 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
       ? formatDateNumeric(nextContractStartDate)
       : undefined;
 
-    if (adminVersion) {
-      return (
-        <>
-          <p>Dieses Mitglied ist Fördermitglied.</p>
-          {nextStartDate ? (
-            <p>
-              Ab dem <strong>{nextStartDate}</strong> kann es Produktverträge
-              abschließen. Du kannst den Bestell-Wizard trotzdem öffnen und dort
-              eine Vertragsperiode ab diesem Datum wählen.
-            </p>
-          ) : (
-            <p>
-              Ändere zuerst unter „Mitglieder“ den Mitgliedschaftstyp; erst
-              danach sind Produktverträge möglich.
-              {earliestPossibleStart && (
-                <>
-                  {" "}
-                  Der nächste mögliche Vertragsstart ist der{" "}
-                  <strong>{earliestPossibleStart}</strong>.
-                </>
-              )}
-            </p>
-          )}
-        </>
-      );
-    }
-
     return (
       <>
         {nextStartDate ? (

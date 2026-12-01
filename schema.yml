@@ -5970,6 +5970,7 @@ paths:
         name: id
         schema:
           type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
         required: true
       tags:
       - pickup_locations
@@ -15648,8 +15649,21 @@ components:
         bestell_wizard_url_template:
           type: string
           format: uri
+        is_supporting_member_at_next_contract_start:
+          type: boolean
+        next_contract_start_date:
+          type: string
+          format: date
+          nullable: true
+        next_non_supporting_membership_start_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - bestell_wizard_url_template
+      - is_supporting_member_at_next_contract_start
+      - next_contract_start_date
+      - next_non_supporting_membership_start_date
       - product_types
       - subscriptions
     MissingTrigger:

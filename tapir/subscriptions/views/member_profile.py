@@ -7,6 +7,9 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from tapir.associations.services.member_supporting_membership_checker import (
+    MemberSupportingMembershipChecker,
+)
 from tapir.bestell_wizard.serializers import (
     BestellWizardCapacityCheckResponseSerializer,
 )
@@ -47,7 +50,11 @@ from tapir.wirgarten.models import Member, GrowingPeriod
 from tapir.wirgarten.service.products import (
     get_active_and_future_subscriptions,
 )
-from tapir.wirgarten.utils import check_permission_or_self, get_today
+from tapir.wirgarten.utils import (
+    check_permission_or_self,
+    get_today,
+    legal_status_is_association,
+)
 
 
 class GetMemberSubscriptionDataApiView(APIView):
@@ -57,7 +64,7 @@ class GetMemberSubscriptionDataApiView(APIView):
     )
     def get(self, request):
         member_id = request.query_params.get("member_id")
-        get_object_or_404(Member, id=member_id)
+        member = get_object_or_404(Member, id=member_id)
         check_permission_or_self(member_id, request)
         cache = {}
 
@@ -71,10 +78,37 @@ class GetMemberSubscriptionDataApiView(APIView):
             args=[member_id, "product_type_id"],
         )
 
+        is_supporting_member_at_next_contract_start = False
+        next_contract_start_date = None
+        next_non_supporting_membership_start_date = None
+        if legal_status_is_association(cache=cache):
+            next_contract_start_date = (
+                ContractStartDateCalculator.get_next_contract_start_date(
+                    reference_date=get_today(cache=cache),
+                    apply_buffer_time=True,
+                    cache=cache,
+                )
+            )
+            is_supporting_member_at_next_contract_start = (
+                MemberSupportingMembershipChecker.is_supporting_member(
+                    member=member,
+                    reference_date=next_contract_start_date,
+                    cache=cache,
+                )
+            )
+            next_non_supporting_membership_start_date = MemberSupportingMembershipChecker.get_next_non_supporting_membership_start_date(
+                member=member,
+                reference_date=next_contract_start_date,
+                cache=cache,
+            )
+
         data = {
             "subscriptions": subscriptions,
             "product_types": TapirCache.get_all_product_types(cache=cache),
             "bestell_wizard_url_template": bestell_wizard_url_template,
+            "is_supporting_member_at_next_contract_start": is_supporting_member_at_next_contract_start,
+            "next_contract_start_date": next_contract_start_date,
+            "next_non_supporting_membership_start_date": next_non_supporting_membership_start_date,
         }
 
         return Response(

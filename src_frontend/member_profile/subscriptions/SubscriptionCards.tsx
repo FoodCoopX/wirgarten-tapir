@@ -18,9 +18,6 @@ interface SubscriptionCardsProps {
   showContractEdit: boolean;
   contactEmail: string;
   adminVersion: boolean;
-  isSupportingMemberAtNextContractStart: boolean;
-  nextContractStartDate?: string;
-  nextNonSupportingMembershipStartDate?: string;
 }
 
 const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
@@ -28,9 +25,6 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   showContractEdit,
   contactEmail,
   adminVersion,
-  isSupportingMemberAtNextContractStart,
-  nextContractStartDate,
-  nextNonSupportingMembershipStartDate,
 }) => {
   const api = useApi(SubscriptionsApi);
   const [subscriptions, setSubscriptions] = useState<PublicSubscription[]>([]);
@@ -38,7 +32,15 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   const [loading, setLoading] = useState(true);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [bestellWizardUrlTemplate, setBestellWizardUrlTemplate] = useState("");
-
+  const [
+    isSupportingMemberAtNextContractStart,
+    setIsSupportingMemberAtNextContractStart,
+  ] = useState(false);
+  const [nextContractStartDate, setNextContractStartDate] = useState<string>();
+  const [
+    nextNonSupportingMembershipStartDate,
+    setNextNonSupportingMembershipStartDate,
+  ] = useState<string>();
   useEffect(() => {
     loadSubscriptions();
   }, []);
@@ -51,6 +53,13 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
         setProductTypes(sortProductTypes(response.productTypes));
         setSubscriptions(response.subscriptions);
         setBestellWizardUrlTemplate(response.bestellWizardUrlTemplate);
+        setIsSupportingMemberAtNextContractStart(
+          response.isSupportingMemberAtNextContractStart,
+        );
+        setNextContractStartDate(response.nextContractStartDate ?? undefined);
+        setNextNonSupportingMembershipStartDate(
+          response.nextNonSupportingMembershipStartDate ?? undefined,
+        );
       })
       .catch((error) =>
         handleRequestError(
