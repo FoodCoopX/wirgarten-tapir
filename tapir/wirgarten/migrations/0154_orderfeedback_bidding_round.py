@@ -5,7 +5,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wirgarten", "0153_subscription_price_mode"),
+        ("wirgarten", "0164_merge_20261201_1652"),
         ("bidding_round", "0004_bid_admin_confirmed_bid_entered_by_admin_and_more"),
     ]
 
