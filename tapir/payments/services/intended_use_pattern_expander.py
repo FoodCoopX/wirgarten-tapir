@@ -241,9 +241,7 @@ class IntendedUsePatternExpander:
             Pain008XmlStringGenerator,
         )
 
-        as_in_export = Pain008XmlStringGenerator.replace_special_characters(
-            intended_use
-        )
+        as_in_export = Pain008XmlStringGenerator.sanitize_text(intended_use)
         if len(as_in_export) > cls.MAX_LENGTH:
             raise ValidationError(
                 f"Der Verwendungszweck ist zu lang ({len(as_in_export)} Zeichen, maximal {cls.MAX_LENGTH}): '{as_in_export}'"

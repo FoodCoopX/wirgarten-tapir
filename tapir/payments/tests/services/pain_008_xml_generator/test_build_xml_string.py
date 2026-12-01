@@ -199,6 +199,46 @@ class TestBuildXmlString(TapirUnitTest):
             self._get_child("RmtInf/Ustrd", first_payment).text,
         )
 
+    @patch.object(PaymentExportIntendedUseBuilder, "build_intended_use", autospec=True)
+    def test_buildXmlString_textsContainCarriageReturns_carriageReturnsReplacedBySpaces(
+        self, mock_build_intended_use: MagicMock
+    ):
+        # Regression test for support ticket 278
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        mock_build_intended_use.return_value = (
+            "Test-site-name\r\nSuhr SOS0139\r\nLetzte Abbuchung"
+        )
+
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__member__first_name="Jörg\r\n",
+            mandate_ref__member__last_name="René",
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertNotIn(b"#13;", result_string)
+        first_payment = self._get_child(
+            "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf", etree.XML(result_string)
+        )
+        self.assertEqual(
+            "Joerg Rene",
+            self._get_child("Dbtr/Nm", first_payment).text,
+        )
+        self.assertEqual(
+            "Test-site-name Suhr SOS0139 Letzte Abbuchung",
+            self._get_child("RmtInf/Ustrd", first_payment).text,
+        )
+
     def test_buildXmlString_organizationIbanHasSpaces_exportContainsIbanWithoutSpaces(
         self,
     ):

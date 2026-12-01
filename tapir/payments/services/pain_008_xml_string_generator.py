@@ -81,40 +81,36 @@ class Pain008XmlStringGenerator:
             )
         )
 
+        for element in document.iter():
+            if element.text:
+                element.text = cls.sanitize_text(element.text)
+
         errors = cls._validate_document(document)
         if len(errors) > 0:
             raise Pain008XmlGlobalException(", ".join(errors))
 
-        document_as_bytes = etree.tostring(
+        return etree.tostring(
             document, pretty_print=True, xml_declaration=True, encoding="UTF-8"
         )
-        document_as_string = document_as_bytes.decode()
-        document_as_string = cls.replace_special_characters(document_as_string)
-        return document_as_string.encode()
 
     @classmethod
-    def replace_special_characters(cls, document_as_string: str):
+    def sanitize_text(cls, text: str) -> str:
         # Unidecode converts ö to o, not oe, so we convert german characters first.
         replacements = {
             "Ö": "Oe",
             "ö": "oe",
-            "Ä": "ae",
+            "Ä": "Ae",
             "ä": "ae",
-            "Ü": "ue",
+            "Ü": "Ue",
             "ü": "ue",
-            "&amp;": "und",
             "&": "und",
         }
-        updated_string = document_as_string
+        updated_string = text
         for before, after in replacements.items():
             updated_string = updated_string.replace(before, after)
 
         updated_string = unidecode(updated_string)
-        updated_string = " ".join(
-            updated_string.split()
-        )  # Replaces all whitespaces with spaces
-
-        return updated_string
+        return " ".join(updated_string.split())
 
     @classmethod
     def validate_single_payment(
