@@ -30,9 +30,25 @@ class TestSubscriptionPrerequisitesApplierApplyBankingData(TapirUnitTest):
             cache={},
         )
 
-        self.assertEqual("test_iban", member.iban)
+        self.assertEqual("TEST_IBAN", member.iban)
         self.assertEqual("test_account_owner", member.account_owner)
         self.assertEqual(self.now, member.sepa_consent)
+        mock_save.assert_called_once_with(member)
+
+    def test_applyBankingData_ibanWithSpacesAndLowercase_ibanNormalized(
+        self, mock_save: MagicMock
+    ):
+        member = MemberFactory.build(iban="")
+
+        SubscriptionPrerequisitesApplier.apply_banking_data(
+            member=member,
+            iban="de89 3704 0044 0532 0130 00",
+            account_owner="",
+            sepa_consent_given=False,
+            cache={},
+        )
+
+        self.assertEqual("DE89370400440532013000", member.iban)
         mock_save.assert_called_once_with(member)
 
     def test_applyBankingData_dataNotGiven_keepsExistingDataAndSavesMember(

@@ -23,7 +23,9 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         mock_validate_new_member_data: Mock,
     ):
         mock_waiting_list_entry = Mock()
-        mock_waiting_list_entry.product_wishes.exists.return_value = False
+        mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
+            False
+        )
         mock_waiting_list_entry.member = None
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
@@ -60,7 +62,9 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         mock_validate_new_member_data: Mock,
     ):
         mock_waiting_list_entry = Mock()
-        mock_waiting_list_entry.product_wishes.exists.return_value = False
+        mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
+            False
+        )
         mock_waiting_list_entry.member = Mock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
@@ -88,7 +92,9 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         self, mock_get_entry_by_id_and_validate_link_key: Mock
     ):
         mock_waiting_list_entry = Mock()
-        mock_waiting_list_entry.product_wishes.exists.return_value = False
+        mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
+            False
+        )
         mock_waiting_list_entry.member = Mock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
@@ -120,7 +126,9 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         self, mock_get_entry_by_id_and_validate_link_key: Mock
     ):
         mock_waiting_list_entry = Mock()
-        mock_waiting_list_entry.product_wishes.exists.return_value = True
+        mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
+            True
+        )
         mock_waiting_list_entry.member = Mock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
@@ -152,7 +160,9 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         self, mock_get_entry_by_id_and_validate_link_key: Mock
     ):
         mock_waiting_list_entry = Mock()
-        mock_waiting_list_entry.product_wishes.exists.return_value = True
+        mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
+            True
+        )
         mock_waiting_list_entry.member = Mock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
@@ -191,7 +201,9 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         mock_validate_new_member_data: Mock,
     ):
         mock_waiting_list_entry = Mock()
-        mock_waiting_list_entry.product_wishes.exists.return_value = True
+        mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
+            True
+        )
         mock_waiting_list_entry.member = None
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (

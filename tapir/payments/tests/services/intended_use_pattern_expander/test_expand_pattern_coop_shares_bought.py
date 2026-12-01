@@ -5,6 +5,7 @@ from tapir.payments.config import IntendedUseTokens
 from tapir.payments.services.intended_use_pattern_expander import (
     IntendedUsePatternExpander,
 )
+from tapir.payments.types import ExpandedIntendedUse
 from tapir.wirgarten.models import Member, Payment
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -121,6 +122,19 @@ class TestExpandPatternCoopSharesBought(TapirIntegrationTest):
 
         self.assertEqual("/", result)
 
+    def test_expandPatternCoopSharesBought_resultLongerThanMaxLength_truncatedToMaxLength(
+        self,
+    ):
+        result = IntendedUsePatternExpander.expand_pattern_coop_shares_bought(
+            pattern=f"{"a" * 141}{{{IntendedUseTokens.NUMBER_OF_COOP_SHARES}}}",
+            member=Mock(),
+            payment=Mock(),
+            number_of_shares=12,
+            cache={},
+        )
+
+        self.assertEqual(ExpandedIntendedUse(text="a" * 140, truncated=True), result)
+
     def _expand_token(self, token: str, member: Member, payment: Payment = None):
         return IntendedUsePatternExpander.expand_pattern_coop_shares_bought(
             pattern=f"{{{token}}}",
@@ -128,4 +142,4 @@ class TestExpandPatternCoopSharesBought(TapirIntegrationTest):
             payment=payment or Mock(),
             number_of_shares=12,
             cache={},
-        )
+        ).text

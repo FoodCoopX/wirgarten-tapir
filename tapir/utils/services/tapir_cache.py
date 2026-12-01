@@ -13,6 +13,8 @@ from tapir.bakery.models import (
     BreadDelivery,
 )
 from tapir.configuration.parameter import get_parameter_value
+from tapir.core.mailman_templates.mailman_template_name import MailmanTemplateName
+from tapir.core.models import MailingListTemplate
 from tapir.deliveries.models import (
     Joker,
     DeliveryDayAdjustment,
@@ -146,6 +148,28 @@ class TapirCache:
             },
         )
         return extra_email_by_address.get(address)
+
+    @classmethod
+    def get_all_mailing_list_templates(cls, cache: dict) -> list[MailingListTemplate]:
+        return get_from_cache_or_compute(
+            cache,
+            "all_mailing_list_templates",
+            lambda: list(MailingListTemplate.objects.all()),
+        )
+
+    @classmethod
+    def get_mailing_list_template(
+        cls, template_name: MailmanTemplateName, list_id: str | None, cache: dict
+    ) -> MailingListTemplate | None:
+        templates_by_name_and_list_id = get_from_cache_or_compute(
+            cache,
+            "mailing_list_templates_by_name_and_list_id",
+            lambda: {
+                (template.template_name, template.list_id): template
+                for template in cls.get_all_mailing_list_templates(cache=cache)
+            },
+        )
+        return templates_by_name_and_list_id.get((template_name, list_id))
 
     @classmethod
     def is_member_main_address(cls, address: str, cache: dict) -> bool:

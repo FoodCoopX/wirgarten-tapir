@@ -142,6 +142,9 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
 
   function buildRemovalText() {
     if (pendingRemoval === "extra") {
+      if (data?.external) {
+        return `Diese Adresse bekommt dann keine Mails mehr über ${data.extra?.memberFirstName}. Newsletter und Mailing-Listen bleiben bestehen.`;
+      }
       return `Diese Adresse bekommt dann keine Mails mehr über ${data?.extra?.memberFirstName} und wird von allen Mailing-Listen abgemeldet.`;
     }
     return "Diese Adresse bekommt dann keinen Newsletter mehr und wird von allen Mailing-Listen abgemeldet.";
@@ -174,6 +177,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           <SubscriptionManagementExtraCard
             extra={data.extra}
             saving={saving}
+            alsoExternal={data.external !== null}
             onSave={onSaveExtraCategories}
             onRemove={() => setPendingRemoval("extra")}
           />
@@ -182,6 +186,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           <SubscriptionManagementExternalCard
             external={data.external}
             saving={saving}
+            extraMemberFirstName={data.extra?.memberFirstName}
             onSave={onSaveExternal}
             onRemove={() => setPendingRemoval("external")}
           />
@@ -194,7 +199,11 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
         centered
       >
         <Modal.Header closeButton>
-          <h5 className={"mb-0"}>Wirklich entfernen?</h5>
+          <h5 className={"mb-0"}>
+            {pendingRemoval === "extra"
+              ? "Wirklich von allen E-Mails abmelden?"
+              : "Wirklich entfernen?"}
+          </h5>
         </Modal.Header>
         <Modal.Body>{buildRemovalText()}</Modal.Body>
         <Modal.Footer>
@@ -205,7 +214,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           />
           <TapirButton
             variant={"danger"}
-            text={"Entfernen"}
+            text={pendingRemoval === "extra" ? "Abmelden" : "Entfernen"}
             onClick={onConfirmRemoval}
             loading={saving}
           />

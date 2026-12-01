@@ -12,6 +12,9 @@ from rest_framework.views import APIView
 from tapir.mail.triggers.transactional_trigger import TransactionalTriggerData
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.associations.models import AssociationMembershipType
 from tapir.bestell_wizard.serializers import (
     BestellWizardConfirmOrderRequestSerializer,
@@ -523,6 +526,9 @@ class BestellWizardBaseDataApiView(APIView):
         ]
 
         response_data = self.build_simple_response_fields(self.cache)
+        response_data["association_deposit"] = AssociationDepositPolicy.get_settings(
+            self.cache
+        )
 
         trial_period_length_in_weeks = 0
         if get_parameter_value(

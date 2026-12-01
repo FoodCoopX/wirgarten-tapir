@@ -24,7 +24,7 @@ from tapir.utils.models import (
 from tapir.utils.services.data_import_utils import DataImportUtils
 from tapir.wirgarten.constants import NO_DELIVERY
 from tapir.wirgarten.models import Member, GrowingPeriod, Product, Subscription
-from tapir.wirgarten.utils import get_today
+from tapir.wirgarten.utils import get_today, get_now
 
 
 class SubscriptionImporter:
@@ -74,8 +74,6 @@ class SubscriptionImporter:
                 f"Member {member} should get a subscription for {product} but they don't have a pickup location"
             )
 
-        cancellation_ts = DataImportUtils.to_datetime(row.get("cancellation.ts"))
-
         trial_period_is_enabled = DataImportUtils.safe_bool(row.get("Probezeit"))
         trial_end_date_override = DataImportUtils.to_date(
             row.get("Ende Probezeit (Sonntag)")
@@ -97,6 +95,12 @@ class SubscriptionImporter:
         subscription = Subscription.objects.filter(
             member=member, product=product, start_date=start_date
         ).first()
+        cancellation_ts = cls.get_cancellation_ts(
+            cancellation_cell=row.get("cancellation.ts"),
+            end_date=end_date,
+            growing_period=growing_period,
+            existing_subscription=subscription,
+        )
 
         if subscription:
             if not update_existing:
@@ -154,6 +158,25 @@ class SubscriptionImporter:
         cls.update_trial_period_for_solidarity_contributions(member, subscription)
         BreadDeliveryService.ensure_bread_deliveries_for_member(member)
         return import_status
+
+    @staticmethod
+    def get_cancellation_ts(
+        cancellation_cell: str | None,
+        end_date: datetime.date,
+        growing_period: GrowingPeriod,
+        existing_subscription: Subscription | None,
+    ) -> datetime.datetime | None:
+        cancellation_ts = DataImportUtils.to_datetime(cancellation_cell)
+        if cancellation_ts is not None:
+            return cancellation_ts
+
+        if end_date >= growing_period.end_date:
+            return None
+
+        if existing_subscription and existing_subscription.cancellation_ts:
+            return existing_subscription.cancellation_ts
+
+        return get_now()
 
     @classmethod
     def updated_existing_subscription(

@@ -31,6 +31,8 @@ models/AdminSubscriptionChangeSubscriptionUnit.ts
 models/AdminSubscriptionChangeSubscriptionUnitStatusEnum.ts
 models/AssignmentLogEntry.ts
 models/AssignmentLogEntryStatusEnum.ts
+models/AssociationDepositDetails.ts
+models/AssociationDepositPaymentOptionEnum.ts
 models/AssociationMembership.ts
 models/AssociationMembershipType.ts
 models/AssociationMembershipTypePrice.ts
@@ -76,6 +78,7 @@ models/CancelSubscriptionsViewResponse.ts
 models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
+models/CollectAssociationDepositRequestRequest.ts
 models/ConfirmSubscriptionChangesRequestRequest.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
@@ -131,6 +134,7 @@ models/GroupedEmailDispatch.ts
 models/GrowingPeriod.ts
 models/GrowingPeriodRequest.ts
 models/GrowingPeriodWithDeliveryDayAdjustments.ts
+models/IncreaseAssociationDepositRequestRequest.ts
 models/Ingredient.ts
 models/IngredientRequest.ts
 models/Joker.ts
@@ -155,6 +159,8 @@ models/MailingListRecipient.ts
 models/MailingListRecipientExtraEmailMember.ts
 models/MailingListSubscribeExternalRecipientRequestRequest.ts
 models/MailingListSubscribeInternalRecipientRequestRequest.ts
+models/MailingListTemplate.ts
+models/MailingListTemplateUpdateRequestRequest.ts
 models/MandateReferencePreviewResponse.ts
 models/Member.ts
 models/MemberAssociationMembershipDetails.ts
@@ -292,6 +298,7 @@ models/ProductType.ts
 models/ProductTypeAccordionInBestellWizard.ts
 models/ProductTypeAccordionInBestellWizardRequest.ts
 models/ProductTypesAndConfig.ts
+models/PublicAssociationDepositSettings.ts
 models/PublicConfirmWaitingListEntryRequestRequest.ts
 models/PublicPickupLocation.ts
 models/PublicProduct.ts

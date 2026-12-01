@@ -173,6 +173,28 @@ class TestExistingMemberUpdatesAssociationMembershipApiView(TapirIntegrationTest
         mock_fire_action.assert_not_called()
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_post_ibanWithSpacesAndLowercase_ibanStoredNormalized(self, _: Mock):
+        member = MemberFactory.create(iban=None)
+        self.client.force_login(member)
+        membership_type = AssociationMembershipTypeFactory.create()
+
+        post_data = {
+            "member_id": member.id,
+            "association_membership_type_id": membership_type.id,
+            "iban": "nl76 rabo 8675 6639 43",
+            "account_owner": "test_account_owner",
+        }
+        response = self.client.post(
+            reverse("associations:existing_member_updates_membership"),
+            data=json.dumps(post_data),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        member.refresh_from_db()
+        self.assertEqual("NL76RABO8675663943", member.iban)
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_memberNeedsBankingDataAndBankingDataGiven_bankingDataUpdatedAndLogEntryCreatedAndEmailSent(
         self, mock_fire_action: Mock
     ):
