@@ -15,7 +15,6 @@ import SubscriptionCard from "./SubscriptionCard.tsx";
 
 interface SubscriptionCardsProps {
   memberId: string;
-  csrfToken: string;
   showContractEdit: boolean;
   contactEmail: string;
   adminVersion: boolean;
@@ -26,7 +25,6 @@ interface SubscriptionCardsProps {
 
 const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   memberId,
-  csrfToken,
   showContractEdit,
   contactEmail,
   adminVersion,
@@ -34,7 +32,7 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   nextContractStartDate,
   nextNonSupportingMembershipStartDate,
 }) => {
-  const api = useApi(SubscriptionsApi, csrfToken);
+  const api = useApi(SubscriptionsApi);
   const [subscriptions, setSubscriptions] = useState<PublicSubscription[]>([]);
   const [productTypes, setProductTypes] = useState<PublicProductType[]>([]);
   const [loading, setLoading] = useState(true);

@@ -6,17 +6,18 @@ import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
-import { getCsrfToken } from "../utils/getCsrfToken.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import MailingListCreateModal from "./MailingListCreateModal.tsx";
 import MailingListTable from "./MailingListTable.tsx";
+import MailingListTemplatesModal from "./MailingListTemplatesModal.tsx";
 
 const MailingListCard: React.FC = () => {
-  const api = useApi(CoreApi, getCsrfToken());
+  const api = useApi(CoreApi);
   const [mailingListsLoading, setMailingListsLoading] = useState(true);
   const [mailingLists, setMailingLists] = useState<MailingListAdmin[]>([]);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showTemplatesModal, setShowTemplatesModal] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -119,6 +120,12 @@ const MailingListCard: React.FC = () => {
                 <span className={"d-flex gap-2"}>
                   <TapirHelpButton text={buildHelpText()} width={"600px"} />
                   <TapirButton
+                    icon={"description"}
+                    text={"Vorlagen"}
+                    variant={"outline-secondary"}
+                    onClick={() => setShowTemplatesModal(true)}
+                  />
+                  <TapirButton
                     icon={"add"}
                     text={"Mailing-List erzeugen"}
                     variant={"outline-primary"}
@@ -146,6 +153,11 @@ const MailingListCard: React.FC = () => {
         show={showCreateModal}
         onHide={() => setShowCreateModal(false)}
         loadData={loadData}
+        setToastDatas={setToastDatas}
+      />
+      <MailingListTemplatesModal
+        show={showTemplatesModal}
+        onHide={() => setShowTemplatesModal(false)}
         setToastDatas={setToastDatas}
       />
       <TapirToastContainer

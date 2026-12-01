@@ -28,7 +28,7 @@ class TestExportAllUnexportedPayments(TapirIntegrationTest):
             key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, value="NL88ABNA2011060885"
         )
         cls._set_parameter(
-            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, value="test_id"
+            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, value="DE98ZZZ09999999999"
         )
         cls._set_parameter(
             key=ParameterKeys.PAYMENT_INTENDED_USE_ENABLE_CUSTOM, value=False

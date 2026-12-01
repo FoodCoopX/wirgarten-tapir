@@ -3,7 +3,7 @@ from unittest.mock import patch, Mock
 
 from django.urls import reverse
 from rest_framework import status
-from tapir_mail.triggers.transactional_trigger import (
+from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
 )
@@ -155,6 +155,26 @@ class TestMemberBankDataApiView(TapirIntegrationTest):
         self.assertEqual(user.id, trigger_data.recipient_id_in_base_queryset)
         self.assertIsNone(trigger_data.recipient_outside_of_base_queryset)
         self.assertEqual({}, trigger_data.token_data)
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_patch_ibanWithSpacesAndLowercase_ibanStoredNormalized(self, _: Mock):
+        user = MemberFactory.create(is_superuser=False)
+        self.client.force_login(user)
+
+        response = self.client.patch(
+            reverse("coop:member_banking_data"),
+            data={
+                "member_id": user.id,
+                "account_owner": "New Owner",
+                "iban": "nl41 abna 3195 1993 19",
+                "sepa_consent": True,
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertEqual("NL41ABNA3195199319", user.iban)
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_patch_adminTriesToUpdateDataOfOtherMember_dataUpdatedAndMailSentAndLogEntryCreated(

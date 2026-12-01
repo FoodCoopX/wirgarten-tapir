@@ -6,7 +6,7 @@ from unittest.mock import patch, Mock
 
 from django.urls import reverse
 from keycloak import KeycloakPutError
-from tapir_mail.triggers.transactional_trigger import (
+from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
     TransactionalTrigger,
 )
@@ -15,19 +15,25 @@ from tapir.accounts.services.email_verification_service import EmailVerification
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
+from tapir.associations.models import AssociationDepositTransaction
 from tapir.associations.models import AssociationMembership
 from tapir.associations.tests.factories import AssociationMembershipTypeFactory
+from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
 from tapir.core.config import (
     LEGAL_STATUS_COOPERATIVE,
     LEGAL_STATUS_COMPANY,
     LEGAL_STATUS_ASSOCIATION,
 )
+from tapir.core.services.member_extra_email_address_releaser import (
+    MemberExtraEmailAddressReleaser,
+)
 from tapir.waiting_list.tests.factories import WaitingListEntryFactory
-from tapir.wirgarten.constants import WEEKLY
+from tapir.wirgarten.constants import WEEKLY, NO_DELIVERY
 from tapir.wirgarten.mail_events import Events
 from tapir.wirgarten.models import (
     CoopShareTransaction,
     Member,
+    Payment,
     MemberPickupLocation,
     OrderFeedback,
     WaitingListEntry,
@@ -44,6 +50,7 @@ from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
     ProductFactory,
     ProductPriceFactory,
+    PaymentFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
@@ -114,7 +121,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.assertEqual(0, WaitingListEntry.objects.count())
 
     @patch(
-        "tapir_mail.triggers.transactional_trigger.TransactionalTrigger.fire_action",
+        "tapir.mail.triggers.transactional_trigger.TransactionalTrigger.fire_action",
         autospec=True,
     )
     def test_post_waitingListEntryWithoutStartDateAndNoGrowingPeriodOnCurrentStartDate_startsContractOnFollowingGrowingPeriod(
@@ -314,6 +321,7 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
                 "solidarity_contribution_start_date": "11.05.2026",
                 "monthly_total": "22,00",
                 "payment_rhythm": "Halbjährlich",
+                "association_deposit_agreed_amount": "",
             },
             trigger_data.token_data,
         )
@@ -361,6 +369,43 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.assertEqual(1, AssociationMembership.objects.count())
         membership = AssociationMembership.objects.get()
         self.assertEqual(membership_type, membership.type)
+
+    @patch.object(MemberExtraEmailAddressReleaser, "release_address", autospec=True)
+    def test_post_default_releasesTheAddressFromExtraEmails(
+        self, mock_release_address: Mock
+    ):
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(),
+            member=None,
+            email="john@example.com",
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(
+                {
+                    "entry_id": str(entry.id),
+                    "link_key": str(entry.confirmation_link_key),
+                    "account_owner": "John Doe",
+                    "iban": "NL35ABNA7806242643",
+                    "sepa_allowed": True,
+                    "contract_accepted": True,
+                    "number_of_coop_shares": 2,
+                    "payment_rhythm": "semiannually",
+                    "solidarity_contribution": 0,
+                    "association_membership_type_id": None,
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assert_order_confirmed(response.json())
+        mock_release_address.assert_called_once_with(
+            address="john@example.com", actor=None
+        )
 
     def test_post_memberNumbersAreAssignedOnRegistration_memberGetsCreatedWithNumber(
         self,
@@ -655,3 +700,220 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
             response.json(),
         )
         self.assertFalse(Member.objects.exists())
+
+    def _prepare_deposit_confirmation(self, with_product: bool = False):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(),
+            member=None,
+            email="deposit-waiting@example.test",
+        )
+        mock_timezone(test=self, now=datetime.datetime(2026, 11, 5, 12))
+        GrowingPeriodFactory.create(
+            start_date=datetime.date(2026, 1, 1), end_date=datetime.date(2027, 12, 31)
+        )
+        if with_product:
+            product = ProductFactory.create(type__delivery_cycle=NO_DELIVERY[0])
+            ProductPriceFactory.create(
+                product=product, price=30, valid_from=datetime.date(2026, 1, 1)
+            )
+            WaitingListProductWish.objects.create(
+                waiting_list_entry=entry, product=product, quantity=1
+            )
+        membership_type = AssociationMembershipTypeFactory.create()
+        return entry, {
+            "entry_id": entry.id,
+            "link_key": str(entry.confirmation_link_key),
+            "account_owner": "Test Mitglied",
+            "iban": "NL35ABNA7806242643",
+            "sepa_allowed": True,
+            "contract_accepted": True,
+            "number_of_coop_shares": 0,
+            "payment_rhythm": "semiannually",
+            "solidarity_contribution": 0,
+            "association_membership_type_id": membership_type.id,
+        }
+
+    def test_post_newMemberAgreesDeposit_createsPaymentForMember(self):
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
+        data["association_deposit_amount"] = "200"
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        member = AssociationMembership.objects.get().member
+        self.assertEqual(
+            Decimal("200"),
+            AssociationDepositTransaction.objects.get(member=member)
+            .payments.get()
+            .amount,
+        )
+
+    def test_post_voluntarySupportingDeposit_createsSinglePayment(self):
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        data["association_deposit_amount"] = "200"
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        deposit = AssociationDepositTransaction.objects.get()
+        self.assertEqual(
+            AssociationMembership.objects.get().member_id, deposit.member_id
+        )
+        self.assertEqual(Decimal("200"), deposit.payments.get().amount)
+
+    def test_post_exemptSupportingMemberWithoutDepositAndConsent_createsNoDeposit(self):
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        data.update(association_deposit_amount="0", sepa_allowed=False)
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertIsNone(
+            AssociationMembership.objects.get().deposit_agreement_requested_at
+        )
+
+    def test_post_depositWithoutProductAndSepaConsent_rejectsBeforeExternalUserCreation(
+        self,
+    ):
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        data.update(association_deposit_amount="200", sepa_allowed=False)
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_not_confirmed(
+            response.json(), "SEPA-Mandat muss erlaubt sein"
+        )
+        self.mock_keycloak_client.create_user.assert_not_called()
+
+    def test_post_zeroQuantityWaitingWish_doesNotRequireSupportingDeposit(self):
+        entry, data = self._prepare_deposit_confirmation()
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        WaitingListProductWish.objects.create(
+            waiting_list_entry=entry, product=ProductFactory.create(), quantity=0
+        )
+        data.update(sepa_allowed=False, contract_accepted=False)
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+
+    def test_post_positiveWaitingWish_requiresDepositEvenIfSupportersAreExempt(self):
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_not_confirmed(
+            response.json(), "Die Mindesteinlage beträgt 200,00 €."
+        )
+        self.assertTrue(WaitingListEntry.objects.filter(id=entry.id).exists())
+        self.mock_keycloak_client.create_user.assert_not_called()
+
+    def test_post_newMemberRequestsIndividualAgreement_recordsRequestWithoutDeposit(
+        self,
+    ):
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, value=True
+        )
+        data["association_deposit_payment_option"] = "individual_agreement"
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertIsNotNone(
+            AssociationMembership.objects.get().deposit_agreement_requested_at
+        )
+
+    def test_post_existingMemberWithDeposit_keepsSinglePayment(self):
+        entry, data = self._prepare_deposit_confirmation(with_product=True)
+        member = MemberFactory.create(email=entry.email)
+        AssociationMembership.objects.create(
+            member=member,
+            type_id=data["association_membership_type_id"],
+            start_date=datetime.date(2026, 1, 1),
+        )
+        deposit = AssociationDepositTransaction.objects.create(
+            member=member,
+            transaction_type=AssociationDepositTransaction.Type.SUBSCRIPTION,
+            amount=200,
+            valid_at=datetime.date(2026, 1, 1),
+        )
+        payment = PaymentFactory.create(
+            association_deposit_transaction=deposit,
+            mandate_ref__member=member,
+            amount=200,
+            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+        )
+        entry.member = member
+        entry.save(update_fields=["member"])
+        data["association_deposit_amount"] = "200"
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertEqual(
+            [payment.id],
+            list(
+                Payment.objects.filter(
+                    association_deposit_transaction__member=member
+                ).values_list("id", flat=True)
+            ),
+        )

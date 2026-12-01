@@ -10,14 +10,13 @@ import AssociationMembershipTypeCreateModal from "./AssociationMembershipTypeCre
 import AssociationMembershipTypeTable from "./AssociationMembershipTypeTable.tsx";
 
 interface AssociationMembershipsConfigProps {
-  csrfToken: string;
   introEnabled: boolean;
 }
 
 const AssociationMembershipsConfigBase: React.FC<
   AssociationMembershipsConfigProps
-> = ({ csrfToken, introEnabled }) => {
-  const api = useApi(AssociationsApi, csrfToken);
+> = ({ introEnabled }) => {
+  const api = useApi(AssociationsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [membershipTypes, setMembershipTypes] = useState<
     AssociationMembershipType[]
@@ -105,7 +104,6 @@ const AssociationMembershipsConfigBase: React.FC<
         <AssociationMembershipTypeTable
           membershipTypes={membershipTypes}
           setToastDatas={setToastDatas}
-          csrfToken={csrfToken}
           loadData={loadMembershipTypes}
         />
       </>
@@ -135,7 +133,6 @@ const AssociationMembershipsConfigBase: React.FC<
         </Col>
       </Row>
       <AssociationMembershipTypeCreateModal
-        csrfToken={csrfToken}
         show={showCreateModal}
         onHide={() => setShowCreateModal(false)}
         onCreated={() => {

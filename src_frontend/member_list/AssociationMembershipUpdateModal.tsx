@@ -21,7 +21,6 @@ import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface AssociationMembershipUpdateModalProps {
   memberId: string;
-  csrfToken: string;
   show: boolean;
   onHide: () => void;
   reloadData: () => void;
@@ -33,15 +32,14 @@ const AssociationMembershipUpdateModal: React.FC<
   AssociationMembershipUpdateModalProps
 > = ({
   memberId,
-  csrfToken,
   show,
   onHide,
   reloadData,
   setToastDatas,
   nextContractStartDate,
 }) => {
-  const associationApi = useApi(AssociationsApi, csrfToken);
-  const coopApi = useApi(CoopApi, csrfToken);
+  const associationApi = useApi(AssociationsApi);
+  const coopApi = useApi(CoopApi);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [membershipTypes, setMembershipTypes] = useState<

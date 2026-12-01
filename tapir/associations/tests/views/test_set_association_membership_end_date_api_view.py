@@ -3,7 +3,7 @@ from unittest.mock import patch, Mock
 
 from django.urls import reverse
 from rest_framework import status
-from tapir_mail.triggers.transactional_trigger import (
+from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
 )
@@ -86,6 +86,7 @@ class SetAssociationMembershipEndDateApiView(TapirIntegrationTest):
                     "end_date_before": "31.12.2000",
                     "end_date_after": "01.01.2021",
                     "membership_type_name": "test type name",
+                    "association_deposit_agreed_amount": "",
                 },
                 recipient_id_in_base_queryset=member.id,
             )

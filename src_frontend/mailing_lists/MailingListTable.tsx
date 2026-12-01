@@ -5,11 +5,11 @@ import ConfirmDeleteModal from "../components/ConfirmDeleteModal.tsx";
 import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
-import { getCsrfToken } from "../utils/getCsrfToken.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import MailingListEditModal from "./MailingListEditModal.tsx";
 import MailingListHeldMessagesModal from "./MailingListHeldMessagesModal.tsx";
 import MailingListManageRecipientsModal from "./MailingListManageRecipientsModal.tsx";
+import MailingListTemplatesModal from "./MailingListTemplatesModal.tsx";
 
 interface MailingListsTableProps {
   mailingLists: MailingListAdmin[];
@@ -24,7 +24,7 @@ const MailingListTable: React.FC<MailingListsTableProps> = ({
   setMailingLists,
   loadData,
 }) => {
-  const api = useApi(CoreApi, getCsrfToken());
+  const api = useApi(CoreApi);
   const [listSelectedForDeletion, setListSelectedForDeletion] =
     useState<MailingListAdmin>();
   const [listSelectedForManagement, setListSelectedForManagement] =
@@ -32,6 +32,8 @@ const MailingListTable: React.FC<MailingListsTableProps> = ({
   const [listSelectedForEdit, setListSelectedForEdit] =
     useState<MailingListAdmin>();
   const [listSelectedForModeration, setListSelectedForModeration] =
+    useState<MailingListAdmin>();
+  const [listSelectedForTemplates, setListSelectedForTemplates] =
     useState<MailingListAdmin>();
   const [deleting, setDeleting] = useState(false);
 
@@ -119,6 +121,13 @@ const MailingListTable: React.FC<MailingListsTableProps> = ({
                     onClick={() => setListSelectedForEdit(mailingList)}
                   />
                   <TapirButton
+                    icon={"description"}
+                    variant={"outline-primary"}
+                    size={"sm"}
+                    tooltip={"Vorlagen"}
+                    onClick={() => setListSelectedForTemplates(mailingList)}
+                  />
+                  <TapirButton
                     icon={"delete"}
                     variant={"outline-danger"}
                     size={"sm"}
@@ -168,6 +177,14 @@ const MailingListTable: React.FC<MailingListsTableProps> = ({
           loadData={loadData}
           setToastDatas={setToastDatas}
           mailingList={listSelectedForEdit}
+        />
+      )}
+      {listSelectedForTemplates && (
+        <MailingListTemplatesModal
+          show={true}
+          onHide={() => setListSelectedForTemplates(undefined)}
+          setToastDatas={setToastDatas}
+          listName={listSelectedForTemplates.name}
         />
       )}
     </>

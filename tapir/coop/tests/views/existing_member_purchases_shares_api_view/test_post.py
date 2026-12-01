@@ -4,7 +4,7 @@ from unittest.mock import patch, Mock
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
-from tapir_mail.triggers.transactional_trigger import (
+from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
 )
@@ -69,6 +69,29 @@ class TestExistingMemberPurchasesSharesAPIView(TapirIntegrationTest):
 
         self.assertEqual(1, CoopShareTransaction.objects.count())
         self.assertEqual(2, CoopShareTransaction.objects.get().quantity)
+
+    def test_post_memberGivesIbanWithSpacesAndLowercase_ibanStoredNormalized(self):
+        GrowingPeriodFactory.create(
+            start_date=get_today() - datetime.timedelta(days=100)
+        )
+        member = MemberFactory.create(
+            is_superuser=False, iban="", account_owner="", sepa_consent=None
+        )
+        self.client.force_login(member)
+
+        data = {
+            "member_id": member.id,
+            "number_of_shares_to_add": 2,
+            "iban": "nl41 abna 3195 1993 19",
+            "account_owner": "test_owner",
+        }
+        response = self.client.post(
+            reverse("coop:existing_member_purchases_shares"), data
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        member.refresh_from_db()
+        self.assertEqual("NL41ABNA3195199319", member.iban)
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_adminPurchaseSharesForAnotherMember_executePurchase(

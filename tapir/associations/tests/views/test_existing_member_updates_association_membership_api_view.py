@@ -4,7 +4,7 @@ from unittest.mock import patch, Mock
 
 from django.urls import reverse
 from rest_framework import status
-from tapir_mail.triggers.transactional_trigger import TransactionalTrigger
+from tapir.mail.triggers.transactional_trigger import TransactionalTrigger
 
 from tapir.accounts.models import UpdateTapirUserLogEntry
 from tapir.associations.models import (
@@ -171,6 +171,28 @@ class TestExistingMemberUpdatesAssociationMembershipApiView(TapirIntegrationTest
         self.assertFalse(AssociationMembership.objects.exists())
         self.assertFalse(AssociationMembershipCreatedLogEntry.objects.exists())
         mock_fire_action.assert_not_called()
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_post_ibanWithSpacesAndLowercase_ibanStoredNormalized(self, _: Mock):
+        member = MemberFactory.create(iban=None)
+        self.client.force_login(member)
+        membership_type = AssociationMembershipTypeFactory.create()
+
+        post_data = {
+            "member_id": member.id,
+            "association_membership_type_id": membership_type.id,
+            "iban": "nl76 rabo 8675 6639 43",
+            "account_owner": "test_account_owner",
+        }
+        response = self.client.post(
+            reverse("associations:existing_member_updates_membership"),
+            data=json.dumps(post_data),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        member.refresh_from_db()
+        self.assertEqual("NL76RABO8675663943", member.iban)
 
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     def test_post_memberNeedsBankingDataAndBankingDataGiven_bankingDataUpdatedAndLogEntryCreatedAndEmailSent(

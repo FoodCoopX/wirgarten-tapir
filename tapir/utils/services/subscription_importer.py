@@ -24,7 +24,7 @@ from tapir.utils.models import (
 from tapir.utils.services.data_import_utils import DataImportUtils
 from tapir.wirgarten.constants import NO_DELIVERY
 from tapir.wirgarten.models import Member, GrowingPeriod, Product, Subscription
-from tapir.wirgarten.utils import get_today
+from tapir.wirgarten.utils import get_today, get_now
 
 
 class SubscriptionImporter:
@@ -32,7 +32,9 @@ class SubscriptionImporter:
     def import_subscription(cls, row: dict[str, str], update_existing: bool):
         # VertragNr,Zeitstempel,E-Mail-Adresse,Tapir-ID,Mitgliedernummer,Probevertrag,Vertragsbeginn,[S-Ernteanteil],[M-Ernteanteil],[L-Ernteanteil],[XL-Ernteanteil],product,Quantity,"Gesamtzahlung",Vertragsgrundsätze,Abholort,Email-Adressen,Ernteanteilsreduzierung/erhöhung,consent_widerruf,consent_vertragsgrundsätze,cancellation.ts
 
-        member_no = DataImportUtils.safe_int(row.get("Mitgliedernummer"), default=-1)
+        member_no = DataImportUtils.parse_member_number(
+            value=row.get("Mitgliedernummer"), cache={}
+        )
         email = DataImportUtils.normalize_cell(row.get("Email"))
         email = EmailNormaliser.normalise(email)
         member = cls.get_member_by_number_or_email(member_no=member_no, email=email)
@@ -72,8 +74,6 @@ class SubscriptionImporter:
                 f"Member {member} should get a subscription for {product} but they don't have a pickup location"
             )
 
-        cancellation_ts = DataImportUtils.to_datetime(row.get("cancellation.ts"))
-
         trial_period_is_enabled = DataImportUtils.safe_bool(row.get("Probezeit"))
         trial_end_date_override = DataImportUtils.to_date(
             row.get("Ende Probezeit (Sonntag)")
@@ -95,6 +95,12 @@ class SubscriptionImporter:
         subscription = Subscription.objects.filter(
             member=member, product=product, start_date=start_date
         ).first()
+        cancellation_ts = cls.get_cancellation_ts(
+            cancellation_cell=row.get("cancellation.ts"),
+            end_date=end_date,
+            growing_period=growing_period,
+            existing_subscription=subscription,
+        )
 
         if subscription:
             if not update_existing:
@@ -153,6 +159,25 @@ class SubscriptionImporter:
         BreadDeliveryService.ensure_bread_deliveries_for_member(member)
         return import_status
 
+    @staticmethod
+    def get_cancellation_ts(
+        cancellation_cell: str | None,
+        end_date: datetime.date,
+        growing_period: GrowingPeriod,
+        existing_subscription: Subscription | None,
+    ) -> datetime.datetime | None:
+        cancellation_ts = DataImportUtils.to_datetime(cancellation_cell)
+        if cancellation_ts is not None:
+            return cancellation_ts
+
+        if end_date >= growing_period.end_date:
+            return None
+
+        if existing_subscription and existing_subscription.cancellation_ts:
+            return existing_subscription.cancellation_ts
+
+        return get_now()
+
     @classmethod
     def updated_existing_subscription(
         cls,
@@ -207,8 +232,8 @@ class SubscriptionImporter:
         return MEMBER_IMPORT_STATUS_UPDATED
 
     @staticmethod
-    def get_member_by_number_or_email(member_no: int, email: str):
-        if member_no != -1:
+    def get_member_by_number_or_email(member_no: int | None, email: str):
+        if member_no is not None:
             member = Member.objects.filter(member_no=member_no).first()
             if member:
                 return member

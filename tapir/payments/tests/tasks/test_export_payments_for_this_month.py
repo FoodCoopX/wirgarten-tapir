@@ -22,7 +22,7 @@ class TestExportPaymentsForThisMonth(TapirIntegrationTest):
             key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, value="NL88ABNA2011060885"
         )
         cls._set_parameter(
-            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, value="test_id"
+            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, value="DE98ZZZ09999999999"
         )
         growing_period = GrowingPeriodFactory.create(
             start_date=datetime.date(year=2019, month=1, day=1)

@@ -6,6 +6,7 @@ from django.db import transaction
 
 from tapir.accounts.models import TapirUser
 from tapir.configuration.parameter import get_parameter_value
+from tapir.payments.services.payment_due_date_calculator import PaymentDueDateCalculator
 from tapir.coop.models import CoopSharesPurchasedLogEntry
 from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
@@ -77,8 +78,8 @@ class CoopSharePurchaseHandler:
         cls, coop_share_transaction: CoopShareTransaction, cache: dict
     ) -> Payment:
         return Payment.objects.create(
-            due_date=cls.get_payment_due_date(
-                shares_valid_at=coop_share_transaction.valid_at, cache=cache
+            due_date=PaymentDueDateCalculator.get_first_due_date_on_or_after(
+                earliest_date=coop_share_transaction.valid_at, cache=cache
             ),
             amount=coop_share_transaction.total_price,
             mandate_ref=coop_share_transaction.mandate_ref,
@@ -94,8 +95,8 @@ class CoopSharePurchaseHandler:
         instalment_amount = get_parameter_value(
             key=ParameterKeys.COOP_SHARES_INSTALMENT_AMOUNT, cache=cache
         )
-        first_due_date = cls.get_payment_due_date(
-            shares_valid_at=coop_share_transaction.valid_at, cache=cache
+        first_due_date = PaymentDueDateCalculator.get_first_due_date_on_or_after(
+            earliest_date=coop_share_transaction.valid_at, cache=cache
         )
         number_of_instalments = int(
             coop_share_transaction.total_price / instalment_amount
@@ -115,15 +116,6 @@ class CoopSharePurchaseHandler:
                 for index in range(number_of_instalments)
             ]
         )
-
-    @classmethod
-    def get_payment_due_date(cls, shares_valid_at: datetime.date, cache: dict):
-        due_date = shares_valid_at.replace(day=1) + relativedelta(
-            day=get_parameter_value(ParameterKeys.PAYMENT_DUE_DAY, cache=cache)
-        )
-        if due_date < shares_valid_at:
-            due_date = due_date + relativedelta(months=1)
-        return due_date
 
     @classmethod
     def send_warning_mail_if_necessary(

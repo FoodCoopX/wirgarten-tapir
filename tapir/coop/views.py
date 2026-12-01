@@ -14,8 +14,17 @@ from rest_framework.exceptions import (
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from tapir_mail.models import EmailConfigurationDispatch, StaticSegmentRecipient
-from tapir_mail.triggers.transactional_trigger import (
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
+from tapir.core.services.mailman.mailing_list_unsubscriber import (
+    MailingListUnsubscriber,
+)
+from tapir.mail.models import EmailConfigurationDispatch, StaticSegmentRecipient
+from tapir.mail.services.media_library_uploader_releaser import (
+    MediaLibraryUploaderReleaser,
+)
+from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
 )
@@ -154,7 +163,7 @@ class ExistingMemberPurchasesSharesApiView(APIView):
                 pay_in_instalments=False,
             )
             if needs_banking_data:
-                member.iban = iban
+                member.iban = AccountIdentifierNormalizer.normalize(iban)
                 member.account_owner = account_owner
                 member.sepa_consent = get_now(cache=self.cache)
                 member.save()
@@ -341,11 +350,29 @@ class DeleteMemberApiView(APIView):
                 override_recipients__0__recipient_id_in_base_queryset=member.id,
             ).delete()
 
+            addresses = [member.email] + list(
+                member.memberextraemail_set.filter(
+                    confirmed_on__isnull=False
+                ).values_list("email", flat=True)
+            )
+            MediaLibraryUploaderReleaser.release_uploads_of_user(user=member)
             member.delete()
+            transaction.on_commit(
+                lambda: self._unsubscribe_addresses(addresses=addresses),
+                robust=True,
+            )
 
             KeycloakUserDeleteService.delete_user_if_exists(user=member)
 
         return Response("deleted")
+
+    @staticmethod
+    def _unsubscribe_addresses(addresses: list[str]):
+        cache = {}
+        for address in addresses:
+            MailingListUnsubscriber.unsubscribe_if_address_unused(
+                email=address, cache=cache
+            )
 
 
 class MemberBankDataApiView(APIView):
@@ -389,7 +416,7 @@ class MemberBankDataApiView(APIView):
         member_before = freeze_for_log(member)
 
         member.account_owner = serializer.validated_data["account_owner"]
-        member.iban = iban
+        member.iban = AccountIdentifierNormalizer.normalize(iban)
         member.sepa_consent = get_now(cache={})
 
         with transaction.atomic():
@@ -694,7 +721,7 @@ class MemberEmailApiView(APIView):
         email_before = member.email
         member_before = freeze_for_log(member)
         MailChangeService.apply_mail_change(
-            user=member, new_email=new_email, cache=self.cache
+            user=member, new_email=new_email, actor=actor, cache=self.cache
         )
         UpdateTapirUserLogEntry().populate(
             old_frozen=member_before,

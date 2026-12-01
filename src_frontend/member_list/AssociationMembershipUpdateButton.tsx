@@ -7,13 +7,12 @@ import { ToastData } from "../types/ToastData.ts";
 import AssociationMembershipUpdateModal from "./AssociationMembershipUpdateModal.tsx";
 
 interface AssociationMembershipUpdateButtonProps {
-  csrfToken: string;
   nextContractStartDate?: string;
 }
 
 const AssociationMembershipUpdateButton: React.FC<
   AssociationMembershipUpdateButtonProps
-> = ({ csrfToken, nextContractStartDate }) => {
+> = ({ nextContractStartDate }) => {
   const [showModal, setShowModal] = useState(false);
   const [memberId, setMemberId] = useState();
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -38,7 +37,6 @@ const AssociationMembershipUpdateButton: React.FC<
       {memberId && (
         <AssociationMembershipUpdateModal
           memberId={memberId}
-          csrfToken={csrfToken}
           show={showModal}
           onHide={() => setShowModal(false)}
           reloadData={() => location.reload()}

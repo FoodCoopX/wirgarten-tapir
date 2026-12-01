@@ -2,15 +2,27 @@ import datetime
 from decimal import Decimal
 
 from keycloak import KeycloakPutError
-from tapir_mail.models import MailCategory, MailCategoryMode
-from tapir_mail.service.external_recipient_manager import ExternalRecipientManager
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
+from tapir.mail.models import MailCategory, MailCategoryMode
+from tapir.mail.services.external_recipient_manager import ExternalRecipientManager
 
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_verification_service import EmailVerificationService
+from tapir.core.services.member_extra_email_address_releaser import (
+    MemberExtraEmailAddressReleaser,
+)
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
+from tapir.associations.services.association_deposit_signup_handler import (
+    AssociationDepositSignupHandler,
+)
 from tapir.associations.models import AssociationMembershipType
 from tapir.associations.services.association_membership_change_handler import (
     AssociationMembershipChangeHandler,
@@ -144,6 +156,17 @@ class BestellWizardOrderFulfiller:
                 actor=actor,
             )
 
+        if association_membership is not None and association_deposits_enabled(cache):
+            AssociationDepositSignupHandler.create_signup_deposit(
+                membership=association_membership,
+                amount=validated_serializer_data["association_deposit_amount"],
+                payment_option=validated_serializer_data[
+                    "association_deposit_payment_option"
+                ],
+                actor=actor,
+                cache=cache,
+            )
+
         solidarity_contribution_start_date = contract_start_date
         if len(subscriptions) == 0 and coop_share_transaction is not None:
             solidarity_contribution_start_date = coop_share_transaction.valid_at
@@ -223,14 +246,17 @@ class BestellWizardOrderFulfiller:
             is_student=is_student,
             username=personal_data["email"]
         )
+        member.iban = AccountIdentifierNormalizer.normalize(member.iban)
         MemberDeliveryAddressSetter.apply_delivery_address_input(
             target=member, delivery_address_input=delivery_address_input
         )
         member.save()
+        actor = request.user if request.user.is_authenticated else member
+        MemberExtraEmailAddressReleaser.release_address(
+            address=member.email, actor=actor
+        )
         MemberNumberService.assign_member_number_if_eligible(
-            member,
-            cache=cache,
-            actor=request.user if request.user.is_authenticated else member,
+            member, cache=cache, actor=actor
         )
 
         KeycloakUserManager.create_keycloak_user_if_necessary(

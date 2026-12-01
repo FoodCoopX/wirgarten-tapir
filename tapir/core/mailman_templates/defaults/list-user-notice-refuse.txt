@@ -1,0 +1,9 @@
+Deine Anfrage an die Mailingliste "${display_name}"
+
+    ${request}
+
+wurde von einer Moderator*in mit folgender Begründung abgelehnt:
+
+${reason}
+
+Bei Fragen wende dich bitte an ${owner_email}.

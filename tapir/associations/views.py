@@ -1,3 +1,9 @@
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
 import datetime
 
 from django.contrib.auth.mixins import PermissionRequiredMixin
@@ -15,13 +21,16 @@ from rest_framework.exceptions import (
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from tapir_mail.triggers.transactional_trigger import (
+from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
 )
 
 from tapir.accounts.models import UpdateTapirUserLogEntry
 from tapir.associations.apps import AssociationsConfig
+from tapir.associations.services.association_deposit_mail_token_provider import (
+    AssociationDepositMailTokenProvider,
+)
 from tapir.associations.models import (
     AssociationMembershipType,
     AssociationMembershipTypePrice,
@@ -202,6 +211,7 @@ class MemberAssociationMembershipDetails(APIView):
                 {
                     "memberships": memberships,
                     "order_wizard_url": order_wizard_url,
+                    "deposits_enabled": association_deposits_enabled(cache),
                     "contact_email": get_parameter_value(
                         ParameterKeys.SITE_EMAIL, cache=cache
                     ),
@@ -376,7 +386,7 @@ class ExistingMemberUpdatesAssociationMembershipApiView(APIView):
 
             if update_banking_data:
                 frozen_before = freeze_for_log(member)
-                member.iban = iban
+                member.iban = AccountIdentifierNormalizer.normalize(iban)
                 member.account_owner = account_owner
                 member.sepa_consent = get_now(cache=cache)
                 member.save()
@@ -445,7 +455,10 @@ class SetAssociationMembershipEndDateApiView(APIView):
                         "end_date_before": format_date(end_date_before),
                         "end_date_after": format_date(membership.end_date),
                         "membership_type_name": membership.type.name,
-                    },
+                    }
+                    | AssociationDepositMailTokenProvider.build_tokens(
+                        member=membership.member, cache=cache
+                    ),
                 ),
             )
 

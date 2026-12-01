@@ -3,6 +3,9 @@ import datetime
 from django.core.management.base import OutputWrapper
 from django.utils import timezone
 
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
@@ -46,6 +49,7 @@ DELIVERY_ADDRESS_COLUMNS = {
     "Lieferadresse PLZ": "delivery_postcode",
     "Lieferadresse Ort": "delivery_city",
 }
+DELIVERY_DROP_OFF_LOCATION_COLUMN = "Alternativer Ablageort"
 
 
 class MemberImporter:
@@ -60,7 +64,9 @@ class MemberImporter:
         if DataImportUtils.is_row_empty(row):
             return None
 
-        member_no = int(DataImportUtils.normalize_cell(row.get("Nr")))
+        member_no = DataImportUtils.parse_member_number(value=row.get("Nr"), cache={})
+        if member_no is None:
+            raise TapirDataImportException("Missing member number in column 'Nr'")
         member = Member.objects.filter(member_no=member_no).first()
 
         if member:
@@ -188,8 +194,8 @@ class MemberImporter:
 
         map_from_row_header_to_converter = {
             "Geburtstag/Gründungsdatum": DataImportUtils.to_date,
-            "IBAN": lambda value: DataImportUtils.normalize_cell(value).replace(
-                " ", ""
+            "IBAN": lambda value: AccountIdentifierNormalizer.normalize(
+                DataImportUtils.normalize_cell(value)
             ),
         }
 
@@ -243,6 +249,9 @@ class MemberImporter:
         if cls.update_delivery_address(member=member, row=row):
             member_updated = True
 
+        if cls.update_delivery_drop_off_location(member=member, row=row):
+            member_updated = True
+
         target_mail = cls.build_mail(row=row, member_no=member.member_no)
         if DataImportUtils.update_if_diff(
             member,
@@ -284,16 +293,35 @@ class MemberImporter:
                 member_updated = True
         return member_updated
 
+    @staticmethod
+    def update_delivery_drop_off_location(member: Member, row: dict[str, str]) -> bool:
+        if not DataImportUtils.is_cell_filled(
+            row=row, column=DELIVERY_DROP_OFF_LOCATION_COLUMN
+        ):
+            return False
+
+        return DataImportUtils.update_if_diff(
+            member,
+            "delivery_drop_off_location",
+            DataImportUtils.normalize_cell(row.get(DELIVERY_DROP_OFF_LOCATION_COLUMN)),
+        )
+
     @classmethod
     def build_mail(cls, row: dict[str, str], member_no: int):
         target_mail = DataImportUtils.normalize_cell(row.get("Mailadresse"))
         if target_mail == "":
-            return f"team+missing_mail_katringer_{member_no}@foodcoopx.de"
+            return cls.build_missing_mail(member_no=member_no, cache={})
 
         with_suffix = cls.build_mail_with_suffix(
             original_mail=target_mail, member_no=member_no
         )
         return EmailNormaliser.normalise(with_suffix)
+
+    @staticmethod
+    def build_missing_mail(member_no: int, cache: dict):
+        contact_mail = get_parameter_value(key=ParameterKeys.SITE_EMAIL, cache=cache)
+        prefix, domain = contact_mail.split("@", maxsplit=1)
+        return EmailNormaliser.normalise(f"{prefix}+missing_mail_{member_no}@{domain}")
 
     @classmethod
     def build_mail_with_suffix(cls, original_mail: str, member_no: int):

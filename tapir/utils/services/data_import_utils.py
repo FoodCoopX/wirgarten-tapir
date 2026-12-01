@@ -1,7 +1,15 @@
 import datetime
+from decimal import Decimal, InvalidOperation
+
+from django.core.exceptions import ValidationError
+from django.core.validators import DecimalValidator, MinValueValidator
 
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
+
+from tapir.configuration.parameter import get_parameter_value
+from tapir.utils.exceptions import TapirDataImportException
+from tapir.wirgarten.parameter_keys import ParameterKeys
 
 
 class DataImportUtils:
@@ -20,6 +28,18 @@ class DataImportUtils:
             return int(v)
         except (TypeError, ValueError):
             return default
+
+    @classmethod
+    def parse_member_number(cls, value: str | None, cache: dict) -> int | None:
+        value = cls.normalize_cell(value)
+        if value == "":
+            return None
+
+        prefix = get_parameter_value(ParameterKeys.MEMBER_NUMBER_PREFIX, cache=cache)
+        try:
+            return int(value.removeprefix(prefix))
+        except ValueError:
+            raise TapirDataImportException(f"Invalid member number: '{value}'")
 
     @classmethod
     def safe_float(cls, v, default=0.0):
@@ -105,3 +125,14 @@ class DataImportUtils:
     @staticmethod
     def is_row_empty(row: dict):
         return not any(DataImportUtils.normalize_cell(v) for v in row.values())
+
+    @staticmethod
+    def parse_amount(row: dict[str, str], column: str) -> Decimal:
+        value = DataImportUtils.normalize_cell(row.get(column))
+        try:
+            amount = Decimal(str(value).replace(",", ".") or "0")
+        except InvalidOperation as error:
+            raise ValidationError(f"Ungültiger Betrag in {column}.") from error
+        DecimalValidator(8, 2)(amount)
+        MinValueValidator(Decimal("0"))(amount)
+        return amount

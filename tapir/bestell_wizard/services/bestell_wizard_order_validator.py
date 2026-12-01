@@ -5,6 +5,9 @@ from django.shortcuts import get_object_or_404
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.associations.models import AssociationMembershipType
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.bestell_wizard.services.questionnaire_source_service import (
     QuestionnaireSourceService,
 )
@@ -128,6 +131,19 @@ class BestellWizardOrderValidator:
                 cache=cache,
             )
 
+            AssociationDepositPolicy.validate_registration_selection(
+                amount=validated_serializer_data["association_deposit_amount"],
+                has_products=any(
+                    quantity > 0
+                    for cart in ("shopping_cart_order", "shopping_cart_waiting_list")
+                    for quantity in validated_serializer_data[cart].values()
+                ),
+                cache=cache,
+                payment_option=validated_serializer_data[
+                    "association_deposit_payment_option"
+                ],
+            )
+
         cls.validate_distribution_channels(
             validated_serializer_data["distribution_channels"], cache=cache
         )
@@ -218,7 +234,7 @@ class BestellWizardOrderValidator:
         )
 
         if not RequiredProductTypesValidator.does_order_contain_all_required_product_types(
-            order=order
+            order=order, cache=cache
         ):
             raise ValidationError("Manche Pflichtprodukte fehlen in der Bestellung")
 

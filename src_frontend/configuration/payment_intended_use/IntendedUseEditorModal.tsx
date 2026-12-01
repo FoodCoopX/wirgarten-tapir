@@ -43,11 +43,12 @@ const IntendedUseEditorModal: React.FC<IntendedUseEditorModalProps> = ({
   outerPattern,
   setOuterPattern,
 }) => {
-  const paymentsApi = useApi(PaymentsApi, "unused");
+  const paymentsApi = useApi(PaymentsApi);
   const [loading, setLoading] = useState(false);
   const [innerPreviews, setInnerPreviews] = useState<string[]>([]);
   const [outerPreviews, setOuterPreviews] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
   const [tokens, setTokens] = useState<string[]>([]);
   const [innerPattern, setInnerPattern] = useState("");
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -125,6 +126,7 @@ const IntendedUseEditorModal: React.FC<IntendedUseEditorModalProps> = ({
         setInnerPreviews(response.previewsNew);
         setOuterPreviews(response.previewsOld);
         setError(response.error);
+        setWarning(response.warning);
         setTokens(response.tokens);
         if ("credits" in response) {
           setCredits(response.credits);
@@ -300,6 +302,11 @@ const IntendedUseEditorModal: React.FC<IntendedUseEditorModalProps> = ({
               ))}
             </div>
           </Row>
+          {warning && (
+            <Row className={"mt-4"}>
+              <Alert variant={"warning"}>{warning}</Alert>
+            </Row>
+          )}
           <Row className={"mt-4"}>{buildPreviews()}</Row>
         </Container>
       </Modal.Body>

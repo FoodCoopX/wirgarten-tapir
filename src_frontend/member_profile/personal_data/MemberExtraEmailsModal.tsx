@@ -1,16 +1,25 @@
 import "dayjs/locale/de";
 import React, { useEffect, useState } from "react";
-import { Form, ListGroup, Modal, Spinner } from "react-bootstrap";
+import {
+  Badge,
+  ButtonGroup,
+  Form,
+  ListGroup,
+  Modal,
+  Spinner,
+} from "react-bootstrap";
+import { v4 as uuidv4 } from "uuid";
 import { CoreApi, MemberExtraEmail } from "../../api-client";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
+import { addToast } from "../../utils/addToast.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 interface MemberExtraEmailsModalProps {
   memberId: string;
-  csrfToken: string;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -18,23 +27,31 @@ interface MemberExtraEmailsModalProps {
 
 const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
   memberId,
-  csrfToken,
   setToastDatas,
   show,
   onHide,
 }) => {
-  const api = useApi(CoreApi, csrfToken);
+  const api = useApi(CoreApi);
   const [extraEmails, setExtraEmails] = useState<MemberExtraEmail[]>([]);
   const [explanationText, setExplanationText] = useState("");
+  const [confirmationLinkValidityDays, setConfirmationLinkValidityDays] =
+    useState(0);
+  const [managementLinkValidityHours, setManagementLinkValidityHours] =
+    useState(0);
+  const [hasMailCategories, setHasMailCategories] = useState(false);
+  const [mailingListsEnabled, setMailingListsEnabled] = useState(false);
   const [newAddress, setNewAddress] = useState("");
   const [newFirstName, setNewFirstName] = useState("");
   const [newLastName, setNewLastName] = useState("");
+  const [newReceivesDirectMails, setNewReceivesDirectMails] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [sendingLinkId, setSendingLinkId] = useState<string>();
   const [selectedForEdit, setSelectedForEdit] = useState<MemberExtraEmail>();
   const [editFirstName, setEditFirstName] = useState("");
   const [editLastName, setEditLastName] = useState("");
+  const [editReceivesDirectMails, setEditReceivesDirectMails] = useState(true);
 
   useEffect(() => {
     if (!show) return;
@@ -51,6 +68,10 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       .then((response) => {
         setExtraEmails(response.extraMails);
         setExplanationText(response.explanationText);
+        setConfirmationLinkValidityDays(response.confirmationLinkValidityDays);
+        setManagementLinkValidityHours(response.managementLinkValidityHours);
+        setHasMailCategories(response.hasMailCategories);
+        setMailingListsEnabled(response.mailingListsEnabled);
       })
       .catch((error) =>
         handleRequestError(
@@ -72,6 +93,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
           extraEmail: newAddress,
           firstName: newFirstName,
           lastName: newLastName,
+          receivesDirectMails: newReceivesDirectMails,
         },
       })
       .then(() => setNewAddress(""))
@@ -104,6 +126,36 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       .finally(() => setDeleting(false));
   }
 
+  function onSendManagementLink(extraEmail: MemberExtraEmail) {
+    setSendingLinkId(extraEmail.id);
+
+    api
+      .coreApiMemberExtraEmailSendManagementLinkCreate({
+        memberExtraEmailSendManagementLinkRequestRequest: {
+          extraEmailId: extraEmail.id!,
+        },
+      })
+      .then(() =>
+        addToast(
+          {
+            id: uuidv4(),
+            variant: "success",
+            title: "Link gesendet",
+            message: `${extraEmail.email} hat einen Link zur Verwaltung der Abos bekommen.`,
+          },
+          setToastDatas,
+        ),
+      )
+      .catch((error) =>
+        handleRequestError(
+          error,
+          "Fehler beim Senden des Links",
+          setToastDatas,
+        ),
+      )
+      .finally(() => setSendingLinkId(undefined));
+  }
+
   function onUpdate(extraEmail: MemberExtraEmail) {
     setSaving(true);
 
@@ -113,6 +165,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
           extraEmailId: extraEmail.id,
           firstName: editFirstName,
           lastName: editLastName,
+          receivesDirectMails: editReceivesDirectMails,
         },
       })
       .then(loadData)
@@ -124,6 +177,79 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
         ),
       )
       .finally(() => setSaving(false));
+  }
+
+  const subscriptionsLabel = [
+    hasMailCategories && "Mail-Kategorien",
+    mailingListsEnabled && "Mailinglisten",
+  ]
+    .filter(Boolean)
+    .join(" und ");
+  const offersDirectMailsChoice = subscriptionsLabel !== "";
+
+  function buildDirectMailsCheckbox(
+    id: string,
+    checked: boolean,
+    setChecked: (checked: boolean) => void,
+  ) {
+    if (!offersDirectMailsChoice) {
+      return null;
+    }
+
+    return (
+      <div className={"d-flex align-items-center gap-2"}>
+        <Form.Check
+          id={id}
+          label={"Erhält auch persönliche Mails"}
+          checked={checked}
+          onChange={(event) => setChecked(event.target.checked)}
+        />
+        <TapirHelpButton
+          buttonSize={"sm"}
+          title={"Persönliche Mails"}
+          text={
+            <>
+              <p>
+                Die Adresse bekommt dann eine Kopie aller Mails, die an dich
+                persönlich gehen:
+              </p>
+              <ul>
+                <li>
+                  automatische Mails zu deiner Mitgliedschaft, z. B. zu
+                  Verträgen, Änderungen, Kündigung und Abholung
+                </li>
+                <li>
+                  Rundmails an alle Mitglieder oder an einen Teil davon, zu dem
+                  du gehörst, z. B. alle an deinem Abholort
+                </li>
+              </ul>
+              <p>
+                Bei der Bestätigung übernimmt sie außerdem deine Anmeldungen zu{" "}
+                {subscriptionsLabel}. Setzt du den Haken erst später, werden
+                keine Anmeldungen übernommen.
+              </p>
+              <p className={"mb-0"}>
+                Ohne Haken bekommt sie nur die Mails der {subscriptionsLabel},
+                für die sie angemeldet ist. Das kann sie über den Link aus „Link
+                senden“ selbst ändern. Mails zum Login, z. B. zum Zurücksetzen
+                des Passworts, gehen immer nur an deine Hauptadresse.
+              </p>
+            </>
+          }
+        />
+      </div>
+    );
+  }
+
+  function buildSendLinkHelpText(extraEmail: MemberExtraEmail) {
+    const options = subscriptionsLabel
+      ? `selbst einstellen, welche ${subscriptionsLabel} sie bekommt, oder die Verbindung zu dir trennen`
+      : "die Verbindung zu dir trennen";
+    return (
+      `Schickt eine Mail an ${extraEmail.email}, nicht an dich. ` +
+      `Mit dem Link darin kann die Person ${options}. ` +
+      `Der Link ist ${managementLinkValidityHours} Stunden gültig.`
+    );
   }
 
   function getTable() {
@@ -139,7 +265,22 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
       <ListGroup variant={"flush"}>
         {extraEmails.map((extraEmail) => (
           <ListGroup.Item key={extraEmail.id} className={"px-0"}>
-            <div className={"fw-bold text-break"}>{extraEmail.email}</div>
+            <div className={"d-flex justify-content-between gap-2"}>
+              <div className={"fw-bold text-break"}>{extraEmail.email}</div>
+              {offersDirectMailsChoice && (
+                <div>
+                  <Badge
+                    bg={
+                      extraEmail.receivesDirectMails ? "primary" : "secondary"
+                    }
+                  >
+                    {extraEmail.receivesDirectMails
+                      ? "Persönliche Mails"
+                      : `Nur ${subscriptionsLabel}`}
+                  </Badge>
+                </div>
+              )}
+            </div>
             {selectedForEdit == extraEmail ? (
               <div className={"d-flex flex-column gap-2 my-2"}>
                 <Form.Control
@@ -158,6 +299,11 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                     setEditLastName(event.target.value);
                   }}
                 />
+                {buildDirectMailsCheckbox(
+                  `edit_extra_receives_direct_mails_${extraEmail.id}`,
+                  editReceivesDirectMails,
+                  setEditReceivesDirectMails,
+                )}
               </div>
             ) : (
               <div>
@@ -169,12 +315,41 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                 "d-flex flex-wrap justify-content-between align-items-center gap-2"
               }
             >
-              <small className={"text-muted"}>
-                {extraEmail.confirmedOn
-                  ? "Bestätigt am " + formatDateNumeric(extraEmail.confirmedOn)
-                  : "Nicht bestätigt"}
-              </small>
+              {extraEmail.confirmedOn ? (
+                <small className={"text-muted"}>
+                  Bestätigt am {formatDateNumeric(extraEmail.confirmedOn)}
+                </small>
+              ) : (
+                <div className={"d-flex align-items-center gap-1"}>
+                  <small className={"text-muted"}>Nicht bestätigt</small>
+                  <TapirHelpButton
+                    buttonSize={"sm"}
+                    text={
+                      "Der Bestätigungslink in der Mail ist " +
+                      confirmationLinkValidityDays +
+                      " Tage gültig. Ist er abgelaufen, ist diese zusätzliche Mailadresse zu löschen und neu anzulegen."
+                    }
+                  />
+                </div>
+              )}
               <div className={"d-flex gap-2"}>
+                {extraEmail.confirmedOn && (
+                  <ButtonGroup size={"sm"}>
+                    <TapirButton
+                      variant={"outline-secondary"}
+                      icon={"send"}
+                      text={"Link senden"}
+                      size={"sm"}
+                      onClick={() => onSendManagementLink(extraEmail)}
+                      loading={sendingLinkId === extraEmail.id}
+                    />
+                    <TapirHelpButton
+                      buttonSize={"sm"}
+                      title={"Link senden"}
+                      text={buildSendLinkHelpText(extraEmail)}
+                    />
+                  </ButtonGroup>
+                )}
                 {selectedForEdit == extraEmail ? (
                   <TapirButton
                     variant={"primary"}
@@ -191,6 +366,9 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                     onClick={() => {
                       setEditFirstName(extraEmail.firstName);
                       setEditLastName(extraEmail.lastName);
+                      setEditReceivesDirectMails(
+                        extraEmail.receivesDirectMails ?? true,
+                      );
                       setSelectedForEdit(extraEmail);
                     }}
                     loading={saving}
@@ -251,6 +429,11 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                     onChange={(event) => setNewLastName(event.target.value)}
                   />
                 </Form.Group>
+                {buildDirectMailsCheckbox(
+                  "new_extra_receives_direct_mails",
+                  newReceivesDirectMails,
+                  setNewReceivesDirectMails,
+                )}
                 <TapirButton
                   variant={"primary"}
                   icon={"add_circle"}

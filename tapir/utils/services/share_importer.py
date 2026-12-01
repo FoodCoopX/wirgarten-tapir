@@ -5,6 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_share_purchase_handler import CoopSharePurchaseHandler
+from tapir.payments.services.payment_due_date_calculator import PaymentDueDateCalculator
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
 from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_SKIPPED,
@@ -34,7 +35,10 @@ class ShareImporter:
         number_of_shares = DataImportUtils.safe_int(row.get("Anzahl Anteile"))
         transfer_member = None
         transaction_valid_at = DataImportUtils.to_date(row.get("Datum"))
-        member_no = DataImportUtils.normalize_cell(row.get("Mitgliedsnummer"))
+        cache = {}
+        member_no = DataImportUtils.parse_member_number(
+            value=row.get("Mitgliedsnummer"), cache=cache
+        )
 
         try:
             member = Member.objects.get(member_no=member_no)
@@ -46,8 +50,8 @@ class ShareImporter:
         if DataImportUtils.normalize_cell(row.get("Übertragungspartner")) != "":
             try:
                 transfer_member = Member.objects.get(
-                    member_no=DataImportUtils.normalize_cell(
-                        row.get("Übertragungspartner")
+                    member_no=DataImportUtils.parse_member_number(
+                        value=row.get("Übertragungspartner"), cache=cache
                     )
                 )
             except ObjectDoesNotExist:
@@ -223,8 +227,8 @@ class ShareImporter:
 
         updated = False
 
-        due_date = CoopSharePurchaseHandler.get_payment_due_date(
-            shares_valid_at=transaction.valid_at, cache={}
+        due_date = PaymentDueDateCalculator.get_first_due_date_on_or_after(
+            earliest_date=transaction.valid_at, cache={}
         )
         if DataImportUtils.update_if_diff(payment, "due_date", due_date):
             updated = True

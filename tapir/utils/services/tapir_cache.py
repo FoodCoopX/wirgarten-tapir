@@ -8,11 +8,13 @@ from tapir.associations.models import (
     AssociationMembership,
 )
 from tapir.bakery.models import (
+    AvailableBreadsForDeliveryDay,
     Bread,
-    BreadCapacityPickupLocation,
     BreadDelivery,
 )
 from tapir.configuration.parameter import get_parameter_value
+from tapir.core.mailman_templates.mailman_template_name import MailmanTemplateName
+from tapir.core.models import MailingListTemplate
 from tapir.deliveries.models import (
     Joker,
     DeliveryDayAdjustment,
@@ -32,7 +34,7 @@ from tapir.subscriptions.services.unconfirmed_changes_provider import (
     UnconfirmedChangesProvider,
 )
 from tapir.utils.services.tapir_cache_manager import TapirCacheManager
-from tapir.utils.shortcuts import get_from_cache_or_compute
+from tapir.utils.shortcuts import get_from_cache_or_compute, get_monday
 from tapir.wirgarten.models import (
     Subscription,
     ProductType,
@@ -48,6 +50,7 @@ from tapir.wirgarten.models import (
     TaxRate,
     MandateReference,
     Payment,
+    MemberExtraEmail,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_today
@@ -112,6 +115,77 @@ class TapirCache:
             cache, "all_solidarity_contributions_by_member_id", compute
         )
         return contributions_by_member_id.get(member_id, [])
+
+    @classmethod
+    def get_confirmed_member_extra_emails_for_member(
+        cls, member_id: str, cache: dict
+    ) -> list[MemberExtraEmail]:
+        def compute():
+            result = {}
+            for extra_email in MemberExtraEmail.objects.filter(
+                confirmed_on__isnull=False
+            ).order_by("email"):
+                result.setdefault(extra_email.member_id, []).append(extra_email)
+            return result
+
+        extra_emails_by_member_id = get_from_cache_or_compute(
+            cache, "confirmed_member_extra_emails_by_member_id", compute
+        )
+        return extra_emails_by_member_id.get(member_id, [])
+
+    @classmethod
+    def get_confirmed_member_extra_email_with_address(
+        cls, address: str, cache: dict
+    ) -> MemberExtraEmail | None:
+        extra_email_by_address = get_from_cache_or_compute(
+            cache,
+            "confirmed_member_extra_email_by_address",
+            lambda: {
+                extra_email.email: extra_email
+                for extra_email in MemberExtraEmail.objects.filter(
+                    confirmed_on__isnull=False
+                )
+            },
+        )
+        return extra_email_by_address.get(address)
+
+    @classmethod
+    def get_all_mailing_list_templates(cls, cache: dict) -> list[MailingListTemplate]:
+        return get_from_cache_or_compute(
+            cache,
+            "all_mailing_list_templates",
+            lambda: list(MailingListTemplate.objects.all()),
+        )
+
+    @classmethod
+    def get_mailing_list_template(
+        cls, template_name: MailmanTemplateName, list_id: str | None, cache: dict
+    ) -> MailingListTemplate | None:
+        templates_by_name_and_list_id = get_from_cache_or_compute(
+            cache,
+            "mailing_list_templates_by_name_and_list_id",
+            lambda: {
+                (template.template_name, template.list_id): template
+                for template in cls.get_all_mailing_list_templates(cache=cache)
+            },
+        )
+        return templates_by_name_and_list_id.get((template_name, list_id))
+
+    @classmethod
+    def is_member_main_address(cls, address: str, cache: dict) -> bool:
+        return (
+            cls.get_member_id_with_main_address(address=address, cache=cache)
+            is not None
+        )
+
+    @classmethod
+    def get_member_id_with_main_address(cls, address: str, cache: dict) -> str | None:
+        member_ids_by_main_address = get_from_cache_or_compute(
+            cache,
+            "member_ids_by_main_address",
+            lambda: dict(Member.objects.values_list("email", "id")),
+        )
+        return member_ids_by_main_address.get(address)
 
     @classmethod
     def get_subscriptions_active_at_date(
@@ -572,6 +646,14 @@ class TapirCache:
         return get_from_cache_or_compute(
             growing_periods_by_date_cache, reference_date, compute
         )
+
+    @classmethod
+    def get_growing_period_owning_week(
+        cls, reference_date: datetime.date, cache: dict
+    ) -> GrowingPeriod | None:
+        # Like ISO years, a growing period owns the weeks whose Thursday it contains
+        thursday = get_monday(reference_date) + datetime.timedelta(days=3)
+        return cls.get_growing_period_at_date(reference_date=thursday, cache=cache)
 
     @classmethod
     def get_payment_rhythms_objects_by_member(
@@ -1038,27 +1120,27 @@ class TapirCache:
         )
 
     @classmethod
-    def get_breads_with_capacity_by_pickup_location_id(
+    def get_active_breads_by_delivery_day(
         cls, cache: dict, year: int, delivery_week: int
-    ) -> dict[str, list[Bread]]:
+    ) -> dict[int, list[Bread]]:
+        """The active breads baked on each delivery day of the week, by name."""
+
         def compute():
-            capacities = (
-                BreadCapacityPickupLocation.objects.filter(
-                    year=year, delivery_week=delivery_week, capacity__gt=0
+            breads_by_delivery_day = {}
+            for entry in (
+                AvailableBreadsForDeliveryDay.objects.filter(
+                    year=year, delivery_week=delivery_week, bread__is_active=True
                 )
                 .select_related("bread")
                 .prefetch_related("bread__contents__ingredient")
                 .order_by("bread__name")
-            )
-
-            breads_by_pickup_location_id = {}
-            for capacity in capacities:
-                breads_by_pickup_location_id.setdefault(
-                    capacity.pickup_location_id, []
-                ).append(capacity.bread)
-            return breads_by_pickup_location_id
+            ):
+                breads_by_delivery_day.setdefault(entry.delivery_day, []).append(
+                    entry.bread
+                )
+            return breads_by_delivery_day
 
         breads_by_week = get_from_cache_or_compute(
-            cache, "breads_with_capacity_by_pickup_location_id_by_week", lambda: {}
+            cache, "active_breads_by_delivery_day_by_week", lambda: {}
         )
         return get_from_cache_or_compute(breads_by_week, (year, delivery_week), compute)

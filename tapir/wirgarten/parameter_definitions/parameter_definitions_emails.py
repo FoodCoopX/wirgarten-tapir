@@ -21,8 +21,12 @@ class ParameterDefinitionsEmails:
             label="Zusätzlich E-Mail-Adressen erlauben",
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=False,
-            description="Ob Mitglieder im Mitgliederbereich zusätzliche Mail-Adressen eintragen können. "
-            "Diese Adressen bekommen Kopie von alle Mails die an der Mitgliedshauptadresse versendet werden.",
+            description="Ob Mitglieder zusätzliche E-Mail-Adressen eintragen können. "
+            "Mit persönlichen Mails erhält eine Adresse eine Kopie aller Mails an die Hauptadresse "
+            "und übernimmt bei der Bestätigung die Kategorie- und Listenanmeldungen des Mitglieds. "
+            "Ohne erhält sie nur Mails der Kategorien und Listen, für die sie angemeldet ist. "
+            "Ausschalten stoppt nur die Mails von Tapir an diese Adressen und deren Verwaltung. "
+            "Adressen, Anmeldungen und Listen-Abos bleiben erhalten, bis ein Admin sie entfernt.",
             category=ParameterCategory.MAIL,
             order_priority=order_priority,
         )
@@ -33,9 +37,9 @@ class ParameterDefinitionsEmails:
             label="Erklärungstext zu zusätzliche Adressen",
             datatype=TapirParameterDatatype.STRING,
             initial_value="""<p>
-        Du kannst hier zusätzliche E-Mail-Adressen hinzufügen. Alle Mailings werden dann nach der Bestätigung der neuen E-Mail-Adresse auch an diese versendet. An die neue E-Mail-Adresse wird ein Bestätigungslink versendet.
+        Du kannst hier weitere E-Mail-Adressen eintragen. An die neue Adresse schicken wir einen Bestätigungslink. Erst nach der Bestätigung bekommt sie Mails.
 </p>""",
-            description="Erklärungstext im Modal zu Zusätzliche Adressen im Mitgleiderbereich. "
+            description="Erklärungstext im Modal zu Zusätzliche Adressen im Mitgliederbereich. "
             + HTML_ALLOWED_TEXT,
             category=ParameterCategory.MAIL,
             order_priority=order_priority,
