@@ -32,8 +32,8 @@ Zeichen ist:
    zum Beispiel "1×Gemüse M, 2×Eier S u.a.". Der restliche Text der Vorlage
    bleibt vollständig.
 2. Wenn der Text dann immer noch zu lang ist, schneidet Tapir ihn nach 140
-   Zeichen ab. Das passiert nur, wenn schon der feste Text der Vorlage zu lang
-   ist.
+   Zeichen ab. Das passiert, wenn der feste Text der Vorlage oder die
+   eingesetzten Werte (zum Beispiel Name oder Beträge) zu lang sind.
 
 Die Lastschrift wird in jedem Fall exportiert.
 
@@ -42,10 +42,10 @@ Die Lastschrift wird in jedem Fall exportiert.
 Im Editor für Verwendungszwecke ("Konfiguration", Kategorie "Zahlungen") zeigt
 die Vorschau gekürzte Vertragslisten so, wie sie exportiert werden. Die
 Zeichen werden erst beim Export ersetzt, die Vorschau zeigt also noch Umlaute
-und Zeilenumbrüche.
+und Zeilenumbrüche, außer bei Texten, die abgeschnitten werden mussten.
 
 Wenn ein Text abgeschnitten werden musste, erscheint eine Warnung. Kürze dann
-den festen Text der Vorlage, damit am Ende nichts Wichtiges fehlt.
+die Vorlage, damit am Ende nichts Wichtiges fehlt.
 
 Dasselbe gilt für die Verwendungszwecke von Genossenschaftsanteilen und
 Joker-Gutschriften, nur ohne Vertragsliste: Zu lange Texte werden nach 140
