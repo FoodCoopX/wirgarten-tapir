@@ -216,6 +216,7 @@ class TestBuildXmlString(TapirUnitTest):
 
         payment_1 = PaymentFactory.build(
             amount=Decimal("75.20"),
+            mandate_ref__ref="TEST-REF-1",
             mandate_ref__member__first_name="Jörg\r\n",
             mandate_ref__member__last_name="René",
         )
@@ -237,6 +238,81 @@ class TestBuildXmlString(TapirUnitTest):
         self.assertEqual(
             "Test-site-name Suhr SOS0139 Letzte Abbuchung",
             self._get_child("RmtInf/Ustrd", first_payment).text,
+        )
+
+    @patch.object(PaymentExportIntendedUseBuilder, "build_intended_use", autospec=True)
+    def test_buildXmlString_textsContainCharactersOutsideEpcSet_charactersReplaced(
+        self, mock_build_intended_use: MagicMock
+    ):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        mock_parameter_value(
+            cache=self.cache, key=ParameterKeys.SITE_NAME, value="Solawi <Süd> & Co_KG"
+        )
+        mock_build_intended_use.return_value = "Beitrag #13; 50% für *Gemüse*"
+
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__ref="TEST-REF-1",
+            mandate_ref__member__first_name="Anna_Lena",
+            mandate_ref__member__last_name="Müller@home",
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        tree = etree.XML(result_string)
+        self.assertEqual(
+            "Solawi Sued und Co KG",
+            self._get_child("CstmrDrctDbtInitn/GrpHdr/InitgPty/Nm", tree).text,
+        )
+        payment_information = self._get_child("CstmrDrctDbtInitn/PmtInf", tree)
+        self.assertEqual(
+            "Solawi Sued und Co KG",
+            self._get_child("Cdtr/Nm", payment_information).text,
+        )
+        first_payment = self._get_child("DrctDbtTxInf", payment_information)
+        self.assertEqual(
+            "Anna Lena Mueller home",
+            self._get_child("Dbtr/Nm", first_payment).text,
+        )
+        self.assertEqual(
+            "Beitrag 13 50 fuer Gemuese",
+            self._get_child("RmtInf/Ustrd", first_payment).text,
+        )
+
+    def test_buildXmlString_mandateReferenceWithDoubleSpace_mandateReferenceExportedUnchanged(
+        self,
+    ):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"), mandate_ref__ref="abc  DEF/1"
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertEqual(
+            "abc  DEF/1",
+            self._get_child(
+                "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf/DrctDbtTx/MndtRltdInf/MndtId",
+                etree.XML(result_string),
+            ).text,
         )
 
     def test_buildXmlString_organizationIbanHasSpaces_exportContainsIbanWithoutSpaces(

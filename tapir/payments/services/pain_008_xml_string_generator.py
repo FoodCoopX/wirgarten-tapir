@@ -1,5 +1,6 @@
 import datetime
 import functools
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -45,6 +46,8 @@ class Pain008XmlStringGenerator:
 
     namespace = "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08"
     NOT_PROVIDED = "NOTPROVIDED"
+    # EPC character set for SEPA texts (EPC131-08 Implementation Guidelines, section 1.4)
+    FORBIDDEN_TEXT_CHARACTERS = re.compile(r"[^A-Za-z0-9/\-?:().,'+ ]")
 
     @classmethod
     def build_xml_string(
@@ -81,10 +84,6 @@ class Pain008XmlStringGenerator:
             )
         )
 
-        for element in document.iter():
-            if element.text:
-                element.text = cls.sanitize_text(element.text)
-
         errors = cls._validate_document(document)
         if len(errors) > 0:
             raise Pain008XmlGlobalException(", ".join(errors))
@@ -110,6 +109,7 @@ class Pain008XmlStringGenerator:
             updated_string = updated_string.replace(before, after)
 
         updated_string = unidecode(updated_string)
+        updated_string = cls.FORBIDDEN_TEXT_CHARACTERS.sub(" ", updated_string)
         return " ".join(updated_string.split())
 
     @classmethod
@@ -226,7 +226,9 @@ class Pain008XmlStringGenerator:
 
         debitor = cls._append_element(direct_debit_transaction_info, "Dbtr")
         debitor_name = cls._append_element(debitor, "Nm")
-        debitor_name.text = f"{payment.mandate_ref.member.first_name} {payment.mandate_ref.member.last_name}"
+        debitor_name.text = cls.sanitize_text(
+            f"{payment.mandate_ref.member.first_name} {payment.mandate_ref.member.last_name}"
+        )
 
         debitor_account = cls._append_element(direct_debit_transaction_info, "DbtrAcct")
         debitor_account_id = cls._append_element(debitor_account, "Id")
@@ -237,10 +239,12 @@ class Pain008XmlStringGenerator:
             direct_debit_transaction_info, "RmtInf"
         )
         unstructured = cls._append_element(remittance_information, "Ustrd")
-        unstructured.text = PaymentExportIntendedUseBuilder.build_intended_use(
-            payment=payment,
-            is_contracts=payment.type != PAYMENT_TYPE_COOP_SHARES,
-            cache=cache,
+        unstructured.text = cls.sanitize_text(
+            PaymentExportIntendedUseBuilder.build_intended_use(
+                payment=payment,
+                is_contracts=payment.type != PAYMENT_TYPE_COOP_SHARES,
+                cache=cache,
+            )
         )
 
     @classmethod
@@ -285,8 +289,8 @@ class Pain008XmlStringGenerator:
 
         creditor = cls._append_element(payments_container, "Cdtr")
         creditor_name = cls._append_element(creditor, "Nm")
-        creditor_name.text = get_parameter_value(
-            key=ParameterKeys.SITE_NAME, cache=cache
+        creditor_name.text = cls.sanitize_text(
+            get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
         )
 
         creditor_account = cls._append_element(payments_container, "CdtrAcct")
@@ -366,7 +370,9 @@ class Pain008XmlStringGenerator:
 
         initiator = cls._append_element(header, "InitgPty")
         name = cls._append_element(initiator, "Nm")
-        name.text = get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
+        name.text = cls.sanitize_text(
+            get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
+        )
 
         return header
 
