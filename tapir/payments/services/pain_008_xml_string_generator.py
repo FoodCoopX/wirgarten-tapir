@@ -49,6 +49,9 @@ class Pain008XmlStringGenerator:
     # EPC character set for SEPA texts (EPC131-08 Implementation Guidelines, section 1.4)
     FORBIDDEN_TEXT_CHARACTERS = re.compile(r"[^A-Za-z0-9/\-?:().,'+ ]")
     MAX_NAME_LENGTH = 70
+    # EPC131-08 Implementation Guidelines, section 1.5.3
+    MANDATE_REFERENCE_PATTERN = re.compile(r"[A-Za-z0-9+?/\-:().,' ]{1,35}")
+    MIN_AMOUNT = Decimal("0.01")
 
     @classmethod
     def build_xml_string(
@@ -150,9 +153,16 @@ class Pain008XmlStringGenerator:
                 f"Mitglied {member_display_name} hat das SEPA-Verfahren nicht zugestimmt"
             )
 
-        if payment.amount < Decimal(0):
+        if payment.amount < cls.MIN_AMOUNT:
             raise Pain008XmlSinglePaymentException(
-                f"Die Zahlung für {member_display_name} beträgt weniger als 0€"
+                f"Die Zahlung für {member_display_name} beträgt weniger als 0,01€"
+            )
+
+        if not cls.is_mandate_reference_valid(payment.mandate_ref.ref):
+            raise Pain008XmlSinglePaymentException(
+                f"Mitglied {member_display_name}: Die Mandatsreferenz '{payment.mandate_ref.ref}' ist ungültig. "
+                f"Erlaubt sind bis zu 35 Zeichen aus a-z, A-Z, 0-9, Leerzeichen und / - ? : ( ) . , ' +, "
+                f"ohne / am Anfang oder Ende und ohne //."
             )
 
         try:
@@ -167,6 +177,15 @@ class Pain008XmlStringGenerator:
             raise Pain008XmlSinglePaymentException(
                 f"Error when building XML for payment: {payment}: {error}"
             )
+
+    @classmethod
+    def is_mandate_reference_valid(cls, mandate_reference: str) -> bool:
+        return (
+            cls.MANDATE_REFERENCE_PATTERN.fullmatch(mandate_reference) is not None
+            and not mandate_reference.startswith("/")
+            and not mandate_reference.endswith("/")
+            and "//" not in mandate_reference
+        )
 
     @classmethod
     def _build_payments(
