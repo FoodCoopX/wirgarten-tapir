@@ -19,6 +19,7 @@ import { isPersonalDataValidShort } from "../utils/isPersonalDataValidShort.ts";
 import "./Step8PersonalData.css";
 
 interface Step8PersonalDataProps {
+  readonly memberAreaUrl?: string;
   settings: BestellWizardSettings;
   goToNextStep: () => void;
   personalData: PersonalData;
@@ -67,6 +68,7 @@ function getType(key: keyof PersonalData) {
 }
 
 const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
+  memberAreaUrl,
   settings,
   goToNextStep,
   personalData,
@@ -202,9 +204,19 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
   function getExtraText(key: keyof PersonalData) {
     switch (key) {
       case "email":
-        return emailAddressAlreadyInUse && !emailAddressAlreadyInUseLoading
-          ? "Diese Email-Adresse ist schon vergeben"
-          : "";
+        return stepActive &&
+          emailAddressAlreadyInUse &&
+          !emailAddressAlreadyInUseLoading ? (
+          <>
+            Diese E-Mail-Adresse ist schon vergeben.
+            {memberAreaUrl && (
+              <>
+                {" "}
+                <a href={memberAreaUrl}>Anmelden</a>
+              </>
+            )}
+          </>
+        ) : null;
       case "emailConfirm":
         return shouldShowEmailMismatchWarning(
           personalData.email,

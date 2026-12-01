@@ -78,10 +78,12 @@ import { updateWaitingList } from "./utils/updateWaitingList.ts";
 import { willBecomeMemberNow } from "./utils/willBecomeMemberNow.ts";
 
 interface BestellWizardMobileProps {
+  readonly memberAreaUrl?: string;
   waitingListEntryDetails?: PublicWaitingListEntryDetails;
 }
 
 const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
+  memberAreaUrl,
   waitingListEntryDetails,
 }) => {
   const bestellWizardApi = useApi(BestellWizardApi);
@@ -930,6 +932,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       case "8_personal_data":
         return (
           <Step8PersonalData
+            memberAreaUrl={memberAreaUrl}
             settings={settings}
             goToNextStep={goToNextStep}
             personalData={personalData}
