@@ -1,6 +1,5 @@
 import datetime
 from decimal import Decimal
-from unittest.mock import Mock, patch
 
 from django.urls import reverse
 from rest_framework import status
@@ -9,9 +8,6 @@ from tapir.associations.models import AssociationDepositTransaction
 from tapir.associations.tests.factories import AssociationMembershipFactory
 from tapir.core.config import LEGAL_STATUS_ASSOCIATION
 from tapir.solidarity_contribution.tests.factories import SolidarityContributionFactory
-from tapir.subscriptions.services.contract_start_date_calculator import (
-    ContractStartDateCalculator,
-)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory
@@ -138,26 +134,6 @@ class TestMemberListView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertIn("contract_status", response.context["filter"].form.fields)
-
-    @patch.object(
-        ContractStartDateCalculator, "get_next_contract_start_date", autospec=True
-    )
-    def test_memberListView_legalStatusAssociation_passesNextContractStartDate(
-        self, mock_get_next_contract_start_date: Mock
-    ):
-        self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
-        )
-        self.client.force_login(MemberFactory.create(is_superuser=True))
-        expected_start_date = datetime.date(year=2027, month=1, day=4)
-        mock_get_next_contract_start_date.return_value = expected_start_date
-
-        response = self.client.get(reverse("wirgarten:member_list"))
-
-        self.assertStatusCode(response, status.HTTP_200_OK)
-        self.assertEqual(
-            expected_start_date, response.context["next_contract_start_date"]
-        )
 
     def test_get_depositEnabled_showsAgreedReceivedAndPendingAgreement(self):
         self._set_parameter(

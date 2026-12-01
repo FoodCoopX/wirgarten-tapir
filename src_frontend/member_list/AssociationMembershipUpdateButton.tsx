@@ -6,13 +6,7 @@ import { getParameterFromUrl } from "../product_config/get_parameter_from_url.ts
 import { ToastData } from "../types/ToastData.ts";
 import AssociationMembershipUpdateModal from "./AssociationMembershipUpdateModal.tsx";
 
-interface AssociationMembershipUpdateButtonProps {
-  nextContractStartDate?: string;
-}
-
-const AssociationMembershipUpdateButton: React.FC<
-  AssociationMembershipUpdateButtonProps
-> = ({ nextContractStartDate }) => {
+const AssociationMembershipUpdateButton: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [memberId, setMemberId] = useState();
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -41,7 +35,6 @@ const AssociationMembershipUpdateButton: React.FC<
           onHide={() => setShowModal(false)}
           reloadData={() => location.reload()}
           setToastDatas={setToastDatas}
-          nextContractStartDate={nextContractStartDate}
         />
       )}
       <TapirToastContainer

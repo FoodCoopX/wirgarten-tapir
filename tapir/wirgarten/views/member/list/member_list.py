@@ -38,9 +38,6 @@ from tapir.core.services.organisation_entry_date_annotator import (
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
 )
-from tapir.subscriptions.services.contract_start_date_calculator import (
-    ContractStartDateCalculator,
-)
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
 )
@@ -370,14 +367,6 @@ class MemberListView(PermissionRequiredMixin, FilterView):
             )
             == LEGAL_STATUS_ASSOCIATION
         )
-        if context["show_association_content"]:
-            context["next_contract_start_date"] = (
-                ContractStartDateCalculator.get_next_contract_start_date(
-                    reference_date=get_today(cache=self.cache),
-                    apply_buffer_time=True,
-                    cache=self.cache,
-                )
-            )
         context["show_deposits"] = association_deposits_enabled(cache=self.cache)
         context["cache"] = self.cache
         context["delivery_charge_enabled"] = get_parameter_value(
