@@ -105,7 +105,6 @@ erDiagram
         CharField first_name
         CharField last_name
         DateTimeField confirmed_on
-        UUIDField secret
         BooleanField receives_direct_mails
     }
     MemberExtraEmailConfirmedLogEntry {
@@ -167,6 +166,7 @@ erDiagram
         DateField subscription_payment_range_end
         ForeignKey pickup_location FK
         ForeignKey coop_share_transaction FK
+        ForeignKey association_deposit_transaction FK
         PositiveSmallIntegerField instalment_number
         TextField calculation_explanation
     }
@@ -420,6 +420,7 @@ erDiagram
     PaymentTransaction |o--o{ Payment : "transaction DO_NOTHING"
     PickupLocation |o--o{ Payment : "pickup_location DO_NOTHING"
     CoopShareTransaction |o--o{ Payment : "coop_share_transaction SET_NULL"
+    AssociationDepositTransaction |o--o{ Payment : "association_deposit_transaction SET_NULL"
     ExportedFile ||--o{ PaymentTransaction : "csv_file PROTECT"
     ExportedFile |o--o{ PaymentTransaction : "xml_file PROTECT"
     LocationRoute |o--o{ PickupLocation : "location_route SET_NULL"
@@ -550,7 +551,6 @@ classDiagram
         +CharField first_name
         +CharField last_name
         +DateTimeField confirmed_on
-        +UUIDField secret
         +BooleanField receives_direct_mails
     }
     class MemberExtraEmailConfirmedLogEntry {
@@ -606,6 +606,7 @@ classDiagram
         +DateField subscription_payment_range_end
         +ForeignKey pickup_location
         +ForeignKey coop_share_transaction
+        +ForeignKey association_deposit_transaction
         +PositiveSmallIntegerField instalment_number
         +TextField calculation_explanation
     }
@@ -857,6 +858,7 @@ classDiagram
     Payment "*" --> "0..1" PaymentTransaction : transaction DO_NOTHING
     Payment "*" --> "0..1" PickupLocation : pickup_location DO_NOTHING
     Payment "*" --> "0..1" CoopShareTransaction : coop_share_transaction SET_NULL
+    Payment "*" --> "0..1" AssociationDepositTransaction : association_deposit_transaction SET_NULL
     PaymentTransaction "*" --> "1" ExportedFile : csv_file PROTECT
     PaymentTransaction "*" --> "0..1" ExportedFile : xml_file PROTECT
     PickupLocation "*" --> "0..1" LocationRoute : location_route SET_NULL

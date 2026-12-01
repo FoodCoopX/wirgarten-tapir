@@ -27,8 +27,8 @@ flowchart LR
     waiting_list
     wirgarten
     accounts -->|"inherits 1"| log
-    associations -->|"inherits 3"| log
-    associations -->|"CASCADE 1"| wirgarten
+    associations -->|"inherits 4"| log
+    associations -->|"CASCADE 2"| wirgarten
     bakery -->|"CASCADE 5"| wirgarten
     bestell_wizard -->|"CASCADE 1"| wirgarten
     coop -->|"inherits 4"| log
@@ -49,6 +49,7 @@ flowchart LR
     utils -->|"inherits 6"| log
     waiting_list -->|"inherits 1"| log
     wirgarten -->|"inherits 1"| accounts
+    wirgarten -->|"SET_NULL 1"| associations
     wirgarten -->|"inherits 9"| log
 ```
 
@@ -59,6 +60,8 @@ Only the models and relations that cross an app boundary.
 ```mermaid
 erDiagram
     LogEntry ||--o| UpdateTapirUserLogEntry : "logentry_ptr CASCADE"
+    LogEntry ||--o| AssociationDepositAgreedLogEntry : "logentry_ptr CASCADE"
+    Member ||--o{ AssociationDepositTransaction : "member CASCADE"
     Member ||--o{ AssociationMembership : "member CASCADE"
     LogEntry ||--o| AssociationMembershipCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| AssociationMembershipDeletedLogEntry : "logentry_ptr CASCADE"
@@ -129,6 +132,7 @@ erDiagram
     LogEntry ||--o| MemberExtraEmailSubscriptionsChangedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberExtraEmailUpdatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberUnsubscribedFromMailingListsLogEntry : "logentry_ptr CASCADE"
+    AssociationDepositTransaction |o--o{ Payment : "association_deposit_transaction SET_NULL"
     LogEntry ||--o| SubscriptionChangeLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| TransferCoopSharesLogEntry : "logentry_ptr CASCADE"
 ```
@@ -144,6 +148,8 @@ classDiagram
         class UpdateTapirUserLogEntry
     }
     namespace associations {
+        class AssociationDepositAgreedLogEntry
+        class AssociationDepositTransaction
         class AssociationMembership
         class AssociationMembershipCreatedLogEntry
         class AssociationMembershipDeletedLogEntry
@@ -239,6 +245,7 @@ classDiagram
         class MemberExtraEmailSubscriptionsChangedLogEntry
         class MemberExtraEmailUpdatedLogEntry
         class MemberUnsubscribedFromMailingListsLogEntry
+        class Payment
         class PickupLocation
         class Product
         class ProductType
@@ -247,6 +254,8 @@ classDiagram
         class TransferCoopSharesLogEntry
     }
     LogEntry <|-- UpdateTapirUserLogEntry
+    LogEntry <|-- AssociationDepositAgreedLogEntry
+    AssociationDepositTransaction "*" --> "1" Member : member CASCADE
     AssociationMembership "*" --> "1" Member : member CASCADE
     LogEntry <|-- AssociationMembershipCreatedLogEntry
     LogEntry <|-- AssociationMembershipDeletedLogEntry
@@ -317,6 +326,7 @@ classDiagram
     LogEntry <|-- MemberExtraEmailSubscriptionsChangedLogEntry
     LogEntry <|-- MemberExtraEmailUpdatedLogEntry
     LogEntry <|-- MemberUnsubscribedFromMailingListsLogEntry
+    Payment "*" --> "0..1" AssociationDepositTransaction : association_deposit_transaction SET_NULL
     LogEntry <|-- SubscriptionChangeLogEntry
     LogEntry <|-- TransferCoopSharesLogEntry
 ```
@@ -333,20 +343,20 @@ Code that runs when an object is saved or deleted: signal receivers and overridd
 
 Timestamps that Django sets automatically:
 
-- `auto_now`: updated_at (74 models)
-- `auto_now_add`: created_at (75 models), created_date (1 model), timestamp (2 models)
+- `auto_now`: updated_at (76 models)
+- `auto_now_add`: created_at (77 models), created_date (1 model), timestamp (2 models)
 
 ## Pages per app
 
 All fields of each model; relations to models of other apps are drawn too.
 
 - [accounts](accounts.md): EmailChangeRequest, TapirUser, UpdateTapirUserLogEntry
-- [associations](associations.md): AssociationMembership, AssociationMembershipCreatedLogEntry, AssociationMembershipDeletedLogEntry, AssociationMembershipType, AssociationMembershipTypePrice, AssociationMembershipUpdatedLogEntry
+- [associations](associations.md): AssociationDepositAgreedLogEntry, AssociationDepositTransaction, AssociationMembership, AssociationMembershipCreatedLogEntry, AssociationMembershipDeletedLogEntry, AssociationMembershipType, AssociationMembershipTypePrice, AssociationMembershipUpdatedLogEntry
 - [bakery](bakery.md): AvailableBreadsForDeliveryDay, Bread, BreadCapacityPickupLocation, BreadContent, BreadDelivery, BreadGroup, BreadLabel, BreadSpecificsPerDeliveryDay, BreadsPerPickupLocationPerWeek, BreadsToBakePerWeek, Ingredient, PreferenceSatisfactionLogging, PreferredBread, StoveSession
 - [bestell_wizard](bestell_wizard.md): ProductTypeAccordionInBestellWizard
 - [configuration](configuration.md): TapirParameter
 - [coop](coop.md): CoopSharesCancelledDuringTrialLogEntry, CoopSharesCancelledLogEntry, CoopSharesPurchasedLogEntry, CoopSharesRevokedLogEntry
-- [core](core.md): DatabaseWriteTest
+- [core](core.md): DatabaseWriteTest, MailingListTemplate
 - [deliveries](deliveries.md): CustomCycleScheduledDeliveryWeek, DeliveryDayAdjustment, DeliveryDonation, DeliveryDonationCancelledLogEntry, DeliveryDonationUsedLogEntry, Joker, JokerCancelledLogEntry, JokerUsedLogEntry
 - [generic_exports](generic_exports.md): AutomatedCsvExportResult, AutomatedPdfExportResult, CsvExport, PdfExport
 - [log](log.md): EmailLogEntry, LogEntry, TextLogEntry

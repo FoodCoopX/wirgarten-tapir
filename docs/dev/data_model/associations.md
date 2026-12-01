@@ -6,6 +6,19 @@ Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
 
 ```mermaid
 erDiagram
+    AssociationDepositAgreedLogEntry {
+        OneToOneField logentry_ptr PK
+        DecimalField amount
+    }
+    AssociationDepositTransaction {
+        CharField id PK
+        DateTimeField created_at "auto_now_add"
+        DateTimeField updated_at "auto_now"
+        ForeignKey member FK
+        CharField transaction_type
+        DecimalField amount
+        DateField valid_at
+    }
     AssociationMembership {
         CharField id PK
         DateTimeField created_at "auto_now_add"
@@ -14,6 +27,7 @@ erDiagram
         ForeignKey type FK
         DateField start_date
         DateField end_date
+        DateTimeField deposit_agreement_requested_at
         DateTimeField cancellation_ts
         DateTimeField membership_ended_mail_sent_on
     }
@@ -51,6 +65,8 @@ erDiagram
         HStoreField old_values
         HStoreField new_values
     }
+    LogEntry ||--o| AssociationDepositAgreedLogEntry : "logentry_ptr CASCADE"
+    Member ||--o{ AssociationDepositTransaction : "member CASCADE"
     Member ||--o{ AssociationMembership : "member CASCADE"
     AssociationMembershipType ||--o{ AssociationMembership : "type PROTECT"
     LogEntry ||--o| AssociationMembershipCreatedLogEntry : "logentry_ptr CASCADE"
@@ -63,6 +79,18 @@ erDiagram
 
 ```mermaid
 classDiagram
+    class AssociationDepositAgreedLogEntry {
+        +DecimalField amount
+    }
+    class AssociationDepositTransaction {
+        +CharField id
+        +DateTimeField created_at auto_now_add
+        +DateTimeField updated_at auto_now
+        +ForeignKey member
+        +CharField transaction_type
+        +DecimalField amount
+        +DateField valid_at
+    }
     class AssociationMembership {
         +CharField id
         +DateTimeField created_at auto_now_add
@@ -71,6 +99,7 @@ classDiagram
         +ForeignKey type
         +DateField start_date
         +DateField end_date
+        +DateTimeField deposit_agreement_requested_at
         +DateTimeField cancellation_ts
         +DateTimeField membership_ended_mail_sent_on
     }
@@ -105,6 +134,8 @@ classDiagram
         +HStoreField old_values
         +HStoreField new_values
     }
+    LogEntry <|-- AssociationDepositAgreedLogEntry
+    AssociationDepositTransaction "*" --> "1" Member : member CASCADE
     AssociationMembership "*" --> "1" Member : member CASCADE
     AssociationMembership "*" --> "1" AssociationMembershipType : type PROTECT
     LogEntry <|-- AssociationMembershipCreatedLogEntry

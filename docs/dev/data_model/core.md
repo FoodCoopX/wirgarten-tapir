@@ -11,6 +11,14 @@ erDiagram
         DateTimeField created_at "auto_now_add"
         DateTimeField updated_at "auto_now"
     }
+    MailingListTemplate {
+        CharField id PK
+        DateTimeField created_at "auto_now_add"
+        DateTimeField updated_at "auto_now"
+        CharField template_name
+        CharField list_id
+        TextField text
+    }
 ```
 
 ## Class diagram
@@ -21,5 +29,13 @@ classDiagram
         +CharField id
         +DateTimeField created_at auto_now_add
         +DateTimeField updated_at auto_now
+    }
+    class MailingListTemplate {
+        +CharField id
+        +DateTimeField created_at auto_now_add
+        +DateTimeField updated_at auto_now
+        +CharField template_name
+        +CharField list_id
+        +TextField text
     }
 ```
