@@ -25,8 +25,9 @@ class MemberSupportingMembershipChecker:
         ):
             return
         raise ValidationError(
-            "Produktverträge können erst abgeschlossen werden, nachdem der "
-            "Mitgliedschaftstyp der Vereinsmitgliedschaft geändert wurde."
+            "Fördermitglieder können keine Produktverträge abschließen. Der "
+            "Mitgliedschaftstyp der Vereinsmitgliedschaft muss zuerst geändert "
+            "werden."
         )
 
     @classmethod

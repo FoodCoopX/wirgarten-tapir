@@ -52,6 +52,9 @@ from tapir.associations.services.association_membership_change_handler import (
 from tapir.associations.services.association_membership_type_availability_validator import (
     AssociationMembershipTypeAvailabilityValidator,
 )
+from tapir.associations.services.association_membership_type_change_validator import (
+    AssociationMembershipTypeChangeValidator,
+)
 from tapir.associations.services.dashboard_data_builder import DashboardDataBuilder
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_needs_banking_data_checker import (
@@ -116,10 +119,48 @@ class AssociationMembershipTypeViewSet(viewsets.ModelViewSet):
     serializer_class = AssociationMembershipTypeSerializer
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cache = {}
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        context["cache"] = context.get("cache", {})
+        context["cache"] = self.cache
         return context
+
+    def perform_create(self, serializer):
+        self.validate_change(serializer)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        self.validate_change(serializer)
+        serializer.save()
+
+    def validate_change(self, serializer):
+        data = serializer.validated_data
+        existing_membership_type = serializer.instance
+        try:
+            AssociationMembershipTypeChangeValidator.validate(
+                existing_membership_type=existing_membership_type,
+                is_supporting=data.get(
+                    "is_supporting_membership",
+                    getattr(
+                        existing_membership_type, "is_supporting_membership", False
+                    ),
+                ),
+                is_hidden=data.get(
+                    "hidden_in_bestell_wizard",
+                    getattr(
+                        existing_membership_type, "hidden_in_bestell_wizard", False
+                    ),
+                ),
+                is_deleted=data.get(
+                    "deleted", getattr(existing_membership_type, "deleted", False)
+                ),
+                cache=self.cache,
+            )
+        except DjangoValidationError as error:
+            raise RestValidationError(error.message_dict) from error
 
     def destroy(self, request, *args, **kwargs):
         raise MethodNotAllowed(

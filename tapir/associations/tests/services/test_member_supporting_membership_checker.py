@@ -93,7 +93,7 @@ class TestMemberSupportingMembershipChecker(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Produktverträge können erst abgeschlossen werden",
+            "Fördermitglieder können keine Produktverträge abschließen",
         ):
             MemberSupportingMembershipChecker.validate_can_conclude_product_contract(
                 member=member,
