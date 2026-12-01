@@ -116,7 +116,16 @@ noted. Steps 1–6 touch `pain_008_xml_string_generator.py`, steps 7–8 the pur
 
 8. Read-only check on all instances (confirm each before running): mandate references not matching the
    pattern, IBANs with spaces/lowercase, names or account owners longer than 70 characters.
-9. Normalize IBANs on save (serializers/views writing `iban`); data migration only if step 8 finds rows.
+9. Normalize and validate on save. The export keeps its own normalization and checks regardless.
+   - First list every field that ends up in the XML as an identifier and every save path writing it.
+     Known so far: `Member.iban` (bestell wizard, `coop/views.py`, `associations/views.py`,
+     `coop/services/personal_data_validator.py`, legacy wirgarten forms, Django admin); parameters
+     `PAYMENT_ORGANISATION_IBAN`, `PAYMENT_ORGANISATION_BIC`, `PAYMENT_CREDITOR_IDENTIFIER` (config page);
+     `MandateReference.ref` (generated, editable?). Direct shell or DB access is out of scope.
+   - On each path: normalize with `Pain008XmlStringGenerator.normalize_account_identifier` (IBAN, BIC)
+     and validate (`IBANValidator`, BIC pattern, DK creditor ID pattern). Parameters get validators in
+     `parameter_definitions_payments.py`, like `MandateReferencePatternValidator`.
+   - Data migration normalizing existing IBANs only if step 8 finds rows.
 10. `MandateReferenceProvider.build_mandate_ref`: filter name tokens to the EPC set and apply the slash
    rules. Optionally add space and `'` to `MandateReferencePatternValidator.ALLOWED_SYMBOLS`.
 11. `ParameterView.form_valid`: strip `\r` from string parameters before saving.

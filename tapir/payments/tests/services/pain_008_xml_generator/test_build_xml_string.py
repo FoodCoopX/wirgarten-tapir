@@ -370,7 +370,35 @@ class TestBuildXmlString(TapirUnitTest):
             ).text,
         )
 
-    def test_buildXmlString_organizationIbanHasSpaces_exportContainsIbanWithoutSpaces(
+    def test_buildXmlString_memberIbanHasSpacesAndLowercase_exportContainsNormalizedIban(
+        self,
+    ):
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2018, month=2, day=13, hour=12, minute=37, second=11, microsecond=1
+            ),
+        )
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__member__iban="de89 3704 0044 0532 0130 00",
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertEqual(
+            "DE89370400440532013000",
+            self._get_child(
+                "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf/DbtrAcct/Id/IBAN",
+                etree.XML(result_string),
+            ).text,
+        )
+
+    def test_buildXmlString_organizationIbanHasSpacesAndLowercase_exportContainsNormalizedIban(
         self,
     ):
         mock_timezone(
@@ -382,7 +410,7 @@ class TestBuildXmlString(TapirUnitTest):
         mock_parameter_value(
             cache=self.cache,
             key=ParameterKeys.PAYMENT_ORGANISATION_IBAN,
-            value="DE60 5001 0517 2436 2568 38",
+            value="de60 5001 0517 2436 2568 38",
         )
 
         payment_1 = PaymentFactory.build(amount=Decimal("75.20"), type="Test type")
@@ -432,7 +460,7 @@ class TestBuildXmlString(TapirUnitTest):
             self._get_child("CdtrAgt/FinInstnId/Othr/Id", payment_information).text,
         )
 
-    def test_buildXmlString_bicSetInConfig_setsCreditorInstitutionIdToBic(
+    def test_buildXmlString_bicSetInConfig_setsCreditorInstitutionIdToNormalizedBic(
         self,
     ):
         mock_timezone(
@@ -444,7 +472,7 @@ class TestBuildXmlString(TapirUnitTest):
         mock_parameter_value(
             cache=self.cache,
             key=ParameterKeys.PAYMENT_ORGANISATION_BIC,
-            value="TESTBIC1234",
+            value=" testbic 1234",
         )
 
         payment_1 = PaymentFactory.build(amount=Decimal("75.20"), type="Test type")
@@ -525,7 +553,7 @@ class TestBuildXmlString(TapirUnitTest):
     def test_buildXmlString_invalidMemberIban_raisesSGlobalError(self):
         payment = PaymentFactory.build(
             amount=Decimal("10"),
-            mandate_ref__member__iban="DE00 INVALID",
+            mandate_ref__member__iban="DE00-INVALID",
             mandate_ref__member__first_name="John",
             mandate_ref__member__last_name="Doe",
             mandate_ref__member__member_no=123,
@@ -533,7 +561,7 @@ class TestBuildXmlString(TapirUnitTest):
 
         with self.assertRaisesMessage(
             Pain008XmlGlobalException,
-            "The value 'DE00 INVALID' is not accepted by the pattern",
+            "The value 'DE00-INVALID' is not accepted by the pattern",
         ):
             Pain008XmlStringGenerator.build_xml_string(
                 payments=[payment],

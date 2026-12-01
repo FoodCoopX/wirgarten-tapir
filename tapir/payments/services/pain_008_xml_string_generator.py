@@ -118,6 +118,10 @@ class Pain008XmlStringGenerator:
         return cls.sanitize_text(name)[: cls.MAX_NAME_LENGTH].rstrip()
 
     @classmethod
+    def normalize_account_identifier(cls, iban_or_bic: str) -> str:
+        return "".join(iban_or_bic.split()).upper()
+
+    @classmethod
     def validate_single_payment(
         cls, payment: Payment, cache: dict, collection_date: datetime.date
     ):
@@ -130,7 +134,7 @@ class Pain008XmlStringGenerator:
                 f"Mitglied {member_display_name} hat kein IBAN"
             )
         try:
-            IBANValidator()(member.iban)
+            IBANValidator()(cls.normalize_account_identifier(member.iban))
         except ValidationError as error:
             error_message = " ".join(error.messages)
             raise Pain008XmlSinglePaymentException(
@@ -236,7 +240,9 @@ class Pain008XmlStringGenerator:
         debitor_account = cls._append_element(direct_debit_transaction_info, "DbtrAcct")
         debitor_account_id = cls._append_element(debitor_account, "Id")
         debitor_iban = cls._append_element(debitor_account_id, "IBAN")
-        debitor_iban.text = payment.mandate_ref.member.iban
+        debitor_iban.text = cls.normalize_account_identifier(
+            payment.mandate_ref.member.iban
+        )
 
         remittance_information = cls._append_element(
             direct_debit_transaction_info, "RmtInf"
@@ -299,11 +305,13 @@ class Pain008XmlStringGenerator:
         creditor_account = cls._append_element(payments_container, "CdtrAcct")
         creditor_id = cls._append_element(creditor_account, "Id")
         creditor_iban = cls._append_element(creditor_id, "IBAN")
-        creditor_iban.text = get_parameter_value(
-            key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, cache=cache
-        ).replace(" ", "")
+        creditor_iban.text = cls.normalize_account_identifier(
+            get_parameter_value(
+                key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, cache=cache
+            )
+        )
 
-        if len(creditor_iban.text.strip()) == 0:
+        if len(creditor_iban.text) == 0:
             raise Pain008XmlGlobalException(
                 "Der Parameter 'IBAN der Organisation' muss in der Konfig gesetzt werden"
             )
@@ -312,10 +320,9 @@ class Pain008XmlStringGenerator:
         financial_institution_id_container = cls._append_element(
             creditor_agent, "FinInstnId"
         )
-        bic = get_parameter_value(
-            key=ParameterKeys.PAYMENT_ORGANISATION_BIC, cache=cache
+        bic = cls.normalize_account_identifier(
+            get_parameter_value(key=ParameterKeys.PAYMENT_ORGANISATION_BIC, cache=cache)
         )
-        bic = bic.strip()
         if bic == "":
             financial_institution_other = cls._append_element(
                 financial_institution_id_container, "Othr"
