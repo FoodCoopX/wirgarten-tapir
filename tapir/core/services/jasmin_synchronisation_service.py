@@ -1,6 +1,7 @@
 import csv
 import datetime
 import io
+import re
 
 from apps.commissioning.errors import ShareImportFileAlreadyUsed
 from apps.commissioning.models import (
@@ -84,6 +85,19 @@ class JasminSynchronisationService:
         "groß": ShareTypeVariationSizeOptions.L,
         "ganz": ShareTypeVariationSizeOptions.FULL,
         "halb": ShareTypeVariationSizeOptions.HALF,
+    }
+
+    # Matched as whole, case-sensitive words of the product name: "L-Ernteanteil"
+    SIZE_TOKEN_TO_JASMIN_SIZE = {
+        size.value: size
+        for size in [
+            ShareTypeVariationSizeOptions.XS,
+            ShareTypeVariationSizeOptions.S,
+            ShareTypeVariationSizeOptions.M,
+            ShareTypeVariationSizeOptions.L,
+            ShareTypeVariationSizeOptions.XL,
+            ShareTypeVariationSizeOptions.XXL,
+        ]
     }
 
     NUMBER_OF_DELIVERIES_TO_SYNCHRONISE = 6
@@ -354,6 +368,14 @@ class JasminSynchronisationService:
         for keyword, size in cls.KEYWORD_TO_JASMIN_SIZE_MAP.items():
             if keyword.casefold() in product_name.casefold():
                 return size
+
+        sizes_in_name = {
+            cls.SIZE_TOKEN_TO_JASMIN_SIZE[token]
+            for token in re.split(r"[\W_]+", product_name)
+            if token in cls.SIZE_TOKEN_TO_JASMIN_SIZE
+        }
+        if len(sizes_in_name) == 1:
+            return sizes_in_name.pop()
 
         raise JasminSynchronisationException(
             f"Folgende Produktgröße wird von Jasmin nicht unterstützt: {product_name}"

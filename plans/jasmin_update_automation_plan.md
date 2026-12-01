@@ -30,11 +30,10 @@ Decisions taken:
    - Exactly one distinct size: return it. None or several: raise the existing `JasminSynchronisationException`.
    - Unit test, one class per file: `L-Ernteanteil` → L, `XL-Ernteanteil` → XL, `Lieferung` raises, `S/M-Anteil` raises, `Ernteanteil s` raises, keyword and exact matches unchanged.
 2. **Missing setting.** Add `STEP_UP_TTL_SECONDS = 300` to the Jasmin block in `tapir/settings/base.py`, matching Jasmin's own default (`fcx-jasmin/jasmin-core/django-core/config/settings.py:983`).
-3. **Jasmin errors become 500s.**
-   - New `tapir/jasmin_integration/exception_handler.py`: a class whose `handle(exc, context)` delegates `core.errors.JasminError` to `core.exception_handler.jasmin_exception_handler` and everything else to `rest_framework.views.exception_handler`. Tapir's own error format stays unchanged.
-   - DRF needs a module attribute, so the module exposes `handle_exception = JasminAwareExceptionHandler.handle`. In the Jasmin block, set `REST_FRAMEWORK["EXCEPTION_HANDLER"]` to it.
-   - `JasminAuthApiView.get_exception_handler` (`tapir/jasmin_integration/views.py:65`) then becomes redundant. Remove it if the auth views behave the same, which they should since they only raise Jasmin errors.
-   - Before implementing: check that `MemberProfileNotLinked`, `CommissioningError` and `InvalidQueryParam` all derive from `JasminError`.
+3. **Jasmin errors become 500s.** Done: `tapir/jasmin_integration/exception_handler.py`, set as `REST_FRAMEWORK["EXCEPTION_HANDLER"]` in the Jasmin block.
+   - `JasminAwareExceptionHandler.handle` routes by where the view comes from. Views from Jasmin's `apps.`/`core.` modules get `jasmin_exception_handler`, because they also rely on it for Django `ValidationError`, `ObjectDoesNotExist` and DRF errors. Tapir's views get DRF's default.
+   - `JasminAuthApiView.get_exception_handler` stays: those views are Tapir's.
+   - `STEP_UP_TTL_SECONDS` gets no dedicated test; phase 3's API sweep covers it.
 
 ## Phase 3: Integration tests (new suite, `TapirIntegrationTest`, one class per file)
 
