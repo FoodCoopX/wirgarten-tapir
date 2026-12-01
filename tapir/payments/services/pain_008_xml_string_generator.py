@@ -52,6 +52,10 @@ class Pain008XmlStringGenerator:
     # EPC131-08 Implementation Guidelines, section 1.5.3
     MANDATE_REFERENCE_PATTERN = re.compile(r"[A-Za-z0-9+?/\-:().,' ]{1,35}")
     MIN_AMOUNT = Decimal("0.01")
+    # Creditor identifier pattern from pain.008.001.08_GBIC_5.xsd
+    CREDITOR_IDENTIFIER_PATTERN = re.compile(
+        r"[A-Za-z]{2}[0-9]{2}[A-Za-z0-9+?/\-:().,']{4,31}"
+    )
 
     @classmethod
     def build_xml_string(
@@ -374,6 +378,11 @@ class Pain008XmlStringGenerator:
         if len(creditor_id.text.strip()) == 0:
             raise Pain008XmlGlobalException(
                 "Der Parameter 'Gläubiger-Identifikationsnummer' muss in der Konfig gesetzt werden"
+            )
+        if cls.CREDITOR_IDENTIFIER_PATTERN.fullmatch(creditor_id.text) is None:
+            raise Pain008XmlGlobalException(
+                f"Der Parameter 'Gläubiger-Identifikationsnummer' in der Konfig ist ungültig: '{creditor_id.text}'. "
+                f"Erwartet wird z.B. 'DE98ZZZ09999999999', ohne Leerzeichen."
             )
         creditor_scheme_name = cls._append_element(creditor_other, "SchmeNm")
         creditor_scheme_proprietary = cls._append_element(creditor_scheme_name, "Prtry")

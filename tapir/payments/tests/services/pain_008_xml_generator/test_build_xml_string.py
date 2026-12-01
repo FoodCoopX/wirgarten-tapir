@@ -532,6 +532,25 @@ class TestBuildXmlString(TapirUnitTest):
                 cache=self.cache,
             )
 
+    def test_buildXmlString_invalidOrgIdentifier_raisesGlobalError(self):
+        payment = PaymentFactory.build(amount=Decimal("10"))
+        mock_parameter_value(
+            cache=self.cache,
+            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER,
+            value="DE98 ZZZ 09999999999",
+        )
+
+        with self.assertRaisesMessage(
+            Pain008XmlGlobalException,
+            "Der Parameter 'Gläubiger-Identifikationsnummer' in der Konfig ist ungültig: 'DE98 ZZZ 09999999999'. "
+            "Erwartet wird z.B. 'DE98ZZZ09999999999', ohne Leerzeichen.",
+        ):
+            Pain008XmlStringGenerator.build_xml_string(
+                payments=[payment],
+                collection_date=datetime.date(year=2019, month=9, day=17),
+                cache=self.cache,
+            )
+
     def test_buildXmlString_missingOrgIdentifier_raisesGlobalError(self):
         payment = PaymentFactory.build(amount=Decimal("10"))
         mock_parameter_value(
