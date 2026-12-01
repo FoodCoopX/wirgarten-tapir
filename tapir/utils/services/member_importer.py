@@ -1,11 +1,9 @@
 import datetime
 
 from django.core.management.base import OutputWrapper
+from django.db.models import F
 from django.utils import timezone
 
-from tapir.payments.services.account_identifier_normalizer import (
-    AccountIdentifierNormalizer,
-)
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
@@ -19,6 +17,9 @@ from tapir.bakery.models import PreferredBread, Bread
 from tapir.configuration.parameter import get_parameter_value
 from tapir.log.models import TextLogEntry
 from tapir.log.util import freeze_for_log
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -420,6 +421,12 @@ class MemberImporter:
             SolidarityContribution.objects.filter(member=member).delete()
             return True
 
+        if not solidarity_contribution:
+            cls.create_solidarity_contribution(
+                member=member, row=row, target_amount=target_amount
+            )
+            return True
+
         target_start_date = DataImportUtils.to_date(row.get("Solidarpreis Start_Date"))
         target_start_date = target_start_date or member.created_at.date()
 
@@ -430,15 +437,6 @@ class MemberImporter:
                 reference_date=target_start_date, cache={}
             ).end_date
         )
-
-        if not solidarity_contribution:
-            SolidarityContribution.objects.create(
-                member=member,
-                amount=target_amount,
-                start_date=target_start_date,
-                end_date=target_end_date,
-            )
-            return True
 
         updated = False
         map_from_attribute_to_value = {
@@ -489,7 +487,9 @@ class MemberImporter:
 
         target_amount = DataImportUtils.safe_float(row.get("Solidarpreis in EUR"))
         if target_amount != 0:
-            cls.create_solidarity_contribution(member, row, target_amount)
+            cls.create_solidarity_contribution(
+                member=member, row=row, target_amount=target_amount
+            )
 
         cls.update_payment_rhythm_if_necessary(
             member=member,
@@ -648,11 +648,14 @@ class MemberImporter:
             ).end_date
         )
 
-        SolidarityContribution.objects.create(
+        contribution = SolidarityContribution.objects.create(
             member=member,
             amount=target_amount,
             start_date=target_start_date,
             end_date=target_end_date,
+        )
+        SolidarityContribution.objects.filter(id=contribution.id).update(
+            created_at=F("start_date")
         )
 
     @classmethod
