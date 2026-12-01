@@ -67,10 +67,7 @@ Shared fixture: the Jasmin `Tenant` with `schema_name=settings.JASMIN_TENANT_SCH
   - `poetry sync --extras bakery` before `migrate`, so packages dropped from the lock are removed.
   - `ENABLE_JASMIN` from the caller's environment is passed through by compose interpolation (phase 1).
 - **Make target.** `reset-jasmin`: `ENABLE_JASMIN=1 ./scripts/reset_all_containers.sh`, then `synchronise_jasmin` for populate's admin user (look up a stable username in the generator).
-- **Populate and email.**
-  - Open question: `populate` fails with `EMAIL_ENV=prod` unless the mailman compose stack runs.
-  - Proposal: run the script's populate step with `-e EMAIL_ENV=dev`, for both `reset` and `reset-jasmin`.
-  - Confirm before changing `make reset`'s behaviour.
+- **Populate and email.** The script's `populate` step runs with `-e EMAIL_ENV=dev`, for both `reset` and `reset-jasmin`. Otherwise it fails with `EMAIL_ENV=prod` unless the mailman compose stack runs.
 
 ## Phase 6: Skill and session setup
 
