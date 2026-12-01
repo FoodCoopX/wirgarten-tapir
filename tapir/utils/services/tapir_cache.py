@@ -34,7 +34,7 @@ from tapir.subscriptions.services.unconfirmed_changes_provider import (
     UnconfirmedChangesProvider,
 )
 from tapir.utils.services.tapir_cache_manager import TapirCacheManager
-from tapir.utils.shortcuts import get_from_cache_or_compute
+from tapir.utils.shortcuts import get_from_cache_or_compute, get_monday
 from tapir.wirgarten.models import (
     Subscription,
     ProductType,
@@ -646,6 +646,14 @@ class TapirCache:
         return get_from_cache_or_compute(
             growing_periods_by_date_cache, reference_date, compute
         )
+
+    @classmethod
+    def get_growing_period_owning_week(
+        cls, reference_date: datetime.date, cache: dict
+    ) -> GrowingPeriod | None:
+        # Like ISO years, a growing period owns the weeks whose Thursday it contains
+        thursday = get_monday(reference_date) + datetime.timedelta(days=3)
+        return cls.get_growing_period_at_date(reference_date=thursday, cache=cache)
 
     @classmethod
     def get_payment_rhythms_objects_by_member(

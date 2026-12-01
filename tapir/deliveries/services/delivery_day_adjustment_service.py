@@ -10,7 +10,7 @@ class DeliveryDayAdjustmentService:
     def get_adjusted_delivery_weekday(
         cls, delivery_date: datetime.date, cache: dict
     ) -> int:
-        growing_period = TapirCache.get_growing_period_at_date(
+        growing_period = TapirCache.get_growing_period_owning_week(
             reference_date=delivery_date, cache=cache
         )
         if not growing_period:
