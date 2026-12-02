@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Button, Carousel, Form } from "react-bootstrap";
+import { Carousel, Form } from "react-bootstrap";
 import { CarouselRef } from "react-bootstrap/Carousel";
 
 import {
@@ -125,31 +125,33 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
         }}
         className={"d-flex flex-column align-items-center"}
       >
-        <Button
-          variant={BUTTON_VARIANT}
+        <TapirButton
+          variant="outline-secondary"
+          size="sm"
           style={{ padding: 0 }}
           onClick={() =>
             isBeforeButton
               ? carouselRef.current?.prev()
               : carouselRef.current?.next()
           }
-        >
-          <div className={"d-flex flex-column align-items-center"}>
-            <span className={"material-icons"}>
-              {isBeforeButton ? "chevron_left" : "chevron_right"}
+          text={
+            <span className={"d-flex flex-column align-items-center"}>
+              <span className={"material-icons"}>
+                {isBeforeButton ? "chevron_left" : "chevron_right"}
+              </span>
+              {variant.imageUrl && (
+                <img
+                  src={variant.imageUrl}
+                  style={{
+                    maxWidth: "8dvh",
+                    objectFit: "contain",
+                  }}
+                  alt={"Photo von " + variant.name}
+                />
+              )}
             </span>
-            {variant.imageUrl && (
-              <img
-                src={variant.imageUrl}
-                style={{
-                  maxWidth: "8dvh",
-                  objectFit: "contain",
-                }}
-                alt={"Photo von " + variant.name}
-              />
-            )}
-          </div>
-        </Button>
+          }
+        />
       </div>
     );
   }
