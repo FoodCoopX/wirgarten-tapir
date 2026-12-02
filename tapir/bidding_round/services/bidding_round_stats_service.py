@@ -334,16 +334,6 @@ class BiddingRoundStatsService:
             return cache[cache_key]
 
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
-<<<<<<< HEAD
-        product_type_id = bidding_round.product_type_id
-        try:
-            renewing_subscriptions = AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
-                reference_date=bidding_round.growing_period.start_date,
-                cache=cache,
-            )
-        except KeyError:
-            renewing_subscriptions = []
-=======
         product_type_ids = {bidding_round.product_type_id}
         subscriptions = cls.get_auto_renewed_subscriptions(bidding_round, cache)
         pickup_location_names = {
@@ -357,7 +347,6 @@ class BiddingRoundStatsService:
             if bidding_round.average_bid_locked_at is not None
             else None
         )
->>>>>>> 5997b1348 (feat(bidding-round): add the evaluation and contract creation (#1311))
 
         result = {}
         for subscription in subscriptions:
@@ -479,12 +468,9 @@ class BiddingRoundStatsService:
     def get_reference_value(
         cls, bidding_round: BiddingRound, product: Product, cache: dict
     ) -> Decimal:
-        return (
-            BiddingRoundReferenceValueService.get_reference_value(
-                bidding_round, product, cache
-            )
-            or Decimal("0")
-        )
+        return BiddingRoundReferenceValueService.get_reference_value(
+            bidding_round, product, cache
+        ) or Decimal("0")
 
     @classmethod
     def build_non_bidder_rate_per_share(
