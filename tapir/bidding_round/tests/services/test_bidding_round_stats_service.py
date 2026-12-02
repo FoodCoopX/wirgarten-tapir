@@ -432,6 +432,197 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual(Decimal("1"), Decimal(evaluation["current_shares"]))
         self.assertEqual(25.0, evaluation["utilization_percent"])
 
+    def test_buildPublicEvaluation_withExtraPositions_includesThemInCoverage(
+        self,
+    ):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        bidding_round = BiddingRoundFactory.create(
+            target_amount_per_year=Decimal("1000.00")
+        )
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        membership_type = AssociationMembershipTypeFactory.create(
+            order_in_bestell_wizard=-1
+        )
+        AssociationMembershipTypePriceFactory.create(
+            type=membership_type,
+            valid_from=bidding_round.growing_period.start_date,
+            price=Decimal("5.00"),
+        )
+        pickup_location = PickupLocationFactory.create()
+        member = MemberFactory.create()
+        MemberPickupLocationFactory.create(
+            member=member,
+            pickup_location=pickup_location,
+            valid_from=bidding_round.growing_period.start_date
+            - datetime.timedelta(days=1),
+        )
+        BidFactory.create(
+            round=bidding_round,
+            member=member,
+            product=product,
+            amount_1=Decimal("80.00"),
+        )
+
+        with patch.object(
+            BiddingRoundDeliveryChargeService,
+            "get_yearly_delivery_charge",
+            return_value=Decimal("12.00"),
+        ):
+            evaluation = BiddingRoundStatsService.build_public_evaluation(
+                bidding_round, cache={}
+            )
+
+        # Bid 80 * 12 = 960; membership 5 * 12 = 60; delivery 12 -> 1032 / 1000.
+        self.assertAlmostEqual(103.2, evaluation["coverage_percent"])
+        self.assertEqual("green", evaluation["coverage_status"])
+
+    def test_buildPublicEvaluation_unlockedRound_usesTargetCoveragePosition(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create(
+            target_amount_per_year=Decimal("900.00"),
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+            bid_levels=2,
+        )
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            amount_1=Decimal("50.00"),
+            amount_2=Decimal("100.00"),
+        )
+
+        evaluation = BiddingRoundStatsService.build_public_evaluation(
+            bidding_round, cache={}
+        )
+
+        # 50 = first position where 600 + 600 * position / 100 reaches 900.
+        self.assertEqual(50.0, evaluation["bid_range_position"])
+        self.assertAlmostEqual(100.0, evaluation["coverage_percent"])
+        self.assertEqual("75.00", evaluation["bidder_average_per_share_per_month"])
+
+    def test_buildPublicEvaluation_lockedRound_usesLockedPosition(self):
+        bidding_round = BiddingRoundFactory.create(
+            target_amount_per_year=Decimal("900.00"),
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+            bid_levels=2,
+            average_bid_locked_at=get_now(cache={}),
+            locked_bid_range_position=Decimal("80"),
+            locked_surcharge_percent=Decimal("0"),
+            locked_surcharge_on_bids=False,
+            locked_surcharge_on_average=False,
+            locked_bidder_average_per_share_per_month=Decimal("90.00"),
+        )
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            amount_1=Decimal("50.00"),
+            amount_2=Decimal("100.00"),
+        )
+
+        evaluation = BiddingRoundStatsService.build_public_evaluation(
+            bidding_round, cache={}
+        )
+
+        self.assertEqual(80.0, evaluation["bid_range_position"])
+        self.assertAlmostEqual(120.0, evaluation["coverage_percent"])
+        self.assertEqual("90.00", evaluation["bidder_average_per_share_per_month"])
+
+    def test_buildPublicEvaluation_lockedSurchargeOnBids_usesUpliftedBidReached(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create(
+            target_amount_per_year=Decimal("900.00"),
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+            bid_levels=2,
+            average_bid_locked_at=get_now(cache={}),
+            locked_bid_range_position=Decimal("50"),
+            locked_surcharge_percent=Decimal("10"),
+            locked_surcharge_on_bids=True,
+            locked_surcharge_on_average=True,
+            locked_bidder_average_per_share_per_month=Decimal("82.50"),
+        )
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            amount_1=Decimal("50.00"),
+            amount_2=Decimal("100.00"),
+        )
+
+        evaluation = BiddingRoundStatsService.build_public_evaluation(
+            bidding_round, cache={}
+        )
+
+        # 75 * 1.10 = 82.50 at position 50 -> 990 / 900 = 110.0 %.
+        self.assertEqual(50.0, evaluation["bid_range_position"])
+        self.assertAlmostEqual(110.0, evaluation["coverage_percent"])
+        self.assertEqual("82.50", evaluation["bidder_average_per_share_per_month"])
+
+    def test_buildCurrentFinancing_withAutoRenewed_usesDynamicAverage(self):
+        bidding_round = BiddingRoundFactory.create(
+            target_amount_per_year=Decimal("1000.00")
+        )
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("50.00"),
+            min_amount=Decimal("40.00"),
+            size=1,
+        )
+        ProductPriceFactory.create(product=product, size=1, price=Decimal("50.00"))
+        ProductCapacityFactory.create(
+            period=bidding_round.growing_period,
+            product_type=bidding_round.product_type,
+            capacity=4,
+        )
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            amount_1=Decimal("80.00"),
+        )
+        auto_renewed_subscription = SubscriptionFactory.create(
+            member=MemberFactory.create(),
+            product=product,
+            period=bidding_round.growing_period,
+            quantity=1,
+            start_date=bidding_round.growing_period.start_date,
+            end_date=bidding_round.growing_period.end_date,
+        )
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value={auto_renewed_subscription},
+        ):
+            evaluation = BiddingRoundStatsService.build_public_evaluation(
+                bidding_round, cache={}
+            )
+
+        # Bid 960 + auto share at the dynamic average (80) = 960 -> 1920 / 1000.
+        self.assertAlmostEqual(192.0, evaluation["coverage_percent"])
+
     def test_autoRenewed_includedInCoverage(self):
         bidding_round = BiddingRoundFactory.create()
         product = ProductFactory.create(type=bidding_round.product_type)

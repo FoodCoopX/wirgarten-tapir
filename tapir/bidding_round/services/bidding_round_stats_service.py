@@ -476,12 +476,9 @@ class BiddingRoundStatsService:
     def get_reference_value(
         cls, bidding_round: BiddingRound, product: Product, cache: dict
     ) -> Decimal:
-        return (
-            BiddingRoundReferenceValueService.get_reference_value(
-                bidding_round, product, cache
-            )
-            or Decimal("0")
-        )
+        return BiddingRoundReferenceValueService.get_reference_value(
+            bidding_round, product, cache
+        ) or Decimal("0")
 
     @classmethod
     def build_non_bidder_rate_per_share(
@@ -834,7 +831,6 @@ class BiddingRoundStatsService:
         return total
 
     @classmethod
-    @classmethod
     def get_auto_renewed_shares(cls, bidding_round, cache) -> Decimal:
         if not bidding_round.include_auto_renewed:
             return Decimal("0")
@@ -1056,6 +1052,131 @@ class BiddingRoundStatsService:
                 "red": build_level(Decimal("100")),
             },
         }
+
+    @classmethod
+    def _interpolate_reached(cls, bidding_round, projection, position) -> Decimal:
+        position = cls.clamp_position(position)
+        levels = projection["levels"]
+        green = levels["green"]["reached_per_year"]
+        red = levels["red"]["reached_per_year"]
+        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
+            return green + (red - green) * position / Decimal("100")
+        yellow = levels.get("yellow", {}).get("reached_per_year", green)
+        if position <= 50:
+            return green + (yellow - green) * position / Decimal("50")
+        return yellow + (red - yellow) * ((position - Decimal("50")) / Decimal("50"))
+
+    @classmethod
+    def build_current_financing(
+        cls,
+        bidding_round,
+        cache,
+        position=None,
+        include_auto_renewed=None,
+        projection=None,
+    ) -> dict:
+        if include_auto_renewed is None:
+            include_auto_renewed = bidding_round.include_auto_renewed
+        if projection is None:
+            projection = cls.build_financing_projection(
+                bidding_round, cache, include_auto_renewed=include_auto_renewed
+            )
+        if position is None:
+            position = cls.get_public_evaluation_position(
+                bidding_round,
+                cache,
+                include_auto_renewed=include_auto_renewed,
+                projection=projection,
+            )
+        position = cls.clamp_position(position)
+
+        target = cls.get_target_per_year(bidding_round)
+        base_bid_reached = cls._interpolate_reached(bidding_round, projection, position)
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_surcharge_on_bids
+        ):
+            bid_reached = cls._get_reached_per_year(bidding_round, position, cache)
+        else:
+            bid_reached = base_bid_reached
+        bid_shares = projection["bid_shares"]
+        bidder_average = (
+            bid_reached / (bid_shares * 12) if bid_shares > 0 else Decimal("0")
+        )
+        other_fixed = (
+            projection["membership_per_year"] + projection["delivery_charge_per_year"]
+        )
+        auto_shares = projection["auto_shares"]
+        remaining_shares = projection["remaining_shares"]
+        payer_shares = (
+            auto_shares + remaining_shares if include_auto_renewed else remaining_shares
+        )
+        base_average = (
+            (target - other_fixed - base_bid_reached) / (payer_shares * 12)
+            if payer_shares > 0
+            else Decimal("0")
+        )
+        base_average = max(base_average, bidder_average)
+        red_average = projection["levels"]["red"]["average_per_share_per_month"]
+        average = base_average
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_surcharge_on_average
+        ):
+            factor = cls.get_surcharge_factor(bidding_round)
+            if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
+                average = min(base_average * factor, red_average)
+            else:
+                average = base_average * factor
+        average = max(average, bidder_average)
+        auto_total = (
+            auto_shares * average * 12 if include_auto_renewed else Decimal("0")
+        )
+        current_total = bid_reached + other_fixed + auto_total
+        coverage_percent = float(current_total / target * 100) if target > 0 else 0.0
+        return {
+            "position": position,
+            "bid_reached": bid_reached,
+            "bidder_average_per_month": bidder_average,
+            "average_per_share_per_month": average,
+            "current_total": current_total,
+            "coverage_percent": coverage_percent,
+        }
+
+    @classmethod
+    def get_public_evaluation_position(
+        cls,
+        bidding_round,
+        cache,
+        include_auto_renewed=None,
+        projection=None,
+    ) -> Decimal:
+        if bidding_round.average_bid_locked_at is not None:
+            return cls.get_default_position(bidding_round, cache)
+        if include_auto_renewed is None:
+            include_auto_renewed = bidding_round.include_auto_renewed
+        if projection is None:
+            projection = cls.build_financing_projection(
+                bidding_round, cache, include_auto_renewed=include_auto_renewed
+            )
+        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
+            positions = [Decimal(position) for position in range(0, 101)]
+        else:
+            bid_levels = max(1, min(3, bidding_round.bid_levels))
+            positions = [
+                Decimal((level - 1) * 50) for level in range(1, bid_levels + 1)
+            ]
+        for position in positions:
+            financing = cls.build_current_financing(
+                bidding_round,
+                cache,
+                position=position,
+                include_auto_renewed=include_auto_renewed,
+                projection=projection,
+            )
+            if financing["coverage_percent"] >= 100:
+                return position
+        return positions[-1]
 
     @classmethod
     def build_average_bid(cls, bidding_round: BiddingRound, cache: dict) -> dict:
@@ -1311,7 +1432,23 @@ class BiddingRoundStatsService:
 
     @classmethod
     def build_public_evaluation(cls, bidding_round, cache) -> dict:
-        position = cls.get_default_position(bidding_round, cache)
+        include_auto_renewed = bidding_round.include_auto_renewed
+        projection = cls.build_financing_projection(
+            bidding_round, cache, include_auto_renewed=include_auto_renewed
+        )
+        position = cls.get_public_evaluation_position(
+            bidding_round,
+            cache,
+            include_auto_renewed=include_auto_renewed,
+            projection=projection,
+        )
+        financing = cls.build_current_financing(
+            bidding_round,
+            cache,
+            position=position,
+            include_auto_renewed=include_auto_renewed,
+            projection=projection,
+        )
         capacity_shares = cls.get_capacity_shares(bidding_round, cache)
         current_shares = cls.get_current_shares(
             bidding_round, cache
@@ -1321,25 +1458,19 @@ class BiddingRoundStatsService:
             "bid_levels": bidding_round.bid_levels,
             "recommended_level": cls.get_recommended_level(bidding_round, cache),
             "bid_range_position": float(position),
-            "coverage_status": cls.get_coverage_status(
-                bidding_round, position, cache=cache
-            ),
+            "coverage_status": cls._get_coverage_status(financing["coverage_percent"]),
             "target_per_year": str(cls.get_target_per_year(bidding_round)),
             "capacity_shares": str(capacity_shares),
             "current_shares": str(current_shares),
             "utilization_percent": cls.get_utilization_percent(
                 capacity_shares, current_shares
             ),
-            "coverage_percent": cls.get_coverage_percent(
-                bidding_round, position, cache=cache
-            ),
+            "coverage_percent": financing["coverage_percent"],
             "bidder_average_per_month": str(
                 cls.get_bidder_average_per_month(bidding_round, position, cache=cache)
             ),
             "bidder_average_per_share_per_month": str(
-                cls.get_bidder_average_per_share_per_month(
-                    bidding_round, position, cache=cache
-                ).quantize(Decimal("0.01"))
+                financing["bidder_average_per_month"].quantize(Decimal("0.01"))
             ),
             "levels": cls.build_levels_evaluation(bidding_round, cache),
         }
