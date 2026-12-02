@@ -22,9 +22,17 @@ const SubscriptionManagementExtraCard: React.FC<
       </Card.Header>
       <Card.Body>
         <p>
-          {extra.receivesDirectMails
-            ? `Diese Adresse bekommt eine Kopie der persönlichen Mails an ${extra.memberFirstName}, und dazu die Mails der folgenden Kategorien.`
-            : "Diese Adresse bekommt die Mails der folgenden Kategorien."}
+          <span>
+            Diese Adresse ist als zusätzliche von ${extra.memberFirstName}{" "}
+            eingetragen.
+          </span>
+          {extra.receivesDirectMails && (
+            <span>
+              {" "}
+              Sie bekommt eine Kopie der persönlichen Mails an $
+              {extra.memberFirstName}
+            </span>
+          )}
         </p>
       </Card.Body>
       <Card.Footer>
