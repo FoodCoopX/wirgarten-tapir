@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, Form, Table } from "react-bootstrap";
+import { Form, Table } from "react-bootstrap";
 
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
@@ -408,9 +408,12 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         href={`/bidding_rounds/api/${roundId}/export.csv`}
       />
       {rollbackAvailable && (
-        <Button variant="outline-danger" onClick={onRollbackAll}>
-          {"Alle zurücknehmen"}
-        </Button>
+        <TapirButton
+          variant="outline-danger"
+          icon="undo"
+          text="Alle zurücknehmen"
+          onClick={onRollbackAll}
+        />
       )}
     </CollapsibleCard>
   );
