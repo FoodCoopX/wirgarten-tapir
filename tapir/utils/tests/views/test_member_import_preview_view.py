@@ -65,4 +65,4 @@ class TestMemberImportPreviewView(TapirIntegrationTest):
             {"file": SimpleUploadedFile("members.txt", b"data")},
         )
         self.assertStatusCode(response, 400)
-        self.assertIn("CSV- oder Excel-Datei", response.json()["detail"])
+        self.assertIn("CSV-Datei", response.json()["detail"])

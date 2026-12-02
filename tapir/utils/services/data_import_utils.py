@@ -1,4 +1,5 @@
 import datetime
+import unicodedata
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
@@ -13,6 +14,22 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 
 
 class DataImportUtils:
+    @staticmethod
+    def clean_field_name(s: str) -> str:
+        # Remove common invisible characters and normalize
+        # - BOM (\ufeff), zero-width spaces (\u200b, \u200c, \u200d), word joiner (\u2060)
+        # - Non-breaking space (\u00a0) -> regular space
+        s = (
+            s.replace("\ufeff", "")
+            .replace("\u200b", "")
+            .replace("\u200c", "")
+            .replace("\u200d", "")
+            .replace("\u2060", "")
+            .replace("\xa0", " ")
+        )
+        s = unicodedata.normalize("NFKC", s)
+        return s.strip()
+
     @staticmethod
     def normalize_cell(v):
         if v is None:

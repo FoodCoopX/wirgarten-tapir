@@ -3256,6 +3256,86 @@ paths:
               schema:
                 type: string
           description: ''
+  /core/api/mailing_list_template:
+    put:
+      operationId: core_api_mailing_list_template_update
+      tags:
+      - core
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
+    delete:
+      operationId: core_api_mailing_list_template_destroy
+      parameters:
+      - in: query
+        name: list_name
+        schema:
+          type: string
+      - in: query
+        name: template_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
+  /core/api/mailing_list_templates:
+    get:
+      operationId: core_api_mailing_list_templates_list
+      parameters:
+      - in: query
+        name: list_name
+        schema:
+          type: string
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
   /core/api/mailing_list_unsubscribe:
     post:
       operationId: core_api_mailing_list_unsubscribe_create
@@ -10024,6 +10104,8 @@ components:
           minimum: -2147483648
         hidden_in_bestell_wizard:
           type: boolean
+        is_supporting_membership:
+          type: boolean
       required:
       - can_be_hard_deleted
       - created_at
@@ -10108,6 +10190,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
       required:
       - description_in_bestell_wizard
@@ -14372,6 +14456,8 @@ components:
             type: string
         error:
           type: string
+        warning:
+          type: string
         tokens:
           type: array
           items:
@@ -14392,6 +14478,7 @@ components:
       - previews_new
       - previews_old
       - tokens
+      - warning
     JokerRestriction:
       type: object
       properties:
@@ -14753,6 +14840,47 @@ components:
       required:
       - list_name
       - member_id
+    MailingListTemplate:
+      type: object
+      properties:
+        template_name:
+          type: string
+        label:
+          type: string
+        placeholders:
+          type: array
+          items:
+            type: string
+        default_text:
+          type: string
+        instance_text:
+          type: string
+          nullable: true
+        list_text:
+          type: string
+          nullable: true
+      required:
+      - default_text
+      - instance_text
+      - label
+      - list_text
+      - placeholders
+      - template_name
+    MailingListTemplateUpdateRequestRequest:
+      type: object
+      properties:
+        template_name:
+          type: string
+          minLength: 1
+        list_name:
+          type: string
+          nullable: true
+          minLength: 1
+        text:
+          type: string
+      required:
+      - template_name
+      - text
     MandateReferencePreviewResponse:
       type: object
       properties:
@@ -15265,9 +15393,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        secret:
-          type: string
-          format: uuid
         receives_direct_mails:
           type: boolean
         member:
@@ -15318,9 +15443,21 @@ components:
             $ref: '#/components/schemas/MemberExtraEmail'
         explanation_text:
           type: string
+        confirmation_link_validity_days:
+          type: integer
+        management_link_validity_hours:
+          type: integer
+        has_mail_categories:
+          type: boolean
+        mailing_lists_enabled:
+          type: boolean
       required:
+      - confirmation_link_validity_days
       - explanation_text
       - extra_mails
+      - has_mail_categories
+      - mailing_lists_enabled
+      - management_link_validity_hours
     MemberImportApplyRequest:
       type: object
       properties:
@@ -15380,6 +15517,7 @@ components:
         file:
           type: string
           format: binary
+          description: CSV-Datei (UTF-8, Semikolon)
       required:
       - file
     MemberJokerInformation:
@@ -15623,8 +15761,21 @@ components:
         bestell_wizard_url_template:
           type: string
           format: uri
+        is_supporting_member_at_next_contract_start:
+          type: boolean
+        next_contract_start_date:
+          type: string
+          format: date
+          nullable: true
+        next_non_supporting_membership_start_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - bestell_wizard_url_template
+      - is_supporting_member_at_next_contract_start
+      - next_contract_start_date
+      - next_non_supporting_membership_start_date
       - product_types
       - subscriptions
     MissingTrigger:
@@ -16017,6 +16168,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
     PatchedBreadContentRequest:
       type: object
@@ -16931,6 +17084,8 @@ components:
             type: string
         error:
           type: string
+        warning:
+          type: string
         tokens:
           type: array
           items:
@@ -16950,6 +17105,7 @@ components:
       - previews_new
       - previews_old
       - tokens
+      - warning
     PaymentList:
       type: object
       properties:

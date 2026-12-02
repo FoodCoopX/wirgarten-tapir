@@ -1,18 +1,16 @@
 {% extends "core/public_base.html" %}
 {% block head %}
     <title>
-        {% block title %}Zusätzliche E-Mail-Adresse bestätigt{% endblock %}
+        {% block title %}Zusätzliche E-Mail-Adresse bereits bestätigt{% endblock %}
     </title>
 {% endblock %}
 {% block content %}
     <div class="card mt-4">
-        <div class="card-header">Zusätzliche E-Mail-Adresse bestätigt</div>
+        <div class="card-header">Zusätzliche E-Mail-Adresse bereits bestätigt</div>
         <div class="card-body">
-            <p>
-                Die Adresse {{ extra_mail_address }} bekommt ab jetzt alle Mails, die an {{ main_mail_address }} von {{ site_name }} versendet werden.
-            </p>
+            <p>Die Adresse {{ extra_mail_address }} ist bereits bestätigt. Um ihre Mail-Abos zu verwalten, kannst du einen Verwaltungslink anfordern.</p>
             <a class="btn btn-primary"
-               href="{% url 'core:subscription_management_link_request' %}">Abos verwalten</a>
+               href="{% url 'core:subscription_management_link_request' %}">Verwaltungslink anfordern</a>
         </div>
     </div>
 {% endblock content %}

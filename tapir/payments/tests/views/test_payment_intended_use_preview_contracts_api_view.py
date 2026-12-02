@@ -35,6 +35,29 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
 
         self.assertStatusCode(response, 403)
 
+    def test_get_newPatternLongerThanMaxLength_returnsWarning(self):
+        self._login_as_admin()
+
+        response = self.client.get(
+            reverse(self.URL_NAME) + f"?pattern_old=X&pattern_new={"X" * 141}"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual(
+            "Der Verwendungszweck ist zu lang: In mindestens einer Vorschau wurde er auf 140 Zeichen gekürzt.",
+            response.json()["warning"],
+        )
+
+    def test_get_onlyOldPatternLongerThanMaxLength_noWarning(self):
+        self._login_as_admin()
+
+        response = self.client.get(
+            reverse(self.URL_NAME) + f"?pattern_old={"X" * 141}&pattern_new=X"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual("", response.json()["warning"])
+
     def test_get_loggedInAsAdmin_returns200(self):
         self._login_as_admin()
 
@@ -56,6 +79,38 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
         self.assertEqual(["Maximilian", "John"], data["previews_old"])
         self.assertEqual(["Maximilian", "John"], data["previews_new"])
 
+    def test_get_dbIsEmpty_longFakeMemberHasOneContractPerProductType(self):
+        self._login_as_admin()
+        other_type = ProductTypeFactory.create(name="OtherType")
+        ProductFactory.create(name="Short", type=other_type)
+        ProductFactory.create(name="LongestName", type=other_type)
+
+        response = self.client.get(
+            reverse(self.URL_NAME) + "?pattern_old=&pattern_new={vertragsliste}"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual(
+            ["13×LongestName, 13×ProductB", "1×Short"], response.json()["previews_new"]
+        )
+
+    def test_get_contractListTooLongForLongFakeMember_contractListShortened(self):
+        self._login_as_admin()
+        other_type = ProductTypeFactory.create(name="OtherType")
+        ProductFactory.create(name="LongestName", type=other_type)
+        prefix = "X" * 120
+
+        response = self.client.get(
+            reverse(self.URL_NAME)
+            + f"?pattern_old=&pattern_new={prefix} {{vertragsliste}}"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual(
+            f"{prefix} 13×LongestName u.a.", response.json()["previews_new"][0]
+        )
+        self.assertEqual("", response.json()["warning"])
+
     def test_get_patternExactlyMaxLength_returnsFullPreviewWithoutError(self):
         self._login_as_admin()
         pattern = "X" * 140
@@ -69,7 +124,7 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
         self.assertEqual("", data["error"])
         self.assertEqual([pattern for _ in data["previews_new"]], data["previews_new"])
 
-    def test_get_patternLongerThanMaxLength_returnsError(self):
+    def test_get_patternLongerThanMaxLength_returnsTruncatedPreviews(self):
         self._login_as_admin()
         too_long = "X" * 141
 
@@ -78,10 +133,8 @@ class TestPaymentIntendedUsePreviewContractsApiView(TapirIntegrationTest):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(
-            f"Der Verwendungszweck ist zu lang (141 Zeichen, maximal 140): '{too_long}'",
-            response.json()["error"],
-        )
+        self.assertEqual("", response.json()["error"])
+        self.assertEqual(["X" * 140, "X" * 140], response.json()["previews_new"])
 
     def test_get_default_returnsTokenListWithCommonAndContractTokens(self):
         self._login_as_admin()

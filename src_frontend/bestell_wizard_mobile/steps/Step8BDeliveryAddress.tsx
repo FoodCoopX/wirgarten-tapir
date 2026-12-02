@@ -3,7 +3,7 @@ import { FloatingLabel, Form } from "react-bootstrap";
 import { DeliveryAddressRequest } from "../../api-client";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { DROP_OFF_LOCATION_LABEL } from "../../utils/dropOffLocationLabel.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import TapirCheckbox from "../components/TapirCheckbox.tsx";
 import { isDeliveryAddressValid } from "../utils/isDeliveryAddressValid.ts";
 

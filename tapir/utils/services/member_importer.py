@@ -1,6 +1,7 @@
 import datetime
 
 from django.core.management.base import OutputWrapper
+from django.db.models import F
 from django.utils import timezone
 
 from tapir.accounts.models import TapirUser
@@ -16,6 +17,9 @@ from tapir.bakery.models import PreferredBread, Bread
 from tapir.configuration.parameter import get_parameter_value
 from tapir.log.models import TextLogEntry
 from tapir.log.util import freeze_for_log
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -29,6 +33,7 @@ from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_CREATED,
 )
 from tapir.utils.exceptions import TapirDataImportException
+from tapir.utils.services.member_import_column import MemberImportColumn
 from tapir.utils.models import MemberImportedLogEntry, MemberImportUpdatedLogEntry
 from tapir.utils.services.data_import_utils import DataImportUtils
 from tapir.utils.services.tapir_cache import TapirCache
@@ -41,15 +46,18 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_now, get_today
 
 DELIVERY_ADDRESS_COLUMNS = {
-    "Lieferadresse Straße": "delivery_street",
-    "Lieferadresse Adresszusatz": "delivery_street_2",
-    "Lieferadresse PLZ": "delivery_postcode",
-    "Lieferadresse Ort": "delivery_city",
+    MemberImportColumn.DELIVERY_STREET: "delivery_street",
+    MemberImportColumn.DELIVERY_STREET_2: "delivery_street_2",
+    MemberImportColumn.DELIVERY_POSTCODE: "delivery_postcode",
+    MemberImportColumn.DELIVERY_CITY: "delivery_city",
 }
-DELIVERY_DROP_OFF_LOCATION_COLUMN = "Alternativer Ablageort"
+DELIVERY_DROP_OFF_LOCATION_COLUMN = MemberImportColumn.DELIVERY_DROP_OFF_LOCATION
 
 
 class MemberImporter:
+    COLUMNS = tuple(MemberImportColumn)
+    REQUIRED_COLUMNS = (MemberImportColumn.NUMBER,)
+
     @classmethod
     def import_member(
         cls,
@@ -57,11 +65,17 @@ class MemberImporter:
         update_existing: bool,
         dry_run: bool,
         stdout: OutputWrapper,
+        allow_account_reuse: bool = True,
+        cache: dict | None = None,
     ):
+        if cache is None:
+            cache = {}
         if DataImportUtils.is_row_empty(row):
             return None
 
-        member_no = DataImportUtils.parse_member_number(value=row.get("Nr"), cache={})
+        member_no = DataImportUtils.parse_member_number(
+            value=row.get(MemberImportColumn.NUMBER), cache=cache
+        )
         if member_no is None:
             raise TapirDataImportException("Missing member number in column 'Nr'")
         member = Member.objects.filter(member_no=member_no).first()
@@ -81,7 +95,11 @@ class MemberImporter:
 
         try:
             return cls.create_new_member(
-                member_no=member_no, row=row, dry_run=dry_run, stdout=stdout
+                member_no=member_no,
+                row=row,
+                dry_run=dry_run,
+                stdout=stdout,
+                allow_account_reuse=allow_account_reuse,
             )
         except Exception as e:
             raise TapirDataImportException(f"Error creating member {member_no}: {e}")
@@ -117,7 +135,7 @@ class MemberImporter:
         payment_rhythm_updated = cls.update_payment_rhythm_if_necessary(
             member=member,
             reference_date=cls.get_payment_rhythm_reference_date(member=member),
-            rhythm_from_import=row.get("Zahlungsintervall", None),
+            rhythm_from_import=row.get(MemberImportColumn.PAYMENT_RHYTHM, None),
         )
 
         association_membership_updated = cls.update_association_membership_if_necessary(
@@ -176,23 +194,23 @@ class MemberImporter:
         email_before = member.email
 
         map_from_row_header_to_member_attribute = {
-            "Vorname": "first_name",
-            "Nachname": "last_name",
-            "Geburtstag/Gründungsdatum": "birthdate",
-            "Anrede": "form_of_address",
-            "PLZ": "postcode",
-            "Ort": "city",
-            "Telefon": "phone_number",
-            "Telefon 2": "phone_number_landline",
-            "IBAN": "iban",
-            "Kontoinhaber": "account_owner",
-            "Pseudonym": "pseudonym",
+            MemberImportColumn.FIRST_NAME: "first_name",
+            MemberImportColumn.LAST_NAME: "last_name",
+            MemberImportColumn.BIRTHDATE: "birthdate",
+            MemberImportColumn.FORM_OF_ADDRESS: "form_of_address",
+            MemberImportColumn.POSTCODE: "postcode",
+            MemberImportColumn.CITY: "city",
+            MemberImportColumn.PHONE_NUMBER: "phone_number",
+            MemberImportColumn.PHONE_NUMBER_LANDLINE: "phone_number_landline",
+            MemberImportColumn.IBAN: "iban",
+            MemberImportColumn.ACCOUNT_OWNER: "account_owner",
+            MemberImportColumn.PSEUDONYM: "pseudonym",
         }
 
         map_from_row_header_to_converter = {
-            "Geburtstag/Gründungsdatum": DataImportUtils.to_date,
-            "IBAN": lambda value: DataImportUtils.normalize_cell(value).replace(
-                " ", ""
+            MemberImportColumn.BIRTHDATE: DataImportUtils.to_date,
+            MemberImportColumn.IBAN: lambda value: AccountIdentifierNormalizer.normalize(
+                DataImportUtils.normalize_cell(value)
             ),
         }
 
@@ -213,15 +231,17 @@ class MemberImporter:
         target_consents = {
             "sepa_consent": DataImportUtils.get_value_or_default(
                 row=row,
-                column="consent_sepa",
+                column=MemberImportColumn.SEPA_CONSENT,
                 converter=DataImportUtils.to_datetime,
                 current_value=member.sepa_consent,
                 default=get_now(cache={}),
-                use_default=DataImportUtils.is_cell_filled(row=row, column="IBAN"),
+                use_default=DataImportUtils.is_cell_filled(
+                    row=row, column=MemberImportColumn.IBAN
+                ),
             ),
             "privacy_consent": DataImportUtils.get_value_or_default(
                 row=row,
-                column="privacy_consent",
+                column=MemberImportColumn.PRIVACY_CONSENT,
                 converter=DataImportUtils.to_datetime,
                 current_value=member.privacy_consent,
                 default=get_now(cache={}),
@@ -235,8 +255,10 @@ class MemberImporter:
         new_street = " ".join(
             s.strip()
             for s in [
-                DataImportUtils.normalize_cell(row.get("Straße")),
-                DataImportUtils.normalize_cell(row.get("Hausnr.")),
+                DataImportUtils.normalize_cell(row.get(MemberImportColumn.STREET)),
+                DataImportUtils.normalize_cell(
+                    row.get(MemberImportColumn.HOUSE_NUMBER)
+                ),
             ]
             if s and s.strip() != ""
         )
@@ -305,7 +327,7 @@ class MemberImporter:
 
     @classmethod
     def build_mail(cls, row: dict[str, str], member_no: int):
-        target_mail = DataImportUtils.normalize_cell(row.get("Mailadresse"))
+        target_mail = DataImportUtils.normalize_cell(row.get(MemberImportColumn.EMAIL))
         if target_mail == "":
             return cls.build_missing_mail(member_no=member_no, cache={})
 
@@ -336,7 +358,9 @@ class MemberImporter:
     @classmethod
     def update_member_pickup_location(cls, member: Member, row: dict[str, str]):
         target_pickup_location = cls.get_pickup_location_by_name(
-            name=DataImportUtils.normalize_cell(row.get("Abholort"))
+            name=DataImportUtils.normalize_cell(
+                row.get(MemberImportColumn.PICKUP_LOCATION)
+            )
         )
         member_pickup_location = MemberPickupLocation.objects.filter(
             member=member
@@ -390,11 +414,13 @@ class MemberImporter:
     ):
         return DataImportUtils.get_value_or_default(
             row=row,
-            column="AO_gueltig_ab",
+            column=MemberImportColumn.PICKUP_LOCATION_VALID_FROM,
             converter=DataImportUtils.to_date,
             current_value=current_value,
             default=get_today(cache={}),
-            use_default=DataImportUtils.is_cell_filled(row=row, column="Abholort"),
+            use_default=DataImportUtils.is_cell_filled(
+                row=row, column=MemberImportColumn.PICKUP_LOCATION
+            ),
         )
 
     @staticmethod
@@ -405,7 +431,9 @@ class MemberImporter:
 
     @classmethod
     def update_solidarity_contribution(cls, member: Member, row: dict[str, str]):
-        target_amount = DataImportUtils.safe_float(row.get("Solidarpreis in EUR"))
+        target_amount = DataImportUtils.safe_float(
+            row.get(MemberImportColumn.SOLIDARITY_AMOUNT)
+        )
 
         solidarity_contribution = SolidarityContribution.objects.filter(
             member=member
@@ -417,25 +445,26 @@ class MemberImporter:
             SolidarityContribution.objects.filter(member=member).delete()
             return True
 
-        target_start_date = DataImportUtils.to_date(row.get("Solidarpreis Start_Date"))
+        if not solidarity_contribution:
+            cls.create_solidarity_contribution(
+                member=member, row=row, target_amount=target_amount
+            )
+            return True
+
+        target_start_date = DataImportUtils.to_date(
+            row.get(MemberImportColumn.SOLIDARITY_START_DATE)
+        )
         target_start_date = target_start_date or member.created_at.date()
 
-        target_end_date = DataImportUtils.to_date(row.get("Solidarpreis End_Date"))
+        target_end_date = DataImportUtils.to_date(
+            row.get(MemberImportColumn.SOLIDARITY_END_DATE)
+        )
         target_end_date = (
             target_end_date
             or TapirCache.get_growing_period_at_date(
                 reference_date=target_start_date, cache={}
             ).end_date
         )
-
-        if not solidarity_contribution:
-            SolidarityContribution.objects.create(
-                member=member,
-                amount=target_amount,
-                start_date=target_start_date,
-                end_date=target_end_date,
-            )
-            return True
 
         updated = False
         map_from_attribute_to_value = {
@@ -462,14 +491,22 @@ class MemberImporter:
         row: dict[str, str],
         dry_run: bool,
         stdout: OutputWrapper,
+        allow_account_reuse: bool,
     ):
-        member = cls.build_new_member(member_no=member_no, row=row, stdout=stdout)
+        member = cls.build_new_member(
+            member_no=member_no,
+            row=row,
+            stdout=stdout,
+            allow_account_reuse=allow_account_reuse,
+        )
         cls.update_member_attributes_and_save_member(
             member=member, row=row, dry_run=dry_run
         )
 
         pickup_location = cls.get_pickup_location_by_name(
-            name=DataImportUtils.normalize_cell(row.get("Abholort"))
+            name=DataImportUtils.normalize_cell(
+                row.get(MemberImportColumn.PICKUP_LOCATION)
+            )
         )
         if pickup_location:
             HomeDeliveryAddressValidator.validate(
@@ -484,14 +521,18 @@ class MemberImporter:
             )
             member_pickup_location.save()
 
-        target_amount = DataImportUtils.safe_float(row.get("Solidarpreis in EUR"))
+        target_amount = DataImportUtils.safe_float(
+            row.get(MemberImportColumn.SOLIDARITY_AMOUNT)
+        )
         if target_amount != 0:
-            cls.create_solidarity_contribution(member, row, target_amount)
+            cls.create_solidarity_contribution(
+                member=member, row=row, target_amount=target_amount
+            )
 
         cls.update_payment_rhythm_if_necessary(
             member=member,
             reference_date=cls.get_payment_rhythm_reference_date(member=member),
-            rhythm_from_import=row.get("Zahlungsintervall", None),
+            rhythm_from_import=row.get(MemberImportColumn.PAYMENT_RHYTHM, None),
         )
 
         cls.create_association_membership_if_necessary(member=member, row=row)
@@ -504,7 +545,11 @@ class MemberImporter:
 
     @classmethod
     def build_new_member(
-        cls, member_no: int, row: dict[str, str], stdout: OutputWrapper
+        cls,
+        member_no: int,
+        row: dict[str, str],
+        stdout: OutputWrapper,
+        allow_account_reuse: bool,
     ):
         # The TapirUser could already exist, typically if an admin user has been created
         # using the create_admin command. In that case we want to reuse that account.
@@ -515,6 +560,11 @@ class MemberImporter:
         ).first()
         if tapir_user_without_member is None:
             return Member(member_no=member_no)
+        if not allow_account_reuse:
+            raise TapirDataImportException(
+                "Für diese E-Mail-Adresse existiert bereits ein Benutzerkonto ohne Mitgliedschaft. "
+                "Diese Zuordnung wird im Mitgliederimport noch nicht unterstützt."
+            )
 
         # raw=True inserts only the Member row, the TapirUser row already exists.
         Member(
@@ -557,7 +607,7 @@ class MemberImporter:
     @classmethod
     def get_association_membership_data(cls, row: dict[str, str]):
         membership_type_name = DataImportUtils.normalize_cell(
-            row.get("Vereinsmitgliedschafttyp", None)
+            row.get(MemberImportColumn.ASSOCIATION_MEMBERSHIP_TYPE, None)
         )
         if membership_type_name == "":
             return None, None, None
@@ -571,7 +621,7 @@ class MemberImporter:
             )
 
         start_date = DataImportUtils.to_date(
-            row.get("Vereinsmitgliedschaft Start_Date", None)
+            row.get(MemberImportColumn.ASSOCIATION_START_DATE, None)
         )
         if start_date is None:
             raise TapirDataImportException(
@@ -579,7 +629,7 @@ class MemberImporter:
             )
 
         end_date = DataImportUtils.to_date(
-            row.get("Vereinsmitgliedschaft End_Date", None)
+            row.get(MemberImportColumn.ASSOCIATION_END_DATE, None)
         )
         return membership_type, start_date, end_date
 
@@ -634,10 +684,14 @@ class MemberImporter:
     def create_solidarity_contribution(
         cls, member: Member, row: dict[str, str], target_amount: float
     ):
-        target_start_date = DataImportUtils.to_date(row.get("Solidarpreis Start_Date"))
+        target_start_date = DataImportUtils.to_date(
+            row.get(MemberImportColumn.SOLIDARITY_START_DATE)
+        )
         target_start_date = target_start_date or member.created_at.date()
 
-        target_end_date = DataImportUtils.to_date(row.get("Solidarpreis End_Date"))
+        target_end_date = DataImportUtils.to_date(
+            row.get(MemberImportColumn.SOLIDARITY_END_DATE)
+        )
         target_end_date = (
             target_end_date
             or TapirCache.get_growing_period_at_date(
@@ -645,16 +699,19 @@ class MemberImporter:
             ).end_date
         )
 
-        SolidarityContribution.objects.create(
+        contribution = SolidarityContribution.objects.create(
             member=member,
             amount=target_amount,
             start_date=target_start_date,
             end_date=target_end_date,
         )
+        SolidarityContribution.objects.filter(id=contribution.id).update(
+            created_at=F("start_date")
+        )
 
     @classmethod
     def update_preferred_breads(cls, member: Member, row: dict[str, str]):
-        row_value = row.get("Lieblingsbrote", None)
+        row_value = row.get(MemberImportColumn.PREFERRED_BREADS, None)
         if row_value is None:
             return False
         preferred_bread_names = DataImportUtils.normalize_cell(row_value).split(",")

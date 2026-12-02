@@ -160,6 +160,8 @@ models/MailingListRecipient.ts
 models/MailingListRecipientExtraEmailMember.ts
 models/MailingListSubscribeExternalRecipientRequestRequest.ts
 models/MailingListSubscribeInternalRecipientRequestRequest.ts
+models/MailingListTemplate.ts
+models/MailingListTemplateUpdateRequestRequest.ts
 models/MandateReferencePreviewResponse.ts
 models/Member.ts
 models/MemberAssociationMembershipDetails.ts

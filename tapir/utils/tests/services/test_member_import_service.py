@@ -1,14 +1,19 @@
+import csv
+import io
+
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 
 from tapir.accounts.models import TapirUser
+from tapir.bakery.models import PreferredBread
+from tapir.bakery.tests.factories import BreadFactory
 from tapir.associations.models import AssociationMembershipCreatedLogEntry
 from tapir.associations.tests.factories import AssociationMembershipTypeFactory
 from tapir.log.models import LogEntry
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.models import MemberImportedLogEntry
 from tapir.utils.services.member_import_service import MemberImportService
-from tapir.utils.services.tabular_file_reader import TabularData
+from tapir.utils.services.csv_file_reader import CsvData
 from tapir.wirgarten.models import Member
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -107,20 +112,8 @@ class TestMemberImportService(TapirIntegrationTest):
             LogEntry.objects.filter(user=member).exclude(actor=self.admin).exists()
         )
 
-    def test_apply_otherAdmin_cannotConsumeUpload(self):
-        token, _ = MemberImportService.preview(
-            file=self._upload(), user_id=self.admin.id
-        )
-
-        with self.assertRaises(TapirDataImportException):
-            MemberImportService.apply(user_id="other-admin", token=token)
-
-        self.assertTrue(
-            MemberImportService.apply(user_id=self.admin.id, token=token).applied
-        )
-
     def test_run_invalidRow_rollsBackWholeFile(self):
-        data = TabularData(
+        data = CsvData(
             headers=["Nr", "Mailadresse"],
             rows=[
                 {"Nr": "101", "Mailadresse": "mika@example.test"},
@@ -163,7 +156,7 @@ class TestMemberImportService(TapirIntegrationTest):
             email="MIKA@EXAMPLE.TEST", username="mika", keycloak_id="existing-account"
         )
         log_count = LogEntry.objects.count()
-        data = TabularData(
+        data = CsvData(
             headers=["Nr", "Mailadresse"],
             rows=[
                 {"Nr": "101", "Mailadresse": "another@example.test"},
@@ -191,7 +184,7 @@ class TestMemberImportService(TapirIntegrationTest):
             username="mika-other",
             keycloak_id="existing-account",
         )
-        data = TabularData(
+        data = CsvData(
             headers=["Nr", "Mailadresse"],
             rows=[
                 {"Nr": "101", "Mailadresse": member.email},
@@ -209,7 +202,12 @@ class TestMemberImportService(TapirIntegrationTest):
 
     def test_run_unknownColumn_rejectsBeforeWriting(self):
         result = MemberImportService.run(
-            data=TabularData(headers=["Nr", "Mailadresse", "Typo"], rows=[]),
+            data=CsvData(
+                headers=["Nr", "Mailadresse", "Typo"],
+                rows=[
+                    {"Nr": "101", "Mailadresse": "mika@example.test", "Typo": "value"}
+                ],
+            ),
             dry_run=False,
             actor_id=self.admin.id,
         )
@@ -218,12 +216,74 @@ class TestMemberImportService(TapirIntegrationTest):
         self.assertIn("Unbekannte Spalten", result.errors[0])
         self.assertFalse(Member.objects.exists())
 
-    def test_template_downloadedExample_canBePreviewed(self):
-        file = SimpleUploadedFile(
-            "template.csv", MemberImportService.build_template().encode()
+    def test_apply_filledTemplate_importsExistingImporterFields(self):
+        bread = BreadFactory.create(name="Roggen")
+        data = {
+            "Nr": "101",
+            "Mailadresse": "mika@example.test",
+            "Lieferadresse Straße": "Feldweg 2",
+            "Lieferadresse Adresszusatz": "Hinterhaus",
+            "Lieferadresse PLZ": "12345",
+            "Lieferadresse Ort": "Teststadt",
+            "Alternativer Ablageort": "Auf der Terrasse",
+            "Lieblingsbrote": bread.name,
+        }
+        output = io.StringIO(MemberImportService.build_template())
+        headers = next(csv.reader(output, delimiter=";"))
+        headers[0] = headers[0].removeprefix("\ufeff")
+        output.seek(0, io.SEEK_END)
+        csv.writer(output, delimiter=";").writerow(
+            data.get(header, "") for header in headers
+        )
+        token, preview = MemberImportService.preview(
+            file=SimpleUploadedFile("members.csv", output.getvalue().encode()),
+            user_id=self.admin.id,
+        )
+        self.assertTrue(preview.can_apply, preview)
+        self.assertFalse(Member.objects.exists())
+
+        result = MemberImportService.apply(user_id=self.admin.id, token=token)
+
+        self.assertTrue(result.applied, result)
+        member = Member.objects.get(member_no=101)
+        self.assertFalse(member.delivery_same_as_billing_address)
+        self.assertEqual("Feldweg 2", member.delivery_street)
+        self.assertEqual("Hinterhaus", member.delivery_street_2)
+        self.assertEqual("12345", member.delivery_postcode)
+        self.assertEqual("Teststadt", member.delivery_city)
+        self.assertEqual("Auf der Terrasse", member.delivery_drop_off_location)
+        self.assertEqual(
+            [bread], list(PreferredBread.objects.get(member=member).breads.all())
         )
 
-        _, result = MemberImportService.preview(file=file, user_id=self.admin.id)
+    def test_apply_missingEmailColumn_usesImporterPlaceholder(self):
+        token, preview = MemberImportService.preview(
+            file=SimpleUploadedFile("members.csv", b"Nr\n101\n"),
+            user_id=self.admin.id,
+        )
+        self.assertTrue(preview.can_apply, preview)
 
-        self.assertTrue(result.can_apply, result)
+        result = MemberImportService.apply(user_id=self.admin.id, token=token)
+
+        self.assertTrue(result.applied, result)
+        self.assertIn("+missing_mail_101@", Member.objects.get(member_no=101).email)
+
+    def test_apply_loginCreatedAfterPreview_rejectsReuseWithoutChanges(self):
+        token, preview = MemberImportService.preview(
+            file=self._upload(), user_id=self.admin.id
+        )
+        self.assertTrue(preview.can_apply)
+        user = TapirUser.objects.create(
+            email="mika@example.test", username="mika", keycloak_id="existing-account"
+        )
+        log_count = LogEntry.objects.count()
+
+        result = MemberImportService.apply(user_id=self.admin.id, token=token)
+
+        self.assertFalse(result.applied)
+        self.assertIn("Benutzerkonto ohne Mitgliedschaft", result.rows[0].error)
         self.assertFalse(Member.objects.exists())
+        self.assertEqual(log_count, LogEntry.objects.count())
+        user.refresh_from_db()
+        self.assertEqual("existing-account", user.keycloak_id)
+        self.mock_keycloak_client.update_user.assert_not_called()

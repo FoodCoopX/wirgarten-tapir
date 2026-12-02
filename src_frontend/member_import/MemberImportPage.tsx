@@ -1,6 +1,10 @@
 import { FormEvent, useState } from "react";
 import { Alert, Button, Card, Form, Table } from "react-bootstrap";
-import { MemberImportApi, MemberImportResult } from "../api-client";
+import {
+  MemberImportApi,
+  MemberImportResult,
+  ResponseError,
+} from "../api-client";
 import TapirButton from "../components/TapirButton";
 import TapirToastContainer from "../components/TapirToastContainer";
 import { useApi } from "../hooks/useApi";
@@ -14,6 +18,7 @@ export default function MemberImportPage({
 }>) {
   const api = useApi(MemberImportApi);
   const [file, setFile] = useState<File>();
+  const [errorMessage, setErrorMessage] = useState<string>();
   const [token, setToken] = useState<string>();
   const [result, setResult] = useState<MemberImportResult>();
   const [loading, setLoading] = useState<"preview" | "apply">();
@@ -21,6 +26,7 @@ export default function MemberImportPage({
 
   function handleFileChange(selectedFile?: File) {
     setFile(selectedFile);
+    setErrorMessage(undefined);
     setResult(undefined);
     setToken(undefined);
   }
@@ -29,6 +35,7 @@ export default function MemberImportPage({
     event.preventDefault();
     if (!file || loading) return;
     setLoading("preview");
+    setErrorMessage(undefined);
     setResult(undefined);
     setToken(undefined);
     try {
@@ -36,11 +43,7 @@ export default function MemberImportPage({
       setResult(response.result);
       setToken(response.token ?? undefined);
     } catch (error) {
-      handleRequestError(
-        error,
-        "Die Datei konnte nicht geprüft werden.",
-        setToastDatas,
-      );
+      await handleImportError(error, "Die Datei konnte nicht geprüft werden.");
     } finally {
       setLoading(undefined);
     }
@@ -49,15 +52,16 @@ export default function MemberImportPage({
   async function handleApply() {
     if (!token || loading) return;
     setLoading("apply");
+    setErrorMessage(undefined);
     try {
       setResult(
         await api.memberImportApply({ memberImportApplyRequest: { token } }),
       );
     } catch (error) {
-      handleRequestError(
+      setResult(undefined);
+      await handleImportError(
         error,
         "Der Import konnte nicht abgeschlossen werden.",
-        setToastDatas,
       );
     } finally {
       setToken(undefined);
@@ -65,13 +69,27 @@ export default function MemberImportPage({
     }
   }
 
+  async function handleImportError(error: unknown, fallbackMessage: string) {
+    if (error instanceof ResponseError && error.response.status === 400) {
+      const body: Record<string, string | string[]> | undefined =
+        await error.response
+          .clone()
+          .json()
+          .catch(() => undefined);
+      if (body) {
+        setErrorMessage(Object.values(body).flat().join(" "));
+        return;
+      }
+    }
+    handleRequestError(error, fallbackMessage, setToastDatas);
+  }
+
   return (
     <div className="container py-3">
       <h1>Mitglieder importieren</h1>
       <p>
-        Neue Mitglieder aus CSV oder Excel übernehmen. Bereits vorhandene
-        Mitgliedsnummern werden übersprungen. Es werden keine Aktivierungsmails
-        versendet.
+        Neue Mitglieder aus CSV übernehmen. Bereits vorhandene Mitgliedsnummern
+        werden übersprungen. Es werden keine Aktivierungsmails versendet.
       </p>
       <p>
         Verwendete Abholorte und Vereinsmitgliedschaftstypen müssen vorher
@@ -83,12 +101,13 @@ export default function MemberImportPage({
       </Button>
       <Card className="mb-3">
         <Card.Body>
+          {errorMessage && <Alert variant="danger">{errorMessage}</Alert>}
           <Form onSubmit={handlePreview}>
             <Form.Group controlId="member-import-file" className="mb-3">
               <Form.Label>Mitgliederdatei</Form.Label>
               <Form.Control
                 type="file"
-                accept=".csv,.xlsx"
+                accept=".csv"
                 disabled={!!loading}
                 onChange={(event) =>
                   handleFileChange(
@@ -97,8 +116,7 @@ export default function MemberImportPage({
                 }
               />
               <Form.Text>
-                CSV oder Excel (.xlsx), mit den Spaltennamen aus der Vorlage.
-                Bei Excel wird das erste Tabellenblatt gelesen.
+                CSV (UTF-8, Semikolon), mit den Spaltennamen aus der Vorlage.
               </Form.Text>
             </Form.Group>
             <TapirButton

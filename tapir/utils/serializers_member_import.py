@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 
 class MemberImportUploadSerializer(serializers.Serializer):
-    file = serializers.FileField()
+    file = serializers.FileField(help_text="CSV-Datei (UTF-8, Semikolon)")
 
 
 class MemberImportApplySerializer(serializers.Serializer):

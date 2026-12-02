@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { Alert, Form } from "react-bootstrap";
 import { AssociationDepositPaymentOptionEnum } from "../../api-client";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { isValidDepositAmount } from "../../utils/isValidDepositAmount.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
 
 interface Step6DAssociationDepositProps {
   settings: BestellWizardSettings;

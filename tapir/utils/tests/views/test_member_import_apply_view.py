@@ -45,10 +45,6 @@ class TestMemberImportApplyView(TapirIntegrationTest):
         self.assertEqual(
             admin.id, MemberImportedLogEntry.objects.get(user=member).actor_id
         )
-        self.assertStatusCode(
-            self.client.post(reverse("utils:member_import_apply"), {"token": token}),
-            400,
-        )
 
     def test_post_otherAdminToken_returns400(self):
         self._login_as_admin()

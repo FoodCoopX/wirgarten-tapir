@@ -292,6 +292,11 @@ class BestellWizardOrderValidator:
                 f"Unbekannte Vereinsmitgliedschafttyp-ID: {association_membership_type_id}"
             )
 
+        if len(order) > 0 and membership_type.is_supporting_membership:
+            raise ValidationError(
+                "Eine Fördermitgliedschaft kann nicht mit Produkten kombiniert werden."
+            )
+
         if len(order) == 0 and not get_parameter_value(
             key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, cache=cache
         ):

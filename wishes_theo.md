@@ -21,10 +21,6 @@ through the matrix channel or by tagging me in issues or PRs.
 - We can probably squash many migrations, hoping to make setting up a new local instance from a blank state faster
     - We must wait until the LNP instance is migrated to the master version first, they are still on tapir2.0 prod (but
       it's the last one on that branch)
-- The mail module is currently a separate private repo, but it's only used by Tapir. It should be integrated directly
-  into Tapir instead
-    - Hopefully the build if the frontend part of the mail module can use the same process as Tapir
-    - The code quality of the mail module may not be up to par with the newest Tapir code
 - The import of member data currently goes through the import-data command, which is inconvenient and untested.
     - Solawis should be able to import data themselves, ideally from they choice of excel, csv, libreoffice files
     - They should be able to download a template file in their chosen format with the appropriate column names

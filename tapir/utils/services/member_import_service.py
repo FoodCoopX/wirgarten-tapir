@@ -8,7 +8,6 @@ from django.core.files.uploadedfile import UploadedFile
 from django.core.management.base import OutputWrapper
 from django.db import transaction
 
-from tapir.accounts.models import TapirUser
 from tapir.log.models import LogEntry
 from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_CREATED,
@@ -16,8 +15,9 @@ from tapir.utils.config import (
 )
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.services.member_importer import MemberImporter
+from tapir.utils.services.member_import_column import MemberImportColumn
 from tapir.utils.services.data_import_utils import DataImportUtils
-from tapir.utils.services.tabular_file_reader import TabularData, TabularFileReader
+from tapir.utils.services.csv_file_reader import CsvData, CsvFileReader
 from tapir.wirgarten.models import Member
 
 
@@ -44,53 +44,6 @@ class MemberImportResult:
 
 
 class MemberImportService:
-    COLUMNS = (
-        "Nr",
-        "Vorname",
-        "Nachname",
-        "Mailadresse",
-        "consent_sepa",
-        "Anrede",
-        "Straße",
-        "Hausnr.",
-        "PLZ",
-        "Ort",
-        "Telefon",
-        "Telefon 2",
-        "Geburtstag/Gründungsdatum",
-        "IBAN",
-        "Kontoinhaber",
-        "privacy_consent",
-        "Pseudonym",
-        "Abholort",
-        "AO_gueltig_ab",
-        "Zahlungsintervall",
-        "Solidarpreis in EUR",
-        "Solidarpreis Start_Date",
-        "Solidarpreis End_Date",
-        "Vereinsmitgliedschafttyp",
-        "Vereinsmitgliedschaft Start_Date",
-        "Vereinsmitgliedschaft End_Date",
-    )
-    EXAMPLE = {
-        "Nr": "1",
-        "Vorname": "Erika",
-        "Nachname": "Musterfrau",
-        "Mailadresse": "erika@example.org",
-        "consent_sepa": "01.03.2024",
-        "Anrede": "Liebe",
-        "Straße": "Ackerweg",
-        "Hausnr.": "1",
-        "PLZ": "12345",
-        "Ort": "Musterdorf",
-        "Telefon": "+49 170 1234567",
-        "Geburtstag/Gründungsdatum": "15.05.1980",
-        "IBAN": "DE02120300000000202051",
-        "Kontoinhaber": "Erika Musterfrau",
-        "privacy_consent": "01.03.2024",
-        "Zahlungsintervall": "Monatlich",
-    }
-    REQUIRED_COLUMNS = ("Nr", "Mailadresse")
     UPLOAD_TIMEOUT = 3600
 
     @staticmethod
@@ -101,7 +54,7 @@ class MemberImportService:
     def preview(
         cls, file: UploadedFile, user_id: str
     ) -> tuple[str | None, MemberImportResult]:
-        data = TabularFileReader.read(file)
+        data = CsvFileReader.read(file)
         result = cls.run(data=data, dry_run=True, actor_id=user_id)
         token = None
         if result.can_apply:
@@ -122,13 +75,17 @@ class MemberImportService:
         return cls.run(data=data, dry_run=False, actor_id=user_id)
 
     @classmethod
-    def run(cls, data: TabularData, dry_run: bool, actor_id: str) -> MemberImportResult:
+    def run(cls, data: CsvData, dry_run: bool, actor_id: str) -> MemberImportResult:
         cache = {}
         result = MemberImportResult()
         missing = [
-            column for column in cls.REQUIRED_COLUMNS if column not in data.headers
+            column
+            for column in MemberImporter.REQUIRED_COLUMNS
+            if column not in data.headers
         ]
-        unknown = [column for column in data.headers if column not in cls.COLUMNS]
+        unknown = [
+            column for column in data.headers if column not in MemberImporter.COLUMNS
+        ]
         if missing:
             result.errors.append("Fehlende Spalten: " + ", ".join(missing))
         if unknown:
@@ -143,18 +100,19 @@ class MemberImportService:
                 try:
                     with transaction.atomic():
                         member_no = DataImportUtils.parse_member_number(
-                            value=row["Nr"], cache=cache
+                            value=row[MemberImportColumn.NUMBER], cache=cache
                         )
                         if member_no is None:
                             raise TapirDataImportException(
                                 "Missing member number in column 'Nr'"
                             )
-                        cls._validate_account_reuse(row=row, member_no=member_no)
                         status = MemberImporter.import_member(
                             row=row,
                             update_existing=False,
                             dry_run=dry_run,
                             stdout=OutputWrapper(io.StringIO()),
+                            allow_account_reuse=False,
+                            cache=cache,
                         )
                         cls._attribute_import_logs(
                             member_no=member_no, status=status, actor_id=actor_id
@@ -180,19 +138,6 @@ class MemberImportService:
         return result
 
     @staticmethod
-    def _validate_account_reuse(row: dict[str, str], member_no: int) -> None:
-        if Member.objects.filter(member_no=member_no).exists():
-            return
-        if TapirUser.objects.filter(
-            email__iexact=MemberImporter.build_mail(row=row, member_no=member_no),
-            member__isnull=True,
-        ).exists():
-            raise TapirDataImportException(
-                "Für diese E-Mail-Adresse existiert bereits ein Benutzerkonto ohne Mitgliedschaft. "
-                "Diese Zuordnung wird im Mitgliederimport noch nicht unterstützt."
-            )
-
-    @staticmethod
     def _attribute_import_logs(member_no: int, status: str, actor_id: str) -> None:
         if status != MEMBER_IMPORT_STATUS_CREATED:
             return
@@ -201,11 +146,10 @@ class MemberImportService:
             user__member__member_no=member_no, actor__isnull=True
         ).update(actor_id=actor_id)
 
-    @classmethod
-    def build_template(cls) -> str:
+    @staticmethod
+    def build_template() -> str:
         output = io.StringIO()
         output.write("\ufeff")
         writer = csv.writer(output, delimiter=";")
-        writer.writerow(cls.COLUMNS)
-        writer.writerow([cls.EXAMPLE.get(column, "") for column in cls.COLUMNS])
+        writer.writerow(MemberImporter.COLUMNS)
         return output.getvalue()
