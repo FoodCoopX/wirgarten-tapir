@@ -1,6 +1,6 @@
 from django.core.exceptions import ValidationError
 
-from tapir.bidding_round.models import BiddingRound, BiddingRoundProductPrice
+from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
 from tapir.bidding_round.serializers import (
     BiddableProductSerializer,
     BidSerializer,
@@ -61,7 +61,7 @@ class BiddingRoundViewService:
         }
 
     @classmethod
-    def serialize_bid(cls, bid, cache: dict) -> dict | None:
+    def serialize_bid(cls, bid: Bid | None, cache: dict) -> dict | None:
         if bid is None:
             return None
         return BidSerializer(bid, context={"cache": cache}).data
@@ -137,7 +137,7 @@ class BiddingRoundViewService:
     @classmethod
     def _get_current_quantities(
         cls, member: Member | None, products: list[Product]
-    ) -> dict:
+    ) -> dict[str, int]:
         if member is None:
             return {}
         subscriptions = Subscription.objects.filter(

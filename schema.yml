@@ -17275,13 +17275,11 @@ components:
         start_at:
           type: string
           format: date-time
-          nullable: true
         end_at:
           type: string
           format: date-time
         product_type_id:
           type: string
-          nullable: true
           minLength: 1
         target_amount_per_year:
           type: string
@@ -18672,11 +18670,12 @@ components:
           type: string
         name:
           type: string
+          maxLength: 128
         size:
           type: string
           format: decimal
-          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
-          nullable: true
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          readOnly: true
       required:
       - id
       - name
@@ -18790,10 +18789,13 @@ components:
           type: string
         name:
           type: string
+          title: Produkt Name
+          maxLength: 128
         products:
           type: array
           items:
             $ref: '#/components/schemas/ProductOption'
+          readOnly: true
       required:
       - id
       - name
@@ -19340,7 +19342,6 @@ components:
       properties:
         growing_period_id:
           type: string
-          nullable: true
           minLength: 1
         name:
           type: string
@@ -19367,6 +19368,7 @@ components:
             $ref: '#/components/schemas/RoundProductPriceInputRequest'
       required:
       - end_at
+      - growing_period_id
       - name
     RoundProduct:
       type: object

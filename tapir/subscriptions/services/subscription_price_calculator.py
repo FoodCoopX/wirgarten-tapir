@@ -38,7 +38,7 @@ class SubscriptionPriceCalculator:
     @classmethod
     def annotate_subscriptions_queryset_with_monthly_price(
         cls, queryset: QuerySet[Subscription], reference_date: datetime.date
-    ):
+    ) -> QuerySet[Subscription]:
         queryset = cls.annotate_subscriptions_queryset_with_product_price(
             queryset, reference_date
         )
@@ -57,7 +57,7 @@ class SubscriptionPriceCalculator:
     @classmethod
     def annotate_subscriptions_queryset_with_product_price(
         cls, queryset: QuerySet[Subscription], reference_date: datetime.date
-    ):
+    ) -> QuerySet[Subscription]:
         return queryset.annotate(
             **{
                 cls.ANNOTATION_CURRENT_PRODUCT_PRICE: Subquery(

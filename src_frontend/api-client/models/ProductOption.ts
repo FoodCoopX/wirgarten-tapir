@@ -35,7 +35,7 @@ export interface ProductOption {
    * @type {string}
    * @memberof ProductOption
    */
-  size: string | null;
+  readonly size: string;
 }
 
 /**
@@ -71,7 +71,7 @@ export function ProductOptionToJSON(json: any): ProductOption {
 }
 
 export function ProductOptionToJSONTyped(
-  value?: ProductOption | null,
+  value?: Omit<ProductOption, "size"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -81,6 +81,5 @@ export function ProductOptionToJSONTyped(
   return {
     id: value["id"],
     name: value["name"],
-    size: value["size"],
   };
 }

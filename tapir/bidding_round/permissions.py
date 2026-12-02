@@ -1,5 +1,7 @@
 from django.http import Http404
 from rest_framework.permissions import BasePermission
+from rest_framework.request import Request
+from rest_framework.views import APIView
 
 from tapir.bidding_round.services.bidding_round_view_service import (
     BiddingRoundViewService,
@@ -10,10 +12,8 @@ from tapir.wirgarten.constants import Permission
 class BiddingRoundManagePermission(BasePermission):
     message = "Für die Beitragsrunden-Verwaltung fehlt die Berechtigung."
 
-    def has_permission(self, request, view) -> bool:
-        return request.user.is_authenticated and request.user.has_perm(
-            Permission.Coop.MANAGE
-        )
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return request.user.has_perm(Permission.Coop.MANAGE)
 
 
 class BiddingRoundCacheMixin:

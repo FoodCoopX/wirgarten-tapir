@@ -29,7 +29,7 @@ export interface RoundCreateRequest {
    * @type {string}
    * @memberof RoundCreateRequest
    */
-  growingPeriodId?: string | null;
+  growingPeriodId: string;
   /**
    *
    * @type {string}
@@ -80,6 +80,8 @@ export interface RoundCreateRequest {
 export function instanceOfRoundCreateRequest(
   value: object,
 ): value is RoundCreateRequest {
+  if (!("growingPeriodId" in value) || value["growingPeriodId"] === undefined)
+    return false;
   if (!("name" in value) || value["name"] === undefined) return false;
   if (!("endAt" in value) || value["endAt"] === undefined) return false;
   return true;
@@ -97,8 +99,7 @@ export function RoundCreateRequestFromJSONTyped(
     return json;
   }
   return {
-    growingPeriodId:
-      json["growing_period_id"] == null ? undefined : json["growing_period_id"],
+    growingPeriodId: json["growing_period_id"],
     name: json["name"],
     endAt: new Date(json["end_at"]),
     startAt: json["start_at"] == null ? undefined : new Date(json["start_at"]),

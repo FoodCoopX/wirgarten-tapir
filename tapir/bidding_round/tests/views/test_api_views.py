@@ -1,5 +1,7 @@
 import datetime
 
+from decimal import Decimal
+
 from django.urls import reverse
 from rest_framework import status
 
@@ -246,7 +248,7 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
             name="Beitragsrunde Test",
             end_at=get_now(cache={}) + datetime.timedelta(days=1),
             product_type_id=product_type.id,
-            target_amount_per_year="1000.00",
+            target_amount_per_year=Decimal("1000.00"),
             cache={},
         )
         BiddingRoundProductPriceFactory.create(
@@ -271,3 +273,44 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
         self.assertStatusCode(results_response, status.HTTP_200_OK)
         self.assertEqual("1000.00", results_response.data["target_per_year"])
         self.assertEqual(0, results_response.data["bidder_count"])
+
+    def test_patch_default_updatesTheFullConfig(self):
+        growing_period = GrowingPeriodFactory.create()
+        product_type = ProductTypeFactory.create()
+        product = ProductFactory.create(type=product_type)
+        bidding_round = BiddingRoundService.create_round(
+            growing_period=growing_period,
+            name="Beitragsrunde Test",
+            end_at=get_now(cache={}) + datetime.timedelta(days=1),
+            product_type_id=product_type.id,
+            target_amount_per_year=Decimal("1000.00"),
+            cache={},
+        )
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=Decimal("1.0000")
+        )
+
+        response = self.client.patch(
+            reverse("bidding_rounds:round_detail", args=[bidding_round.id]),
+            data={
+                "name": "Neuer Name",
+                "comment": "",
+                "start_at": bidding_round.start_at.isoformat(),
+                "end_at": bidding_round.end_at.isoformat(),
+                "product_type_id": product_type.id,
+                "target_amount_per_year": "1200.00",
+                "prices": [
+                    {
+                        "product_id": product.id,
+                        "reference_value": "90.00",
+                        "min_amount": "70.00",
+                        "size": "1.0000",
+                    }
+                ],
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual("Neuer Name", response.data["name"])
+        self.assertEqual("1200.00", response.data["product"]["target_amount_per_year"])

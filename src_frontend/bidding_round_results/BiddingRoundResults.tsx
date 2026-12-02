@@ -21,10 +21,6 @@ import { ToastData } from "../types/ToastData.ts";
 import { addToast } from "../utils/addToast.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
-interface BiddingRoundResultsProps {
-  csrfToken: string;
-}
-
 const EURO_FORMAT = new Intl.NumberFormat("de-DE", {
   style: "currency",
   currency: "EUR",
@@ -36,10 +32,8 @@ function getRoundIdFromPath(): string {
   return parts[adminIndex + 1] ?? "";
 }
 
-const BiddingRoundResults: React.FC<BiddingRoundResultsProps> = ({
-  csrfToken,
-}) => {
-  const api = useApi(BiddingRoundsApi, csrfToken);
+const BiddingRoundResults: React.FC = () => {
+  const api = useApi(BiddingRoundsApi);
   const roundId = getRoundIdFromPath();
   const [round, setRound] = useState<Round | null>(null);
   const [results, setResults] = useState<RoundResultsResponse | null>(null);
@@ -60,7 +54,7 @@ const BiddingRoundResults: React.FC<BiddingRoundResultsProps> = ({
       setRound(loadedRound);
       setResults(loadedResults);
     } catch (error) {
-      await handleRequestError(
+      handleRequestError(
         error,
         "Die Auswertung konnte nicht geladen werden.",
         setToastDatas,
@@ -84,7 +78,7 @@ const BiddingRoundResults: React.FC<BiddingRoundResultsProps> = ({
       );
       await load();
     } catch (error) {
-      await handleRequestError(
+      handleRequestError(
         error,
         "Die Aktion ist fehlgeschlagen.",
         setToastDatas,

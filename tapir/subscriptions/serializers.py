@@ -244,7 +244,7 @@ class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):
     price_override = serializers.FloatField(allow_null=True)
     price_mode = serializers.CharField(required=False)
 
-    def validate_price_mode(self, value):
+    def validate_price_mode(self, value: str) -> str:
         allowed = {
             Subscription.PriceMode.STANDARD,
             Subscription.PriceMode.CUSTOM,

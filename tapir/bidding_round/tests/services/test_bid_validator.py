@@ -1,7 +1,6 @@
 import datetime
 from decimal import Decimal
 
-import pytest
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.config import BIDDING_ROUND_STATUS_ACTIVE
@@ -45,7 +44,7 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_amountBelowMinimum_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
@@ -55,7 +54,9 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_negativeAmount_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "Der Betrag muss größer als 0 sein."
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("-1.00")),
@@ -65,7 +66,9 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_zeroAmount_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "Der Betrag muss größer als 0 sein."
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("0.00")),
@@ -76,7 +79,10 @@ class TestBidValidator(TapirIntegrationTest):
         bidding_round, _product = self._create_active_round_with_price()
         other_product = ProductFactory.create()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Das Produkt gehört nicht zum Produkttyp dieser Beitragsrunde.",
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(
@@ -90,7 +96,9 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_quantityAboveMaximum_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "Bitte gib zwischen 1 und 5 Anteile an."
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=6, amount_1=Decimal("80.00")),
@@ -100,7 +108,9 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_quantityZero_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "Bitte gib zwischen 1 und 5 Anteile an."
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=0, amount_1=Decimal("80.00")),
@@ -115,7 +125,10 @@ class TestBidValidator(TapirIntegrationTest):
         )
         product = ProductFactory.create(type=bidding_round.product_type)
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Für dieses Produkt ist in dieser Beitragsrunde kein Preis hinterlegt.",
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("80.00")),
@@ -127,7 +140,9 @@ class TestBidValidator(TapirIntegrationTest):
         bidding_round.status = "closed"
         bidding_round.save()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "Die Beitragsrunde ist nicht aktiv."
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("80.00")),
@@ -139,7 +154,9 @@ class TestBidValidator(TapirIntegrationTest):
         bidding_round.start_at = get_now(cache={}) + datetime.timedelta(days=1)
         bidding_round.save()
 
-        with pytest.raises(ValidationError):
+        with self.assertRaisesMessage(
+            ValidationError, "Die Beitragsrunde hat noch nicht begonnen."
+        ):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("80.00")),

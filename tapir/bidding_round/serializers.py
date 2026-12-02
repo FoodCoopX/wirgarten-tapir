@@ -4,7 +4,8 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from tapir.bidding_round.models import Bid, BiddingRound
-from tapir.wirgarten.models import Product
+from tapir.bidding_round.services.product_size_service import ProductSizeService
+from tapir.wirgarten.models import Product, ProductType
 
 
 class RoundProductPriceInputSerializer(serializers.Serializer):
@@ -19,7 +20,7 @@ class RoundProductPriceInputSerializer(serializers.Serializer):
 
 
 class RoundCreateSerializer(serializers.Serializer):
-    growing_period_id = serializers.CharField(required=False, allow_null=True)
+    growing_period_id = serializers.CharField()
     name = serializers.CharField()
     end_at = serializers.DateTimeField()
     start_at = serializers.DateTimeField(required=False, allow_null=True)
@@ -32,15 +33,13 @@ class RoundCreateSerializer(serializers.Serializer):
 
 
 class RoundConfigSerializer(serializers.Serializer):
-    name = serializers.CharField(required=False)
-    comment = serializers.CharField(required=False, allow_blank=True)
-    start_at = serializers.DateTimeField(required=False, allow_null=True)
-    end_at = serializers.DateTimeField(required=False)
-    product_type_id = serializers.CharField(required=False, allow_null=True)
-    target_amount_per_year = serializers.CharField(
-        required=False, allow_null=True, allow_blank=True
-    )
-    prices = RoundProductPriceInputSerializer(many=True, required=False)
+    name = serializers.CharField()
+    comment = serializers.CharField(allow_blank=True)
+    start_at = serializers.DateTimeField()
+    end_at = serializers.DateTimeField()
+    product_type_id = serializers.CharField()
+    target_amount_per_year = serializers.CharField(allow_null=True, allow_blank=True)
+    prices = RoundProductPriceInputSerializer(many=True)
 
 
 class BidSubmitSerializer(serializers.Serializer):
@@ -79,7 +78,7 @@ class RoundProductSerializer(serializers.ModelSerializer):
         ]
 
     @extend_schema_field(RoundProductPriceSerializer(many=True))
-    def get_prices(self, bidding_round):
+    def get_prices(self, bidding_round: BiddingRound) -> list[dict]:
         prices_by_product = {
             price.product_id: price for price in bidding_round.prices.all()
         }
@@ -141,7 +140,7 @@ class RoundSerializer(serializers.ModelSerializer):
         ]
 
     @extend_schema_field(serializers.BooleanField())
-    def get_has_bids(self, bidding_round):
+    def get_has_bids(self, bidding_round: BiddingRound) -> bool:
         if hasattr(bidding_round, "has_bids"):
             return bidding_round.has_bids
         return bidding_round.bids.exists()
@@ -175,7 +174,7 @@ class BidSerializer(serializers.ModelSerializer):
         ]
 
     @extend_schema_field(serializers.CharField(allow_null=True))
-    def get_pickup_location_id(self, bid):
+    def get_pickup_location_id(self, bid: Bid) -> str | None:
         from tapir.pickup_locations.services.member_pickup_location_getter import (
             MemberPickupLocationGetter,
         )
@@ -186,10 +185,10 @@ class BidSerializer(serializers.ModelSerializer):
             cache=self.context.get("cache", {}),
         )
 
-    def get_amount_per_year(self, bid):
+    def get_amount_per_year(self, bid: Bid) -> str:
         return str((bid.amount_1 or Decimal("0")) * bid.quantity * 12)
 
-    def get_total_per_year(self, bid):
+    def get_total_per_year(self, bid: Bid) -> str:
         return self.get_amount_per_year(bid)
 
 
@@ -251,16 +250,35 @@ class GrowingPeriodOptionSerializer(serializers.Serializer):
     end_date = serializers.DateField()
 
 
-class ProductOptionSerializer(serializers.Serializer):
+class ProductOptionSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
-    name = serializers.CharField()
-    size = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
+    size = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = ["id", "name", "size"]
+
+    @extend_schema_field(serializers.DecimalField(max_digits=8, decimal_places=4))
+    def get_size(self, product: Product) -> Decimal:
+        return ProductSizeService.get_size(
+            product,
+            growing_period=self.context["growing_period"],
+            cache=self.context["cache"],
+        )
 
 
-class ProductTypeOptionSerializer(serializers.Serializer):
+class ProductTypeOptionSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
-    name = serializers.CharField()
-    products = ProductOptionSerializer(many=True)
+    products = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductType
+        fields = ["id", "name", "products"]
+
+    @extend_schema_field(ProductOptionSerializer(many=True))
+    def get_products(self, product_type: ProductType) -> list[dict]:
+        products = Product.objects.filter(type_id=product_type.id, deleted=False)
+        return ProductOptionSerializer(products, many=True, context=self.context).data
 
 
 class RoundStatsBidSerializer(serializers.ModelSerializer):
@@ -290,10 +308,10 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
             "amount_per_year",
         ]
 
-    def get_amount_per_month(self, bid):
+    def get_amount_per_month(self, bid: Bid) -> str:
         return str((bid.amount_1 or Decimal("0")) * bid.quantity)
 
-    def get_amount_per_year(self, bid):
+    def get_amount_per_year(self, bid: Bid) -> str:
         return str((bid.amount_1 or Decimal("0")) * bid.quantity * 12)
 
 

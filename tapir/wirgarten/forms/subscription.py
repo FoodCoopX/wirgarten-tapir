@@ -967,6 +967,7 @@ class AdditionalProductForm(forms.Form):
         return super().clean()
 
 
+@transaction.atomic
 def cancel_or_delete_subscriptions(
     member: Member,
     start_date: date,

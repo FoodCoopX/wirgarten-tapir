@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
+from tapir.accounts.models import TapirUser
 from tapir.bidding_round.config import BIDDING_ROUND_STATUS_CLOSED
 from tapir.bidding_round.models import (
     Bid,
@@ -68,12 +69,13 @@ class ContractCreator:
             )
 
     @classmethod
+    @transaction.atomic
     def create_contracts_from_bids(
         cls,
         bidding_round: BiddingRound,
         cache: dict,
         bid_ids: list[str] | None = None,
-        actor: Member | None = None,
+        actor: TapirUser | None = None,
     ) -> ContractCreationResult:
         cls.validate_round_can_create_contracts(bidding_round)
 
@@ -120,7 +122,7 @@ class ContractCreator:
         cls,
         bid: Bid,
         bidding_round: BiddingRound,
-        actor: Member | None,
+        actor: TapirUser | None,
         cache: dict,
     ) -> list[Subscription]:
         period = bidding_round.growing_period
@@ -154,7 +156,7 @@ class ContractCreator:
 
     @classmethod
     def _replace_other_share_sizes(
-        cls, bid: Bid, bidding_round: BiddingRound, actor: Member | None, cache: dict
+        cls, bid: Bid, bidding_round: BiddingRound, actor: TapirUser | None, cache: dict
     ) -> None:
         """Replaces the member's contracts of other share sizes in the round's period.
 
@@ -260,7 +262,7 @@ class ContractCreator:
         bid: Bid,
         new_subscriptions: list[Subscription],
         period: GrowingPeriod,
-        actor: Member | None,
+        actor: TapirUser | None,
         cache: dict,
     ) -> None:
         contract_monthly_total = sum(

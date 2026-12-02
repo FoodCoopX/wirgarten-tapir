@@ -41,7 +41,7 @@ export interface PatchedRoundConfigRequest {
    * @type {Date}
    * @memberof PatchedRoundConfigRequest
    */
-  startAt?: Date | null;
+  startAt?: Date;
   /**
    *
    * @type {Date}
@@ -53,7 +53,7 @@ export interface PatchedRoundConfigRequest {
    * @type {string}
    * @memberof PatchedRoundConfigRequest
    */
-  productTypeId?: string | null;
+  productTypeId?: string;
   /**
    *
    * @type {string}
@@ -128,9 +128,7 @@ export function PatchedRoundConfigRequestToJSONTyped(
     name: value["name"],
     comment: value["comment"],
     start_at:
-      value["startAt"] == null
-        ? undefined
-        : (value["startAt"] as any).toISOString(),
+      value["startAt"] == null ? undefined : value["startAt"].toISOString(),
     end_at: value["endAt"] == null ? undefined : value["endAt"].toISOString(),
     product_type_id: value["productTypeId"],
     target_amount_per_year: value["targetAmountPerYear"],

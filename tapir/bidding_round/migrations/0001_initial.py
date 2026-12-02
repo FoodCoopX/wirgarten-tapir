@@ -121,10 +121,6 @@ class Migration(migrations.Migration):
                     models.UniqueConstraint(
                         fields=("round", "member"), name="uniq_bidding_round_member"
                     ),
-                    models.CheckConstraint(
-                        condition=models.Q(("quantity__gte", 1), ("quantity__lte", 5)),
-                        name="bid_quantity_between_1_and_5",
-                    ),
                 ],
             },
         ),

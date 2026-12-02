@@ -1,4 +1,3 @@
-import pytest
 from django.db import IntegrityError, transaction
 
 from tapir.bidding_round.models import BiddingRoundCreatedSubscription
@@ -16,20 +15,14 @@ class TestBiddingRoundModelConstraints(TapirIntegrationTest):
         bid = BidFactory.create()
 
         with transaction.atomic():
-            with pytest.raises(IntegrityError):
+            with self.assertRaises(IntegrityError):
                 BidFactory.create(round=bid.round, member=bid.member)
-
-    def test_bid_quantityOutsideRange_raisesIntegrityError(self):
-        for quantity in (0, 6):
-            with self.subTest(quantity=quantity), transaction.atomic():
-                with pytest.raises(IntegrityError):
-                    BidFactory.create(quantity=quantity)
 
     def test_biddingRoundProductPrice_allowsOnlyOnePricePerProduct(self):
         price = BiddingRoundProductPriceFactory.create()
 
         with transaction.atomic():
-            with pytest.raises(IntegrityError):
+            with self.assertRaises(IntegrityError):
                 BiddingRoundProductPriceFactory.create(
                     round=price.round, product=price.product
                 )
@@ -42,7 +35,7 @@ class TestBiddingRoundModelConstraints(TapirIntegrationTest):
         )
 
         with transaction.atomic():
-            with pytest.raises(IntegrityError):
+            with self.assertRaises(IntegrityError):
                 BiddingRoundCreatedSubscription.objects.create(
                     round=bidding_round, subscription=subscription
                 )
