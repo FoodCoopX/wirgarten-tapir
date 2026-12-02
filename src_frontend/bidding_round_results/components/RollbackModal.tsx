@@ -1,6 +1,7 @@
 import React from "react";
-import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Form, Modal, Table } from "react-bootstrap";
 
+import TapirButton from "../../components/TapirButton.tsx";
 import type { RollbackConflict, RollbackTarget } from "../types.ts";
 
 interface RollbackModalProps {
@@ -102,12 +103,20 @@ const RollbackModal: React.FC<RollbackModalProps> = ({
         </Form.Group>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={loading}>
-          {"Abbrechen"}
-        </Button>
-        <Button variant="danger" onClick={onRun} disabled={loading}>
-          {loading ? <Spinner animation="border" size="sm" /> : "Zurücknehmen"}
-        </Button>
+        <TapirButton
+          variant="outline-secondary"
+          icon="close"
+          text="Abbrechen"
+          onClick={onHide}
+          disabled={loading}
+        />
+        <TapirButton
+          variant="danger"
+          icon="undo"
+          text="Zurücknehmen"
+          loading={loading}
+          onClick={onRun}
+        />
       </Modal.Footer>
     </Modal>
   );
