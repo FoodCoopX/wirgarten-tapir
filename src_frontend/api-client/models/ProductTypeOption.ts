@@ -13,7 +13,7 @@
  */
 
 import type { ProductOption } from "./ProductOption";
-import { ProductOptionFromJSON, ProductOptionToJSON } from "./ProductOption";
+import { ProductOptionFromJSON } from "./ProductOption";
 
 /**
  *
@@ -38,7 +38,7 @@ export interface ProductTypeOption {
    * @type {Array<ProductOption>}
    * @memberof ProductTypeOption
    */
-  products: Array<ProductOption>;
+  readonly products: Array<ProductOption>;
 }
 
 /**
@@ -76,7 +76,7 @@ export function ProductTypeOptionToJSON(json: any): ProductTypeOption {
 }
 
 export function ProductTypeOptionToJSONTyped(
-  value?: ProductTypeOption | null,
+  value?: Omit<ProductTypeOption, "products"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -86,6 +86,5 @@ export function ProductTypeOptionToJSONTyped(
   return {
     id: value["id"],
     name: value["name"],
-    products: (value["products"] as Array<any>).map(ProductOptionToJSON),
   };
 }

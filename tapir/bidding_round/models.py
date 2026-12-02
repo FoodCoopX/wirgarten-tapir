@@ -2,8 +2,6 @@ from django.db import models
 from django.utils import timezone
 
 from tapir.bidding_round.config import (
-    BIDDING_ROUND_MAX_SHARES,
-    BIDDING_ROUND_MIN_SHARES,
     BIDDING_ROUND_STATUS_CONFIGURATION,
     OPTIONS_BIDDING_ROUND_STATUS,
 )
@@ -93,11 +91,6 @@ class Bid(TapirModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["round", "member"], name="uniq_bidding_round_member"
-            ),
-            models.CheckConstraint(
-                condition=models.Q(quantity__gte=BIDDING_ROUND_MIN_SHARES)
-                & models.Q(quantity__lte=BIDDING_ROUND_MAX_SHARES),
-                name="bid_quantity_between_1_and_5",
             ),
         ]
 

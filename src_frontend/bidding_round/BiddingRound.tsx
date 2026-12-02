@@ -33,10 +33,6 @@ import {
   getProductTypeFromStep,
 } from "./utils/biddingRoundSteps.ts";
 
-interface BiddingRoundProps {
-  csrfToken: string;
-}
-
 const EMPTY_TEXTS: RoundTexts = {
   introTitle: "",
   introText: "",
@@ -59,9 +55,9 @@ const EMPTY_TEXTS: RoundTexts = {
   },
 };
 
-const BiddingRound: React.FC<BiddingRoundProps> = ({ csrfToken }) => {
-  const api = useApi(BiddingRoundsApi, csrfToken);
-  const bestellWizardApi = useApi(BestellWizardApi, csrfToken);
+const BiddingRound: React.FC = () => {
+  const api = useApi(BiddingRoundsApi);
+  const bestellWizardApi = useApi(BestellWizardApi);
 
   const [data, setData] = useState<PublicDataResponse | null>(null);
   const [settings, setSettings] =
@@ -91,7 +87,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ csrfToken }) => {
     try {
       publicData = await api.biddingRoundsApiPublicDataRetrieve();
     } catch (error) {
-      await handleRequestError(
+      handleRequestError(
         error,
         "Die Beitragsrunde konnte nicht geladen werden.",
         setToastDatas,
@@ -218,7 +214,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ csrfToken }) => {
       setConfirmationHtml(texts.bid.successText);
       setCurrentStep("bidding_round_confirmation");
     } catch (error) {
-      await handleRequestError(
+      handleRequestError(
         error,
         texts.bid.errorText || "Das Gebot konnte nicht gespeichert werden.",
         setToastDatas,

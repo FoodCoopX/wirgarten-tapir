@@ -73,7 +73,7 @@ function getHelpText(mode: PriceMode) {
   }
 }
 
-function getMode(subscription: SubscriptionTrialFields): PriceMode {
+function getMode(subscription: SubscriptionDetails): PriceMode {
   if (subscription.priceMode === "bidding_round_bid") {
     return "bidding_round_bid";
   }

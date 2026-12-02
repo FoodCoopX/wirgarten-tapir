@@ -39,10 +39,9 @@ class BiddingRoundStatsService:
         ).first()
         if price is not None and price.size is not None:
             return Decimal(price.size)
-        size = ProductSizeService.get_size(
+        return ProductSizeService.get_size(
             product, bidding_round.growing_period, cache=cache
         )
-        return size if size is not None else Decimal("0")
 
     @classmethod
     def get_bidder_average_per_share_per_month(

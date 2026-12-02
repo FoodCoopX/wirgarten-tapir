@@ -5,6 +5,10 @@ from django.db.models import QuerySet, When
 
 from tapir.wirgarten.models import Subscription
 
+PriceProvider = Callable[[Subscription, dict], Decimal | None]
+QuerySetAnnotator = Callable[[QuerySet], QuerySet]
+PriceWhen = Callable[[], When]
+
 
 class SubscriptionPriceProvider:
     """Registry for feature modules that price a subscription themselves.
@@ -19,11 +23,11 @@ class SubscriptionPriceProvider:
     both, so lists show the same price as ``get_monthly_price``.
     """
 
-    _providers = []
-    _annotations = []
+    _providers: list[PriceProvider] = []
+    _annotations: list[tuple[QuerySetAnnotator, PriceWhen]] = []
 
     @classmethod
-    def register(cls, provider: Callable) -> None:
+    def register(cls, provider: PriceProvider) -> None:
         if provider not in cls._providers:
             cls._providers.append(provider)
 
@@ -36,7 +40,9 @@ class SubscriptionPriceProvider:
         return None
 
     @classmethod
-    def register_annotation(cls, annotate: Callable, price_when: Callable) -> None:
+    def register_annotation(
+        cls, annotate: QuerySetAnnotator, price_when: PriceWhen
+    ) -> None:
         if (annotate, price_when) not in cls._annotations:
             cls._annotations.append((annotate, price_when))
 

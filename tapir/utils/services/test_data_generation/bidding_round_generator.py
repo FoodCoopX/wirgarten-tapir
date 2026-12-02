@@ -3,11 +3,9 @@ import random
 from decimal import Decimal
 
 from tapir.bidding_round.services.bid_input import BidInput
-from tapir.bidding_round.services.bidding_round_service import (
-    BiddingRoundService,
-    RoundPriceInput,
-)
+from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.product_size_service import ProductSizeService
+from tapir.bidding_round.services.round_config import RoundPriceInput
 from tapir.configuration.models import TapirParameter
 from tapir.utils.services.test_data_generation.constants import (
     HARVEST_SHARE_PRODUCT_TYPE_NAME,
