@@ -1,5 +1,5 @@
 import React from "react";
-import { Button } from "react-bootstrap";
+import TapirButton from "../../components/TapirButton.tsx";
 
 interface BiddingRoundConfirmationStepProps {
   contentHtml: string;
@@ -16,9 +16,12 @@ const BiddingRoundConfirmationStep: React.FC<
         dangerouslySetInnerHTML={{ __html: contentHtml }}
       />
       <div className={"d-flex justify-content-center"}>
-        <Button variant={"outline-dark"} onClick={onEdit}>
-          Gebot ändern
-        </Button>
+        <TapirButton
+          variant="outline-primary"
+          icon="edit"
+          text="Gebot ändern"
+          onClick={onEdit}
+        />
       </div>
     </>
   );

@@ -17,6 +17,7 @@ interface TapirButtonProps {
   iconPosition?: "left" | "right";
   rotateIcon?: string;
   className?: string;
+  href?: string;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -86,9 +87,10 @@ const TapirButton: React.FC<TapirButtonProps> = (props) => {
         ...props.style,
       }}
       size={props.size}
+      href={props.href}
       onClick={props.onClick}
-      disabled={props.disabled || props.loading}
-      type={props.type ?? "button"}
+      disabled={props.href ? undefined : props.disabled || props.loading}
+      type={props.href ? undefined : (props.type ?? "button")}
       title={props.tooltip}
       data-bs-placement={props.tootlipPosition}
       className={props.className}
