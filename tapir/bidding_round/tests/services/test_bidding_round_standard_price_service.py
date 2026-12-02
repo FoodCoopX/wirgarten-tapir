@@ -3,6 +3,9 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 from tapir.bidding_round.services.bidding_round_standard_price_service import (
     BiddingRoundStandardPriceService,
 )
@@ -79,6 +82,24 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
             )
             self.assertEqual(expected_prices[product.id], price.price)
             self.assertEqual(Decimal("1.5000"), price.size)
+
+    def test_alignStandardPrices_afterReferenceWasFrozen_keepsTheFrozenValue(self):
+        bidding_round, products, _period = self._create_round()
+        BiddingRoundReferenceValueService.freeze_reference_values(
+            bidding_round, cache={}
+        )
+        frozen_references = {
+            price.product_id: price.reference_value
+            for price in bidding_round.prices.all()
+        }
+
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
+
+        for product in products:
+            self.assertEqual(
+                frozen_references[product.id],
+                bidding_round.prices.get(product=product).reference_value,
+            )
 
     def test_alignStandardPrices_averageNotLocked_raisesValidationError(self):
         bidding_round, _products, _period = self._create_round(locked=False)

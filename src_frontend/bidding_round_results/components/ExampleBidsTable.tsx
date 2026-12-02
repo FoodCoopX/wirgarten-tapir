@@ -1,6 +1,7 @@
 import React from "react";
-import { Button, Collapse, Table } from "react-bootstrap";
+import { Collapse, Table } from "react-bootstrap";
 
+import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import { formatEuro } from "../../utils/resultsFormat.ts";
 import { effectiveAmount, EXAMPLE_BIDS } from "../utils/financingProjection.ts";
@@ -30,9 +31,14 @@ const ExampleBidsTable: React.FC<ExampleBidsTableProps> = ({
 
   return (
     <div className="mt-3">
-      <Button variant="link" className="p-0" onClick={onToggle}>
-        {showExample ? "Beispiel ausblenden" : "Beispiel anzeigen"}
-      </Button>
+      <TapirButton
+        variant="link"
+        size="sm"
+        className="p-0"
+        icon={showExample ? "expand_less" : "expand_more"}
+        text={showExample ? "Beispiel ausblenden" : "Beispiel anzeigen"}
+        onClick={onToggle}
+      />
       <Collapse in={showExample} mountOnEnter unmountOnExit>
         <div>
           <p className="text-muted small mt-2 mb-1">

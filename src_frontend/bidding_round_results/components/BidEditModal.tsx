@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Form, Modal } from "react-bootstrap";
 
 import type { Bid } from "../../api-client/models/Bid.ts";
 import type { BiddableProduct } from "../../api-client/models/BiddableProduct.ts";
@@ -8,6 +8,7 @@ import {
   BID_RANGE_LEVELS,
   getBidRangeDefaultLabel,
 } from "../../bidding_round/utils/bidRangeLevels.ts";
+import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import type { BidDraft, BidFormPayload, BidMemberSelection } from "../types.ts";
 
@@ -211,9 +212,7 @@ const BidEditModal: React.FC<BidEditModalProps> = ({
                       (_, i) => (i + 1) as 1 | 2 | 3,
                     ).map((level) => {
                       const key = `amount${level}` as
-                        | "amount1"
-                        | "amount2"
-                        | "amount3";
+                        "amount1" | "amount2" | "amount3";
                       return (
                         <Form.Group className={"col-md-3 mb-2"} key={level}>
                           <Form.Label>
@@ -257,9 +256,14 @@ const BidEditModal: React.FC<BidEditModalProps> = ({
         </Form>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="primary" onClick={saveBid} disabled={saving || !draft}>
-          {saving ? "Speichert…" : "Speichern"}
-        </Button>
+        <TapirButton
+          variant="primary"
+          icon="save"
+          text="Speichern"
+          loading={saving}
+          disabled={saving || !draft}
+          onClick={saveBid}
+        />
       </Modal.Footer>
     </Modal>
   );

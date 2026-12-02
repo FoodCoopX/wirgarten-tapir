@@ -18,12 +18,7 @@ export function formatNumber(
   });
 }
 
-export function formatPercent(value: number | null | undefined): string {
-  if (value === null || value === undefined) {
-    return "–";
-  }
-  return `${value.toFixed(1)} %`;
-}
+export { formatPercent } from "./formatPercent.ts";
 
 // Interpolate between the green/yellow/red anchors along the 0/50/100 axis.
 export function interpolateLevel(
