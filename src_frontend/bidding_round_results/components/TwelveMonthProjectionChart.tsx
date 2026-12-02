@@ -1,7 +1,8 @@
 import React from "react";
-import { Badge, Button, Collapse, Form } from "react-bootstrap";
+import { Badge, Collapse, Form } from "react-bootstrap";
 import { Bar } from "react-chartjs-2";
 
+import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import { formatEuro } from "../../utils/resultsFormat.ts";
 import type { TwelveMonthProjection } from "../types.ts";
@@ -24,9 +25,16 @@ const TwelveMonthProjectionChart: React.FC<TwelveMonthProjectionChartProps> = ({
 }) => {
   return (
     <div className="mt-3">
-      <Button variant="link" className="p-0" onClick={onToggle}>
-        {show ? "12-Monats-Prognose ausblenden" : "12-Monats-Prognose anzeigen"}
-      </Button>
+      <TapirButton
+        variant="link"
+        size="sm"
+        className="p-0"
+        icon={show ? "expand_less" : "expand_more"}
+        text={
+          show ? "12-Monats-Prognose ausblenden" : "12-Monats-Prognose anzeigen"
+        }
+        onClick={onToggle}
+      />
       <Collapse in={show} mountOnEnter unmountOnExit>
         <div className="mt-2 p-3 bg-light rounded">
           <h6 className="mb-1">{"12-Monats-Prognose"}</h6>

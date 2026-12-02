@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Card, Form } from "react-bootstrap";
+import { Alert, Badge, Card, Form } from "react-bootstrap";
 
 import type { FinancingProjection } from "../../api-client/models/FinancingProjection.ts";
 import type { RoundResultsResponse } from "../../api-client/models/RoundResultsResponse.ts";
 import { applyDisplayName } from "../../bidding_round/utils/applyDisplayName.ts";
 import DeckungAuslastungBars from "../../components/DeckungAuslastungBars.tsx";
+import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import {
   formatEuro,
@@ -177,15 +178,18 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
           </p>
         )}
         <div className="mt-1 mb-2">
-          <Button
+          <TapirButton
             variant="link"
+            size="sm"
             className="p-0 small"
+            icon={showFormula ? "expand_less" : "expand_more"}
+            text={
+              showFormula
+                ? "Wie wird gerechnet? ausblenden"
+                : "Wie wird gerechnet?"
+            }
             onClick={() => setShowFormula(!showFormula)}
-          >
-            {showFormula
-              ? "Wie wird gerechnet? ausblenden"
-              : "Wie wird gerechnet?"}
-          </Button>
+          />
           <FinancingFormulaDetails
             show={showFormula}
             isBidRange={isBidRange}
@@ -354,13 +358,14 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
         </div>
 
         <div className="mt-3">
-          <Button
+          <TapirButton
             variant="link"
+            size="sm"
             className="p-0"
+            icon={showSurcharge ? "expand_less" : "expand_more"}
+            text={showSurcharge ? "Aufschlag ausblenden" : "Aufschlag anzeigen"}
             onClick={() => setShowSurcharge(!showSurcharge)}
-          >
-            {showSurcharge ? "Aufschlag ausblenden" : "Aufschlag anzeigen"}
-          </Button>
+          />
           <FinancingSurchargePanel
             show={showSurcharge}
             isBidRange={isBidRange}
@@ -376,28 +381,28 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
         </div>
 
         <div className="mt-3 d-flex align-items-center gap-2 flex-wrap">
-          <Button
+          <TapirButton
             variant="primary"
+            icon="lock"
+            text="Durchschnittsgebot festlegen"
             onClick={onLockAverageBid}
             disabled={averageBidLocked}
-          >
-            {"Durchschnittsgebot festlegen"}
-          </Button>
-          <Button
-            variant="outline-secondary"
+          />
+          <TapirButton
+            variant="primary"
+            icon="lock_open"
+            text="Sperre aufheben"
             onClick={onUnlockAverageBid}
             disabled={!averageBidLocked || contractsCreatedAt != null}
-          >
-            {"Sperre aufheben"}
-          </Button>
+          />
           {isBidRange && (
-            <Button
+            <TapirButton
               variant="outline-primary"
+              icon="track_changes"
+              text="Ziel decken"
               onClick={onGoToCoverageTarget}
               disabled={averageBidLocked || !coverageTarget}
-            >
-              {"Ziel decken"}
-            </Button>
+            />
           )}
           {isBidRange &&
             coverageTarget &&
