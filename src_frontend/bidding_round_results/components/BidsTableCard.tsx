@@ -1,6 +1,7 @@
 import React from "react";
-import { Button, Form, Table } from "react-bootstrap";
+import { Form, Table } from "react-bootstrap";
 
+import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import { formatEuro, levelFromPosition } from "../../utils/resultsFormat.ts";
 import type { BidMemberSelection, BiddingRoundMemberRow } from "../types.ts";
@@ -108,21 +109,21 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
             <option value="name">{"Sortierung: Name"}</option>
             <option value="date">{"Sortierung: Datum"}</option>
           </Form.Select>
-          <Button
-            variant="outline-dark"
+          <TapirButton
+            variant="primary"
             size="sm"
+            icon="done_all"
+            text="Alle bestätigen"
             onClick={onConfirmAllBids}
             disabled={!unconfirmedBidCount}
-          >
-            {"Alle bestätigen"}
-          </Button>
-          <Button
-            variant="outline-success"
+          />
+          <TapirButton
+            variant="outline-primary"
             size="sm"
+            icon="add"
+            text="Gebot erfassen"
             onClick={() => onCreateBid()}
-          >
-            {"Gebot erfassen"}
-          </Button>
+          />
         </div>
       </div>
       {members.length > 0 ? (
@@ -321,34 +322,34 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
                 <td>
                   {entry.bid ? (
                     <div className="d-flex flex-row gap-1">
-                      <Button
-                        variant="outline-secondary"
+                      <TapirButton
+                        variant="outline-primary"
                         size="sm"
+                        icon="edit"
+                        text="Bearbeiten"
                         onClick={() => onEditBid(entry)}
-                      >
-                        {"Bearbeiten"}
-                      </Button>
-                      <Button
+                      />
+                      <TapirButton
                         variant="outline-danger"
                         size="sm"
+                        icon="delete"
+                        text="Löschen"
                         onClick={() => onDeleteBid(entry)}
-                      >
-                        {"Löschen"}
-                      </Button>
+                      />
                     </div>
                   ) : (
-                    <Button
-                      variant="outline-success"
+                    <TapirButton
+                      variant="outline-primary"
                       size="sm"
+                      icon="add"
+                      text="Gebot erfassen"
                       onClick={() =>
                         onCreateBid({
                           memberId: entry.memberId,
                           memberName: entry.memberName,
                         })
                       }
-                    >
-                      {"Gebot erfassen"}
-                    </Button>
+                    />
                   )}
                 </td>
               </tr>
@@ -358,36 +359,37 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
       ) : (
         <p>{"Keine Mitglieder vorhanden."}</p>
       )}
-      <Button
-        variant="success"
+      <TapirButton
+        variant="primary"
+        icon="done_all"
+        text="Ausgewählte bestätigen"
         onClick={onConfirmBids}
         disabled={selectedBidIds.length === 0}
-      >
-        {"Ausgewählte bestätigen"}
-      </Button>{" "}
-      <Button
+      />{" "}
+      <TapirButton
         variant="primary"
+        icon="handshake"
+        text="Verträge aus ausgewählten Geboten"
         onClick={onOpenContractsModal}
         disabled={!canOpenContractsModal}
-        title={
+        tooltip={
           !averageBidLocked
             ? "Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
             : !hasContractSelection
               ? "Wählen Sie zuerst mindestens ein Gebot oder einen Auto-Verlängerer aus."
               : undefined
         }
-      >
-        {"Verträge aus ausgewählten Geboten"}
-      </Button>{" "}
+      />{" "}
       {!canOpenContractsModal &&
         (!averageBidLocked ? (
-          <Button
+          <TapirButton
             variant="link"
+            size="sm"
             className="p-0 align-baseline"
+            icon="lock"
+            text="Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
             onClick={onLockAverageBid}
-          >
-            {"Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."}
-          </Button>
+          />
         ) : (
           <span className="text-danger small">
             {
@@ -395,12 +397,12 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
             }
           </span>
         ))}
-      <a
-        className="btn btn-outline-secondary"
+      <TapirButton
+        variant="outline-secondary"
+        icon="download"
+        text="CSV"
         href={`/bidding_rounds/api/${roundId}/export.csv`}
-      >
-        {"CSV"}
-      </a>
+      />
     </CollapsibleCard>
   );
 };
