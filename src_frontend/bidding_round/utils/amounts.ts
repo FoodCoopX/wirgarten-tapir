@@ -33,7 +33,6 @@ export function getYearlyAmount(amount: number, quantity: number): number {
   return getMonthlyTotal(amount, quantity) * 12;
 }
 
-
 export interface BidLevelCost {
   amount: number | null;
   bidMonthly: number | null;
