@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Badge, Button, Card, Collapse, ProgressBar } from "react-bootstrap";
+import { Badge, Card, Collapse, ProgressBar } from "react-bootstrap";
 
 import { PublicEvaluationResponse, RoundTexts } from "../../api-client";
 import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
@@ -105,15 +105,18 @@ const LiveEvaluationCard: React.FC<{
         )}
         {texts.statusExplanation && (
           <>
-            <Button
-              variant={"link"}
-              className={"p-0 small mt-2"}
+            <TapirButton
+              variant="link"
+              size="sm"
+              className="p-0 small mt-2"
+              icon={showExplanation ? "expand_less" : "expand_more"}
+              text={
+                showExplanation
+                  ? "Was bedeuten diese Zahlen? ausblenden"
+                  : "Was bedeuten diese Zahlen?"
+              }
               onClick={() => setShowExplanation(!showExplanation)}
-            >
-              {showExplanation
-                ? "Was bedeuten diese Zahlen? ausblenden"
-                : "Was bedeuten diese Zahlen?"}
-            </Button>
+            />
             <Collapse in={showExplanation}>
               <div
                 className={"text-muted small mt-1"}
