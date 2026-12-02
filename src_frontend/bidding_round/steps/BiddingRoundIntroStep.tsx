@@ -1,8 +1,9 @@
 import React from "react";
-import { Button, Card } from "react-bootstrap";
+import { Card } from "react-bootstrap";
 
 import { RoundTexts } from "../../api-client";
 import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
+import TapirButton from "../../components/TapirButton.tsx";
 import { getBiddingRoundLoginUrl } from "../utils/getBiddingRoundLoginUrl.ts";
 
 interface BiddingRoundIntroStepProps {
@@ -44,9 +45,12 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
                 dangerouslySetInnerHTML={{ __html: texts.loginText }}
               />
             )}
-            <Button href={getBiddingRoundLoginUrl()} variant={"dark"}>
-              Anmelden
-            </Button>
+            <TapirButton
+              variant="outline-primary"
+              icon="login"
+              text="Anmelden"
+              href={getBiddingRoundLoginUrl()}
+            />
           </Card.Body>
         </Card>
       </>
