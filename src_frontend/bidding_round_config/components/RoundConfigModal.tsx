@@ -18,10 +18,7 @@ interface RoundConfigModalProps {
   hasInvalidSize: boolean;
   onHide: () => void;
   onSave: () => void;
-  onFormChange: (
-    field: keyof RoundFormState,
-    value: string | boolean,
-  ) => void;
+  onFormChange: (field: keyof RoundFormState, value: string | boolean) => void;
   onPriceChange: (
     productId: string,
     field: keyof PriceDraft,
