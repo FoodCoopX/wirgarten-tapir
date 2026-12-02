@@ -23,13 +23,13 @@ const SubscriptionManagementExtraCard: React.FC<
       <Card.Body>
         <p>
           <span>
-            Diese Adresse ist als zusätzliche von ${extra.memberFirstName}{" "}
+            Diese Adresse ist als zusätzliche von {extra.memberFirstName}{" "}
             eingetragen.
           </span>
           {extra.receivesDirectMails && (
             <span>
               {" "}
-              Sie bekommt eine Kopie der persönlichen Mails an $
+              Sie bekommt eine Kopie der persönlichen Mails an
               {extra.memberFirstName}
             </span>
           )}
