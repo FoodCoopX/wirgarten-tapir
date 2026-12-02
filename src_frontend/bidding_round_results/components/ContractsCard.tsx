@@ -136,15 +136,15 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
               </td>
               <td>
                 {contract.rollbackState === "applied" && (
-                  <Button
+                  <TapirButton
                     variant="outline-danger"
                     size="sm"
+                    icon="undo"
+                    text="Zurücknehmen"
                     onClick={() =>
                       onRollback([contract.memberId], [contract.memberName])
                     }
-                  >
-                    {"Zurücknehmen"}
-                  </Button>
+                  />
                 )}
               </td>
             </tr>
