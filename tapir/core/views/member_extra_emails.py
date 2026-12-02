@@ -12,18 +12,20 @@ from rest_framework.exceptions import (
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from tapir.mail.triggers.transactional_trigger import (
-    TransactionalTrigger,
-    TransactionalTriggerData,
-)
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.configuration.parameter import get_parameter_value
+from tapir.core.config import EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY
+from tapir.core.serializers import (
+    MemberExtraMailDataSerializer,
+    MemberExtraEmailCreateRequest,
+    MemberExtraEmailSendManagementLinkRequest,
+    MemberExtraEmailUpdateRequest,
+)
+from tapir.core.services.internal_recipient_manager import InternalRecipientManager
 from tapir.core.services.mailman.mailing_list_unsubscriber import (
     MailingListUnsubscriber,
 )
-from tapir.core.config import EXTRA_EMAIL_CONFIRMATION_LINK_VALIDITY
-from tapir.core.services.internal_recipient_manager import InternalRecipientManager
 from tapir.core.services.member_extra_email_confirmation_link_service import (
     MemberExtraEmailConfirmationLinkService,
 )
@@ -39,13 +41,11 @@ from tapir.core.services.subscription_management_link_sender import (
 from tapir.core.services.subscription_management_token_signer import (
     SubscriptionManagementTokenSigner,
 )
-from tapir.core.serializers import (
-    MemberExtraMailDataSerializer,
-    MemberExtraEmailCreateRequest,
-    MemberExtraEmailSendManagementLinkRequest,
-    MemberExtraEmailUpdateRequest,
-)
 from tapir.log.util import freeze_for_log
+from tapir.mail.triggers.transactional_trigger import (
+    TransactionalTrigger,
+    TransactionalTriggerData,
+)
 from tapir.wirgarten.mail_events import Events
 from tapir.wirgarten.models import (
     Member,
@@ -348,9 +348,26 @@ class ConfirmMemberExtraEmailView(View):
                 f"alle Mails, die an {extra_email.member.email} von {site_name} "
                 "versendet werden."
             )
+
+        has_mail_categories = (
+            len(
+                InternalRecipientManager.get_categories_for_member(
+                    member=extra_email.member
+                )
+            )
+            > 0
+        )
+        has_mailing_lists = settings.MAILING_LISTS_ENABLED
+        if has_mail_categories and has_mailing_lists:
+            content_string = "Mail-Kategorien und Mailinglisten"
+        elif has_mail_categories:
+            content_string = "Mail-Kategorien"
+        else:
+            content_string = "Mailinglisten"
+
         return (
             f"Die Adresse {extra_email.email} ist bestätigt. Wähle hier die "
-            "Mail-Kategorien und Mailinglisten, die sie bekommen soll."
+            f"{content_string}, die sie bekommen soll."
         )
 
     @staticmethod

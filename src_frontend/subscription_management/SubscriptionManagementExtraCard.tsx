@@ -1,25 +1,18 @@
-import React, { useState } from "react";
+import React from "react";
 import { ButtonGroup, Card } from "react-bootstrap";
 import { SubscriptionManagementExtraPart } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import TapirHelpButton from "../components/TapirHelpButton.tsx";
-import MailCategoryCheckboxes from "../member_profile/mail_category/MailCategoryCheckboxes.tsx";
 
 interface SubscriptionManagementExtraCardProps {
   extra: SubscriptionManagementExtraPart;
-  saving: boolean;
   alsoExternal: boolean;
-  onSave: (categoriesRegisteredTo: { [key: string]: boolean }) => void;
   onRemove: () => void;
 }
 
 const SubscriptionManagementExtraCard: React.FC<
   SubscriptionManagementExtraCardProps
-> = ({ extra, saving, alsoExternal, onSave, onRemove }) => {
-  const [categoriesRegisteredTo, setCategoriesRegisteredTo] = useState(
-    extra.categoriesRegisteredTo,
-  );
-
+> = ({ extra, alsoExternal, onRemove }) => {
   return (
     <Card>
       <Card.Header>
@@ -33,15 +26,9 @@ const SubscriptionManagementExtraCard: React.FC<
             ? `Diese Adresse bekommt eine Kopie der persönlichen Mails an ${extra.memberFirstName}, und dazu die Mails der folgenden Kategorien.`
             : "Diese Adresse bekommt die Mails der folgenden Kategorien."}
         </p>
-        <MailCategoryCheckboxes
-          categories={extra.categories}
-          categoriesRegisteredTo={categoriesRegisteredTo}
-          setCategoriesRegisteredTo={setCategoriesRegisteredTo}
-          alwaysOnIsLocked={false}
-        />
       </Card.Body>
       <Card.Footer>
-        <span className={"d-flex flex-wrap justify-content-between gap-2"}>
+        <span className={"d-flex flex-wrap justify-content-end gap-2"}>
           <ButtonGroup>
             <TapirButton
               variant={"outline-danger"}
@@ -82,13 +69,6 @@ const SubscriptionManagementExtraCard: React.FC<
               }
             />
           </ButtonGroup>
-          <TapirButton
-            variant={"primary"}
-            icon={"save"}
-            text={"Speichern"}
-            onClick={() => onSave(categoriesRegisteredTo)}
-            loading={saving}
-          />
         </span>
       </Card.Footer>
     </Card>
