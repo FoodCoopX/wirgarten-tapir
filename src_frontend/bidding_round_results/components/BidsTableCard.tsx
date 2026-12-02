@@ -408,9 +408,12 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         href={`/bidding_rounds/api/${roundId}/export.csv`}
       />
       {rollbackAvailable && (
-        <Button variant="outline-danger" onClick={onRollbackAll}>
-          {"Alle zurücknehmen"}
-        </Button>
+        <TapirButton
+          variant="outline-danger"
+          icon="undo"
+          text="Alle zurücknehmen"
+          onClick={onRollbackAll}
+        />
       )}
     </CollapsibleCard>
   );
