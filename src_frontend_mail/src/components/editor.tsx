@@ -9,7 +9,7 @@ import "easy-email-editor/lib/style.css";
 
 import "@arco-themes/react-easy-email-theme/css/arco.css";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { AdvancedType } from "easy-email-core";
+import { AdvancedType, ImageManager } from "easy-email-core";
 import { ExtensionProps, StandardLayout } from "easy-email-extensions";
 import "easy-email-extensions/lib/style.css";
 import { Alert, Button, Form } from "react-bootstrap";
@@ -58,6 +58,40 @@ const fontList = [
   { name: "Georgia" },
   { name: "Lato" },
 ].map(({ name }) => ({ value: name, label: name }));
+
+// easy-email's default images are hosted on the library author's demo site.
+const selfHostedImageUrl = (fileName: string) =>
+  `${new URL(env.REACT_APP_API_ROOT).origin}/static/easy_email_images/${fileName}`;
+const FACEBOOK_ICON = selfHostedImageUrl("facebook.png");
+const GOOGLE_ICON = selfHostedImageUrl("google.png");
+const TWITTER_ICON = selfHostedImageUrl("twitter.png");
+const PLACEHOLDER_IMAGE = selfHostedImageUrl("placeholder.png");
+ImageManager.add({
+  IMAGE_02: FACEBOOK_ICON,
+  IMAGE_03: GOOGLE_ICON,
+  IMAGE_04: TWITTER_ICON,
+  IMAGE_53: FACEBOOK_ICON,
+  IMAGE_54: GOOGLE_ICON,
+  IMAGE_55: TWITTER_ICON,
+  IMAGE_59: PLACEHOLDER_IMAGE,
+  ...Object.fromEntries(
+    [
+      "IMAGE_31",
+      "IMAGE_33",
+      "IMAGE_35",
+      "IMAGE_37",
+      "IMAGE_38",
+      "IMAGE_39",
+      "IMAGE_40",
+      "IMAGE_41",
+      "IMAGE_42",
+      "IMAGE_43",
+      "IMAGE_44",
+      "IMAGE_45",
+      "IMAGE_58",
+    ].map((demoPhoto) => [demoPhoto, PLACEHOLDER_IMAGE]),
+  ),
+});
 
 const DISABLED_BODY_BLOCK_TYPE = "TAPIR_MAIL_BODY_EXISTS";
 
