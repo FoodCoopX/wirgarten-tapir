@@ -5,6 +5,7 @@ import {
   BestellWizardApi,
   BiddingRoundsApi,
   PublicDataResponse,
+  PublicEvaluationResponse,
   RoundTexts,
 } from "../api-client";
 import { BestellWizardSettings } from "../bestell_wizard/types/BestellWizardSettings.ts";
@@ -65,6 +66,8 @@ const BiddingRound: React.FC = () => {
   const bestellWizardApi = useApi(BestellWizardApi);
 
   const [data, setData] = useState<PublicDataResponse | null>(null);
+  const [liveEvaluation, setLiveEvaluation] =
+    useState<PublicEvaluationResponse | null>(null);
   const [settings, setSettings] =
     useState<BestellWizardSettings>(buildEmptySettings());
   const [loading, setLoading] = useState(true);
@@ -104,6 +107,18 @@ const BiddingRound: React.FC = () => {
         "Die Beitragsrunde konnte nicht geladen werden.",
         setToastDatas,
       );
+    }
+
+    if (publicData?.round && publicData.roundStatus === "active") {
+      try {
+        setLiveEvaluation(
+          await api.biddingRoundsApiPublicResultsRetrieve({
+            roundId: publicData.round.id,
+          }),
+        );
+      } catch {
+        setLiveEvaluation(null);
+      }
     }
 
     let wizardSettings = buildEmptySettings();
@@ -358,6 +373,7 @@ const BiddingRound: React.FC = () => {
           texts={texts}
           isAuthenticated={isAuthenticated}
           hasActiveRound={hasActiveRound}
+          liveEvaluation={liveEvaluation}
           goToNextStep={goToNextStep}
           stepActive={step === currentStep}
         />
