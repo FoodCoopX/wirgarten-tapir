@@ -11,7 +11,7 @@ Tick a box right after finishing the step.
 - [x] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
 - [x] Step 4 — list view on the provider, with fingerprint
 - [x] Step 5 — confirm view `confirm_member_changes`
-- [ ] Step 6a — revoke view `revoke_member_changes`: rejection rules
+- [x] Step 6a — revoke view `revoke_member_changes`: rejection rules
 - [ ] Step 6b — revoke view: revoking, mails, log entries, waiting list; old revoke view removed
 - [ ] Step 7 — manual check with seeded data
 - [ ] Step 8 — consider a follow-up plan for association memberships and deposits
@@ -201,6 +201,7 @@ Every step leaves the app working end to end: the frontend switches to a new end
 ### Step 6a — revoke view: rejection rules
 - New `RevokeMemberChangesApiView` + URL `revoke_member_changes` + `RevokeMemberChangesRequestSerializer`: load pending changes, `validate_fingerprints` (409), `validate_revocable` (400). The success path only returns `"OK"` for now; the frontend still uses the old `RevokeChangesApiView`.
 - Tests in `test_revoke_member_changes_api_view.py`: 403 for non-admins; 409 on mismatch; 400 for pending cancellation, for a contract change pair, for a deletion log entry, for a started subscription / share purchase / contribution — each deleting nothing.
+- Added: a 200 test with only future creation, share purchase and contribution; the 409 and 400 tests assert the full message.
 
 ### Step 6b — revoke view: revoking
 - Success path in `PendingChangesDecisionManager.revoke(pending_changes, put_on_waiting_list, actor, cache)`: mails through `send_revocation_mails` unless waiting list, delete open share payments, delete creations/shares/contributions, log entries (subscriptions, shares, contributions), waiting-list entries per member. The view only parses, loads, validates (`validate_fingerprints`, `validate_revocable`) and builds the response, like the confirm view.

@@ -239,6 +239,11 @@ class ConfirmMemberChangesRequestSerializer(serializers.Serializer):
     members = MemberChangesSelectionSerializer(many=True)
 
 
+class RevokeMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+    put_on_waiting_list = serializers.BooleanField()
+
+
 class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):
     subscription_id = serializers.CharField()
     price_override = serializers.FloatField(allow_null=True)

@@ -29,6 +29,7 @@ import type {
   OrderConfirmationResponse,
   PatchedExtendedProductRequest,
   Product,
+  RevokeMemberChangesRequestRequest,
   SubscriptionDateChangeRequestRequest,
   SubscriptionDetails,
   SubscriptionPriceOverrideChangeRequestRequest,
@@ -52,6 +53,7 @@ import {
   OrderConfirmationResponseFromJSON,
   PatchedExtendedProductRequestToJSON,
   ProductFromJSON,
+  RevokeMemberChangesRequestRequestToJSON,
   SubscriptionDateChangeRequestRequestToJSON,
   SubscriptionDetailsFromJSON,
   SubscriptionPriceOverrideChangeRequestRequestToJSON,
@@ -123,6 +125,10 @@ export interface SubscriptionsApiRevokeChangesCreateRequest {
   putOnWaitingList: boolean;
   solidarityContributionIds: Array<string>;
   subscriptionCreationIds: Array<string>;
+}
+
+export interface SubscriptionsApiRevokeMemberChangesCreateRequest {
+  revokeMemberChangesRequestRequest: RevokeMemberChangesRequestRequest;
 }
 
 export interface SubscriptionsApiSubscriptionPriceOverrideCreateRequest {
@@ -1177,6 +1183,72 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
     const response = await this.subscriptionsApiRevokeChangesCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
+  async subscriptionsApiRevokeMemberChangesCreateRaw(
+    requestParameters: SubscriptionsApiRevokeMemberChangesCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<string>> {
+    if (requestParameters["revokeMemberChangesRequestRequest"] == null) {
+      throw new runtime.RequiredError(
+        "revokeMemberChangesRequestRequest",
+        'Required parameter "revokeMemberChangesRequestRequest" was null or undefined when calling subscriptionsApiRevokeMemberChangesCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/subscriptions/api/revoke_member_changes`,
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: RevokeMemberChangesRequestRequestToJSON(
+          requestParameters["revokeMemberChangesRequestRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    if (this.isJsonMime(response.headers.get("content-type"))) {
+      return new runtime.JSONApiResponse<string>(response);
+    } else {
+      return new runtime.TextApiResponse(response) as any;
+    }
+  }
+
+  /**
+   */
+  async subscriptionsApiRevokeMemberChangesCreate(
+    requestParameters: SubscriptionsApiRevokeMemberChangesCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<string> {
+    const response = await this.subscriptionsApiRevokeMemberChangesCreateRaw(
       requestParameters,
       initOverrides,
     );

@@ -50,6 +50,11 @@ urlpatterns = [
         name="revoke_changes",
     ),
     path(
+        "api/revoke_member_changes",
+        confirmations.RevokeMemberChangesApiView.as_view(),
+        name="revoke_member_changes",
+    ),
+    path(
         "api/dates_change",
         other.SubscriptionDateChangeApiView.as_view(),
         name="dates_change",

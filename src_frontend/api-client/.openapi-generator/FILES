@@ -306,6 +306,7 @@ models/PublicWaitingListEntryExistingMemberCreateRequest.ts
 models/PublicWaitingListProductWish.ts
 models/RecipientRequest.ts
 models/RenewalCancellationStatusEnum.ts
+models/RevokeMemberChangesRequestRequest.ts
 models/RhythmEnum.ts
 models/SaveExtendedProductTypeRequest.ts
 models/SegmentData.ts

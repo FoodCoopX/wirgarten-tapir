@@ -289,6 +289,7 @@ export * from "./PublicWaitingListEntryExistingMemberCreateRequest";
 export * from "./PublicWaitingListProductWish";
 export * from "./RecipientRequest";
 export * from "./RenewalCancellationStatusEnum";
+export * from "./RevokeMemberChangesRequestRequest";
 export * from "./RhythmEnum";
 export * from "./SaveExtendedProductTypeRequest";
 export * from "./SegmentData";

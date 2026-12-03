@@ -29,6 +29,7 @@ from tapir.subscriptions.models import SubscriptionsRevokedLogEntry
 from tapir.subscriptions.serializers import (
     MemberDataToConfirmSerializer,
     ConfirmMemberChangesRequestSerializer,
+    RevokeMemberChangesRequestSerializer,
 )
 from tapir.subscriptions.services.member_changes_selection_validator import (
     MemberChangesSelectionValidator,
@@ -236,6 +237,47 @@ class ConfirmMemberChangesApiView(APIView):
         PendingChangesDecisionManager.confirm(
             pending_changes=list(pending_changes_by_member.values()), cache=cache
         )
+
+        return Response("OK", status=status.HTTP_200_OK)
+
+
+class RevokeMemberChangesApiView(APIView):
+    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
+
+    @extend_schema(
+        responses={200: str, 400: str, 409: str},
+        request=RevokeMemberChangesRequestSerializer,
+    )
+    @transaction.atomic
+    def post(self, request: Request):
+        serializer = RevokeMemberChangesRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        cache = {}
+        selected_fingerprints = {
+            selection["member_id"]: selection["fingerprint"]
+            for selection in serializer.validated_data["members"]
+        }
+        pending_changes_by_member = (
+            UnconfirmedChangesProvider.get_pending_changes_by_member(
+                member_ids=set(selected_fingerprints.keys())
+            )
+        )
+
+        try:
+            MemberChangesSelectionValidator.validate_fingerprints(
+                selected_fingerprints=selected_fingerprints,
+                pending_changes_by_member=pending_changes_by_member,
+            )
+        except ValidationError as error:
+            return Response(error.message, status=status.HTTP_409_CONFLICT)
+
+        try:
+            MemberChangesSelectionValidator.validate_revocable(
+                pending_changes=list(pending_changes_by_member.values()), cache=cache
+            )
+        except ValidationError as error:
+            return Response(error.message, status=status.HTTP_400_BAD_REQUEST)
 
         return Response("OK", status=status.HTTP_200_OK)
 
