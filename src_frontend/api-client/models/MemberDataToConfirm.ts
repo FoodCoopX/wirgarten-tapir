@@ -86,7 +86,7 @@ export interface MemberDataToConfirm {
    * @type {Array<SubscriptionChangeLogEntry>}
    * @memberof MemberDataToConfirm
    */
-  subscriptionsDeleted: Array<SubscriptionChangeLogEntry>;
+  subscriptionDeletions: Array<SubscriptionChangeLogEntry>;
   /**
    *
    * @type {boolean}
@@ -146,8 +146,8 @@ export function instanceOfMemberDataToConfirm(
   )
     return false;
   if (
-    !("subscriptionsDeleted" in value) ||
-    value["subscriptionsDeleted"] === undefined
+    !("subscriptionDeletions" in value) ||
+    value["subscriptionDeletions"] === undefined
   )
     return false;
   if (!("showWarning" in value) || value["showWarning"] === undefined)
@@ -193,7 +193,7 @@ export function MemberDataToConfirmFromJSONTyped(
     subscriptionChanges: (json["subscription_changes"] as Array<any>).map(
       SubscriptionChangeFromJSON,
     ),
-    subscriptionsDeleted: (json["subscriptions_deleted"] as Array<any>).map(
+    subscriptionDeletions: (json["subscription_deletions"] as Array<any>).map(
       SubscriptionChangeLogEntryFromJSON,
     ),
     showWarning: json["show_warning"],
@@ -233,7 +233,7 @@ export function MemberDataToConfirmToJSONTyped(
     subscription_changes: (value["subscriptionChanges"] as Array<any>).map(
       SubscriptionChangeToJSON,
     ),
-    subscriptions_deleted: (value["subscriptionsDeleted"] as Array<any>).map(
+    subscription_deletions: (value["subscriptionDeletions"] as Array<any>).map(
       SubscriptionChangeLogEntryToJSON,
     ),
     show_warning: value["showWarning"],

@@ -98,7 +98,7 @@ const ContractUpdatesCard: React.FC = () => {
               </li>
             );
           })}
-          {memberDataToConfirm.subscriptionsDeleted.map((deleted) => {
+          {memberDataToConfirm.subscriptionDeletions.map((deleted) => {
             return (
               <li key={deleted.id}>
                 Kündigung am {formatDateNumeric(deleted.createdDate)} vor
@@ -199,10 +199,10 @@ const ContractUpdatesCard: React.FC = () => {
       ];
     }
 
-    if ("subscriptionsDeleted" in data) {
+    if ("subscriptionDeletions" in data) {
       dates = [
         ...dates,
-        ...data.subscriptionsDeleted.map((deleted) =>
+        ...data.subscriptionDeletions.map((deleted) =>
           toApiDate(deleted.createdDate),
         ),
       ];
@@ -298,7 +298,7 @@ const ContractUpdatesCard: React.FC = () => {
   function doesChangeHaveCancellations(change: MemberDataToConfirm) {
     return (
       change.subscriptionCancellations.length > 0 ||
-      change.subscriptionsDeleted.length > 0
+      change.subscriptionDeletions.length > 0
     );
   }
 
@@ -317,7 +317,7 @@ const ContractUpdatesCard: React.FC = () => {
       if (
         memberChanges.subscriptionCancellations.length > 0 ||
         memberChanges.subscriptionChanges.length > 0 ||
-        memberChanges.subscriptionsDeleted.length > 0
+        memberChanges.subscriptionDeletions.length > 0
       ) {
         return true;
       }

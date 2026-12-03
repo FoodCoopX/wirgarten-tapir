@@ -14934,7 +14934,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChange'
-        subscriptions_deleted:
+        subscription_deletions:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChangeLogEntry'
@@ -14966,7 +14966,7 @@ components:
       - subscription_cancellations
       - subscription_changes
       - subscription_creations
-      - subscriptions_deleted
+      - subscription_deletions
     MemberDeliveryAddress:
       type: object
       properties:

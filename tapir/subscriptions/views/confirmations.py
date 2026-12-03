@@ -1,3 +1,5 @@
+from dataclasses import dataclass, field
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
@@ -35,6 +37,20 @@ from tapir.wirgarten.models import (
 from tapir.wirgarten.utils import get_today
 
 
+@dataclass
+class ProductTypeSubscriptionChange:
+    product_type: ProductType
+    subscription_cancellations: list[Subscription] = field(default_factory=list)
+    subscription_creations: list[Subscription] = field(default_factory=list)
+
+
+@dataclass
+class ClassifiedSubscriptionChanges:
+    creations: list[Subscription] = field(default_factory=list)
+    cancellations: list[Subscription] = field(default_factory=list)
+    changes: list[ProductTypeSubscriptionChange] = field(default_factory=list)
+
+
 class MemberDataToConfirmApiView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
@@ -47,7 +63,7 @@ class MemberDataToConfirmApiView(APIView):
             UnconfirmedChangesProvider.get_pending_changes_by_member(member_ids=None)
         )
         member_data_to_confirm = [
-            self.build_data_to_confirm_for_member(
+            self._build_data_to_confirm_for_member(
                 pending_changes=pending_changes, cache=cache
             )
             for pending_changes in pending_changes_by_member.values()
@@ -61,7 +77,7 @@ class MemberDataToConfirmApiView(APIView):
         return Response(data)
 
     @classmethod
-    def build_data_to_confirm_for_member(
+    def _build_data_to_confirm_for_member(
         cls,
         pending_changes: MemberPendingChanges,
         cache: dict,
@@ -79,12 +95,12 @@ class MemberDataToConfirmApiView(APIView):
                 cache=cache, pickup_location_id=pickup_location_id
             )
 
-        classified_changes = cls.classify_changes(pending_changes)
+        classified_changes = cls._classify_changes(pending_changes)
 
         cancellation_types = []
         show_warning = False
-        for cancellation in classified_changes["cancellations"]:
-            cancellation_type, cancellation_shows_warning = cls.get_cancellation_type(
+        for cancellation in classified_changes.cancellations:
+            cancellation_type, cancellation_shows_warning = cls._get_cancellation_type(
                 cancellation, cache=cache
             )
             show_warning = show_warning or cancellation_shows_warning
@@ -94,12 +110,12 @@ class MemberDataToConfirmApiView(APIView):
             "member": member,
             "member_profile_url": reverse("wirgarten:member_detail", args=[member.id]),
             "pickup_location": pickup_location,
-            "subscription_cancellations": classified_changes["cancellations"],
+            "subscription_cancellations": classified_changes.cancellations,
             "cancellation_types": cancellation_types,
             "show_warning": show_warning,
-            "subscription_creations": classified_changes["creations"],
-            "subscription_changes": classified_changes["changes"],
-            "subscriptions_deleted": pending_changes.subscription_deletions,
+            "subscription_creations": classified_changes.creations,
+            "subscription_changes": classified_changes.changes,
+            "subscription_deletions": pending_changes.subscription_deletions,
             "share_purchases": pending_changes.share_purchases,
             "solidarity_contributions": pending_changes.solidarity_contributions,
             "fingerprint": UnconfirmedChangesProvider.build_fingerprint(
@@ -107,54 +123,36 @@ class MemberDataToConfirmApiView(APIView):
             ),
         }
 
-    @classmethod
-    def classify_changes(cls, pending_changes: MemberPendingChanges) -> dict:
-        changes_by_product_type: dict[ProductType, dict[str, list[Subscription]]] = {}
+    @staticmethod
+    def _classify_changes(
+        pending_changes: MemberPendingChanges,
+    ) -> ClassifiedSubscriptionChanges:
+        changes_by_product_type: dict[ProductType, ProductTypeSubscriptionChange] = {}
         for subscription in pending_changes.subscription_creations:
             changes_by_product_type.setdefault(
-                subscription.product.type, {"creations": [], "cancellations": []}
-            )["creations"].append(subscription)
+                subscription.product.type,
+                ProductTypeSubscriptionChange(product_type=subscription.product.type),
+            ).subscription_creations.append(subscription)
         for subscription in pending_changes.subscription_cancellations:
             changes_by_product_type.setdefault(
-                subscription.product.type, {"creations": [], "cancellations": []}
-            )["cancellations"].append(subscription)
+                subscription.product.type,
+                ProductTypeSubscriptionChange(product_type=subscription.product.type),
+            ).subscription_cancellations.append(subscription)
 
-        creations = []
-        cancellations = []
-        changes = []
-
-        for (
-            product_type,
-            changes_for_this_product_type,
-        ) in changes_by_product_type.items():
-            creations_for_this_product_type = changes_for_this_product_type["creations"]
-            cancellations_for_this_product_type = changes_for_this_product_type[
-                "cancellations"
-            ]
-
-            if len(cancellations_for_this_product_type) == 0:
-                creations.extend(creations_for_this_product_type)
-                continue
-
-            if len(creations_for_this_product_type) == 0:
-                cancellations.extend(cancellations_for_this_product_type)
-                continue
-
-            changes.append(
-                {
-                    "product_type": product_type,
-                    "subscription_cancellations": cancellations_for_this_product_type,
-                    "subscription_creations": creations_for_this_product_type,
-                }
-            )
-        return {
-            "cancellations": cancellations,
-            "changes": changes,
-            "creations": creations,
-        }
+        classified_changes = ClassifiedSubscriptionChanges()
+        for change in changes_by_product_type.values():
+            if len(change.subscription_cancellations) == 0:
+                classified_changes.creations.extend(change.subscription_creations)
+            elif len(change.subscription_creations) == 0:
+                classified_changes.cancellations.extend(
+                    change.subscription_cancellations
+                )
+            else:
+                classified_changes.changes.append(change)
+        return classified_changes
 
     @staticmethod
-    def get_cancellation_type(subscription: Subscription, cache: dict):
+    def _get_cancellation_type(subscription: Subscription, cache: dict):
         cancellation_type = "Reguläre Kündigung"
         show_warning = False
         growing_period = TapirCache.get_growing_period_at_date(
@@ -174,9 +172,29 @@ class MemberDataToConfirmApiView(APIView):
         return cancellation_type, show_warning
 
 
-class ConfirmMemberChangesApiView(APIView):
+class PendingChangesDecisionApiView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
+    @staticmethod
+    def _get_selected_pending_changes(
+        selections: list[dict],
+    ) -> list[MemberPendingChanges]:
+        selected_fingerprints = {
+            selection["member_id"]: selection["fingerprint"] for selection in selections
+        }
+        pending_changes_by_member = (
+            UnconfirmedChangesProvider.get_pending_changes_by_member(
+                member_ids=set(selected_fingerprints.keys())
+            )
+        )
+        MemberChangesSelectionValidator.validate_fingerprints(
+            selected_fingerprints=selected_fingerprints,
+            pending_changes_by_member=pending_changes_by_member,
+        )
+        return list(pending_changes_by_member.values())
+
+
+class ConfirmMemberChangesApiView(PendingChangesDecisionApiView):
     @extend_schema(
         responses={200: str, 409: str},
         request=ConfirmMemberChangesRequestSerializer,
@@ -186,35 +204,19 @@ class ConfirmMemberChangesApiView(APIView):
         serializer = ConfirmMemberChangesRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        cache = {}
-        selected_fingerprints = {
-            selection["member_id"]: selection["fingerprint"]
-            for selection in serializer.validated_data["members"]
-        }
-        pending_changes_by_member = (
-            UnconfirmedChangesProvider.get_pending_changes_by_member(
-                member_ids=set(selected_fingerprints.keys())
-            )
-        )
-
         try:
-            MemberChangesSelectionValidator.validate_fingerprints(
-                selected_fingerprints=selected_fingerprints,
-                pending_changes_by_member=pending_changes_by_member,
+            pending_changes = self._get_selected_pending_changes(
+                selections=serializer.validated_data["members"]
             )
         except ValidationError as error:
             return Response(error.message, status=status.HTTP_409_CONFLICT)
 
-        PendingChangesDecisionManager.confirm(
-            pending_changes=list(pending_changes_by_member.values()), cache=cache
-        )
+        PendingChangesDecisionManager.confirm(pending_changes=pending_changes, cache={})
 
         return Response("OK", status=status.HTTP_200_OK)
 
 
-class RevokeMemberChangesApiView(APIView):
-    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
-
+class RevokeMemberChangesApiView(PendingChangesDecisionApiView):
     @extend_schema(
         responses={200: str, 400: str, 409: str},
         request=RevokeMemberChangesRequestSerializer,
@@ -224,34 +226,23 @@ class RevokeMemberChangesApiView(APIView):
         serializer = RevokeMemberChangesRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        cache = {}
-        selected_fingerprints = {
-            selection["member_id"]: selection["fingerprint"]
-            for selection in serializer.validated_data["members"]
-        }
-        pending_changes_by_member = (
-            UnconfirmedChangesProvider.get_pending_changes_by_member(
-                member_ids=set(selected_fingerprints.keys())
-            )
-        )
-
         try:
-            MemberChangesSelectionValidator.validate_fingerprints(
-                selected_fingerprints=selected_fingerprints,
-                pending_changes_by_member=pending_changes_by_member,
+            pending_changes = self._get_selected_pending_changes(
+                selections=serializer.validated_data["members"]
             )
         except ValidationError as error:
             return Response(error.message, status=status.HTTP_409_CONFLICT)
 
+        cache = {}
         try:
             MemberChangesSelectionValidator.validate_revocable(
-                pending_changes=list(pending_changes_by_member.values()), cache=cache
+                pending_changes=pending_changes, cache=cache
             )
         except ValidationError as error:
             return Response(error.message, status=status.HTTP_400_BAD_REQUEST)
 
         PendingChangesDecisionManager.revoke(
-            pending_changes=list(pending_changes_by_member.values()),
+            pending_changes=pending_changes,
             put_on_waiting_list=serializer.validated_data["put_on_waiting_list"],
             actor=request.user,
             cache=cache,

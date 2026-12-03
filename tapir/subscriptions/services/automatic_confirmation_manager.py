@@ -21,7 +21,7 @@ class AutomaticConfirmationManager:
         subscriptions = Subscription.objects.filter(
             admin_confirmed__isnull=True, auto_confirmed__isnull=True
         ).select_related("product__type")
-        subscriptions_to_confirm = cls.get_objects_to_confirm(
+        subscriptions_to_confirm = cls._get_objects_to_confirm(
             objects=subscriptions, field_name="start_date", cache=cache
         )
         Subscription.objects.filter(
@@ -33,7 +33,7 @@ class AutomaticConfirmationManager:
             auto_confirmed__isnull=True,
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
         )
-        transactions_to_confirm = cls.get_objects_to_confirm(
+        transactions_to_confirm = cls._get_objects_to_confirm(
             objects=transactions, field_name="valid_at", cache=cache
         )
         CoopShareTransaction.objects.filter(
@@ -43,7 +43,7 @@ class AutomaticConfirmationManager:
         contributions = SolidarityContribution.objects.filter(
             admin_confirmed__isnull=True, auto_confirmed__isnull=True
         )
-        contributions_to_confirm = cls.get_objects_to_confirm(
+        contributions_to_confirm = cls._get_objects_to_confirm(
             objects=contributions, field_name="start_date", cache=cache
         )
         SolidarityContribution.objects.filter(
@@ -57,7 +57,7 @@ class AutomaticConfirmationManager:
         )
 
     @classmethod
-    def get_objects_to_confirm[T: Model](
+    def _get_objects_to_confirm[T: Model](
         cls, objects: QuerySet[T], field_name: str, cache: dict
     ) -> list[T]:
         objects_to_confirm = []

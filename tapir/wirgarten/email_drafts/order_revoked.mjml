@@ -13,7 +13,7 @@ _________________ <br /><br />
 du hattest folgende Bestellung bei uns aufgegeben. <br />
 {{Bestellung widerrufen.Vertragsliste}} <br />
 {{Bestellung widerrufen.Anzahl an GenoAnteile}} <br />
-Solidarbeitrag: {{Bestellung widerrufen.Solidarbeitrag - Betrag}} pro Monat ab dem {{Bestellung widerrufen.Solidarbeitrag - Startdatum}} <br /> <br />
+(Nur relevant, wenn du einen Solidarbeitrag angegeben hast): Solidarbeitrag von {{Bestellung widerrufen.Solidarbeitrag - Betrag}} pro Monat ab dem {{Bestellung widerrufen.Solidarbeitrag - Startdatum}} <br /> <br />
 
 Leider können wir dir deine Bestellung nicht bestätigen. <br /><br />
 

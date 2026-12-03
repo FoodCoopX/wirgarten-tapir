@@ -117,7 +117,7 @@ class MemberDataToConfirmSerializer(serializers.Serializer):
     subscription_cancellations = SubscriptionSerializer(many=True)
     subscription_creations = SubscriptionSerializer(many=True)
     subscription_changes = SubscriptionChangeSerializer(many=True)
-    subscriptions_deleted = SubscriptionChangeLogEntrySerializer(many=True)
+    subscription_deletions = SubscriptionChangeLogEntrySerializer(many=True)
     show_warning = serializers.BooleanField()
     cancellation_types = serializers.ListField(child=serializers.CharField())
     share_purchases = CoopShareTransactionSerializer(many=True)

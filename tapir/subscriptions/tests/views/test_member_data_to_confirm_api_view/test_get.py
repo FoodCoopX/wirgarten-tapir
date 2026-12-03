@@ -170,10 +170,10 @@ class TestMemberDataToConfirmView(TapirIntegrationTest):
 
         member_data = response_content[0]
 
-        self.assertEqual(1, len(member_data["subscriptions_deleted"]))
+        self.assertEqual(1, len(member_data["subscription_deletions"]))
         self.assertEqual(
             log_entry.id,
-            member_data["subscriptions_deleted"][0]["id"],
+            member_data["subscription_deletions"][0]["id"],
         )
 
     @staticmethod
