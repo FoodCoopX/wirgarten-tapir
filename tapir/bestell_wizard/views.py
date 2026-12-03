@@ -5,7 +5,6 @@ from django.shortcuts import get_object_or_404
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.templatetags.static import static
 from django.views.generic import TemplateView
-from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -712,54 +711,6 @@ class BestellWizardBaseDataApiView(APIView):
             serializer_key: get_parameter_value(key=parameter_key, cache=cache)
             for serializer_key, parameter_key in serializer_key_to_parameter_key_map.items()
         }
-
-
-class GetContractStartDateForWaitingListEntryApiView(APIView):
-    permission_classes = []
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.cache = {}
-
-    @extend_schema(
-        responses={200: OpenApiTypes.DATE},
-        parameters=[
-            OpenApiParameter("waiting_list_entry_id", type=str),
-        ],
-    )
-    def get(self, request):
-        waiting_list_entry_id = request.query_params.get("waiting_list_entry_id")
-        waiting_list_entry = get_object_or_404(
-            WaitingListEntry, id=waiting_list_entry_id
-        )
-        contract_start_date = ContractStartDateCalculator.get_next_contract_start_date(
-            reference_date=waiting_list_entry.desired_start_date
-            or get_today(cache=self.cache),
-            apply_buffer_time=False,
-            cache=self.cache,
-        )
-
-        return Response(contract_start_date)
-
-
-class GetEarliestContractStartDateApiView(APIView):
-    permission_classes = []
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.cache = {}
-
-    @extend_schema(
-        responses={200: OpenApiTypes.DATE},
-    )
-    def get(self, request):
-        contract_start_date = ContractStartDateCalculator.get_next_contract_start_date(
-            reference_date=get_today(cache=self.cache),
-            apply_buffer_time=True,
-            cache=self.cache,
-        )
-
-        return Response(contract_start_date)
 
 
 class PublicBestellWizardIsEmailAddressValidApiView(APIView):

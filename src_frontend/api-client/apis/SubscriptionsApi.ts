@@ -18,7 +18,6 @@ import type {
   AdminSubscriptionAdditionRequest,
   AdminSubscriptionChangeMemberData,
   AdminSubscriptionChangeMemberSummary,
-  BestellWizardCapacityCheckResponse,
   CancelSubscriptionsRequestRequest,
   CancelSubscriptionsViewResponse,
   CancellationData,
@@ -26,7 +25,6 @@ import type {
   ConvertWeekToDateForSubscriptionChangeResponse,
   ExtendedProduct,
   MemberDataToConfirm,
-  MemberProfileCapacityCheckRequestRequest,
   MemberSubscriptionData,
   OrderConfirmationResponse,
   PatchedExtendedProductRequest,
@@ -43,7 +41,6 @@ import {
   AdminSubscriptionAdditionRequestToJSON,
   AdminSubscriptionChangeMemberDataFromJSON,
   AdminSubscriptionChangeMemberSummaryFromJSON,
-  BestellWizardCapacityCheckResponseFromJSON,
   CancelSubscriptionsRequestRequestToJSON,
   CancelSubscriptionsViewResponseFromJSON,
   CancellationDataFromJSON,
@@ -51,7 +48,6 @@ import {
   ConvertWeekToDateForSubscriptionChangeResponseFromJSON,
   ExtendedProductFromJSON,
   MemberDataToConfirmFromJSON,
-  MemberProfileCapacityCheckRequestRequestToJSON,
   MemberSubscriptionDataFromJSON,
   OrderConfirmationResponseFromJSON,
   PatchedExtendedProductRequestToJSON,
@@ -116,10 +112,6 @@ export interface SubscriptionsApiExtendedProductPartialUpdateRequest {
 
 export interface SubscriptionsApiExtendedProductRetrieveRequest {
   productId?: string;
-}
-
-export interface SubscriptionsApiMemberProfileCapacityCheckCreateRequest {
-  memberProfileCapacityCheckRequestRequest: MemberProfileCapacityCheckRequestRequest;
 }
 
 export interface SubscriptionsApiMemberSubscriptionDataRetrieveRequest {
@@ -1029,71 +1021,6 @@ export class SubscriptionsApi extends runtime.BaseAPI {
   ): Promise<Array<MemberDataToConfirm>> {
     const response =
       await this.subscriptionsApiMemberDataToConfirmListRaw(initOverrides);
-    return await response.value();
-  }
-
-  /**
-   */
-  async subscriptionsApiMemberProfileCapacityCheckCreateRaw(
-    requestParameters: SubscriptionsApiMemberProfileCapacityCheckCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<BestellWizardCapacityCheckResponse>> {
-    if (requestParameters["memberProfileCapacityCheckRequestRequest"] == null) {
-      throw new runtime.RequiredError(
-        "memberProfileCapacityCheckRequestRequest",
-        'Required parameter "memberProfileCapacityCheckRequestRequest" was null or undefined when calling subscriptionsApiMemberProfileCapacityCheckCreate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/subscriptions/api/member_profile_capacity_check`,
-        method: "POST",
-        headers: headerParameters,
-        query: queryParameters,
-        body: MemberProfileCapacityCheckRequestRequestToJSON(
-          requestParameters["memberProfileCapacityCheckRequestRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      BestellWizardCapacityCheckResponseFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async subscriptionsApiMemberProfileCapacityCheckCreate(
-    requestParameters: SubscriptionsApiMemberProfileCapacityCheckCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<BestellWizardCapacityCheckResponse> {
-    const response =
-      await this.subscriptionsApiMemberProfileCapacityCheckCreateRaw(
-        requestParameters,
-        initOverrides,
-      );
     return await response.value();
   }
 

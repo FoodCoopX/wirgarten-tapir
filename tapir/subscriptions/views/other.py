@@ -15,11 +15,11 @@ from tapir.log.util import freeze_for_log
 from tapir.pickup_locations.services.basket_size_capacities_service import (
     BasketSizeCapacitiesService,
 )
-from tapir.products.services.product_name_validator import ProductNameValidator
 from tapir.products.serializers import (
     ExtendedProductSerializer,
     ProductSerializer,
 )
+from tapir.products.services.product_name_validator import ProductNameValidator
 from tapir.solidarity_contribution.services.solidarity_validator import (
     SolidarityValidator,
 )

@@ -2608,45 +2608,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/BestellWizardBaseDataResponse'
           description: ''
-  /bestell_wizard/api/contract_start_date_waiting_list_entry:
-    get:
-      operationId: bestell_wizard_api_contract_start_date_waiting_list_entry_retrieve
-      parameters:
-      - in: query
-        name: waiting_list_entry_id
-        schema:
-          type: string
-      tags:
-      - bestell_wizard
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: date
-          description: ''
-  /bestell_wizard/api/earliest_contract_start_date:
-    get:
-      operationId: bestell_wizard_api_earliest_contract_start_date_retrieve
-      tags:
-      - bestell_wizard
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: date
-          description: ''
   /bestell_wizard/api/is_email_address_valid:
     get:
       operationId: bestell_wizard_api_is_email_address_valid_retrieve
@@ -3006,27 +2967,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Member'
-          description: ''
-  /core/api/get_theme:
-    get:
-      operationId: core_api_get_theme_retrieve
-      tags:
-      - core
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                enum:
-                - l2g
-                - biotop
-                - wirgarten
-                - mm
-                type: string
           description: ''
   /core/api/mailing_list_create:
     post:
@@ -6497,34 +6437,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/MemberDataToConfirm'
           description: ''
-  /subscriptions/api/member_profile_capacity_check:
-    post:
-      operationId: subscriptions_api_member_profile_capacity_check_create
-      tags:
-      - subscriptions
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BestellWizardCapacityCheckResponse'
-          description: ''
   /subscriptions/api/member_subscription_data:
     get:
       operationId: subscriptions_api_member_subscription_data_retrieve
@@ -8543,171 +8455,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /tapirmail/api/media_library/temporary_upload/:
-    get:
-      operationId: temporaryuploads_list
-      parameters:
-      - name: limit
-        required: false
-        in: query
-        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
-        schema:
-          type: integer
-      - name: offset
-        required: false
-        in: query
-        description: Der initiale Index, von dem die Ergebnisse zurückgegeben werden
-          sollen.
-        schema:
-          type: integer
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedTemporaryUploadList'
-          description: ''
-    post:
-      operationId: temporaryuploads_create
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-  /tapirmail/api/media_library/temporary_upload/{upload_id}/:
-    get:
-      operationId: temporaryuploads_retrieve
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    put:
-      operationId: temporaryuploads_update
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    patch:
-      operationId: temporaryuploads_partial_update
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    delete:
-      operationId: temporaryuploads_destroy
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '204':
-          description: No response body
   /tapirmail/api/missing_triggers:
     get:
       operationId: tapirmail_api_missing_triggers_list
@@ -10276,20 +10023,6 @@ components:
       - theme
       - trial_period_length_in_weeks
       - website_url
-    BestellWizardCapacityCheckResponse:
-      type: object
-      properties:
-        ids_of_products_over_capacity:
-          type: array
-          items:
-            type: string
-        ids_of_product_types_over_capacity:
-          type: array
-          items:
-            type: string
-      required:
-      - ids_of_product_types_over_capacity
-      - ids_of_products_over_capacity
     BestellWizardConfirmOrderRequestRequest:
       type: object
       properties:
@@ -15495,19 +15228,6 @@ components:
       - current_rhythm
       - date_of_next_rhythm_change
       - rhythm_history
-    MemberProfileCapacityCheckRequestRequest:
-      type: object
-      properties:
-        member_id:
-          type: string
-          minLength: 1
-        shopping_cart:
-          type: object
-          additionalProperties:
-            type: integer
-      required:
-      - member_id
-      - shopping_cart
     MemberProfilePersonalDataResponse:
       type: object
       properties:
@@ -15930,29 +15650,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StoredUpload'
-    PaginatedTemporaryUploadList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?offset=400&limit=100
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?offset=200&limit=100
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/TemporaryUpload'
     PaginatedWaitingListEntryDetailsList:
       type: object
       required:
@@ -16617,33 +16314,6 @@ components:
         uploaded:
           type: string
           format: date-time
-        uploaded_by:
-          type: string
-          minLength: 1
-          nullable: true
-    PatchedTemporaryUploadRequest:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file_name:
-          type: string
-          minLength: 1
-        file_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file:
-          type: string
-          format: binary
-        upload_name:
-          type: string
-          minLength: 1
-          maxLength: 512
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
         uploaded_by:
           type: string
           minLength: 1
@@ -19547,76 +19217,6 @@ components:
       description: |-
         * `start` - Start-Vorlage
         * `layout` - Layout-Vorlage
-    TemporaryUpload:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          maxLength: 22
-          minLength: 22
-        file_name:
-          type: string
-        file_id:
-          type: string
-          maxLength: 22
-          minLength: 22
-        file:
-          type: string
-          format: uri
-        upload_name:
-          type: string
-          maxLength: 512
-        uploaded:
-          type: string
-          format: date-time
-          readOnly: true
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          nullable: true
-      required:
-      - file
-      - file_id
-      - file_name
-      - upload_id
-      - upload_name
-      - upload_type
-      - uploaded
-    TemporaryUploadRequest:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file_name:
-          type: string
-          minLength: 1
-        file_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file:
-          type: string
-          format: binary
-        upload_name:
-          type: string
-          minLength: 1
-          maxLength: 512
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          minLength: 1
-          nullable: true
-      required:
-      - file
-      - file_id
-      - file_name
-      - upload_id
-      - upload_name
-      - upload_type
     ToggleBreadRequestRequest:
       type: object
       properties:
@@ -19872,14 +19472,6 @@ components:
       - product_type_id
       - sepa_allowed
       - shopping_cart
-    UploadTypeEnum:
-      enum:
-      - F
-      - U
-      type: string
-      description: |-
-        * `F` - Uploaded file data
-        * `U` - Remote file URL
     UsedJokerInGrowingPeriod:
       type: object
       properties:

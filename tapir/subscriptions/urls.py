@@ -45,11 +45,6 @@ urlpatterns = [
         name="update_subscription",
     ),
     path(
-        "api/member_profile_capacity_check",
-        member_profile.MemberProfileCapacityCheckApiView.as_view(),
-        name="member_profile_capacity_check",
-    ),
-    path(
         "api/revoke_changes",
         confirmations.RevokeChangesApiView.as_view(),
         name="revoke_changes",

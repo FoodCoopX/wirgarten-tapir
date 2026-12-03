@@ -186,11 +186,6 @@ class UpdateSubscriptionsRequestSerializer(serializers.Serializer):
     delivery_address = DeliveryAddressSerializer(required=False)
 
 
-class MemberProfileCapacityCheckRequestSerializer(serializers.Serializer):
-    member_id = serializers.CharField()
-    shopping_cart = serializers.DictField(child=serializers.IntegerField())
-
-
 class CancelSubscriptionsRequestSerializer(serializers.Serializer):
     member_id = serializers.CharField()
     product_ids = serializers.ListField(child=serializers.CharField(), required=False)

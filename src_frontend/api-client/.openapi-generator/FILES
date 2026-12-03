@@ -42,7 +42,6 @@ models/AutomatedExportCycleEnum.ts
 models/AvailableBreadsForDeliveryListResponse.ts
 models/AvailableSegmentsResponse.ts
 models/BestellWizardBaseDataResponse.ts
-models/BestellWizardCapacityCheckResponse.ts
 models/BestellWizardConfirmOrderRequestRequest.ts
 models/BestellWizardGrowingPeriodChoice.ts
 models/BestellWizardImages.ts
@@ -190,7 +189,6 @@ models/MemberMailingListDataResponse.ts
 models/MemberNeedingBankingData.ts
 models/MemberPaymentRhythm.ts
 models/MemberPaymentRhythmData.ts
-models/MemberProfileCapacityCheckRequestRequest.ts
 models/MemberProfilePersonalDataResponse.ts
 models/MemberSolidarityContributionsResponse.ts
 models/MemberSubscriptionData.ts
@@ -213,7 +211,6 @@ models/PaginatedGroupedEmailDispatchList.ts
 models/PaginatedPaymentExportExclusionPeriodOverviewList.ts
 models/PaginatedPaymentTransactionList.ts
 models/PaginatedStoredUploadList.ts
-models/PaginatedTemporaryUploadList.ts
 models/PaginatedWaitingListEntryDetailsList.ts
 models/PatchedAssociationMembershipTypePriceRequest.ts
 models/PatchedAssociationMembershipTypeRequest.ts
@@ -242,7 +239,6 @@ models/PatchedSaveExtendedProductTypeRequest.ts
 models/PatchedStaticSegmentRecipientRequest.ts
 models/PatchedStaticSegmentRequest.ts
 models/PatchedStoredUploadRequest.ts
-models/PatchedTemporaryUploadRequest.ts
 models/PatchedUpdateMemberBankDataRequestRequest.ts
 models/PatchedWaitingListEntryRequest.ts
 models/Payment.ts
@@ -358,8 +354,6 @@ models/SubscriptionTrialChangeRequestRequest.ts
 models/TapirmailApiSegmentCombineCreate200Response.ts
 models/TapirmailApiSegmentCombineCreate200ResponseRecipientsInner.ts
 models/TemplateTypeEnum.ts
-models/TemporaryUpload.ts
-models/TemporaryUploadRequest.ts
 models/ToggleBreadRequestRequest.ts
 models/ToggleBreadResponse.ts
 models/TotalCapacitySourceEnum.ts
@@ -374,7 +368,6 @@ models/UnverifiedMembersResponse.ts
 models/UpdateMemberSolidarityContributionRequestRequest.ts
 models/UpdateMemberSolidarityContributionResponse.ts
 models/UpdateSubscriptionsRequestRequest.ts
-models/UploadTypeEnum.ts
 models/UsedJokerInGrowingPeriod.ts
 models/WaitingListEntry.ts
 models/WaitingListEntryDetails.ts
