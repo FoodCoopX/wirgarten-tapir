@@ -1,5 +1,5 @@
-import React from "react";
-import { Badge, Card, ProgressBar } from "react-bootstrap";
+import React, { useState } from "react";
+import { Badge, Card, Collapse, ProgressBar } from "react-bootstrap";
 
 import { PublicEvaluationResponse, RoundTexts } from "../../api-client";
 import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
@@ -24,20 +24,33 @@ interface BiddingRoundIntroStepProps {
   isAuthenticated: boolean;
   hasActiveRound: boolean;
   liveEvaluation: PublicEvaluationResponse | null;
+  referenceValue?: number | null;
+  quantity?: number;
   goToNextStep: () => void;
   stepActive: boolean;
 }
 
 const LiveEvaluationCard: React.FC<{
+  texts: RoundTexts;
   liveEvaluation: PublicEvaluationResponse;
-}> = ({ liveEvaluation }) => {
+  referenceValue?: number | null;
+  quantity?: number;
+}> = ({ texts, liveEvaluation, referenceValue, quantity = 1 }) => {
+  const [showExplanation, setShowExplanation] = useState(false);
   const coverageStatusVariant =
     COVERAGE_STATUS_VARIANT[liveEvaluation.coverageStatus] ?? "secondary";
+  const bidderAverage = Number(liveEvaluation.bidderAveragePerMonth);
+  const averageToReferencePercent =
+    referenceValue && referenceValue > 0
+      ? (bidderAverage / referenceValue) * 100
+      : null;
+  const totalReference =
+    referenceValue && referenceValue > 0 ? referenceValue * quantity : null;
 
   return (
     <Card className={"mb-4 w-100"}>
       <Card.Header>
-        <strong>Zwischenstand</strong>
+        <strong>{texts.statusTitle || "Zwischenstand"}</strong>
         <Badge bg={coverageStatusVariant} className={"ms-2"}>
           {COVERAGE_STATUS_LABEL[liveEvaluation.coverageStatus] ??
             liveEvaluation.coverageStatus}
@@ -45,7 +58,7 @@ const LiveEvaluationCard: React.FC<{
       </Card.Header>
       <Card.Body>
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Deckung</span>
+          <span>Jahresbudget gedeckt</span>
           <strong>{liveEvaluation.coveragePercent.toFixed(1)} %</strong>
         </div>
         <ProgressBar
@@ -54,7 +67,7 @@ const LiveEvaluationCard: React.FC<{
           className={"mb-3"}
         />
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Auslastung</span>
+          <span>Ernteanteile vergeben</span>
           <strong>{liveEvaluation.utilizationPercent.toFixed(1)} %</strong>
         </div>
         <ProgressBar
@@ -62,10 +75,56 @@ const LiveEvaluationCard: React.FC<{
           variant={"info"}
           className={"mb-3"}
         />
-        <div className={"text-muted small"}>
-          Bietende Ø{" "}
-          {formatCurrency(Number(liveEvaluation.bidderAveragePerMonth))} / Monat
+        <div className={"d-flex justify-content-between mb-1"}>
+          <span>Durchschnittsgebot</span>
+          <strong>{formatCurrency(bidderAverage)} / Monat</strong>
         </div>
+        <div className={"text-muted small"}>
+          je Anteil, über alle bisherigen Gebote
+        </div>
+        {referenceValue && referenceValue > 0 && (
+          <>
+            <hr />
+            <div className={"d-flex justify-content-between mb-1"}>
+              <span>Richtwert je Anteil</span>
+              <strong>{formatCurrency(referenceValue)} / Monat</strong>
+            </div>
+            {quantity > 1 && totalReference !== null && (
+              <div className={"d-flex justify-content-between mb-1"}>
+                <span>Dein Richtwert bei {quantity} Anteilen</span>
+                <strong>{formatCurrency(totalReference)} / Monat</strong>
+              </div>
+            )}
+            {averageToReferencePercent !== null && (
+              <div className={"d-flex justify-content-between"}>
+                <span>Durchschnittsgebot im Verhältnis zum Richtwert</span>
+                <strong>{averageToReferencePercent.toFixed(1)} %</strong>
+              </div>
+            )}
+          </>
+        )}
+        {texts.statusExplanation && (
+          <>
+            <TapirButton
+              variant="link"
+              size="sm"
+              className="p-0 small mt-2"
+              icon={showExplanation ? "expand_less" : "expand_more"}
+              text={
+                showExplanation
+                  ? "Was bedeuten diese Zahlen? ausblenden"
+                  : "Was bedeuten diese Zahlen?"
+              }
+              onClick={() => setShowExplanation(!showExplanation)}
+            />
+            <Collapse in={showExplanation}>
+              <div
+                className={"text-muted small mt-1"}
+                dangerouslySetInnerHTML={{ __html: texts.statusExplanation }}
+              />
+            </Collapse>
+          </>
+        )}
       </Card.Body>
     </Card>
   );
@@ -76,6 +135,8 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
   isAuthenticated,
   hasActiveRound,
   liveEvaluation,
+  referenceValue,
+  quantity,
   goToNextStep,
   stepActive,
 }) => {
@@ -87,6 +148,14 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
       />
     );
   }
+  const liveEvaluationCard = liveEvaluation ? (
+    <LiveEvaluationCard
+      texts={texts}
+      liveEvaluation={liveEvaluation}
+      referenceValue={referenceValue}
+      quantity={quantity}
+    />
+  ) : null;
 
   if (!isAuthenticated) {
     return (
@@ -94,9 +163,7 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
         <Card className={"mb-4"}>
           <Card.Body dangerouslySetInnerHTML={{ __html: texts.introText }} />
         </Card>
-        {liveEvaluation && (
-          <LiveEvaluationCard liveEvaluation={liveEvaluation} />
-        )}
+        {liveEvaluationCard}
         <Card>
           <Card.Body className={"text-center"}>
             {texts.loginTitle && <strong>{texts.loginTitle}</strong>}
@@ -118,14 +185,13 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
     );
   }
 
-
   return (
     <>
       <div
         className={"text-center"}
         dangerouslySetInnerHTML={{ __html: texts.introText }}
       />
-      {liveEvaluation && <LiveEvaluationCard liveEvaluation={liveEvaluation} />}
+      {liveEvaluationCard}
       <NextStepButton onClick={goToNextStep} stepActive={stepActive} />
     </>
   );

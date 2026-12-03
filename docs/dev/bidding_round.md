@@ -13,8 +13,8 @@ repository.
 
 The feature has four moving parts: the member wizard writes bids, the live evaluation reads them,
 the admin tools confirm and lock them, and contract creation turns them into subscriptions and
-solidarity contributions. The round is the only place where the season target, the bid levels and
-the non-bidder rule meet.
+solidarity contributions. The round is the only place where the annual budget to cover, the bid
+levels and the non-bidder rule meet.
 
 ```mermaid
 flowchart LR
@@ -56,6 +56,23 @@ flowchart LR
     rollback --> audit
 ```
 
+## Terminology
+
+| UI (German) | Code | Meaning |
+|---|---|---|
+| Beitragsrunde (Bietrunde) | `BiddingRound` | The yearly round in which members submit their contribution bids. |
+| Zu deckendes Jahresbudget | `target_amount_per_year` | The total the season's contributions should cover, derived from the Wirtschaftsplan. It is the reference for coverage, not `reference_value * shares`. |
+| Richtwert | `reference_value` | Orientation amount per share and month. Not a fixed price; auto-renewed contracts pay at least this value. |
+| Mindestbeitrag | `min_amount` | Lower bound per share and month. Every bid amount must reach it; it may not exceed the reference value. |
+| Anteilsgröße (Äquivalent) | `size` | Factor that converts a share size to the simple share. Maintained per round because catalog sizes are not always reliable. |
+| Deckung | `coverage_percent` | Reached contributions divided by the annual budget to cover. |
+| Auslastung | `utilization_percent` | Bidden shares divided by the available shares. |
+| Durchschnittsgebot der Bietenden | `bidder_average_per_month` | Bid-weighted average per share and month. |
+| Automatisch verlängerte Verträge | `include_auto_renewed`, `is_auto_renewed` | Contracts that renew at the start of the growing period without a bid; they pay at least the reference value or the bidder average. |
+
+The member-facing texts can use "Bietrunde" freely. Fixed UI labels use "Beitragsrunde" because the
+parameter keys and code use that term.
+
 ## Where the code lives
 
 | Piece | Path |
@@ -85,7 +102,8 @@ flowchart LR
 | `BIDDING_ROUND_STATUS_ENABLED` | on | Shows the live interim status. When off, the status is hidden and `public_results` answers `404` for everyone. |
 | `BIDDING_ROUND_STATUS_PUBLIC_ENABLED` | on | Lets anonymous visitors see the live status. When off, `public_results` requires authentication; members still see the status. |
 | `BIDDING_ROUND_SEPA_ENABLED` | on | Adds the optional SEPA step after the bid. When off, the step is skipped. |
-| `BIDDING_ROUND_FEEDBACK_ENABLED` | on | Adds the optional feedback step after privacy. When off, the step is skipped. |
+| `BIDDING_ROUND_FEEDBACK_ENABLED` | on | Adds the optional feedback step after privacy, also for a plain bid. When off, the step is skipped. |
+| `BIDDING_ROUND_BID_PRODUCT_INTRO_ENABLED` | on | Adds the product intro step before the bid when the product type has intro text or accordions. When off, the step is skipped. |
 | `BIDDING_ROUND_BID_SHARES_ENABLED` | off | Shows the +/− share controls in the bid step. When off, the wizard uses the current subscription's share count, otherwise 1. The API and validation still accept 1–5 shares. The parameter page warns that the bidding round does not check capacities. |
 | `BIDDING_ROUND_BID_CAROUSEL_ENABLED` | off | Shows the product carousel. When off, the wizard renders the current or first variant statically. The parameter page carries the same capacity warning. |
 
@@ -97,18 +115,38 @@ flowchart LR
 
 `BIDDING_ROUND_STATUS_ENABLED` and `BIDDING_ROUND_STATUS_PUBLIC_ENABLED` only affect the interim
 status endpoint and card; they do not gate bidding. `BIDDING_ROUND_SEPA_ENABLED` and
-`BIDDING_ROUND_FEEDBACK_ENABLED` only add or remove their step; they do not gate the API or the rest
-of the flow. The share and carousel switches only change the controls, not the stored bid; they are
-purely presentational, and toggling them does not invalidate existing bids.
+`BIDDING_ROUND_SEPA_ENABLED`, `BIDDING_ROUND_FEEDBACK_ENABLED` and
+`BIDDING_ROUND_BID_PRODUCT_INTRO_ENABLED` only add or remove their step; they do not gate the API or
+the rest of the flow. The share and carousel switches only change the controls, not the stored bid;
+they are purely presentational, and toggling them does not invalidate existing bids.
 
 The non-bidder floor is not configurable: non-bidders always pay at least the bidder average per
 share. Concretely the contract price is `max(reference_value, locked bidder average)`, scaled by the
 round product size and quantity. The evaluation page's financing projection is a **what-if** model
-with a target-covered average; it does not change contract prices.
+with an annual-budget-covered average; it does not change contract prices.
 
 Only one round per growing period may create contracts. A second round of the same period is allowed
 and can be evaluated, but `ContractCreator` refuses to create contracts while another round of that
 period already has `contracts_created_at` set; a partial unique constraint backs the rule.
+
+## Texts and parameter order
+
+Member-facing texts live in the same `Beitragsrunde` parameter category as the switches
+(`ParameterCategory.BIDDING_ROUND`). The switches have higher `order_priority` values, so the
+configuration page shows them before the texts. `BiddingRoundViewService.build_texts` maps the
+parameter keys to `RoundTexts`; the frontend receives them through `public_data` and never hardcodes
+organization-specific wording.
+
+The round has these text groups:
+
+- intro, ended and login texts, the live status title, status explanation and the
+  change-before-bid hint;
+- price note (brutto/netto), pickup location hint, delivery charge and membership labels;
+- bid labels, reference value label/hint, minimum contribution hint/error, level labels, units;
+- summary title, privacy title, submit and edit labels, confirmation, success and error texts.
+
+`BIDDING_ROUND_BID_MIN_AMOUNT_HINT` supports `{min_amount}` and `{min_total}`, and
+`BIDDING_ROUND_BID_MIN_AMOUNT_ERROR` supports `{min_amount}`.
 
 ## Data model
 
@@ -128,10 +166,11 @@ erDiagram
   biddable `product_type` and `target_amount_per_year`, `bidding_procedure`, bid levels, start/end
   (`start_at` is non-nullable and defaults to the round's creation time), comment,
   `include_auto_renewed`, `contracts_created_at` and the locked average bid values.
-- `BiddingRoundProductPrice`: `reference_value` and `min_amount` per share plus the round's
-  product `size`, unique per round and product. The values apply 1:1 per share; `size` is the
-  round's size for the product and turns the round's average bid into an amount per share and back.
-  It is not `ProductPrice.size`.
+- `BiddingRoundProductPrice`: `reference_value` (Richtwert) and `min_amount` (Mindestbeitrag) per
+  share plus the round's product `size` (Anteilsgröße, an equivalent factor), unique per round and
+  product. The amounts apply 1:1 per share; `size` turns the round's average bid into an amount per
+  share and back. It is not `ProductPrice.size`; it is maintained on the round because catalog sizes
+  are not always reliable.
 - `Bid`: one bid per member and round with one product, a share count (1–5, enforced by a check
   constraint) and the procedure's amounts (`amount_1..3`; the bid range uses `amount_1` = green and
   `amount_2` = red), plus the confirmation/admin flags. The bid does not store a pickup location;
@@ -350,6 +389,14 @@ aggregates for the live card.
 - `filter` accepts `active_in_contract_period` (default in the UI), `all`, `has_bid`, `no_bid` and
   `auto_renewed`; `sort` accepts `name` and `date`. Filtering/sorting applies to
   `results_table.members` before the table is serialized; the separate `bids` list stays complete.
+- The "Gebote" and "Erzeugte Verträge" cards have a client-side member-name search. It only
+  narrows the rendered rows and the scope of "Alle auswählen"; the API payload, `filter` and `sort`
+  stay unchanged.
+- The admin page renders "Deckung"/"Auslastung" and the formulas under "Wie wird gerechnet?" as
+  MathML fractions (numerator over denominator), while the plain-language sentences stay next to
+  them. "Abholort-Füllstand" is a single horizontal bar per pickup location for `fillPercent`
+  (coloured by fullness, over-capacity bars extend past 100 %), with capacity/demand in the
+  two-line axis labels and the tooltip; there is no separate table.
 - **Performance invariants**: the results endpoint caches bid items, product sizes, auto-renewed
   contributions, extra positions and pickup capacity in the request cache, serializes each bid
   once and reuses that serialized bid in `results_table.members`. The admin page precomputes the
@@ -463,6 +510,15 @@ move contracts that are already fixed when the catalog is edited later.
 - `ProductPrice` stays a projection. "Standardpreis angleichen" writes the locked average per share
   times the round product size into the catalog so every path that reads `ProductPrice` agrees
   again, including later joiners in the same season. It is a convenience, not the source of truth.
+
+## Admin configuration
+
+A round belongs to one product type of its growing period. The "Neue Beitragsrunde" modal offers the
+product types that are connected to the selected period: a `ProductCapacity` row must exist for the
+period. Its capacity value does not filter the list, so a type that is connected but not planned yet
+(capacity `0`, the default when connecting a type in the product configuration) is selectable; the
+evaluation then reports `0` available shares. Types without a `ProductCapacity` row are not offered
+and the modal links to the product configuration of the period instead.
 
 ## Admin tools
 

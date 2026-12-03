@@ -55,7 +55,7 @@ class TestBidValidator(TapirIntegrationTest):
     def test_validate_amountBelowMinimum_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
 
-        with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
+        with self.assertRaisesMessage(ValidationError, "Der Mindestbeitrag für"):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
@@ -92,7 +92,7 @@ class TestBidValidator(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Das Produkt gehört nicht zum Produkttyp dieser Beitragsrunde.",
+            "Das Produkt gehört nicht zum Produktanteil dieser Beitragsrunde.",
         ):
             BidValidator.validate(
                 bidding_round,

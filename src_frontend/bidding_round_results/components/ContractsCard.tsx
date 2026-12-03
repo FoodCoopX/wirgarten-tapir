@@ -10,11 +10,14 @@ import type {
 } from "../types.ts";
 import { renderContractItems } from "../utils/bidFormatting.ts";
 import CollapsibleCard from "./CollapsibleCard.tsx";
+import MemberSearchField from "./MemberSearchField.tsx";
 
 interface ContractsCardProps {
   open: boolean;
   onToggle: () => void;
   contracts: BiddingRoundContractRow[];
+  memberSearch: string;
+  onMemberSearchChange: (value: string) => void;
   growingPeriodId: string | null;
   rollbackUntracked: boolean;
   onRollback: (memberIds: string[], memberNames: string[]) => void;
@@ -26,6 +29,8 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
   open,
   onToggle,
   contracts,
+  memberSearch,
+  onMemberSearchChange,
   growingPeriodId,
   rollbackUntracked,
   onRollback,
@@ -36,6 +41,12 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
       open={open}
       onToggle={onToggle}
     >
+      <div className="d-flex justify-content-end mb-2">
+        <MemberSearchField
+          value={memberSearch}
+          onChange={onMemberSearchChange}
+        />
+      </div>
       <Table size="sm" responsive>
         <thead>
           <tr>
@@ -62,6 +73,15 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
           </tr>
         </thead>
         <tbody>
+          {contracts.length === 0 && (
+            <tr>
+              <td colSpan={14} className="text-muted">
+                {memberSearch
+                  ? "Keine Verträge gefunden."
+                  : "Keine Verträge vorhanden."}
+              </td>
+            </tr>
+          )}
           {contracts.map((contract) => (
             <tr key={contract.memberId}>
               <td>
@@ -218,11 +238,11 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                     <li key={product.id}>
                       {product.name}: Vertragsperiode Standardpreis{" "}
                       {formatEuro(Number(product.standardPrice ?? 0))} / Monat,
-                      Bietrunde Richtwert{" "}
+                      Richtwert der Beitragsrunde{" "}
                       {formatEuro(Number(product.referenceValue ?? 0))} / Monat,
                       Durchschnittsgebot{" "}
-                      {formatEuro(biddersAveragePerMonth * size)} / Monat (Größe{" "}
-                      {formatNumber(product.size)}).
+                      {formatEuro(biddersAveragePerMonth * size)} / Monat
+                      (Anteilsgröße {formatNumber(product.size)}).
                     </li>
                   );
                 })}
@@ -289,7 +309,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
               type="switch"
               id="create-auto-renewed-switch"
               label={
-                "Auch Auto-Verlängerer-Verträge vor Ablauf der Kündigungsfrist anlegen"
+                "Auch automatisch verlängerte Verträge vor Ablauf der Kündigungsfrist anlegen"
               }
               checked={createAutoRenewed}
               onChange={(event) =>

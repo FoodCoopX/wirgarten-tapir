@@ -5,6 +5,7 @@ import type { FinancingProjection } from "../../api-client/models/FinancingProje
 import type { RoundResultsResponse } from "../../api-client/models/RoundResultsResponse.ts";
 import { applyDisplayName } from "../../bidding_round/utils/applyDisplayName.ts";
 import DeckungAuslastungBars from "../../components/DeckungAuslastungBars.tsx";
+import { Fraction, MathText } from "../../components/Formula.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import {
@@ -102,17 +103,39 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
                 : "Finanzierung & Durchschnittsgebot"}
             </Card.Title>
             <div className="text-muted small">
-              {"Was-wäre-wenn (zielgedeckter Durchschnitt)"}
+              {"Was-wäre-wenn (Jahresbudget gedeckt)"}
             </div>
           </div>
           <Form.Check
             type="switch"
-            label={"Auto-Verlängerung berücksichtigen"}
+            label={"Automatisch verlängerte Verträge berücksichtigen"}
             checked={includeAutoRenewed}
             onChange={(event) =>
               onIncludeAutoRenewedChange(event.target.checked)
             }
           />
+        </div>
+        <div className="text-muted small mb-0 d-flex flex-wrap align-items-center gap-3">
+          <span className="d-inline-flex align-items-center gap-1">
+            {"Deckung ="}
+            <Fraction
+              label={
+                "Deckung gleich erreichte Beiträge geteilt durch zu deckendes Jahresbudget"
+              }
+              numerator={<MathText>erreichte Beiträge</MathText>}
+              denominator={<MathText>zu deckendes Jahresbudget</MathText>}
+            />
+          </span>
+          <span className="d-inline-flex align-items-center gap-1">
+            {"Auslastung ="}
+            <Fraction
+              label={
+                "Auslastung gleich gebotene Anteile geteilt durch verfügbare Anteile"
+              }
+              numerator={<MathText>gebotene Anteile</MathText>}
+              denominator={<MathText>verfügbare Anteile</MathText>}
+            />
+          </span>
         </div>
         {isBidRange ? (
           <>
@@ -140,7 +163,7 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               }{" "}
               <em>{"Grün"}</em>{" "}
               {
-                "zahlen die Bietenden nur ihren Wunsch, dann übernehmen die übrigen mehr. In beiden Fällen bleibt das Ziel bei voller Auslastung gedeckt."
+                "zahlen die Bietenden nur ihren Wunsch, dann übernehmen die übrigen mehr. In beiden Fällen bleibt das Jahresbudget bei voller Auslastung gedeckt."
               }
             </p>
           </>
@@ -153,25 +176,25 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
                   { count: bidLevels },
                 )}{" "}
                 {
-                  "Gebot 1 ist der Wunschbetrag; reicht er nicht, gilt automatisch die nächste Stufe. Die Bietenden zahlen den Betrag der gültigen Stufe; alle, die nicht geboten haben — Auto-Verlängerer und Mitglieder, die nach der"
+                  "Gebot 1 ist der Wunschbetrag; reicht er nicht, gilt automatisch die nächste Stufe. Die Bietenden zahlen den Betrag der gültigen Stufe; alle, die nicht geboten haben — automatisch verlängerte Verträge und Mitglieder, die nach der"
                 }{" "}
                 {applyDisplayName("Beitragsrunde", displayName)}{" "}
                 {"— zahlen dasselbe"}{" "}
                 <strong>{"dynamische Durchschnittsgebot"}</strong>
                 {
-                  ". Es ist so berechnet, dass bei voller Auslastung der Ziel-Deckungsbetrag gedeckt ist."
+                  ". Es ist so berechnet, dass bei voller Auslastung das zu deckende Jahresbudget gedeckt ist."
                 }
               </>
             ) : (
               <>
                 {
-                  "Jedes Gebot hat genau einen Betrag. Die Bietenden zahlen diesen Betrag; alle, die nicht geboten haben — Auto-Verlängerer und Mitglieder, die nach der"
+                  "Jedes Gebot hat genau einen Betrag. Die Bietenden zahlen diesen Betrag; alle, die nicht geboten haben — automatisch verlängerte Verträge und Mitglieder, die nach der"
                 }{" "}
                 {applyDisplayName("Beitragsrunde", displayName)}{" "}
                 {"— zahlen dasselbe"}{" "}
                 <strong>{"dynamische Durchschnittsgebot"}</strong>
                 {
-                  ". Es ist so berechnet, dass bei voller Auslastung der Ziel-Deckungsbetrag gedeckt ist."
+                  ". Es ist so berechnet, dass bei voller Auslastung das zu deckende Jahresbudget gedeckt ist."
                 }
               </>
             )}
@@ -215,7 +238,7 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
           </li>
           <li>
             <strong>{"Alle, die nicht geboten haben"}</strong>{" "}
-            {"— Auto-Verlängerer und Mitglieder, die nach der"}{" "}
+            {"— automatisch verlängerte Verträge und Mitglieder, die nach der"}{" "}
             {applyDisplayName("Beitragsrunde", displayName)}{" "}
             {"— zahlen dasselbe"}{" "}
             <strong>{"dynamische Durchschnittsgebot"}</strong>{" "}
@@ -223,7 +246,7 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               {formatEuro(dynamicProjection.averagePerSharePerMonth)}
             </strong>{" "}
             {interpolate(
-              "/ Anteil / Monat. Es ist so berechnet, dass bei voller Auslastung ({capacity} Anteile) der Ziel-Deckungsbetrag ({target}) gedeckt ist.",
+              "/ Anteil / Monat. Es ist so berechnet, dass bei voller Auslastung ({capacity} Anteile) das zu deckende Jahresbudget ({target}) gedeckt ist.",
               {
                 capacity: formatNumber(financingProjection.capacityShares),
                 target: formatEuro(dynamicProjection.target),
@@ -319,7 +342,9 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               <span className="text-muted small">
                 {"/ Anteil / Monat für"}{" "}
               </span>
-              <span className="fw-bold fs-5">{"Bietende Ø"}</span>
+              <span className="fw-bold fs-5">
+                {"Durchschnittsgebot der Bietenden"}
+              </span>
             </div>
             <div className="text-muted small mb-2">
               = {formatEuro(dynamicProjection.bidderAveragePerMonth * 12)}{" "}
@@ -332,14 +357,16 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               <span className="text-muted small">
                 {"/ Anteil / Monat für"}{" "}
               </span>
-              <span className="fw-bold fs-5">{"Nicht-Bietende"}</span>
+              <span className="fw-bold fs-5">
+                {"Beitrag der Nicht-Bietenden"}
+              </span>
             </div>
             <div className="text-muted small">
               = {formatEuro(dynamicProjection.averagePerSharePerMonth * 12)}{" "}
               {"/ Anteil / Jahr"}
             </div>
             <div className="text-muted small">
-              {"tatsächlicher Nichtbieter-Satz: "}
+              {"tatsächlicher Satz der Nicht-Bietenden: "}
               {formatEuro(data.nonBidderRatePerShare)} {"/ Anteil / Monat"}
             </div>
           </div>
@@ -399,7 +426,7 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
             <TapirButton
               variant="outline-primary"
               icon="track_changes"
-              text="Ziel decken"
+              text="Jahresbudget decken"
               onClick={onGoToCoverageTarget}
               disabled={averageBidLocked || !coverageTarget}
             />
@@ -409,22 +436,30 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
             coverageTarget.position === 100 &&
             !coverageTarget.targetCovered && (
               <Alert variant="warning" className="mb-0 py-1">
-                {"Das Ziel ist auch mit dem roten Betrag nicht gedeckt."}
+                {
+                  "Das Jahresbudget ist auch mit dem roten Betrag nicht gedeckt."
+                }
               </Alert>
             )}
           {averageBidLocked && (
             <div className="p-2 bg-light rounded small">
               <strong>{"Gesperrtes Durchschnittsgebot"}</strong>
               {": "}
-              {interpolate("Bietende {amount} / Anteil / Monat", {
-                amount: formatEuro(
-                  Number(data.averageBid.amountPerSharePerMonth ?? 0),
-                ),
-              })}
+              {interpolate(
+                "Durchschnittsgebot der Bietenden {amount} / Anteil / Monat",
+                {
+                  amount: formatEuro(
+                    Number(data.averageBid.amountPerSharePerMonth ?? 0),
+                  ),
+                },
+              )}
               {" · "}
-              {interpolate("Nicht-Bietende {amount} / Anteil / Monat", {
-                amount: formatEuro(dynamicProjection.averagePerSharePerMonth),
-              })}
+              {interpolate(
+                "Beitrag der Nicht-Bietenden {amount} / Anteil / Monat",
+                {
+                  amount: formatEuro(dynamicProjection.averagePerSharePerMonth),
+                },
+              )}
               {" · "}
               {interpolate("Aufschlag {percent} %", {
                 percent: Number(data.lockedSurchargePercent ?? 0),

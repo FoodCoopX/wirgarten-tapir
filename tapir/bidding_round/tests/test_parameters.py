@@ -1,4 +1,4 @@
-from tapir.configuration.models import TapirParameter
+from tapir.configuration.models import TapirParameter, TapirParameterDatatype
 from tapir.configuration.parameter import get_parameter_meta
 from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -38,3 +38,22 @@ class TestParameterDefinitions(TapirIntegrationTest):
             if parameter.category == ParameterCategory.BIDDING_ROUND
         ]
         self.assertEqual(len(priorities), len(set(priorities)))
+
+    def test_parametersImported_textParametersComeAfterSettings(self):
+        parameters = TapirParameter.objects.filter(
+            category=ParameterCategory.BIDDING_ROUND
+        )
+        text_priorities = list(
+            parameters.filter(datatype=TapirParameterDatatype.STRING.value).values_list(
+                "order_priority", flat=True
+            )
+        )
+        setting_priorities = list(
+            parameters.exclude(
+                datatype=TapirParameterDatatype.STRING.value
+            ).values_list("order_priority", flat=True)
+        )
+
+        self.assertTrue(text_priorities)
+        self.assertTrue(setting_priorities)
+        self.assertLess(max(text_priorities), min(setting_priorities))

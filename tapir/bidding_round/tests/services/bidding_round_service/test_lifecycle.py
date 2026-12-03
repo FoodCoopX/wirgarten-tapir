@@ -23,7 +23,7 @@ class TestBiddingRoundLifecycle(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Vor dem Start der Runde ist ein Zielbetrag pro Jahr erforderlich.",
+            "Vor dem Start der Runde ist ein zu deckendes Jahresbudget erforderlich.",
         ):
             BiddingRoundService.start_round(bidding_round, cache={})
 

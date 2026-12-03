@@ -177,6 +177,9 @@ class PublicDataView(BiddingRoundFeatureFlagMixin, APIView):
             "bid_options": BiddingRoundViewService.build_bid_options(cache),
             "sepa_enabled": BiddingRoundViewService.is_sepa_enabled(cache),
             "feedback_enabled": BiddingRoundViewService.is_feedback_enabled(cache),
+            "product_intro_enabled": (
+                BiddingRoundViewService.is_product_intro_enabled(cache)
+            ),
             "first_name": member.first_name if member is not None else None,
             "association_membership": None,
         }
@@ -250,14 +253,12 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
         )
         product_type_id = validated.get("product_type_id")
         if not product_type_id:
-            product_types = (
-                BiddingRoundService.get_product_types_with_capacity_for_period(
-                    growing_period
-                )
+            product_types = BiddingRoundService.get_product_types_for_period(
+                growing_period
             )
             if len(product_types) != 1:
                 return Response(
-                    {"error": _("Bitte genau einen Produkttyp auswählen.")},
+                    {"error": _("Bitte genau einen Produktanteil auswählen.")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             product_type_id = product_types[0].id
@@ -353,9 +354,7 @@ class AvailableProductTypesView(BiddingRoundFeatureFlagMixin, APIView):
             )
         if growing_period is None:
             return Response([], status=status.HTTP_200_OK)
-        product_types = BiddingRoundService.get_product_types_with_capacity_for_period(
-            growing_period
-        )
+        product_types = BiddingRoundService.get_product_types_for_period(growing_period)
         serializer = ProductTypeOptionSerializer(
             product_types,
             many=True,

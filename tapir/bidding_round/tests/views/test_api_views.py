@@ -301,6 +301,27 @@ class TestPublicDataView(BiddingRoundApiTestBase):
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertFalse(response.data["feedback_enabled"])
 
+    def test_publicData_productIntroEnabledByDefault(self):
+        self._enable()
+        create_open_round()
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertTrue(response.data["product_intro_enabled"])
+
+    def test_publicData_productIntroDisabled_returnsFalse(self):
+        self._enable()
+        create_open_round()
+        self._set_parameter(
+            ParameterKeys.BIDDING_ROUND_BID_PRODUCT_INTRO_ENABLED, False
+        )
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(response.data["product_intro_enabled"])
+
     def test_publicData_textsContainPersonalizedSummaryTitleAndFinalSubmitLabel(
         self,
     ):
@@ -708,6 +729,34 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
         )
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_get_productTypeConnectedWithZeroCapacity_returnsIt(self):
+        growing_period = GrowingPeriodFactory.create()
+        product_type = ProductTypeFactory.create()
+        ProductCapacityFactory.create(
+            period=growing_period, product_type=product_type, capacity=0
+        )
+        ProductFactory.create(type=product_type)
+
+        response = self.client.get(
+            reverse("bidding_rounds:available_product_types"),
+            {"growing_period_id": growing_period.id},
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([product_type.id], [entry["id"] for entry in response.data])
+
+    def test_get_productTypeWithoutCapacityRow_returnsEmptyList(self):
+        growing_period = GrowingPeriodFactory.create()
+        ProductTypeFactory.create()
+
+        response = self.client.get(
+            reverse("bidding_rounds:available_product_types"),
+            {"growing_period_id": growing_period.id},
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([], response.data)
 
     def test_startCloseAndResults(self):
         growing_period = GrowingPeriodFactory.create()

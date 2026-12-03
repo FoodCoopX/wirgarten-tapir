@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Carousel, Form } from "react-bootstrap";
+import { Alert, Carousel, Form } from "react-bootstrap";
 import { CarouselRef } from "react-bootstrap/Carousel";
 
 import {
@@ -11,6 +11,7 @@ import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
+import { interpolate } from "../../utils/interpolate.ts";
 import PickupLocationRow from "../components/PickupLocationRow.tsx";
 import {
   formatAmountNumber,
@@ -100,7 +101,8 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
       </div>
       {variant.referenceValue && (
         <div className={"text-center text-muted small"}>
-          Richtwert {formatCurrency(Number(variant.referenceValue))}
+          {texts.bid.referenceValueLabel || "Richtwert"}{" "}
+          {formatCurrency(Number(variant.referenceValue))}
         </div>
       )}
     </div>
@@ -159,6 +161,9 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
   const levelLabels = isBidRange
     ? getBidRangeLabels(texts)
     : getAmountLevelLabels(texts, requiredAmountLevels);
+
+  const minAmount = Number(selectedVariant?.minAmount ?? 0);
+  const minTotal = minAmount * quantity;
 
   return (
     <>
@@ -243,6 +248,16 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
           variant={"stacked"}
         />
 
+        {texts.bid.changeBeforeBidHint && (
+          <Alert variant={"info"} className={"mb-0"}>
+            <div
+              dangerouslySetInnerHTML={{
+                __html: texts.bid.changeBeforeBidHint,
+              }}
+            />
+          </Alert>
+        )}
+
         {isBidRange && texts.bid.bidRangeExplanation && (
           <p
             className={"text-muted mb-0"}
@@ -298,12 +313,25 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
 
         <Form.Text className={"text-muted"}>{texts.bid.monthlyHint}</Form.Text>
 
+        {texts.priceNote && (
+          <p className={"text-muted small mb-0"}>{texts.priceNote}</p>
+        )}
+
         {selectedVariant?.referenceValue && (
           <p className={"text-muted mb-0"}>
             {texts.bid.referenceValueHint.replace(
               "{reference_value}",
               formatAmountNumber(Number(selectedVariant.referenceValue)),
             )}
+          </p>
+        )}
+
+        {minAmount > 0 && texts.bid.minAmountHint && (
+          <p className={"text-muted small mb-0"}>
+            {interpolate(texts.bid.minAmountHint, {
+              min_amount: formatCurrency(minAmount),
+              min_total: formatCurrency(minTotal),
+            })}
           </p>
         )}
       </div>

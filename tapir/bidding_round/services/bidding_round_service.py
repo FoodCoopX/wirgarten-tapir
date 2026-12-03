@@ -96,7 +96,7 @@ class BiddingRoundService:
         if value is None:
             return
         BiddingRoundValidator.validate_non_negative(
-            value, _("Der Zielbetrag pro Jahr darf nicht negativ sein.")
+            value, _("Das zu deckende Jahresbudget darf nicht negativ sein.")
         )
         bidding_round.target_amount_per_year = value
         bidding_round.save(update_fields=["target_amount_per_year", "updated_at"])
@@ -134,7 +134,9 @@ class BiddingRoundService:
             )
         if bidding_round.target_amount_per_year is None:
             raise ValidationError(
-                _("Vor dem Start der Runde ist ein Zielbetrag pro Jahr erforderlich.")
+                _(
+                    "Vor dem Start der Runde ist ein zu deckendes Jahresbudget erforderlich."
+                )
             )
         if not bidding_round.prices.filter(size__gt=0).exists():
             raise ValidationError(
@@ -364,13 +366,18 @@ class BiddingRoundService:
         ).first()
 
     @classmethod
-    def get_product_types_with_capacity_for_period(
+    def get_product_types_for_period(
         cls, growing_period: GrowingPeriod
     ) -> list[ProductType]:
+        """Product types connected to the period, regardless of their capacity.
+
+        A capacity of 0 still means the type is connected: the product config
+        connects a type to a period by creating the ProductCapacity row, and the
+        value itself may not be planned yet.
+        """
         return list(
             ProductType.objects.filter(
-                productcapacity__period=growing_period,
-                productcapacity__capacity__gt=0,
+                productcapacity__period=growing_period
             ).distinct()
         )
 

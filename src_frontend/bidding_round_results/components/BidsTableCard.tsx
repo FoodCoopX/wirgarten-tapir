@@ -12,12 +12,15 @@ import {
   renderMemberItems,
 } from "../utils/bidFormatting.ts";
 import CollapsibleCard from "./CollapsibleCard.tsx";
+import MemberSearchField from "./MemberSearchField.tsx";
 
 interface BidsTableCardProps {
   open: boolean;
   onToggle: () => void;
   roundId: string;
   members: BiddingRoundMemberRow[];
+  memberSearch: string;
+  onMemberSearchChange: (value: string) => void;
   rollbackAvailable: boolean;
   onRollbackAll: () => void;
   autoRenewedEnabled: boolean;
@@ -55,6 +58,8 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
   onToggle,
   roundId,
   members,
+  memberSearch,
+  onMemberSearchChange,
   rollbackAvailable,
   onRollbackAll,
   autoRenewedEnabled,
@@ -90,6 +95,10 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
     <CollapsibleCard title={"Gebote"} open={open} onToggle={onToggle}>
       <div className="d-flex flex-row justify-content-end align-items-center">
         <div className="d-flex gap-2">
+          <MemberSearchField
+            value={memberSearch}
+            onChange={onMemberSearchChange}
+          />
           <Form.Select
             size="sm"
             value={filter}
@@ -102,7 +111,7 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
             <option value="has_bid">{"Hat geboten"}</option>
             <option value="no_bid">{"Hat nicht geboten"}</option>
             {autoRenewedEnabled && (
-              <option value="auto_renewed">{"Auto-verlängert"}</option>
+              <option value="auto_renewed">{"Automatisch verlängert"}</option>
             )}
           </Form.Select>
           <Form.Select
@@ -361,7 +370,11 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
           </tbody>
         </Table>
       ) : (
-        <p>{"Keine Mitglieder vorhanden."}</p>
+        <p>
+          {memberSearch
+            ? "Keine Mitglieder gefunden."
+            : "Keine Mitglieder vorhanden."}
+        </p>
       )}
       <TapirButton
         variant="primary"
@@ -380,7 +393,7 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
           !averageBidLocked
             ? "Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
             : !hasContractSelection
-              ? "Wählen Sie zuerst mindestens ein Gebot oder einen Auto-Verlängerer aus."
+              ? "Wählen Sie zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
               : undefined
         }
       />{" "}
@@ -397,7 +410,7 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         ) : (
           <span className="text-danger small">
             {
-              "Wählen Sie zuerst mindestens ein Gebot oder einen Auto-Verlängerer aus."
+              "Wählen Sie zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
             }
           </span>
         ))}

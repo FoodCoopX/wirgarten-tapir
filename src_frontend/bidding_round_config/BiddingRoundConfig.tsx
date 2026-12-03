@@ -25,6 +25,7 @@ const BiddingRoundConfig: React.FC = () => {
   const [rounds, setRounds] = useState<Round[]>([]);
   const [periods, setPeriods] = useState<GrowingPeriodOption[]>([]);
   const [productTypes, setProductTypes] = useState<ProductTypeOption[]>([]);
+  const [loadingProductTypes, setLoadingProductTypes] = useState(false);
   const [form, setForm] = useState<RoundFormState>(EMPTY_FORM);
   const [editingRoundId, setEditingRoundId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -57,8 +58,10 @@ const BiddingRoundConfig: React.FC = () => {
   async function loadProductTypes(growingPeriodId: string) {
     if (!growingPeriodId) {
       setProductTypes([]);
+      setLoadingProductTypes(false);
       return;
     }
+    setLoadingProductTypes(true);
     try {
       setProductTypes(
         await api.biddingRoundsApiAvailableProductTypesList({
@@ -68,9 +71,11 @@ const BiddingRoundConfig: React.FC = () => {
     } catch (error) {
       handleRequestError(
         error,
-        "Die Produkttypen konnten nicht geladen werden.",
+        "Die Produktanteile konnten nicht geladen werden.",
         setToastDatas,
       );
+    } finally {
+      setLoadingProductTypes(false);
     }
   }
 

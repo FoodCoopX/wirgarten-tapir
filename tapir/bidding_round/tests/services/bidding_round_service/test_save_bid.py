@@ -59,7 +59,7 @@ class TestSaveBid(TapirIntegrationTest):
         bidding_round, product = create_active_round()
         member = MemberFactory.create()
 
-        with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
+        with self.assertRaisesMessage(ValidationError, "Der Mindestbeitrag für"):
             BiddingRoundService.save_bid(
                 member,
                 bidding_round,
