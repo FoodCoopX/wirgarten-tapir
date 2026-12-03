@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
 
 import type { BiddableProduct } from "../../api-client/models/BiddableProduct.ts";
 import TapirButton from "../../components/TapirButton.tsx";
