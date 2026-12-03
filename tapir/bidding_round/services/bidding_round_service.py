@@ -6,6 +6,8 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from tapir.bidding_round.config import (
+    BIDDING_ROUND_PROCEDURE_SIMPLE,
+    BIDDING_ROUND_PROCEDURE_BID_RANGE,
     BIDDING_ROUND_STATUS_ACTIVE,
     BIDDING_ROUND_STATUS_CLOSED,
     BIDDING_ROUND_STATUS_CONFIGURATION,
@@ -37,7 +39,10 @@ class BiddingRoundService:
         comment: str = "",
         target_amount_per_year: Decimal | None = None,
         prices: list[RoundPriceInput] | None = None,
+        bidding_procedure: str = BIDDING_ROUND_PROCEDURE_SIMPLE,
+        bid_levels: int = 1,
     ) -> BiddingRound:
+        BiddingRoundValidator.validate_procedure(bidding_procedure, bid_levels)
         if prices is not None:
             BiddingRoundValidator.validate_prices(prices, product_type_id)
         bidding_round = BiddingRound.objects.create(
@@ -47,6 +52,8 @@ class BiddingRoundService:
             start_at=start_at or get_now(cache=cache),
             end_at=end_at,
             comment=comment,
+            bidding_procedure=bidding_procedure,
+            bid_levels=bid_levels,
         )
         cls._apply_target_amount_per_year(bidding_round, target_amount_per_year)
         if prices is not None:
@@ -200,6 +207,8 @@ class BiddingRoundService:
             "product_id": bid_input.product_id,
             "quantity": bid_input.quantity,
             "amount_1": bid_input.amount_1,
+            "amount_2": bid_input.amount_2,
+            "amount_3": bid_input.amount_3,
         }
         with transaction.atomic():
             bid, created = Bid.objects.get_or_create(
@@ -209,6 +218,13 @@ class BiddingRoundService:
                 for field, value in values.items():
                     setattr(bid, field, value)
                 bid.save(
-                    update_fields=["product", "quantity", "amount_1", "updated_at"]
+                    update_fields=[
+                        "product",
+                        "quantity",
+                        "amount_1",
+                        "amount_2",
+                        "amount_3",
+                        "updated_at",
+                    ]
                 )
         return bid
