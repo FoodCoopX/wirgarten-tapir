@@ -11204,7 +11204,6 @@ components:
         updated_at:
           type: string
           format: date-time
-          nullable: true
         product_id:
           type: string
         product_name:
@@ -11272,8 +11271,9 @@ components:
           default: 1
         amount_1:
           type: string
-          nullable: true
+          minLength: 1
       required:
+      - amount_1
       - product_id
     BidTexts:
       type: object
@@ -19306,7 +19306,6 @@ components:
         start_at:
           type: string
           format: date-time
-          nullable: true
         end_at:
           type: string
           format: date-time
@@ -19316,16 +19315,13 @@ components:
           nullable: true
         growing_period_id:
           type: string
-          nullable: true
         comment:
           type: string
         has_bids:
           type: boolean
           readOnly: true
         product:
-          allOf:
-          - $ref: '#/components/schemas/RoundProduct'
-          nullable: true
+          $ref: '#/components/schemas/RoundProduct'
       required:
       - comment
       - contracts_created_at
@@ -19357,7 +19353,6 @@ components:
           type: string
         product_type_id:
           type: string
-          nullable: true
           minLength: 1
         target_amount_per_year:
           type: string
@@ -19370,6 +19365,7 @@ components:
       - end_at
       - growing_period_id
       - name
+      - product_type_id
     RoundProduct:
       type: object
       properties:

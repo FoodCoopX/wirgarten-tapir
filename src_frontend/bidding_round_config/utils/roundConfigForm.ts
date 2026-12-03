@@ -15,7 +15,7 @@ export function toInputValue(date: Date | null): string {
 
 export function roundToForm(round: Round): RoundFormState {
   const prices: RoundFormState["prices"] = {};
-  for (const price of round.product?.prices ?? []) {
+  for (const price of round.product.prices) {
     prices[price.productId] = {
       referenceValue: price.referenceValue ?? "",
       minAmount: price.minAmount ?? "",
@@ -24,12 +24,12 @@ export function roundToForm(round: Round): RoundFormState {
   }
   return {
     name: round.name,
-    growingPeriodId: round.growingPeriodId ?? "",
+    growingPeriodId: round.growingPeriodId,
     startAt: toInputValue(round.startAt),
     endAt: toInputValue(round.endAt),
     comment: round.comment,
-    productTypeId: round.product?.productTypeId ?? "",
-    targetAmountPerYear: round.product?.targetAmountPerYear ?? "",
+    productTypeId: round.product.productTypeId,
+    targetAmountPerYear: round.product.targetAmountPerYear ?? "",
     prices,
   };
 }
@@ -52,7 +52,7 @@ export function buildCreateRequest(form: RoundFormState): RoundCreateRequest {
     startAt: form.startAt ? new Date(form.startAt) : null,
     endAt: new Date(form.endAt),
     comment: form.comment,
-    productTypeId: form.productTypeId || null,
+    productTypeId: form.productTypeId,
     targetAmountPerYear: form.targetAmountPerYear || null,
     prices: buildPrices(form),
   };

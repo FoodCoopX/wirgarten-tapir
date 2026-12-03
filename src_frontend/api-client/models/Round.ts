@@ -44,7 +44,7 @@ export interface Round {
    * @type {Date}
    * @memberof Round
    */
-  startAt: Date | null;
+  startAt: Date;
   /**
    *
    * @type {Date}
@@ -62,7 +62,7 @@ export interface Round {
    * @type {string}
    * @memberof Round
    */
-  growingPeriodId: string | null;
+  growingPeriodId: string;
   /**
    *
    * @type {string}
@@ -80,7 +80,7 @@ export interface Round {
    * @type {RoundProduct}
    * @memberof Round
    */
-  product: RoundProduct | null;
+  product: RoundProduct;
 }
 
 /**
@@ -120,7 +120,7 @@ export function RoundFromJSONTyped(
     id: json["id"],
     name: json["name"],
     status: json["status"],
-    startAt: json["start_at"] == null ? null : new Date(json["start_at"]),
+    startAt: new Date(json["start_at"]),
     endAt: new Date(json["end_at"]),
     contractsCreatedAt:
       json["contracts_created_at"] == null
@@ -149,8 +149,7 @@ export function RoundToJSONTyped(
     id: value["id"],
     name: value["name"],
     status: value["status"],
-    start_at:
-      value["startAt"] == null ? null : (value["startAt"] as any).toISOString(),
+    start_at: value["startAt"].toISOString(),
     end_at: value["endAt"].toISOString(),
     contracts_created_at:
       value["contractsCreatedAt"] == null

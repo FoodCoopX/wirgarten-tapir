@@ -41,7 +41,7 @@ export interface Bid {
    * @type {Date}
    * @memberof Bid
    */
-  updatedAt: Date | null;
+  updatedAt: Date;
   /**
    *
    * @type {string}
@@ -113,7 +113,7 @@ export function BidFromJSONTyped(json: any, ignoreDiscriminator: boolean): Bid {
     id: json["id"],
     memberId: json["member_id"],
     pickupLocationId: json["pickup_location_id"],
-    updatedAt: json["updated_at"] == null ? null : new Date(json["updated_at"]),
+    updatedAt: new Date(json["updated_at"]),
     productId: json["product_id"],
     productName: json["product_name"],
     quantity: json["quantity"],
@@ -141,10 +141,7 @@ export function BidToJSONTyped(
   return {
     id: value["id"],
     member_id: value["memberId"],
-    updated_at:
-      value["updatedAt"] == null
-        ? null
-        : (value["updatedAt"] as any).toISOString(),
+    updated_at: value["updatedAt"].toISOString(),
     product_id: value["productId"],
     product_name: value["productName"],
     quantity: value["quantity"],

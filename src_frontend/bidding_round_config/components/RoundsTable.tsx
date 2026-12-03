@@ -49,7 +49,7 @@ const RoundsTable: React.FC<RoundsTableProps> = ({
                   <td>{round.name}</td>
                   <td>{round.status}</td>
                   <td>{new Date(round.endAt).toLocaleString("de-DE")}</td>
-                  <td>{round.product?.targetAmountPerYear ?? "–"}</td>
+                  <td>{round.product.targetAmountPerYear ?? "–"}</td>
                   <td>{round.hasBids ? "ja" : "nein"}</td>
                   <td>
                     <RoundActions

@@ -59,7 +59,7 @@ export interface RoundCreateRequest {
    * @type {string}
    * @memberof RoundCreateRequest
    */
-  productTypeId?: string | null;
+  productTypeId: string;
   /**
    *
    * @type {string}
@@ -84,6 +84,8 @@ export function instanceOfRoundCreateRequest(
     return false;
   if (!("name" in value) || value["name"] === undefined) return false;
   if (!("endAt" in value) || value["endAt"] === undefined) return false;
+  if (!("productTypeId" in value) || value["productTypeId"] === undefined)
+    return false;
   return true;
 }
 
@@ -104,8 +106,7 @@ export function RoundCreateRequestFromJSONTyped(
     endAt: new Date(json["end_at"]),
     startAt: json["start_at"] == null ? undefined : new Date(json["start_at"]),
     comment: json["comment"] == null ? undefined : json["comment"],
-    productTypeId:
-      json["product_type_id"] == null ? undefined : json["product_type_id"],
+    productTypeId: json["product_type_id"],
     targetAmountPerYear:
       json["target_amount_per_year"] == null
         ? undefined
