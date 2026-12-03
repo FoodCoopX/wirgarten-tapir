@@ -31,6 +31,9 @@ DATABASES = {
         engine="tapir.jasmin_integration.db_backend" if ENABLE_JASMIN else None,
     ),
 }
+if ENABLE_JASMIN:
+    # The schema differs with Jasmin, --reuse-db must not share the test DB.
+    DATABASES["default"]["TEST"] = {"NAME": "test_tapir_jasmin"}
 
 
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default="redis://redis:6379")

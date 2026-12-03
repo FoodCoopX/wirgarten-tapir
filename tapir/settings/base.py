@@ -283,6 +283,11 @@ if ENABLE_JASMIN:
     SIMPLE_JWT = {
         "REFRESH_TOKEN_LIFETIME": datetime.timedelta(days=7),
     }
+    STEP_UP_TTL_SECONDS = 300
+
+    REST_FRAMEWORK["EXCEPTION_HANDLER"] = (
+        "tapir.jasmin_integration.exception_handler.handle_exception"
+    )
 
     # Jasmin runs with a single tenant, see tapir.jasmin_integration.db_backend.
     # Its schema doesn't exist: like all of Tapir's, Jasmin's tables are in the
