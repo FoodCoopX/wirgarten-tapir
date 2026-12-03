@@ -23,7 +23,7 @@ ARGS ?=
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down reset lint test-lint test test-fast test-app test-jasmin \
+.PHONY: help up down reset reset-jasmin lint test-lint test test-fast test-app test-jasmin \
 	manage migrate parameters populate populate-bakery schema frontend-build \
 	publish-docker-image
 
@@ -42,6 +42,10 @@ down: ## Stop all containers
 
 reset: ## Full rebuild: containers, migrations, parameters and test data
 	./scripts/reset_all_containers.sh
+
+reset-jasmin: ## Same as reset, with Jasmin enabled and synchronised as populate's admin
+	ENABLE_JASMIN=1 ./scripts/reset_all_containers.sh
+	$(IN_WEB) poetry run python manage.py synchronise_jasmin --username roberto.cortes@example.com
 
 ## --- Tests ----------------------------------------------------------------
 

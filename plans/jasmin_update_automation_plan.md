@@ -2,7 +2,7 @@
 
 ## Context
 
-Updating Jasmin currently takes two conversations: one in `fcx-jasmin` (merge upstream, build the wheel) and one in Tapir (pin the build, smoke-test). The Tapir half was improvised: throwaway scripts, a temporary compose override, and several traps rediscovered on the way (Postgres anonymous volume survives `--force-recreate`, recreating `web` resets its venv to the image's wheel, `poetry install` keeps dropped packages, `populate` needs `EMAIL_ENV=dev`). Three pre-existing problems also made the smoke test noisy.
+Updating Jasmin currently takes two conversations: one in `fcx-jasmin` (merge upstream, build the wheel) and one in Tapir (pin the build, smoke-test). The Tapir half was improvised: throwaway scripts, a temporary compose override, and several traps rediscovered on the way (Postgres anonymous volume survives `--force-recreate`, recreating `web` resets its venv to the image's wheel, `poetry install` keeps dropped packages). Three pre-existing problems also made the smoke test noisy.
 
 Goal: "do the whole Jasmin update" works in one prompt. To get there:
 - the pre-existing problems are fixed
@@ -66,7 +66,6 @@ Shared fixture: the Jasmin `Tenant` with `schema_name=settings.JASMIN_TENANT_SCH
   - `poetry sync --extras bakery` before `migrate`, so packages dropped from the lock are removed.
   - `ENABLE_JASMIN` from the caller's environment is passed through by compose interpolation (phase 1).
 - **Make target.** `reset-jasmin`: `ENABLE_JASMIN=1 ./scripts/reset_all_containers.sh`, then `synchronise_jasmin` for populate's admin user (look up a stable username in the generator).
-- **Populate and email.** The script's `populate` step runs with `-e EMAIL_ENV=dev`, for both `reset` and `reset-jasmin`. Otherwise it fails with `EMAIL_ENV=prod` unless the mailman compose stack runs.
 
 ## Phase 6: Skill and session setup
 
