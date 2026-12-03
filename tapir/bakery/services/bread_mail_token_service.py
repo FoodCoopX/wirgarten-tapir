@@ -7,6 +7,10 @@ from tapir.bakery.models import Bread
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
+from tapir.bakery.services.direct_order_limit_service import (
+    DayDirectOrderLimits,
+    DirectOrderLimitService,
+)
 from tapir.deliveries.services.joker_management_service import JokerManagementService
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
@@ -15,7 +19,7 @@ from tapir.pickup_locations.services.pickup_location_delivery_day_service import
     PickupLocationDeliveryDayService,
 )
 from tapir.utils.services.tapir_cache import TapirCache
-from tapir.utils.shortcuts import week_to_monday
+from tapir.utils.shortcuts import get_from_cache_or_compute, week_to_monday
 from tapir.wirgarten.constants import OPTIONS_WEEKDAYS
 from tapir.wirgarten.models import Member
 from tapir.wirgarten.utils import format_date, get_today
@@ -82,10 +86,36 @@ class BreadMailTokenService:
         if not breads:
             return cls.BREADS_NOT_SET_YET
 
+        limits = cls._get_direct_order_limits_for_day(
+            year=year,
+            delivery_week=delivery_week,
+            delivery_day=delivery_day,
+            cache=cache,
+        )
+        breads = [bread for bread in breads if limits.is_offered_to_members(bread.id)]
+
         delivery_date = week_to_monday(year, delivery_week) + datetime.timedelta(
             days=delivery_day
         )
         return cls._format(delivery_date=delivery_date, breads=breads)
+
+    @staticmethod
+    def _get_direct_order_limits_for_day(
+        year: int, delivery_week: int, delivery_day: int, cache: dict
+    ) -> DayDirectOrderLimits:
+        limits_by_day = get_from_cache_or_compute(
+            cache, "bread_mail_token_direct_order_limits_by_day", lambda: {}
+        )
+        return get_from_cache_or_compute(
+            limits_by_day,
+            (year, delivery_week, delivery_day),
+            lambda: DirectOrderLimitService.get_limits_for_day(
+                year=year,
+                delivery_week=delivery_week,
+                delivery_day=delivery_day,
+                cache=cache,
+            ),
+        )
 
     @classmethod
     def _format(cls, delivery_date: datetime.date, breads: list[Bread]) -> str:

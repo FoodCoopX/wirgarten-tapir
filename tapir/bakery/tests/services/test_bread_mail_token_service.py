@@ -2,12 +2,14 @@ import datetime
 
 from tapir.mail.models import StaticSegmentRecipient
 
+from tapir.bakery.models import Bread
 from tapir.bakery.services.bread_mail_token_service import BreadMailTokenService
 from tapir.bakery.tests.factories import (
     AvailableBreadsForDeliveryDayFactory,
     BreadContentFactory,
     BreadDeliveryFactory,
     BreadFactory,
+    BreadSpecificsPerDeliveryDayFactory,
     BreadSubscriptionFactory,
     IngredientFactory,
 )
@@ -67,7 +69,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         ingredients: tuple[str, ...] = (),
         week: int = THIS_WEEK,
         is_active: bool = True,
-    ):
+    ) -> Bread:
         bread = BreadFactory.create(
             name=name, description=description, is_active=is_active
         )
@@ -80,6 +82,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         AvailableBreadsForDeliveryDayFactory.create(
             year=YEAR, delivery_week=week, delivery_day=delivery_day, bread=bread
         )
+        return bread
 
     def test_breadsThisWeek_default_returnsDayAndBreadsSortedByName(self):
         pickup_location = self._create_pickup_location(delivery_day=1)
@@ -140,6 +143,27 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         )
         self._bake(name="Roggenbrot", delivery_day=1)
         self._bake(name="Dinkelkruste", delivery_day=1, is_active=False)
+
+        self.assertEqual(
+            "Dienstag, 10.03.2026<br>Roggenbrot",
+            BreadMailTokenService.breads_this_week(recipient=member, cache={}),
+        )
+
+    def test_breadsThisWeek_breadNotOfferedToMembers_isNotListed(self):
+        pickup_location = self._create_pickup_location(delivery_day=1)
+        member = self._create_member_with_bread_delivery(
+            pickup_location=pickup_location
+        )
+        self._bake(name="Roggenbrot", delivery_day=1)
+        held_back = self._bake(name="Dinkelkruste", delivery_day=1)
+        BreadSpecificsPerDeliveryDayFactory.create(
+            year=YEAR,
+            delivery_week=THIS_WEEK,
+            delivery_day=1,
+            bread=held_back,
+            fixed_pieces=10,
+            min_remaining_pieces=10,
+        )
 
         self.assertEqual(
             "Dienstag, 10.03.2026<br>Roggenbrot",
