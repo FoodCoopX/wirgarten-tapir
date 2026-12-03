@@ -72,11 +72,9 @@ const BiddingRoundSummaryStep: React.FC<BiddingRoundSummaryStepProps> = ({
   onSubmit,
   onAdjustBid,
 }) => {
-  const levelLabels = getLevelLabels(
-    texts,
-    isBidRange,
-    requiredAmountLevels,
-  );
+  const levelLabels = isBidRange
+    ? getBidRangeLabels(texts)
+    : getAmountLevelLabels(texts, requiredAmountLevels);
   const deliveryChargeLabel = texts.deliveryChargeLabel || "Lieferzuschlag";
   const membershipLabel = texts.membershipLabel || "Vereinsmitgliedschaft";
   const editBidLabel = texts.editBidLabel || "Gebot anpassen";
