@@ -60,6 +60,35 @@ class TestBuildMandateRef(TapirUnitTest):
 
         self.assertTrue(result.startswith("THEOP/MULLE/"))
 
+    @patch(
+        "tapir.payments.services.mandate_reference_provider.nanoid.generate",
+        autospec=True,
+    )
+    def test_buildMandateRef_namesWithCharactersOutsideEpcSet_charactersRemovedBeforeTakingFiveLetters(
+        self, mock_generate: Mock
+    ):
+        mock_generate.return_value = "RANDOMCHARS"
+        member = MemberFactory.build(
+            first_name="Elke/Jörg", last_name="O'Neil & Co", member_no=1
+        )
+
+        result = MandateReferenceProvider.build_mandate_ref(
+            member=member, pattern="{nachname}{vorname}/{zufall}", cache={}
+        )
+
+        self.assertEqual("ONEILELKEJ/RANDOMCHARS", result)
+
+    def test_buildMandateRef_emptyNameTokens_noDoubleOrOuterSlashes(self):
+        member = MemberFactory.build(first_name="", last_name="&&", member_no=7)
+
+        result = MandateReferenceProvider.build_mandate_ref(
+            member=member,
+            pattern="/{vorname}//{nachname}/{mitgliedsnummer_kurz}/",
+            cache={},
+        )
+
+        self.assertEqual("7", result)
+
     def test_buildMandateRef_default_resultIsUppercased(self):
         member = MemberFactory.build(first_name="john", last_name="doe", member_no=1)
 

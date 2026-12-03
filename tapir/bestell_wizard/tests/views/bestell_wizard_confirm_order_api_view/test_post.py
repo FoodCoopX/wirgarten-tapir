@@ -2,7 +2,7 @@ import datetime
 import json
 from decimal import Decimal
 from typing import Any
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from django.urls import reverse
 from keycloak import KeycloakPutError
@@ -14,13 +14,18 @@ from tapir.accounts.services.email_verification_service import EmailVerification
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
-from tapir.associations.models import AssociationMembership
+from tapir.associations.mail_tokens import ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN
+from tapir.associations.models import (
+    AssociationMembership,
+    AssociationDepositTransaction,
+)
 from tapir.associations.tests.factories import AssociationMembershipTypeFactory
 from tapir.bestell_wizard.services.questionnaire_source_service import (
     QuestionnaireSourceService,
 )
 from tapir.configuration.models import TapirParameter
 from tapir.core.config import LEGAL_STATUS_COMPANY, LEGAL_STATUS_ASSOCIATION
+from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
@@ -40,6 +45,7 @@ from tapir.core.services.member_extra_email_address_releaser import (
 )
 from tapir.wirgarten.models import (
     Member,
+    Payment,
     Subscription,
     CoopShareTransaction,
     WaitingListEntry,
@@ -1610,4 +1616,248 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         self.assertEqual(
             mock_send_verification_email.call_args.kwargs["user"],
             mock_delete_user_if_exists.call_args.kwargs["user"],
+        )
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_post_associationSignup_createsDepositAtMembershipStart(
+        self, mock_fire_action: MagicMock
+    ):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.TRIAL_PERIOD_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.TRIAL_PERIOD_DURATION, value=4)
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            association_deposit_amount="200",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        membership = AssociationMembership.objects.get()
+        deposit = AssociationDepositTransaction.objects.get(member=membership.member)
+        self.assertEqual(membership.start_date, deposit.valid_at)
+        self.assertEqual(Decimal("200"), deposit.payments.get().amount)
+        self.assertIsNone(deposit.payments.get().transaction_id)
+        confirmation = next(
+            call.kwargs["trigger_data"]
+            for call in mock_fire_action.call_args_list
+            if call.kwargs["trigger_data"].key
+            == Events.REGISTER_MEMBERSHIP_AND_SUBSCRIPTION
+        )
+        self.assertEqual(
+            "200,00", confirmation.token_data[ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN]
+        )
+
+    def test_post_missingRequiredDeposit_rejectsBeforeExternalUserCreation(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data["association_membership_type_id"] = (
+            AssociationMembershipTypeFactory.create().id
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_not_confirmed(
+            response.json(), "Die Mindesteinlage beträgt 200,00 €."
+        )
+        self.mock_keycloak_client.create_user.assert_not_called()
+
+    def test_post_depositsDisabled_ignoresDepositSelection(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            association_deposit_amount="250",
+            association_deposit_payment_option="individual_agreement",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertIsNone(
+            AssociationMembership.objects.get().deposit_agreement_requested_at
+        )
+
+    def test_post_individualAgreement_recordsRequestWithoutDeposit(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_ALLOW_INDIVIDUAL_AGREEMENT, value=True
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            association_deposit_payment_option="individual_agreement",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertIsNotNone(
+            AssociationMembership.objects.get().deposit_agreement_requested_at
+        )
+
+    def test_post_voluntarySupportingDeposit_createsSinglePayment(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            shopping_cart_order={},
+            pickup_location_ids=[],
+            become_member_now=True,
+            association_deposit_amount="200",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        deposit = AssociationDepositTransaction.objects.get()
+        self.assertEqual(
+            AssociationMembership.objects.get().member_id, deposit.member_id
+        )
+        self.assertEqual(Decimal("200"), deposit.payments.get().amount)
+
+    def test_post_exemptSupportingMembershipWithoutDeposit_createsNoDeposit(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            shopping_cart_order={},
+            pickup_location_ids=[],
+            become_member_now=True,
+            association_deposit_amount="0",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+
+    def test_post_allProductsWaitlistedAndJoiningNow_createsDepositPayment(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATION_DEPOSIT_SUPPORTING_MEMBERS_MUST_DEPOSIT,
+            value=False,
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            shopping_cart_waiting_list=data["shopping_cart_order"],
+            shopping_cart_order={},
+            become_member_now=True,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            association_deposit_amount="200",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        entry = WaitingListEntry.objects.get()
+        self.assertEqual(
+            Decimal("200"),
+            Payment.objects.get(
+                association_deposit_transaction__member=entry.member
+            ).amount,
+        )
+
+    def test_post_allProductsWaitlistedAndJoiningLater_createsNoDepositPaymentOrRequest(
+        self,
+    ):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(
+            key=ParameterKeys.ASSOCIATIONS_ALLOW_SUPPORTING_MEMBERSHIP, value=True
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        data.update(
+            shopping_cart_waiting_list=data["shopping_cart_order"],
+            shopping_cart_order={},
+            become_member_now=False,
+            association_membership_type_id=AssociationMembershipTypeFactory.create().id,
+            association_deposit_amount="200",
+        )
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(AssociationDepositTransaction.objects.exists())
+        self.assertFalse(
+            Payment.objects.filter(type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT).exists()
+        )
+        self.assertFalse(
+            AssociationMembership.objects.filter(
+                deposit_agreement_requested_at__isnull=False
+            ).exists()
         )

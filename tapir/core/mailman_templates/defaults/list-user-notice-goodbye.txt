@@ -1,0 +1,5 @@
+Du wurdest von der Mailingliste "${display_name}" abgemeldet.
+
+Hier kannst du deine Mailinglisten verwalten:
+
+  ${subscription_management_url}

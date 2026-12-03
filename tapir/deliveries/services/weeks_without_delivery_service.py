@@ -8,7 +8,7 @@ class WeeksWithoutDeliveryService:
     def is_delivery_cancelled_this_week(
         delivery_date: datetime.date, cache: dict
     ) -> bool:
-        growing_period = TapirCache.get_growing_period_at_date(
+        growing_period = TapirCache.get_growing_period_owning_week(
             reference_date=delivery_date, cache=cache
         )
         if not growing_period:

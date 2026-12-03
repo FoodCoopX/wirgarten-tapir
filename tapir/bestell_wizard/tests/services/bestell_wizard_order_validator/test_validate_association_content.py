@@ -87,7 +87,9 @@ class TestValidateAssociationContent(TapirUnitTest):
     def test_validateAssociationContent_orderIsNotEmptyAndSupportingMembershipNotEnabled_doNothing(
         self, mock_type_objects: Mock
     ):
-        mock_type_objects.filter.return_value.first.return_value = Mock()
+        membership_type = Mock()
+        membership_type.is_supporting_membership = False
+        mock_type_objects.filter.return_value.first.return_value = membership_type
         cache = {}
         mock_parameter_value(
             cache=cache,
@@ -100,5 +102,25 @@ class TestValidateAssociationContent(TapirUnitTest):
             order={ProductFactory.build(): 2},
             cache=cache,
         )
+
+        mock_type_objects.filter.assert_called_once_with(id="test_membership_type_id")
+
+    @patch.object(AssociationMembershipType, "objects")
+    def test_validateAssociationContent_orderIsNotEmptyAndTypeIsSupporting_raisesValidationError(
+        self, mock_type_objects: Mock
+    ):
+        membership_type = Mock()
+        membership_type.is_supporting_membership = True
+        mock_type_objects.filter.return_value.first.return_value = membership_type
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Eine Fördermitgliedschaft kann nicht mit Produkten kombiniert werden.",
+        ):
+            BestellWizardOrderValidator.validate_association_content(
+                "test_membership_type_id",
+                order={ProductFactory.build(): 2},
+                cache={},
+            )
 
         mock_type_objects.filter.assert_called_once_with(id="test_membership_type_id")

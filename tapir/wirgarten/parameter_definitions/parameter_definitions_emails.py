@@ -37,15 +37,9 @@ class ParameterDefinitionsEmails:
             label="Erklärungstext zu zusätzliche Adressen",
             datatype=TapirParameterDatatype.STRING,
             initial_value="""<p>
-        Du kannst hier zusätzliche E-Mail-Adressen hinzufügen. An die neue E-Mail-Adresse wird ein Bestätigungslink versendet.
-</p>
-<p>
-        Wenn die Adresse auch persönliche Mails erhält, bekommt sie nach der Bestätigung eine Kopie aller Mails an deine Hauptadresse (Verträge, Abholung, Rundmails an alle Mitglieder) und übernimmt deine Anmeldungen zu Mail-Kategorien und Mailinglisten. Sonst erhält sie nur die Mails der Kategorien und Mailinglisten, für die sie selbst angemeldet ist.
-</p>
-<p>
-        Die Anmeldungen werden nur bei der ersten Bestätigung übernommen. Danach verwaltet die Adresse ihre Abos selbst, über einen Link, den du ihr mit "Link senden" schicken kannst. Wenn du persönliche Mails erst später einschaltest, werden keine Anmeldungen übernommen.
+        Du kannst hier weitere E-Mail-Adressen eintragen. An die neue Adresse schicken wir einen Bestätigungslink. Erst nach der Bestätigung bekommt sie Mails.
 </p>""",
-            description="Erklärungstext im Modal zu Zusätzliche Adressen im Mitgleiderbereich. "
+            description="Erklärungstext im Modal zu Zusätzliche Adressen im Mitgliederbereich. "
             + HTML_ALLOWED_TEXT,
             category=ParameterCategory.MAIL,
             order_priority=order_priority,

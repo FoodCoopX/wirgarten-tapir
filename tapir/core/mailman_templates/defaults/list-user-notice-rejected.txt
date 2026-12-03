@@ -1,0 +1,6 @@
+Deine Nachricht an die Mailingliste "${listname}" wurde
+mit folgender Begründung abgelehnt:
+
+${reasons}
+
+Die Originalnachricht ist angehängt.

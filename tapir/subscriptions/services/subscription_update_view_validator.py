@@ -3,6 +3,9 @@ import datetime
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
+from tapir.associations.services.member_supporting_membership_checker import (
+    MemberSupportingMembershipChecker,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.subscriptions.services.subscription_prerequisites_validator import (
     SubscriptionPrerequisitesValidator,
@@ -48,6 +51,10 @@ class SubscriptionUpdateViewValidator:
 
         if not cancellation_policy_read:
             raise ValidationError("Die Widerrufsbelehrung muss akzeptiert sein")
+
+        MemberSupportingMembershipChecker.validate_can_conclude_product_contract(
+            member=member, contract_start_date=contract_start_date, cache=cache
+        )
 
         cls.validate_all_products_belong_to_product_type(
             order=order, product_type_id=product_type.id, cache=cache

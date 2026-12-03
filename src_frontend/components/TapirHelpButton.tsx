@@ -8,6 +8,7 @@ interface TapirHelpButtonProps {
   buttonSize?: "sm" | "lg";
   width?: string;
   icon?: string;
+  variant?: string;
 }
 
 const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
@@ -16,6 +17,7 @@ const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
   buttonSize,
   width,
   icon,
+  variant,
 }) => {
   function buildTooltip() {
     return (
@@ -34,7 +36,7 @@ const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
       rootClose={true}
     >
       <TapirButton
-        variant={"outline-secondary"}
+        variant={variant ?? "outline-secondary"}
         icon={icon ?? "help"}
         size={buttonSize}
       />

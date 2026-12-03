@@ -1,8 +1,15 @@
 import datetime
+from unittest.mock import Mock, patch
 
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.associations.tests.factories import AssociationMembershipFactory
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION
+from tapir.subscriptions.services.contract_start_date_calculator import (
+    ContractStartDateCalculator,
+)
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     MemberFactory,
@@ -15,6 +22,8 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
 class TestGetMemberSubscriptionDataApiView(TapirIntegrationTest):
+    NEXT_CONTRACT_START_DATE = datetime.date(year=2024, month=1, day=2)
+
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
@@ -93,3 +102,115 @@ class TestGetMemberSubscriptionDataApiView(TapirIntegrationTest):
         self.assertIn(self.subscription_current.id, subscription_ids)
         self.assertIn(self.subscription_future.id, subscription_ids)
         self.assertNotIn(self.subscription_past.id, subscription_ids)
+
+        self.assertFalse(
+            response_content["is_supporting_member_at_next_contract_start"]
+        )
+        self.assertIsNone(response_content["next_contract_start_date"])
+        self.assertIsNone(response_content["next_non_supporting_membership_start_date"])
+
+    @patch.object(
+        ContractStartDateCalculator, "get_next_contract_start_date", autospec=True
+    )
+    def test_get_associationAndSupportingMemberWithoutFutureChange_returnsSupportingMembershipData(
+        self, mock_get_next_contract_start_date: Mock
+    ):
+        mock_get_next_contract_start_date.return_value = self.NEXT_CONTRACT_START_DATE
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self.client.force_login(self.target_member)
+        AssociationMembershipFactory.create(
+            member=self.target_member,
+            type__is_supporting_membership=True,
+            start_date=self.NEXT_CONTRACT_START_DATE - datetime.timedelta(days=1),
+            end_date=None,
+        )
+
+        response = self.client.get(
+            reverse("subscriptions:member_subscription_data")
+            + f"?member_id={self.target_member.id}"
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        response_content = response.json()
+        self.assertTrue(response_content["is_supporting_member_at_next_contract_start"])
+        self.assertEqual(
+            self.NEXT_CONTRACT_START_DATE.isoformat(),
+            response_content["next_contract_start_date"],
+        )
+        self.assertIsNone(response_content["next_non_supporting_membership_start_date"])
+
+    @patch.object(
+        ContractStartDateCalculator, "get_next_contract_start_date", autospec=True
+    )
+    def test_get_associationAndFutureNonSupportingMembership_returnsItsStartDate(
+        self, mock_get_next_contract_start_date: Mock
+    ):
+        mock_get_next_contract_start_date.return_value = self.NEXT_CONTRACT_START_DATE
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self.client.force_login(self.target_member)
+        future_start_date = self.NEXT_CONTRACT_START_DATE + datetime.timedelta(days=10)
+        AssociationMembershipFactory.create(
+            member=self.target_member,
+            type__is_supporting_membership=True,
+            start_date=self.NEXT_CONTRACT_START_DATE - datetime.timedelta(days=1),
+            end_date=future_start_date - datetime.timedelta(days=1),
+        )
+        AssociationMembershipFactory.create(
+            member=self.target_member,
+            type__is_supporting_membership=False,
+            start_date=future_start_date,
+            end_date=None,
+        )
+
+        response = self.client.get(
+            reverse("subscriptions:member_subscription_data")
+            + f"?member_id={self.target_member.id}"
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        response_content = response.json()
+        self.assertTrue(response_content["is_supporting_member_at_next_contract_start"])
+        self.assertEqual(
+            future_start_date.isoformat(),
+            response_content["next_non_supporting_membership_start_date"],
+        )
+
+    @patch.object(
+        ContractStartDateCalculator, "get_next_contract_start_date", autospec=True
+    )
+    def test_get_associationAndChangeEffectiveAtNextContractStart_returnsFalse(
+        self, mock_get_next_contract_start_date: Mock
+    ):
+        mock_get_next_contract_start_date.return_value = self.NEXT_CONTRACT_START_DATE
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self.client.force_login(self.target_member)
+        AssociationMembershipFactory.create(
+            member=self.target_member,
+            type__is_supporting_membership=True,
+            start_date=self.NEXT_CONTRACT_START_DATE - datetime.timedelta(days=10),
+            end_date=self.NEXT_CONTRACT_START_DATE - datetime.timedelta(days=1),
+        )
+        AssociationMembershipFactory.create(
+            member=self.target_member,
+            type__is_supporting_membership=False,
+            start_date=self.NEXT_CONTRACT_START_DATE,
+            end_date=None,
+        )
+
+        response = self.client.get(
+            reverse("subscriptions:member_subscription_data")
+            + f"?member_id={self.target_member.id}"
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        response_content = response.json()
+        self.assertFalse(
+            response_content["is_supporting_member_at_next_contract_start"]
+        )
+        self.assertIsNone(response_content["next_non_supporting_membership_start_date"])

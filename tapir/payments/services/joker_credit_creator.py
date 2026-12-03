@@ -49,7 +49,7 @@ class JokerCreditCreator:
             member=joker.member,
             reference_date=reference_date,
             cache=cache,
-        )
+        ).text
 
         return MemberCredit(
             member=joker.member,

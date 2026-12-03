@@ -83,7 +83,6 @@ class TestValidateAndFulfillOrder(TapirUnitTest):
         )
 
         self.assertEqual(member, result)
-
         mock_validated_growing_period_and_get_contract_start_date.assert_called_once_with(
             "test_id", cache=cache
         )

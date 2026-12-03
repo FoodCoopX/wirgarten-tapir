@@ -1,0 +1,24 @@
+{% extends "core/public_base.html" %}
+{% block head %}
+    <title>
+        {% block title %}Bestätigungslink abgelaufen{% endblock %}
+    </title>
+{% endblock %}
+{% block content %}
+    <div class="card mt-4">
+        <div class="card-header">Bestätigungslink abgelaufen</div>
+        <div class="card-body">
+            {% if is_confirmed %}
+                <p>
+                    Dieser Bestätigungslink ist abgelaufen. Die Adresse {{ extra_mail_address }} ist bereits bestätigt. Um ihre Mail-Abos zu verwalten, kannst du einen Verwaltungslink anfordern.
+                </p>
+                <a class="btn btn-primary"
+                   href="{% url 'core:subscription_management_link_request' %}">Verwaltungslink anfordern</a>
+            {% else %}
+                <p>
+                    Dieser Bestätigungslink ist abgelaufen. Die Adresse {{ extra_mail_address }} ist noch nicht bestätigt. Das Mitglied mit der Adresse {{ main_mail_address }} muss sie in seinem Profil löschen und neu eintragen, damit ein neuer Bestätigungslink verschickt wird.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock content %}

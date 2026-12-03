@@ -2,6 +2,9 @@ import datetime
 
 from django.core.exceptions import ValidationError
 
+from tapir.associations.services.member_supporting_membership_checker import (
+    MemberSupportingMembershipChecker,
+)
 from tapir.subscriptions.services.admin_start_date_validator import (
     AdminStartDateValidator,
 )
@@ -22,6 +25,11 @@ class AdminSubscriptionAdditionValidator:
     def validate(cls, addition: AdminSubscriptionAddition, cache: dict):
         cls.validate_product_and_quantity(
             product=addition.product, quantity=addition.quantity
+        )
+        MemberSupportingMembershipChecker.validate_can_conclude_product_contract(
+            member=addition.member,
+            contract_start_date=addition.start_date,
+            cache=cache,
         )
         cls.validate_no_subscription_of_same_product(
             member=addition.member,

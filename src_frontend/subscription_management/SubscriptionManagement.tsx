@@ -9,6 +9,7 @@ import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import SubscriptionManagementExternalCard from "./SubscriptionManagementExternalCard.tsx";
 import SubscriptionManagementExtraCard from "./SubscriptionManagementExtraCard.tsx";
+import SubscriptionManagementMailCategoriesCard from "./SubscriptionManagementMailCategoriesCard.tsx";
 
 type Removal = "extra" | "external";
 
@@ -142,6 +143,9 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
 
   function buildRemovalText() {
     if (pendingRemoval === "extra") {
+      if (data?.external) {
+        return `Diese Adresse bekommt dann keine Mails mehr über ${data.extra?.memberFirstName}. Newsletter und Mailing-Listen bleiben bestehen.`;
+      }
       return `Diese Adresse bekommt dann keine Mails mehr über ${data?.extra?.memberFirstName} und wird von allen Mailing-Listen abgemeldet.`;
     }
     return "Diese Adresse bekommt dann keinen Newsletter mehr und wird von allen Mailing-Listen abgemeldet.";
@@ -170,11 +174,11 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
         {hasNothingToManage && (
           <p>Für diese Adresse gibt es nichts zu verwalten.</p>
         )}
+
         {data.extra && (
           <SubscriptionManagementExtraCard
             extra={data.extra}
-            saving={saving}
-            onSave={onSaveExtraCategories}
+            alsoExternal={data.external !== null}
             onRemove={() => setPendingRemoval("extra")}
           />
         )}
@@ -182,8 +186,16 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           <SubscriptionManagementExternalCard
             external={data.external}
             saving={saving}
+            extraMemberFirstName={data.extra?.memberFirstName}
             onSave={onSaveExternal}
             onRemove={() => setPendingRemoval("external")}
+          />
+        )}
+        {data.extra && (data.extra.categories ?? []).length > 0 && (
+          <SubscriptionManagementMailCategoriesCard
+            extra={data.extra}
+            saving={false}
+            onSave={onSaveExtraCategories}
           />
         )}
         {buildMailingListsCard()}
@@ -194,7 +206,11 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
         centered
       >
         <Modal.Header closeButton>
-          <h5 className={"mb-0"}>Wirklich entfernen?</h5>
+          <h5 className={"mb-0"}>
+            {pendingRemoval === "extra"
+              ? "Wirklich von allen E-Mails abmelden?"
+              : "Wirklich entfernen?"}
+          </h5>
         </Modal.Header>
         <Modal.Body>{buildRemovalText()}</Modal.Body>
         <Modal.Footer>
@@ -205,7 +221,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           />
           <TapirButton
             variant={"danger"}
-            text={"Entfernen"}
+            text={pendingRemoval === "extra" ? "Abmelden" : "Entfernen"}
             onClick={onConfirmRemoval}
             loading={saving}
           />

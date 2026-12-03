@@ -4,7 +4,11 @@ import AssociationMembershipsConfigBase from "./AssociationMembershipsConfigBase
 const domNode = document.getElementById("association_memberships_config");
 if (domNode) {
   const root = createRoot(domNode);
-  root.render(<AssociationMembershipsConfigBase />);
+  root.render(
+    <AssociationMembershipsConfigBase
+      introEnabled={domNode.dataset.introEnabled === "True"}
+    />,
+  );
 } else {
   console.error("Failed to render association membership config from React");
 }

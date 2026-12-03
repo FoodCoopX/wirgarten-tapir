@@ -1,8 +1,12 @@
 import datetime
+from decimal import Decimal
 
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.associations.models import AssociationDepositTransaction
+from tapir.associations.tests.factories import AssociationMembershipFactory
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION
 from tapir.solidarity_contribution.tests.factories import SolidarityContributionFactory
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -130,3 +134,63 @@ class TestMemberListView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertIn("contract_status", response.context["filter"].form.fields)
+
+    def test_get_depositEnabled_showsAgreedReceivedAndPendingAgreement(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, True)
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        membership = AssociationMembershipFactory.create(
+            deposit_agreement_requested_at=datetime.datetime(
+                2026, 11, 5, tzinfo=datetime.UTC
+            )
+        )
+        AssociationDepositTransaction.objects.create(
+            member=membership.member,
+            transaction_type=AssociationDepositTransaction.Type.IMPORT,
+            amount=Decimal("125"),
+            valid_at=datetime.date(2026, 11, 5),
+        )
+        AssociationDepositTransaction.objects.create(
+            member=membership.member,
+            transaction_type=AssociationDepositTransaction.Type.SUBSCRIPTION,
+            amount=Decimal("75"),
+            valid_at=datetime.date(2026, 11, 5),
+        )
+
+        response = self.client.get(reverse("wirgarten:member_list"))
+
+        self.assertContains(response, "200,00")
+        self.assertContains(response, "125,00")
+        self.assertContains(response, "Individuelle Vereinbarung angefragt")
+
+    def test_get_outstandingDeposits_usesAgreedAmountsRatherThanCurrentMinimum(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_ENABLED, value=True)
+        self._set_parameter(key=ParameterKeys.ASSOCIATION_DEPOSIT_MINIMUM, value=300)
+        paid_individual = MemberFactory.create()
+        outstanding = MemberFactory.create()
+        paid_regular = MemberFactory.create()
+        for member, kind, amount in (
+            (paid_individual, AssociationDepositTransaction.Type.IMPORT, 100),
+            (outstanding, AssociationDepositTransaction.Type.IMPORT, 200),
+            (outstanding, AssociationDepositTransaction.Type.IMPORT_OUTSTANDING, 50),
+            (paid_regular, AssociationDepositTransaction.Type.IMPORT, 250),
+        ):
+            AssociationDepositTransaction.objects.create(
+                member=member,
+                transaction_type=kind,
+                amount=amount,
+                valid_at=datetime.date(2026, 3, 1),
+            )
+
+        response = self.client.get(
+            reverse("wirgarten:member_list"), {"deposit_status": "outstanding"}
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertQuerySetEqual(response.context["object_list"], [outstanding])

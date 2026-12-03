@@ -4,6 +4,7 @@ import {
   BestellWizardImages,
   BestellWizardStrings,
   LegalStatusEnum,
+  PublicAssociationDepositSettings,
   PublicPickupLocation,
   PublicProductType,
   type SolidarityStepPositionEnum,
@@ -11,6 +12,7 @@ import {
 import { TapirTheme } from "../../types/TapirTheme.ts";
 
 export type BestellWizardSettings = {
+  associationDeposit: PublicAssociationDepositSettings;
   theme: TapirTheme;
   pickupLocations: PublicPickupLocation[];
   productTypes: PublicProductType[];

@@ -6,6 +6,8 @@ import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { fromApiDate, toApiDate } from "../utils/apiDate.ts";
+import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
+import { getIsoWeekInPeriod } from "../utils/getIsoWeekInPeriod.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import { getPeriodIdFromUrl } from "./get_parameter_from_url.ts";
 
@@ -141,6 +143,24 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
     setAdjustments(newAdjustments);
   }
 
+  function getWeekDatesText(week: number) {
+    const weekDates = getIsoWeekInPeriod(week, startDate, endDate);
+    if (!weekDates) {
+      return (
+        <Form.Text className={"text-danger"}>
+          KW {week} liegt nicht in dieser Vertragsperiode
+        </Form.Text>
+      );
+    }
+
+    return (
+      <Form.Text>
+        {formatDateNumeric(weekDates.monday)} -{" "}
+        {formatDateNumeric(weekDates.sunday)}
+      </Form.Text>
+    );
+  }
+
   function getModalBody() {
     if (dataLoading) {
       return (
@@ -262,29 +282,36 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
               <Col>
                 <Form.Group>
                   <Form.Label>Lieferfreie Wochen (als KW)</Form.Label>
+                  <Form.Text as={"div"} className={"mb-2"}>
+                    Eine KW gehört zu der Vertragsperiode, in der ihr Donnerstag
+                    liegt.
+                  </Form.Text>
                   <div className={"d-flex flex-column gap-2 mb-2"}>
                     {weeksWithoutDelivery?.map((weekNumber, index) => {
                       return (
-                        <div key={index} className={"d-flex flex-row gap-2"}>
-                          <Form.Control
-                            type={"number"}
-                            min={1}
-                            max={53}
-                            step={1}
-                            value={weekNumber}
-                            onChange={(event) => {
-                              onWeekWithoutDeliveryChanged(
-                                index,
-                                Number.parseInt(event.target.value),
-                              );
-                            }}
-                          />
-                          <TapirButton
-                            variant={"outline-danger"}
-                            icon={"delete"}
-                            size={"sm"}
-                            onClick={() => onWeekWithoutDeliveryDelete(index)}
-                          />
+                        <div key={index}>
+                          <div className={"d-flex flex-row gap-2"}>
+                            <Form.Control
+                              type={"number"}
+                              min={1}
+                              max={53}
+                              step={1}
+                              value={weekNumber}
+                              onChange={(event) => {
+                                onWeekWithoutDeliveryChanged(
+                                  index,
+                                  Number.parseInt(event.target.value),
+                                );
+                              }}
+                            />
+                            <TapirButton
+                              variant={"outline-danger"}
+                              icon={"delete"}
+                              size={"sm"}
+                              onClick={() => onWeekWithoutDeliveryDelete(index)}
+                            />
+                          </div>
+                          {getWeekDatesText(weekNumber)}
                         </div>
                       );
                     })}
@@ -305,61 +332,63 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
                   <div className={"d-flex flex-column gap-2 mb-2"}>
                     {adjustments?.map((adjustment, index) => {
                       return (
-                        <div
-                          key={index}
-                          className={
-                            "d-flex flex-row gap-2 align-items-stretch"
-                          }
-                        >
+                        <div key={index}>
                           <div
                             className={
-                              "d-flex flex-column justify-content-center"
+                              "d-flex flex-row gap-2 align-items-stretch"
                             }
                           >
-                            <Form.Label
-                              className={"mb-0"}
-                              id={"label-kw-adjustment-" + index}
+                            <div
+                              className={
+                                "d-flex flex-column justify-content-center"
+                              }
                             >
-                              KW
-                            </Form.Label>
+                              <Form.Label
+                                className={"mb-0"}
+                                id={"label-kw-adjustment-" + index}
+                              >
+                                KW
+                              </Form.Label>
+                            </div>
+                            <Form.Control
+                              type={"number"}
+                              min={1}
+                              max={53}
+                              step={1}
+                              value={adjustment.calendarWeek}
+                              onChange={(event) => {
+                                onAdjustmentWeekChanged(
+                                  index,
+                                  Number.parseInt(event.target.value),
+                                );
+                              }}
+                              aria-labelledby={"label-kw-adjustment-" + index}
+                            />
+                            <Form.Select
+                              onChange={(event) => {
+                                onAdjustmentWeekdayChanged(
+                                  index,
+                                  Number.parseInt(event.target.value),
+                                );
+                              }}
+                              value={adjustment.adjustedWeekday}
+                            >
+                              <option value={0}>Montag</option>
+                              <option value={1}>Dienstag</option>
+                              <option value={2}>Mittwoch</option>
+                              <option value={3}>Donnerstag</option>
+                              <option value={4}>Freitag</option>
+                              <option value={5}>Samstag</option>
+                              <option value={6}>Sonntag</option>
+                            </Form.Select>
+                            <TapirButton
+                              variant={"outline-danger"}
+                              icon={"delete"}
+                              size={"sm"}
+                              onClick={() => onAdjustmentDelete(index)}
+                            />
                           </div>
-                          <Form.Control
-                            type={"number"}
-                            min={1}
-                            max={53}
-                            step={1}
-                            value={adjustment.calendarWeek}
-                            onChange={(event) => {
-                              onAdjustmentWeekChanged(
-                                index,
-                                Number.parseInt(event.target.value),
-                              );
-                            }}
-                            aria-labelledby={"label-kw-adjustment-" + index}
-                          />
-                          <Form.Select
-                            onChange={(event) => {
-                              onAdjustmentWeekdayChanged(
-                                index,
-                                Number.parseInt(event.target.value),
-                              );
-                            }}
-                            value={adjustment.adjustedWeekday}
-                          >
-                            <option value={0}>Montag</option>
-                            <option value={1}>Dienstag</option>
-                            <option value={2}>Mittwoch</option>
-                            <option value={3}>Donnerstag</option>
-                            <option value={4}>Freitag</option>
-                            <option value={5}>Samstag</option>
-                            <option value={6}>Sonntag</option>
-                          </Form.Select>
-                          <TapirButton
-                            variant={"outline-danger"}
-                            icon={"delete"}
-                            size={"sm"}
-                            onClick={() => onAdjustmentDelete(index)}
-                          />
+                          {getWeekDatesText(adjustment.calendarWeek)}
                         </div>
                       );
                     })}

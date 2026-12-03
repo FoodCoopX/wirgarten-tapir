@@ -31,3 +31,14 @@ class TestParameterForm(TapirIntegrationTest):
 
         self.assertFalse(form.is_valid())
         self.assertIn(ParameterKeys.SITE_NAME, form.errors)
+
+    def test_clean_stringValueWithCarriageReturns_carriageReturnsReplacedByNewlines(
+        self,
+    ):
+        form = ParameterForm(data={ParameterKeys.SITE_NAME: "a\r\nb\rc\nd"})
+        form.is_valid()
+
+        self.assertEqual(
+            "a\nb\nc\nd",
+            form.cleaned_data[ParameterKeys.SITE_NAME],
+        )

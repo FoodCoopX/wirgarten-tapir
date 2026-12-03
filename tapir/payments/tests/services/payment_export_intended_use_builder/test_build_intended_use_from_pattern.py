@@ -6,6 +6,7 @@ from tapir.payments.services.intended_use_pattern_expander import (
 from tapir.payments.services.payment_export_intended_use_builder import (
     PaymentExportIntendedUseBuilder,
 )
+from tapir.payments.types import ExpandedIntendedUse
 from tapir.utils.tests_utils import mock_parameter_value
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tests.factories import (
@@ -29,7 +30,9 @@ class TestBuildIntendedUseFromPattern(TapirUnitTest):
         mock_get_intended_use_case.return_value = (
             ParameterKeys.PAYMENT_INTENDED_USE_MONTHLY_INVOICE
         )
-        mock_expand_pattern_contracts.return_value = "expanded"
+        mock_expand_pattern_contracts.return_value = ExpandedIntendedUse(
+            text="expanded", truncated=False
+        )
         cache = {}
         mock_parameter_value(
             cache=cache,
@@ -66,7 +69,9 @@ class TestBuildIntendedUseFromPattern(TapirUnitTest):
             key=ParameterKeys.COOP_SHARE_PRICE,
             value=50,
         )
-        mock_expand_pattern_coop_shares_bought.return_value = "expanded"
+        mock_expand_pattern_coop_shares_bought.return_value = ExpandedIntendedUse(
+            text="expanded", truncated=False
+        )
         payment = PaymentFactory.build(
             amount=300,
             coop_share_transaction=CoopShareTransactionFactory.build(quantity=4),

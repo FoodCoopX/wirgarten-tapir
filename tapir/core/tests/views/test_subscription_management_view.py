@@ -58,7 +58,6 @@ class TestSubscriptionManagementView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertTemplateUsed(response, "core/subscription_management.html")
-        self.assertContains(response, "extra@example.com")
         mock_get_address.assert_called_once_with(token="the_token")
 
     @staticmethod

@@ -1,7 +1,10 @@
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from django.core.exceptions import ValidationError
 
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.coop.services.personal_data_validator import PersonalDataValidator
 from tapir.core.config import (
     LEGAL_STATUS_COOPERATIVE,
@@ -132,8 +135,12 @@ class TestValidateNewMemberData(TapirUnitTest):
     @patch.object(
         PersonalDataValidator, "validate_personal_data_new_member", autospec=True
     )
+    @patch.object(
+        AssociationDepositPolicy, "validate_registration_selection", autospec=True
+    )
     def test_validateNewMemberData_legalStatusIsAssociation_validatesPersonalDataAndAssociationData(
         self,
+        mock_validate_registration_selection: MagicMock,
         mock_validate_personal_data_new_member: Mock,
         mock_build_tapir_order_from_waiting_list_entry: Mock,
         mock_validate_number_of_shares: Mock,
@@ -155,9 +162,11 @@ class TestValidateNewMemberData(TapirUnitTest):
             "account_owner": "test_account_owner",
             "payment_rhythm": "test_payment_rhythm",
             "association_membership_type_id": "test_type_id",
+            "association_deposit_amount": 200,
+            "association_deposit_payment_option": "once",
             "solidarity_contribution": 12,
         }
-        order = Mock()
+        order = {Mock(): 1}
         contract_start_date = Mock()
         mock_build_tapir_order_from_waiting_list_entry.return_value = order
         mock_get_contract_start_date.return_value = contract_start_date
@@ -190,6 +199,10 @@ class TestValidateNewMemberData(TapirUnitTest):
         )
         mock_is_the_ordered_solidarity_allowed.assert_called_once_with(
             amount=12, start_date=contract_start_date, order=order, cache=cache
+        )
+
+        mock_validate_registration_selection.assert_called_once_with(
+            amount=200, has_products=True, cache=cache, payment_option="once"
         )
 
     @patch.object(

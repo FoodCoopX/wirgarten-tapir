@@ -1,4 +1,5 @@
 import datetime
+import re
 
 import nanoid
 from unidecode import unidecode
@@ -17,6 +18,7 @@ from tapir.wirgarten.utils import get_now
 
 class MandateReferenceProvider:
     CACHE_KEY = "mandate_ref_cache"
+    NAME_TOKEN_LENGTH = 5
 
     @classmethod
     def get_or_create_mandate_reference(
@@ -88,11 +90,11 @@ class MandateReferenceProvider:
             cls._validate_member_number_is_not_required(member=member, pattern=pattern)
 
         replacements = {
-            MandateReferencePatternValidator.TOKEN_FIRST_NAME: lambda: unidecode(
-                member.first_name[:5]
+            MandateReferencePatternValidator.TOKEN_FIRST_NAME: lambda: cls._build_name_token(
+                member.first_name
             ),
-            MandateReferencePatternValidator.TOKEN_LAST_NAME: lambda: unidecode(
-                member.last_name[:5]
+            MandateReferencePatternValidator.TOKEN_LAST_NAME: lambda: cls._build_name_token(
+                member.last_name
             ),
             MandateReferencePatternValidator.TOKEN_MEMBER_NUMBER_SHORT: lambda: str(
                 member.member_no
@@ -123,7 +125,17 @@ class MandateReferenceProvider:
                 provider() or "",
             )
 
-        return pattern.upper()
+        return cls._apply_slash_rules(pattern.upper())
+
+    @classmethod
+    def _build_name_token(cls, name: str) -> str:
+        letters_and_digits = re.sub(r"[^A-Za-z0-9]", "", unidecode(name))
+        return letters_and_digits[: cls.NAME_TOKEN_LENGTH]
+
+    @classmethod
+    def _apply_slash_rules(cls, mandate_reference: str) -> str:
+        # EPC: no "/" at the start or end, no "//"
+        return re.sub(r"/{2,}", "/", mandate_reference).strip("/")
 
     @classmethod
     def _fill_with_random_characters(cls, pattern: str):

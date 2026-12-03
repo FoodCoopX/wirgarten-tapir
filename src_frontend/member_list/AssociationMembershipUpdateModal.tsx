@@ -167,6 +167,10 @@ const AssociationMembershipUpdateModal: React.FC<
                   Mitgliedschaften das End-Datum einen Tag vor dem Start-Datum
                   der neu erzeugten Mitgliedschaft gesetzt.
                 </p>
+                <p>
+                  Produktverträge sind erst ab dem Start-Datum der neuen
+                  Mitgliedschaft möglich.
+                </p>
               </>
             }
           />

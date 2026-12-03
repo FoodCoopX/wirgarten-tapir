@@ -58,3 +58,25 @@ class TestDeliveryDayAdjustmentService(TapirIntegrationTest):
         )
 
         self.assertEqual(3, result)
+
+    def test_getAdjustedDeliveryWeekday_dateAfterPeriodEndInWeekOwnedByPeriod_returnsAdjustedWeekday(
+        self,
+    ):
+        TapirParameter.objects.filter(key=ParameterKeys.DELIVERY_DAY).update(value=4)
+        growing_period_2026 = GrowingPeriodFactory.create(
+            start_date=datetime.date(year=2026, month=1, day=1),
+            end_date=datetime.date(year=2026, month=12, day=31),
+        )
+        GrowingPeriodFactory.create(
+            start_date=datetime.date(year=2027, month=1, day=1),
+            end_date=datetime.date(year=2027, month=12, day=31),
+        )
+        DeliveryDayAdjustment.objects.create(
+            growing_period=growing_period_2026, calendar_week=53, adjusted_weekday=1
+        )
+
+        result = DeliveryDayAdjustmentService.get_adjusted_delivery_weekday(
+            datetime.date(year=2027, month=1, day=1), cache={}
+        )
+
+        self.assertEqual(1, result)

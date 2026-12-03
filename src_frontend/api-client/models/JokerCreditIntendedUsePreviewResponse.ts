@@ -41,6 +41,12 @@ export interface JokerCreditIntendedUsePreviewResponse {
   error: string;
   /**
    *
+   * @type {string}
+   * @memberof JokerCreditIntendedUsePreviewResponse
+   */
+  warning: string;
+  /**
+   *
    * @type {Array<string>}
    * @memberof JokerCreditIntendedUsePreviewResponse
    */
@@ -70,6 +76,7 @@ export function instanceOfJokerCreditIntendedUsePreviewResponse(
   if (!("previewsOld" in value) || value["previewsOld"] === undefined)
     return false;
   if (!("error" in value) || value["error"] === undefined) return false;
+  if (!("warning" in value) || value["warning"] === undefined) return false;
   if (!("tokens" in value) || value["tokens"] === undefined) return false;
   if (!("credits" in value) || value["credits"] === undefined) return false;
   if (!("members" in value) || value["members"] === undefined) return false;
@@ -93,6 +100,7 @@ export function JokerCreditIntendedUsePreviewResponseFromJSONTyped(
     previewsNew: json["previews_new"],
     previewsOld: json["previews_old"],
     error: json["error"],
+    warning: json["warning"],
     tokens: json["tokens"],
     credits: json["credits"],
     members: (json["members"] as Array<any>).map(MemberFromJSON),
@@ -117,6 +125,7 @@ export function JokerCreditIntendedUsePreviewResponseToJSONTyped(
     previews_new: value["previewsNew"],
     previews_old: value["previewsOld"],
     error: value["error"],
+    warning: value["warning"],
     tokens: value["tokens"],
     credits: value["credits"],
     members: (value["members"] as Array<any>).map(MemberToJSON),

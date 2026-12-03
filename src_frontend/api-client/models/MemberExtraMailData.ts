@@ -36,6 +36,30 @@ export interface MemberExtraMailData {
    * @memberof MemberExtraMailData
    */
   explanationText: string;
+  /**
+   *
+   * @type {number}
+   * @memberof MemberExtraMailData
+   */
+  confirmationLinkValidityDays: number;
+  /**
+   *
+   * @type {number}
+   * @memberof MemberExtraMailData
+   */
+  managementLinkValidityHours: number;
+  /**
+   *
+   * @type {boolean}
+   * @memberof MemberExtraMailData
+   */
+  hasMailCategories: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof MemberExtraMailData
+   */
+  mailingListsEnabled: boolean;
 }
 
 /**
@@ -47,6 +71,26 @@ export function instanceOfMemberExtraMailData(
   if (!("extraMails" in value) || value["extraMails"] === undefined)
     return false;
   if (!("explanationText" in value) || value["explanationText"] === undefined)
+    return false;
+  if (
+    !("confirmationLinkValidityDays" in value) ||
+    value["confirmationLinkValidityDays"] === undefined
+  )
+    return false;
+  if (
+    !("managementLinkValidityHours" in value) ||
+    value["managementLinkValidityHours"] === undefined
+  )
+    return false;
+  if (
+    !("hasMailCategories" in value) ||
+    value["hasMailCategories"] === undefined
+  )
+    return false;
+  if (
+    !("mailingListsEnabled" in value) ||
+    value["mailingListsEnabled"] === undefined
+  )
     return false;
   return true;
 }
@@ -67,6 +111,10 @@ export function MemberExtraMailDataFromJSONTyped(
       MemberExtraEmailFromJSON,
     ),
     explanationText: json["explanation_text"],
+    confirmationLinkValidityDays: json["confirmation_link_validity_days"],
+    managementLinkValidityHours: json["management_link_validity_hours"],
+    hasMailCategories: json["has_mail_categories"],
+    mailingListsEnabled: json["mailing_lists_enabled"],
   };
 }
 
@@ -87,5 +135,9 @@ export function MemberExtraMailDataToJSONTyped(
       MemberExtraEmailToJSON,
     ),
     explanation_text: value["explanationText"],
+    confirmation_link_validity_days: value["confirmationLinkValidityDays"],
+    management_link_validity_hours: value["managementLinkValidityHours"],
+    has_mail_categories: value["hasMailCategories"],
+    mailing_lists_enabled: value["mailingListsEnabled"],
   };
 }

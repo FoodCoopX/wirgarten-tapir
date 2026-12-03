@@ -31,7 +31,7 @@ class TestRebuildSubscriptionPaymentsApiView(TapirIntegrationTest):
             key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, value="NL23INGB1878166956"
         )
         cls._set_parameter(
-            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, value="test_id"
+            key=ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, value="DE98ZZZ09999999999"
         )
         cls.growing_period = GrowingPeriodFactory.create(
             start_date=datetime.date(year=2023, month=1, day=1)

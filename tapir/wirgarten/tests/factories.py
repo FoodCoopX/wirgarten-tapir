@@ -110,7 +110,7 @@ class MandateReferenceFactory(factory.django.DjangoModelFactory[MandateReference
     ref = factory.LazyAttribute(
         lambda o: MandateReferenceProvider.build_mandate_ref(
             member=o.member,
-            pattern="{vorname}.{nachname}/TEST_MR/{zufall}",
+            pattern="{vorname}.{nachname}/TEST-MR/{zufall}",
             cache={},
         )
     )

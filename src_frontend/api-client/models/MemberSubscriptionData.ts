@@ -47,6 +47,24 @@ export interface MemberSubscriptionData {
    * @memberof MemberSubscriptionData
    */
   bestellWizardUrlTemplate: string;
+  /**
+   *
+   * @type {boolean}
+   * @memberof MemberSubscriptionData
+   */
+  isSupportingMemberAtNextContractStart: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberSubscriptionData
+   */
+  nextContractStartDate: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberSubscriptionData
+   */
+  nextNonSupportingMembershipStartDate: string | null;
 }
 
 /**
@@ -62,6 +80,21 @@ export function instanceOfMemberSubscriptionData(
   if (
     !("bestellWizardUrlTemplate" in value) ||
     value["bestellWizardUrlTemplate"] === undefined
+  )
+    return false;
+  if (
+    !("isSupportingMemberAtNextContractStart" in value) ||
+    value["isSupportingMemberAtNextContractStart"] === undefined
+  )
+    return false;
+  if (
+    !("nextContractStartDate" in value) ||
+    value["nextContractStartDate"] === undefined
+  )
+    return false;
+  if (
+    !("nextNonSupportingMembershipStartDate" in value) ||
+    value["nextNonSupportingMembershipStartDate"] === undefined
   )
     return false;
   return true;
@@ -88,6 +121,11 @@ export function MemberSubscriptionDataFromJSONTyped(
       PublicSubscriptionFromJSON,
     ),
     bestellWizardUrlTemplate: json["bestell_wizard_url_template"],
+    isSupportingMemberAtNextContractStart:
+      json["is_supporting_member_at_next_contract_start"],
+    nextContractStartDate: json["next_contract_start_date"],
+    nextNonSupportingMembershipStartDate:
+      json["next_non_supporting_membership_start_date"],
   };
 }
 
@@ -113,5 +151,10 @@ export function MemberSubscriptionDataToJSONTyped(
       PublicSubscriptionToJSON,
     ),
     bestell_wizard_url_template: value["bestellWizardUrlTemplate"],
+    is_supporting_member_at_next_contract_start:
+      value["isSupportingMemberAtNextContractStart"],
+    next_contract_start_date: value["nextContractStartDate"],
+    next_non_supporting_membership_start_date:
+      value["nextNonSupportingMembershipStartDate"],
   };
 }

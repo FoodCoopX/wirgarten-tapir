@@ -268,7 +268,7 @@ class MemberColumnProvider:
             member=member,
             reference_date=reference_datetime.date(),
             cache=cache,
-        )
+        ).text
 
     @classmethod
     def get_value_member_joker_credit_details(

@@ -21,10 +21,6 @@ through the matrix channel or by tagging me in issues or PRs.
 - We can probably squash many migrations, hoping to make setting up a new local instance from a blank state faster
     - We must wait until the LNP instance is migrated to the master version first, they are still on tapir2.0 prod (but
       it's the last one on that branch)
-- The mail module is currently a separate private repo, but it's only used by Tapir. It should be integrated directly
-  into Tapir instead
-    - Hopefully the build if the frontend part of the mail module can use the same process as Tapir
-    - The code quality of the mail module may not be up to par with the newest Tapir code
 - The import of member data currently goes through the import-data command, which is inconvenient and untested.
     - Solawis should be able to import data themselves, ideally from they choice of excel, csv, libreoffice files
     - They should be able to download a template file in their chosen format with the appropriate column names
@@ -64,3 +60,6 @@ through the matrix channel or by tagging me in issues or PRs.
   we can show a description for each segment. We need the same thing for mail triggers.
 - We have logs (as in LogEntry objects) for almost all actions that concern a member, but none for actions that are
   admin-only, like a configuration change. Having those would help understand bug reports.
+- When a transactional mail gets triggered, currently it only gets sent after one or two minutes: on trigger it only
+  gets put in the queue, and that queue only gets processed by a celery task running every minute. Maybe we could start
+  that process task on trigger, allowing the mail to be sent instantly.

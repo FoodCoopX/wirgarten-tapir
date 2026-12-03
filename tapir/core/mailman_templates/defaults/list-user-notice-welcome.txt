@@ -1,0 +1,9 @@
+Willkommen auf der Mailingliste "${display_name}"!
+
+Um an diese Liste zu schreiben, sende eine E-Mail an:
+
+  ${listname}
+
+Hier kannst du deine Mailinglisten verwalten und dich abmelden:
+
+  ${subscription_management_url}

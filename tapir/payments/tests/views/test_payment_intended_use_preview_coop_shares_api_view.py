@@ -26,6 +26,29 @@ class TestPaymentIntendedUsePreviewCoopSharesApiView(TapirIntegrationTest):
 
         self.assertStatusCode(response, 403)
 
+    def test_get_newPatternLongerThanMaxLength_returnsWarning(self):
+        self._login_as_admin()
+
+        response = self.client.get(
+            reverse(self.URL_NAME) + f"?pattern_old=X&pattern_new={"X" * 141}"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual(
+            "Der Verwendungszweck ist zu lang: In mindestens einer Vorschau wurde er auf 140 Zeichen gekürzt.",
+            response.json()["warning"],
+        )
+
+    def test_get_onlyOldPatternLongerThanMaxLength_noWarning(self):
+        self._login_as_admin()
+
+        response = self.client.get(
+            reverse(self.URL_NAME) + f"?pattern_old={"X" * 141}&pattern_new=X"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual("", response.json()["warning"])
+
     def test_get_loggedInAsAdmin_returns200(self):
         self._login_as_admin()
 

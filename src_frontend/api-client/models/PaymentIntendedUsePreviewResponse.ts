@@ -43,6 +43,12 @@ export interface PaymentIntendedUsePreviewResponse {
   error: string;
   /**
    *
+   * @type {string}
+   * @memberof PaymentIntendedUsePreviewResponse
+   */
+  warning: string;
+  /**
+   *
    * @type {Array<string>}
    * @memberof PaymentIntendedUsePreviewResponse
    */
@@ -72,6 +78,7 @@ export function instanceOfPaymentIntendedUsePreviewResponse(
   if (!("previewsOld" in value) || value["previewsOld"] === undefined)
     return false;
   if (!("error" in value) || value["error"] === undefined) return false;
+  if (!("warning" in value) || value["warning"] === undefined) return false;
   if (!("tokens" in value) || value["tokens"] === undefined) return false;
   if (!("payments" in value) || value["payments"] === undefined) return false;
   if (!("members" in value) || value["members"] === undefined) return false;
@@ -95,6 +102,7 @@ export function PaymentIntendedUsePreviewResponseFromJSONTyped(
     previewsNew: json["previews_new"],
     previewsOld: json["previews_old"],
     error: json["error"],
+    warning: json["warning"],
     tokens: json["tokens"],
     payments: (json["payments"] as Array<any>).map(PaymentFromJSON),
     members: (json["members"] as Array<any>).map(MemberFromJSON),
@@ -119,6 +127,7 @@ export function PaymentIntendedUsePreviewResponseToJSONTyped(
     previews_new: value["previewsNew"],
     previews_old: value["previewsOld"],
     error: value["error"],
+    warning: value["warning"],
     tokens: value["tokens"],
     payments: (value["payments"] as Array<any>).map(PaymentToJSON),
     members: (value["members"] as Array<any>).map(MemberToJSON),

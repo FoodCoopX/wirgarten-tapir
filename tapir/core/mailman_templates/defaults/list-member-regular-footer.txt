@@ -1,0 +1,3 @@
+_______________________________________________
+${display_name} -- ${listname}
+Deine Mailinglisten verwalten: ${subscription_management_url}

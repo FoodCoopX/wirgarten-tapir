@@ -84,6 +84,7 @@ from tapir.payments.services.payment_export_builder import PaymentExportBuilder
 from tapir.payments.services.payment_export_intended_use_builder import (
     PaymentExportIntendedUseBuilder,
 )
+from tapir.payments.types import ExpandedIntendedUse
 from tapir.payments.services.subscription_payments_rebuilder import (
     SubscriptionPaymentsRebuilder,
 )
@@ -110,7 +111,6 @@ from tapir.wirgarten.models import (
     Member,
     PickupLocation,
     Subscription,
-    ProductType,
     PaymentTransaction,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -745,7 +745,22 @@ class MandateReferencePreviewApiView(APIView):
         return f"{member.first_name} {member.last_name} #{member.member_no}"
 
 
-class PaymentIntendedUsePreviewContractsApiView(APIView):
+class BaseIntendedUsePreviewApiView(APIView):
+    EMPTY_PREVIEW = ExpandedIntendedUse(text="", truncated=False)
+
+    @classmethod
+    def _finalize_previews(cls, response_data: dict) -> None:
+        response_data["warning"] = (
+            "Der Verwendungszweck ist zu lang: In mindestens einer Vorschau wurde er "
+            f"auf {IntendedUsePatternExpander.MAX_LENGTH} Zeichen gekürzt."
+            if any(preview.truncated for preview in response_data["previews_new"])
+            else ""
+        )
+        for key in ["previews_old", "previews_new"]:
+            response_data[key] = [preview.text for preview in response_data[key]]
+
+
+class PaymentIntendedUsePreviewContractsApiView(BaseIntendedUsePreviewApiView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
@@ -763,8 +778,8 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
         payments = self._get_random_payments(cache=cache)
 
         response_data = {
-            "previews_old": ["" for _ in payments],
-            "previews_new": ["" for _ in payments],
+            "previews_old": [self.EMPTY_PREVIEW for _ in payments],
+            "previews_new": [self.EMPTY_PREVIEW for _ in payments],
             "error": "",
             "tokens": IntendedUseTokens.COMMON_TOKENS
             + IntendedUseTokens.CONTRACT_TOKENS,
@@ -793,6 +808,7 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
         except Exception as error:
             response_data["error"] = getattr(error, "message", repr(error))
 
+        self._finalize_previews(response_data)
         return Response(PaymentIntendedUsePreviewResponseSerializer(response_data).data)
 
     @classmethod
@@ -814,7 +830,7 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
             days=random.randint(0, (max_date - min_date).days)
         )
         payments = (
-            Payment.objects.exclude(type=payments_config.PAYMENT_TYPE_COOP_SHARES)
+            Payment.objects.exclude(type__in=payments_config.ONE_OFF_TRANSACTION_TYPES)
             .filter(due_date__year=random_date.year, due_date__month=random_date.month)
             .select_related("mandate_ref")
         )
@@ -871,15 +887,16 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
                 IntendedUseTokens.TOTAL_PRICE_JUST_SOLI: format_currency(
                     -5 if is_short_member else 300
                 ),
-                IntendedUseTokens.CONTRACT_LIST: cls._build_fake_contract_list(
-                    short_version=is_short_member, cache=cache
-                ),
                 IntendedUseTokens.PAYMENT_RHYTHM: (
                     MemberPaymentRhythm.Rhythm.MONTHLY.label
                     if is_short_member
                     else MemberPaymentRhythm.Rhythm.QUARTERLY.label
                 ),
             }
+
+            contract_names = cls._build_fake_contract_names(
+                short_version=is_short_member, cache=cache
+            )
 
             response_data["members"].insert(0, fake_member)
             payment = Payment(
@@ -900,6 +917,7 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
                     payment=payment,
                     cache=cache,
                     token_value_overrides=token_value_overrides,
+                    contract_names_override=contract_names,
                 ),
             )
             response_data["previews_new"].insert(
@@ -909,55 +927,38 @@ class PaymentIntendedUsePreviewContractsApiView(APIView):
                     payment=payment,
                     cache=cache,
                     token_value_overrides=token_value_overrides,
+                    contract_names_override=contract_names,
                 ),
             )
 
     @classmethod
-    def _build_fake_contract_list(cls, short_version: bool, cache: dict):
-        product_types = TapirCache.get_all_product_types(cache=cache)
+    def _build_fake_contract_names(cls, short_version: bool, cache: dict) -> list[str]:
         product_types = sorted(
-            product_types,
+            TapirCache.get_all_product_types(cache=cache),
             key=lambda product_type: product_type.name,
-            reverse=not short_version,
         )
+        if short_version:
+            product_types = product_types[:1]
 
-        product_type = product_types[0]
-        product = cls._get_product_with_according_to_name_length(
-            product_type=product_type, cache=cache, shortest=short_version
-        )
-        quantity = 1 if short_version else 13
-        contract_list = Subscription(product=product, quantity=quantity).short_str()
-
-        if short_version or len(product_types) == 1:
-            return contract_list
-
-        product_type = product_types[1]
-        product = cls._get_product_with_according_to_name_length(
-            product_type=product_type, cache=cache, shortest=short_version
-        )
-        quantity = 17
-        contract_list += (
-            ", " + Subscription(product=product, quantity=quantity).short_str()
-        )
-
-        return contract_list
-
-    @classmethod
-    def _get_product_with_according_to_name_length(
-        cls, product_type: ProductType, cache: dict, shortest: bool
-    ):
-        products = TapirCache.get_products_with_product_type(
-            cache=cache, product_type_id=product_type.id
-        )
-        products = sorted(
-            products,
-            key=lambda product: product.name,
-            reverse=not shortest,
-        )
-        return products[0]
+        contract_names = []
+        for product_type in product_types:
+            products = sorted(
+                TapirCache.get_products_with_product_type(
+                    cache=cache, product_type_id=product_type.id
+                ),
+                key=lambda product: (len(product.name), product.name),
+            )
+            if len(products) == 0:
+                continue
+            product = products[0] if short_version else products[-1]
+            quantity = 1 if short_version else 13
+            contract_names.append(
+                Subscription(product=product, quantity=quantity).short_str()
+            )
+        return contract_names
 
 
-class CreditIntendedUsePreviewJokerApiView(APIView):
+class CreditIntendedUsePreviewJokerApiView(BaseIntendedUsePreviewApiView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
@@ -976,8 +977,8 @@ class CreditIntendedUsePreviewJokerApiView(APIView):
         member_credits = [0 for _ in members_with_joker]
 
         response_data = {
-            "previews_old": ["" for _ in members_with_joker],
-            "previews_new": ["" for _ in members_with_joker],
+            "previews_old": [self.EMPTY_PREVIEW for _ in members_with_joker],
+            "previews_new": [self.EMPTY_PREVIEW for _ in members_with_joker],
             "error": "",
             "tokens": IntendedUseTokens.COMMON_TOKENS + IntendedUseTokens.JOKER_TOKENS,
             "credits": member_credits,
@@ -1013,6 +1014,7 @@ class CreditIntendedUsePreviewJokerApiView(APIView):
         except Exception as error:
             response_data["error"] = getattr(error, "message", repr(error))
 
+        self._finalize_previews(response_data)
         return Response(
             JokerCreditIntendedUsePreviewResponseSerializer(response_data).data
         )
@@ -1085,7 +1087,7 @@ class CreditIntendedUsePreviewJokerApiView(APIView):
             )
 
 
-class PaymentIntendedUsePreviewCoopSharesApiView(APIView):
+class PaymentIntendedUsePreviewCoopSharesApiView(BaseIntendedUsePreviewApiView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
@@ -1109,8 +1111,8 @@ class PaymentIntendedUsePreviewCoopSharesApiView(APIView):
             tokens = tokens + IntendedUseTokens.COOP_SHARE_INSTALMENT_TOKENS
 
         response_data = {
-            "previews_old": ["" for _ in payments],
-            "previews_new": ["" for _ in payments],
+            "previews_old": [self.EMPTY_PREVIEW for _ in payments],
+            "previews_new": [self.EMPTY_PREVIEW for _ in payments],
             "error": "",
             "tokens": tokens,
             "payments": payments,
@@ -1135,6 +1137,7 @@ class PaymentIntendedUsePreviewCoopSharesApiView(APIView):
         except Exception as error:
             response_data["error"] = getattr(error, "message", repr(error))
 
+        self._finalize_previews(response_data)
         return Response(PaymentIntendedUsePreviewResponseSerializer(response_data).data)
 
     @classmethod
@@ -1268,7 +1271,7 @@ class PaymentTransactionDetailsView(APIView):
 
         for mandate_ref in list(payments_by_mandate_ref.keys()):
             payments = payments_by_mandate_ref[mandate_ref]
-            if transaction.type == payments_config.PAYMENT_TYPE_COOP_SHARES:
+            if transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
                 intended_use_by_mandate_ref[mandate_ref] = (
                     PaymentExportIntendedUseBuilder.build_intended_use(
                         payment=payments[0], is_contracts=False, cache=cache
@@ -1382,7 +1385,7 @@ class MembersNeedingBankingDataForRebuildApiView(APIView):
         ).date()
 
         member_ids = (
-            Payment.objects.exclude(type=payments_config.PAYMENT_TYPE_COOP_SHARES)
+            Payment.objects.exclude(type__in=payments_config.ONE_OFF_TRANSACTION_TYPES)
             .filter(
                 transaction__month__gte=from_date.replace(day=1),
                 transaction__month__lte=get_today(cache=cache),

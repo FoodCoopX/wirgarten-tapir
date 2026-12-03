@@ -4,12 +4,21 @@ from decimal import Decimal
 from django.db import transaction
 from keycloak import KeycloakPutError
 
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_verification_service import EmailVerificationService
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
+from tapir.associations.services.association_deposit_signup_handler import (
+    AssociationDepositSignupHandler,
+)
 from tapir.associations.models import AssociationMembershipType
 from tapir.bestell_wizard.services.bestell_wizard_order_fulfiller import (
     BestellWizardOrderFulfiller,
@@ -131,7 +140,7 @@ class WaitingListEntryConfirmationApplier:
         )
 
         if legal_status_is_association(cache=cache) and is_new_member:
-            BestellWizardOrderFulfiller.create_association_membership(
+            membership = BestellWizardOrderFulfiller.create_association_membership(
                 member=member,
                 association_membership_type=AssociationMembershipType.objects.get(
                     id=validated_data["association_membership_type_id"]
@@ -140,6 +149,15 @@ class WaitingListEntryConfirmationApplier:
                 cache=cache,
                 subscriptions=new_subscriptions,
             )
+
+            if association_deposits_enabled(cache):
+                AssociationDepositSignupHandler.create_signup_deposit(
+                    membership=membership,
+                    amount=validated_data["association_deposit_amount"],
+                    actor=actor,
+                    cache=cache,
+                    payment_option=validated_data["association_deposit_payment_option"],
+                )
 
         waiting_list_entry.delete()
 
@@ -210,7 +228,7 @@ class WaitingListEntryConfirmationApplier:
             city=waiting_list_entry.city,
             country=waiting_list_entry.country,
             account_owner=validated_data["account_owner"],
-            iban=validated_data["iban"],
+            iban=AccountIdentifierNormalizer.normalize(validated_data["iban"]),
             pseudonym=waiting_list_entry.pseudonym,
             **contracts_signed,
         )

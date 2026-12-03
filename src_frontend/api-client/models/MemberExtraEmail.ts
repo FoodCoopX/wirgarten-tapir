@@ -50,12 +50,6 @@ export interface MemberExtraEmail {
   confirmedOn?: Date | null;
   /**
    *
-   * @type {string}
-   * @memberof MemberExtraEmail
-   */
-  secret?: string;
-  /**
-   *
    * @type {boolean}
    * @memberof MemberExtraEmail
    */
@@ -99,7 +93,6 @@ export function MemberExtraEmailFromJSONTyped(
     lastName: json["last_name"],
     confirmedOn:
       json["confirmed_on"] == null ? undefined : new Date(json["confirmed_on"]),
-    secret: json["secret"] == null ? undefined : json["secret"],
     receivesDirectMails:
       json["receives_direct_mails"] == null
         ? undefined
@@ -129,7 +122,6 @@ export function MemberExtraEmailToJSONTyped(
       value["confirmedOn"] == null
         ? undefined
         : (value["confirmedOn"] as any).toISOString(),
-    secret: value["secret"],
     receives_direct_mails: value["receivesDirectMails"],
     member: value["member"],
   };

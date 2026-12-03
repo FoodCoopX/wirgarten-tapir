@@ -2,6 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from django.urls import reverse
 from django.utils import timezone
+from django_drf_filepond.models import StoredUpload
 from rest_framework import status
 
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
@@ -52,6 +53,25 @@ class TestDeleteMemberApiView(TapirIntegrationTest):
 
         keycloak_id = kc.get_user_id(to_delete.email)
         self.assertIsNone(keycloak_id)
+
+    def test_delete_memberUploadedMediaLibraryFile_uploadKeptWithoutUploader(self):
+        to_delete = MemberFactory.create()
+        StoredUpload.objects.create(
+            upload_id="uploadofdeletedmember0",
+            file="uploadofdeletedmember0/file.png",
+            uploaded=timezone.now(),
+            uploaded_by=to_delete,
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.delete(
+            f"{reverse('coop:delete_member')}?member_id={to_delete.id}"
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIsNone(
+            StoredUpload.objects.get(upload_id="uploadofdeletedmember0").uploaded_by
+        )
 
     @patch.object(
         MailingListUnsubscriber, "unsubscribe_if_address_unused", autospec=True
