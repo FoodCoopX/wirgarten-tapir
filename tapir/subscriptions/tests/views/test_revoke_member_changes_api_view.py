@@ -1,11 +1,15 @@
 import datetime
+from unittest.mock import patch, MagicMock
 
-from django.db.models import Model
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.accounts.models import TapirUser
 from tapir.solidarity_contribution.tests.factories import (
     SolidarityContributionFactory,
+)
+from tapir.subscriptions.services.pending_changes_decision_manager import (
+    PendingChangesDecisionManager,
 )
 from tapir.subscriptions.services.unconfirmed_changes_provider import (
     UnconfirmedChangesProvider,
@@ -27,6 +31,7 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
+@patch.object(PendingChangesDecisionManager, "revoke", autospec=True)
 class TestRevokeMemberChangesApiView(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
@@ -36,20 +41,21 @@ class TestRevokeMemberChangesApiView(TapirIntegrationTest):
         super().setUp()
         self.now = mock_timezone(self, NOW)
 
-    def test_post_loggedInAsNormalMember_returns403(self):
+    def test_post_loggedInAsNormalMember_returns403(self, _: MagicMock):
         self.client.force_login(MemberFactory.create())
 
-        response = self._post(members=[])
+        response = self._post(members=[], put_on_waiting_list=False)
 
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
 
-    def test_post_fingerprintMismatch_returns409(self):
+    def test_post_fingerprintMismatch_returns409(self, mock_revoke: MagicMock):
         self.client.force_login(MemberFactory.create(is_superuser=True))
         member = MemberFactory.create()
-        creation = self._create_future_subscription(member=member)
+        self._create_future_subscription(member=member)
 
         response = self._post(
-            members=[{"member_id": member.id, "fingerprint": "outdated"}]
+            members=[{"member_id": member.id, "fingerprint": "outdated"}],
+            put_on_waiting_list=False,
         )
 
         self.assertStatusCode(response, status.HTTP_409_CONFLICT)
@@ -58,38 +64,28 @@ class TestRevokeMemberChangesApiView(TapirIntegrationTest):
             f"{self._format_member(member)}. Bitte die Liste neu laden und erneut prüfen.",
             response.json(),
         )
-        self.assertTrue(Subscription.objects.filter(id=creation.id).exists())
+        mock_revoke.assert_not_called()
 
-    def test_post_pendingCancellation_returns400(self):
+    def test_post_pendingCancellation_returns400(self, mock_revoke: MagicMock):
         member = MemberFactory.create()
-        cancellation = SubscriptionFactory.create(
-            member=member,
-            admin_confirmed=self.now,
-            cancellation_ts=self.now,
-            cancellation_admin_confirmed=None,
-        )
+        self._create_pending_cancellation(member=member)
 
         self._assert_rejected_because_of_cancellations(
-            member=member, objects_to_keep=[cancellation]
+            member=member, mock_revoke=mock_revoke
         )
 
-    def test_post_contractChangePair_returns400(self):
+    def test_post_contractChangePair_returns400(self, mock_revoke: MagicMock):
         member = MemberFactory.create()
-        old_subscription = SubscriptionFactory.create(
-            member=member,
-            admin_confirmed=self.now,
-            cancellation_ts=self.now,
-            cancellation_admin_confirmed=None,
-        )
-        new_subscription = self._create_future_subscription(member=member)
+        self._create_pending_cancellation(member=member)
+        self._create_future_subscription(member=member)
 
         self._assert_rejected_because_of_cancellations(
-            member=member, objects_to_keep=[old_subscription, new_subscription]
+            member=member, mock_revoke=mock_revoke
         )
 
-    def test_post_deletionLogEntry_returns400(self):
+    def test_post_deletionLogEntry_returns400(self, mock_revoke: MagicMock):
         member = MemberFactory.create()
-        deletion = SubscriptionChangeLogEntry.objects.create(
+        SubscriptionChangeLogEntry.objects.create(
             change_type=SubscriptionChangeLogEntry.SubscriptionChangeLogEntryType.CANCELLED,
             subscriptions="test",
             admin_confirmed=None,
@@ -97,12 +93,12 @@ class TestRevokeMemberChangesApiView(TapirIntegrationTest):
         )
 
         self._assert_rejected_because_of_cancellations(
-            member=member, objects_to_keep=[deletion]
+            member=member, mock_revoke=mock_revoke
         )
 
-    def test_post_startedSubscription_returns400(self):
+    def test_post_startedSubscription_returns400(self, mock_revoke: MagicMock):
         member = MemberFactory.create()
-        subscription = SubscriptionFactory.create(
+        SubscriptionFactory.create(
             member=member,
             admin_confirmed=None,
             start_date=TODAY,
@@ -110,12 +106,12 @@ class TestRevokeMemberChangesApiView(TapirIntegrationTest):
         )
 
         self._assert_rejected_because_of_started_items(
-            member=member, objects_to_keep=[subscription]
+            member=member, mock_revoke=mock_revoke
         )
 
-    def test_post_startedSharePurchase_returns400(self):
+    def test_post_startedSharePurchase_returns400(self, mock_revoke: MagicMock):
         member = MemberFactory.create()
-        share_purchase = CoopShareTransactionFactory.create(
+        CoopShareTransactionFactory.create(
             member=member,
             admin_confirmed=None,
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
@@ -123,12 +119,12 @@ class TestRevokeMemberChangesApiView(TapirIntegrationTest):
         )
 
         self._assert_rejected_because_of_started_items(
-            member=member, objects_to_keep=[share_purchase]
+            member=member, mock_revoke=mock_revoke
         )
 
-    def test_post_startedContribution_returns400(self):
+    def test_post_startedContribution_returns400(self, mock_revoke: MagicMock):
         member = MemberFactory.create()
-        contribution = SolidarityContributionFactory.create(
+        SolidarityContributionFactory.create(
             member=member,
             admin_confirmed=None,
             start_date=TODAY,
@@ -136,75 +132,86 @@ class TestRevokeMemberChangesApiView(TapirIntegrationTest):
         )
 
         self._assert_rejected_because_of_started_items(
-            member=member, objects_to_keep=[contribution]
+            member=member, mock_revoke=mock_revoke
         )
 
-    def test_post_onlyFutureItems_returns200(self):
-        self.client.force_login(MemberFactory.create(is_superuser=True))
+    def test_post_default_revokesPendingChangesOfSelectedMembers(
+        self, mock_revoke: MagicMock
+    ):
+        actor = MemberFactory.create(is_superuser=True)
+        self.client.force_login(actor)
         member = MemberFactory.create()
         self._create_future_subscription(member=member)
-        CoopShareTransactionFactory.create(
-            member=member,
-            admin_confirmed=None,
-            transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
-            valid_at=TODAY + datetime.timedelta(days=30),
-        )
-        SolidarityContributionFactory.create(
-            member=member,
-            admin_confirmed=None,
-            start_date=TODAY + datetime.timedelta(days=30),
-            end_date=TODAY + datetime.timedelta(days=395),
-        )
+        self._create_future_subscription(member=MemberFactory.create())
 
         response = self._post(
             members=[
                 {"member_id": member.id, "fingerprint": self._get_fingerprint(member)}
-            ]
+            ],
+            put_on_waiting_list=True,
         )
 
         self.assertStatusCode(response, status.HTTP_200_OK)
+        mock_revoke.assert_called_once_with(
+            pending_changes=[
+                UnconfirmedChangesProvider.get_pending_changes_by_member(
+                    member_ids={member.id}
+                )[member.id]
+            ],
+            put_on_waiting_list=True,
+            actor=TapirUser.objects.get(id=actor.id),
+            cache={},
+        )
 
     def _assert_rejected_because_of_cancellations(
-        self, member: Member, objects_to_keep: list[Model]
+        self, member: Member, mock_revoke: MagicMock
     ):
         self._assert_rejected(
             member=member,
             expected_message="Kündigungen und Vertragsänderungen können nicht widerrufen werden. "
             f"Betroffene Mitglieder: {self._format_member(member)}",
-            objects_to_keep=objects_to_keep,
+            mock_revoke=mock_revoke,
         )
 
     def _assert_rejected_because_of_started_items(
-        self, member: Member, objects_to_keep: list[Model]
+        self, member: Member, mock_revoke: MagicMock
     ):
         self._assert_rejected(
             member=member,
             expected_message="Nur zukünftige Zeichnungen können widerrufen werden. "
             f"Betroffene Mitglieder: {self._format_member(member)}",
-            objects_to_keep=objects_to_keep,
+            mock_revoke=mock_revoke,
         )
 
     def _assert_rejected(
-        self, member: Member, expected_message: str, objects_to_keep: list[Model]
+        self, member: Member, expected_message: str, mock_revoke: MagicMock
     ):
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
         response = self._post(
             members=[
                 {"member_id": member.id, "fingerprint": self._get_fingerprint(member)}
-            ]
+            ],
+            put_on_waiting_list=False,
         )
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(expected_message, response.json())
-        for obj in objects_to_keep:
-            self.assertTrue(type(obj).objects.filter(id=obj.id).exists())
+        mock_revoke.assert_not_called()
 
-    def _post(self, members: list[dict]):
+    def _post(self, members: list[dict], put_on_waiting_list: bool):
         return self.client.post(
             reverse("subscriptions:revoke_member_changes"),
-            data={"members": members, "put_on_waiting_list": False},
+            data={"members": members, "put_on_waiting_list": put_on_waiting_list},
             content_type="application/json",
+        )
+
+    def _create_pending_cancellation(self, member: Member) -> Subscription:
+        return SubscriptionFactory.create(
+            member=member,
+            admin_confirmed=self.now,
+            cancellation_ts=self.now,
+            cancellation_admin_confirmed=None,
         )
 
     @staticmethod

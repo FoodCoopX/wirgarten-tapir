@@ -120,13 +120,6 @@ export interface SubscriptionsApiMemberSubscriptionDataRetrieveRequest {
   memberId?: string;
 }
 
-export interface SubscriptionsApiRevokeChangesCreateRequest {
-  coopSharePurchaseIds: Array<string>;
-  putOnWaitingList: boolean;
-  solidarityContributionIds: Array<string>;
-  subscriptionCreationIds: Array<string>;
-}
-
 export interface SubscriptionsApiRevokeMemberChangesCreateRequest {
   revokeMemberChangesRequestRequest: RevokeMemberChangesRequestRequest;
 }
@@ -1084,108 +1077,6 @@ export class SubscriptionsApi extends runtime.BaseAPI {
         requestParameters,
         initOverrides,
       );
-    return await response.value();
-  }
-
-  /**
-   */
-  async subscriptionsApiRevokeChangesCreateRaw(
-    requestParameters: SubscriptionsApiRevokeChangesCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["coopSharePurchaseIds"] == null) {
-      throw new runtime.RequiredError(
-        "coopSharePurchaseIds",
-        'Required parameter "coopSharePurchaseIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["putOnWaitingList"] == null) {
-      throw new runtime.RequiredError(
-        "putOnWaitingList",
-        'Required parameter "putOnWaitingList" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["solidarityContributionIds"] == null) {
-      throw new runtime.RequiredError(
-        "solidarityContributionIds",
-        'Required parameter "solidarityContributionIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["subscriptionCreationIds"] == null) {
-      throw new runtime.RequiredError(
-        "subscriptionCreationIds",
-        'Required parameter "subscriptionCreationIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    if (requestParameters["coopSharePurchaseIds"] != null) {
-      queryParameters["coop_share_purchase_ids"] =
-        requestParameters["coopSharePurchaseIds"];
-    }
-
-    if (requestParameters["putOnWaitingList"] != null) {
-      queryParameters["put_on_waiting_list"] =
-        requestParameters["putOnWaitingList"];
-    }
-
-    if (requestParameters["solidarityContributionIds"] != null) {
-      queryParameters["solidarity_contribution_ids"] =
-        requestParameters["solidarityContributionIds"];
-    }
-
-    if (requestParameters["subscriptionCreationIds"] != null) {
-      queryParameters["subscription_creation_ids"] =
-        requestParameters["subscriptionCreationIds"];
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/subscriptions/api/revoke_changes`,
-        method: "POST",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    if (this.isJsonMime(response.headers.get("content-type"))) {
-      return new runtime.JSONApiResponse<string>(response);
-    } else {
-      return new runtime.TextApiResponse(response) as any;
-    }
-  }
-
-  /**
-   */
-  async subscriptionsApiRevokeChangesCreate(
-    requestParameters: SubscriptionsApiRevokeChangesCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<string> {
-    const response = await this.subscriptionsApiRevokeChangesCreateRaw(
-      requestParameters,
-      initOverrides,
-    );
     return await response.value();
   }
 

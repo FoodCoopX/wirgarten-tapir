@@ -110,36 +110,3 @@ class PendingChangesDecisionMailSender:
             data.solidarity_contributions.append(contribution)
 
         return data_by_member_id
-
-    @classmethod
-    def build_data_by_member(
-        cls,
-        confirm_creation_ids: list[str],
-        confirm_purchase_ids: list[str],
-    ):
-        data_by_member = {}
-
-        for subscription in Subscription.objects.filter(
-            id__in=confirm_creation_ids
-        ).select_related("member", "product__type"):
-            if subscription.member not in data_by_member:
-                data_by_member[subscription.member] = {
-                    "subscriptions": [],
-                    "number_of_coop_shares": 0,
-                }
-            data_by_member[subscription.member]["subscriptions"].append(subscription)
-
-        for share_transaction in CoopShareTransaction.objects.filter(
-            id__in=confirm_purchase_ids
-        ).select_related("member"):
-            if share_transaction.member not in data_by_member:
-                data_by_member[share_transaction.member] = {
-                    "subscriptions": [],
-                    "number_of_coop_shares": 0,
-                }
-
-            data_by_member[share_transaction.member][
-                "number_of_coop_shares"
-            ] += share_transaction.quantity
-
-        return data_by_member

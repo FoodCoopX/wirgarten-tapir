@@ -215,33 +215,11 @@ const ContractUpdatesCard: React.FC = () => {
     return getMinimumDate(dates);
   }
 
-  function getCreationIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.subscriptionCreations.map(
-          (subscriptions) => subscriptions.id!,
-        ),
-      );
-      for (const temp of change.subscriptionChanges) {
-        ids.push(
-          ...temp.subscriptionCreations.map((subscription) => subscription.id!),
-        );
-      }
-    }
-    return ids;
-  }
-
-  function getSolidarityContributionIds() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.solidarityContributions.map(
-          (contribution) => contribution.id!,
-        ),
-      );
-    }
-    return ids;
+  function getSelectedMembers() {
+    return Array.from(selectedChanges).map((change) => ({
+      memberId: change.member.id!,
+      fingerprint: change.fingerprint,
+    }));
   }
 
   function onConfirm() {
@@ -250,10 +228,7 @@ const ContractUpdatesCard: React.FC = () => {
     subscriptionsApi
       .subscriptionsApiConfirmMemberChangesCreate({
         confirmMemberChangesRequestRequest: {
-          members: Array.from(selectedChanges).map((change) => ({
-            memberId: change.member.id!,
-            fingerprint: change.fingerprint,
-          })),
+          members: getSelectedMembers(),
         },
       })
       .then(() => {
@@ -269,45 +244,26 @@ const ContractUpdatesCard: React.FC = () => {
       .finally(() => setLoading(false));
   }
 
-  function isAtLeastOneCancellationSelected() {
-    for (const change of selectedChanges) {
-      if (change.subscriptionCancellations.length > 0) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   function onConfirmRevoke(putOnWaitingList: boolean) {
-    if (isAtLeastOneCancellationSelected()) {
-      alert("Kündigungen können nicht widerrufen werden.");
-      return;
-    }
-
     setLoading(true);
 
-    let coopSharePurchaseIds: string[] = [];
-    for (const change of selectedChanges) {
-      coopSharePurchaseIds.push(
-        ...change.sharePurchases.map((purchase) => purchase.id!),
-      );
-    }
-
     subscriptionsApi
-      .subscriptionsApiRevokeChangesCreate({
-        subscriptionCreationIds: getCreationIdsToConfirm(),
-        coopSharePurchaseIds: coopSharePurchaseIds,
-        solidarityContributionIds: getSolidarityContributionIds(),
-        putOnWaitingList: putOnWaitingList,
+      .subscriptionsApiRevokeMemberChangesCreate({
+        revokeMemberChangesRequestRequest: {
+          members: getSelectedMembers(),
+          putOnWaitingList: putOnWaitingList,
+        },
       })
       .then(() => {
         setConfirmedChanges(new Set(selectedChanges));
         setSelectedChanges(new Set());
         loadList();
       })
-      .catch((error) =>
-        handleRequestError(error, "Fehler beim Widerrufen", setToastDatas),
-      )
+      .catch((error) => {
+        handleRequestError(error, "Fehler beim Widerrufen", setToastDatas);
+        setSelectedChanges(new Set());
+        loadList();
+      })
       .finally(() => {
         setLoading(false);
         setShowRevokeConfirmModal(false);
@@ -356,7 +312,25 @@ const ContractUpdatesCard: React.FC = () => {
     return false;
   }
 
+  function doesSelectionContainCancellations(): boolean {
+    for (const memberChanges of selectedChanges) {
+      if (
+        memberChanges.subscriptionCancellations.length > 0 ||
+        memberChanges.subscriptionChanges.length > 0 ||
+        memberChanges.subscriptionsDeleted.length > 0
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   function getRevokeButtonText() {
+    if (doesSelectionContainCancellations()) {
+      return "Kündigungen und Vertragsänderungen können nicht widerrufen werden";
+    }
+
     if (doesSelectionContainChangesThatAreAlreadyValid()) {
       return "Nur zukünftige Zeichnungen können widerrufen werden";
     }
@@ -389,6 +363,7 @@ const ContractUpdatesCard: React.FC = () => {
                     text={getRevokeButtonText()}
                     disabled={
                       selectedChanges.size === 0 ||
+                      doesSelectionContainCancellations() ||
                       doesSelectionContainChangesThatAreAlreadyValid()
                     }
                     icon={"contract_delete"}

@@ -6464,49 +6464,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/MemberSubscriptionData'
           description: ''
-  /subscriptions/api/revoke_changes:
-    post:
-      operationId: subscriptions_api_revoke_changes_create
-      parameters:
-      - in: query
-        name: coop_share_purchase_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      - in: query
-        name: put_on_waiting_list
-        schema:
-          type: boolean
-        required: true
-      - in: query
-        name: solidarity_contribution_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      - in: query
-        name: subscription_creation_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-          description: ''
   /subscriptions/api/revoke_member_changes:
     post:
       operationId: subscriptions_api_revoke_member_changes_create
