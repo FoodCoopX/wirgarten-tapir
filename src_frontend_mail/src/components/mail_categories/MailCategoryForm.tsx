@@ -88,7 +88,13 @@ const MailCategoryForm: React.FC<MailCategoryFormProps> = ({
                   )}
                 </>
               ) : (
-                <span className="text-muted">Kein Segment</span>
+                <>
+                  <div className="text-muted">Kein Segment</div>
+                  <small className="text-muted">
+                    Ohne Segment ist die Kategorie nur für Nicht-Mitglieder
+                    verfügbar.
+                  </small>
+                </>
               )}
             </div>
             <Button
