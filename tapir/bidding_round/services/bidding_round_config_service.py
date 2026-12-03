@@ -5,6 +5,9 @@ from django.utils.translation import gettext_lazy as _
 from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.bidding_round_validator import BiddingRoundValidator
+from tapir.bidding_round.services.round_member_effect_service import (
+    RoundMemberEffectService,
+)
 from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
     price_signature,
@@ -21,6 +24,12 @@ class BiddingRoundConfigService:
         cache: dict,
     ) -> BiddingRound:
         if bidding_round.contracts_created_at is not None:
+            raise ValidationError(
+                _(
+                    "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."
+                )
+            )
+        if RoundMemberEffectService.has_applied_effects(bidding_round):
             raise ValidationError(
                 _(
                     "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."
