@@ -1,5 +1,6 @@
 import datetime
 
+from django.conf import settings
 from django.utils.html import escape
 from tapir.mail.models import StaticSegmentRecipient
 
@@ -7,6 +8,7 @@ from tapir.bakery.models import Bread
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
+from tapir.bakery.services.bread_picture_url_service import BreadPictureUrlService
 from tapir.bakery.services.direct_order_limit_service import (
     DayDirectOrderLimits,
     DirectOrderLimitService,
@@ -29,6 +31,7 @@ class BreadMailTokenService:
     NOT_APPLICABLE = "Keine Angabe"
     BREADS_NOT_SET_YET = "Brote noch nicht festgelegt"
     JOKER_TAKEN = "Joker genommen, keine Brotlieferung"
+    PICTURE_WIDTH = 240
 
     @classmethod
     def breads_this_week(
@@ -126,10 +129,22 @@ class BreadMailTokenService:
             + "<br><br>".join(cls._format_bread(bread=bread) for bread in breads)
         )
 
-    @staticmethod
-    def _format_bread(bread: Bread) -> str:
-        lines = [bread.name, bread.description]
+    @classmethod
+    def _format_bread(cls, bread: Bread) -> str:
+        lines = [escape(bread.name)]
+        if bread.picture:
+            lines.append(cls._format_picture(bread=bread))
+        if bread.description:
+            lines.append(escape(bread.description))
         ingredients = [content.ingredient.name for content in bread.contents.all()]
         if ingredients:
-            lines.append("Zutaten: " + ", ".join(ingredients))
-        return "<br>".join(escape(line) for line in lines if line)
+            lines.append(escape("Zutaten: " + ", ".join(ingredients)))
+        return "<br>".join(lines)
+
+    @classmethod
+    def _format_picture(cls, bread: Bread) -> str:
+        url = settings.SITE_URL + BreadPictureUrlService.get_url(bread=bread)
+        return (
+            f'<img src="{escape(url)}" alt="{escape(bread.name)}" width="{cls.PICTURE_WIDTH}" '
+            f'style="width:{cls.PICTURE_WIDTH}px;max-width:100%;height:auto;">'
+        )

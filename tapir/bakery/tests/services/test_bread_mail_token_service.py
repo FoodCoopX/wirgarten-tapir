@@ -1,4 +1,9 @@
 import datetime
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 
 from tapir.mail.models import StaticSegmentRecipient
 
@@ -146,6 +151,30 @@ class TestBreadMailTokenService(TapirIntegrationTest):
 
         self.assertEqual(
             "Dienstag, 10.03.2026<br>Roggenbrot",
+            BreadMailTokenService.breads_this_week(recipient=member, cache={}),
+        )
+
+    @override_settings(SITE_URL="https://tapir.example.org")
+    def test_breadsThisWeek_breadWithPicture_showsThePictureBelowTheName(self):
+        media_root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media_root, ignore_errors=True)
+        pictures_override = override_settings(MEDIA_ROOT=media_root)
+        pictures_override.enable()
+        self.addCleanup(pictures_override.disable)
+        pickup_location = self._create_pickup_location(delivery_day=1)
+        member = self._create_member_with_bread_delivery(
+            pickup_location=pickup_location
+        )
+        bread = self._bake(name="Roggenbrot", delivery_day=1, description="Kräftig")
+        bread.picture = SimpleUploadedFile("roggen.png", b"fake-image-bytes")
+        bread.save()
+
+        file_name = bread.picture.name.rsplit("/", 1)[-1]
+        self.assertEqual(
+            "Dienstag, 10.03.2026<br>Roggenbrot<br>"
+            f'<img src="https://tapir.example.org/bakery/breads/{bread.id}/picture/?v={file_name}" '
+            'alt="Roggenbrot" width="240" style="width:240px;max-width:100%;height:auto;">'
+            "<br>Kräftig",
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
