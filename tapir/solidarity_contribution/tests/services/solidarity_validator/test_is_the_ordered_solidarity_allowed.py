@@ -32,6 +32,27 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
                 value=Decimal(configured_minimum),
             )
 
+    @staticmethod
+    def _build_order_with_one_product() -> dict:
+        return {ProductFactory.build(): 1}
+
+    def test_isTheOrderedSolidarityAllowed_noProductOrderedAndAmountIsNegative_returnsFalse(
+        self,
+    ):
+        cache = {}
+        self.set_solidarity_parameters(
+            cache=cache,
+            solidarity_mode=SOLIDARITY_MODE_NEGATIVE_ALWAYS_ALLOWED,
+            configured_minimum="-15",
+        )
+        order = {ProductFactory.build(): 0}
+
+        self.assertFalse(
+            SolidarityValidator.is_the_ordered_solidarity_allowed(
+                amount=-5, start_date=Mock(), order=order, cache=cache
+            )
+        )
+
     def test_isTheOrderedSolidarityAllowed_positiveAmount_returnsTrue(self):
         self.assertTrue(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
@@ -58,7 +79,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertTrue(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-15, start_date=Mock(), order={}, cache=cache
+                amount=-15,
+                start_date=Mock(),
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
@@ -74,7 +98,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertFalse(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-16, start_date=Mock(), order={}, cache=cache
+                amount=-16,
+                start_date=Mock(),
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
@@ -88,7 +115,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertFalse(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-1, start_date=Mock(), order={}, cache=cache
+                amount=-1,
+                start_date=Mock(),
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
@@ -107,7 +137,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertFalse(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-13, start_date=start_date, order={}, cache=cache
+                amount=-13,
+                start_date=start_date,
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
@@ -130,7 +163,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertTrue(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-13, start_date=start_date, order={}, cache=cache
+                amount=-13,
+                start_date=start_date,
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
@@ -154,7 +190,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertTrue(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-15, start_date=start_date, order={}, cache=cache
+                amount=-15,
+                start_date=start_date,
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
@@ -178,7 +217,10 @@ class TestIsTheOrderedSolidarityAllowed(TapirUnitTest):
 
         self.assertFalse(
             SolidarityValidator.is_the_ordered_solidarity_allowed(
-                amount=-16, start_date=start_date, order={}, cache=cache
+                amount=-16,
+                start_date=start_date,
+                order=self._build_order_with_one_product(),
+                cache=cache,
             )
         )
 
