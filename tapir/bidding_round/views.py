@@ -1,4 +1,5 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.db.models import Exists, OuterRef
 from django.http import Http404
@@ -79,10 +80,10 @@ class BiddingRoundView(BiddingRoundCacheMixin, TemplateView):
     template_name = "bidding_round/bidding_round.html"
 
     def get(self, request, *args, **kwargs):
-        if not BiddingRoundViewService.is_feature_flag_enabled(
-            self.cache
-        ) or not BiddingRoundViewService.is_public_url_enabled(self.cache):
+        if not BiddingRoundViewService.is_feature_flag_enabled(self.cache):
             raise Http404
+        if not BiddingRoundViewService.public_access_allowed(request.user, self.cache):
+            return redirect_to_login(request.get_full_path())
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -152,6 +153,10 @@ class PublicDataView(BiddingRoundFeatureFlagMixin, APIView):
                 else None
             ),
             "is_authenticated": request.user.is_authenticated,
+            "status_enabled": BiddingRoundViewService.is_status_enabled(cache),
+            "status_public_enabled": BiddingRoundViewService.is_status_public_enabled(
+                cache
+            ),
         }
 
         if bidding_round and member:
@@ -176,6 +181,13 @@ class PublicResultsView(BiddingRoundFeatureFlagMixin, APIView):
     @extend_schema(responses={200: PublicEvaluationResponseSerializer})
     def get(self, request: Request, round_id: str) -> Response:
         cache = self.cache
+        if not BiddingRoundViewService.is_status_enabled(cache):
+            raise Http404
+        if (
+            not BiddingRoundViewService.is_status_public_enabled(cache)
+            and not request.user.is_authenticated
+        ):
+            raise Http404
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         if bidding_round.status != BIDDING_ROUND_STATUS_ACTIVE:
             raise Http404
@@ -542,7 +554,7 @@ class BidCreateView(BiddingRoundFeatureFlagMixin, APIView):
 
     @extend_schema(responses={201: BidSerializer}, request=BidAdminCreateSerializer())
     def post(self, request, round_id):
-        cache = {}
+        cache = self.cache
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         serializer = BidAdminCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -581,7 +593,7 @@ class BidEditView(BiddingRoundFeatureFlagMixin, APIView):
 
     @extend_schema(responses={200: BidSerializer}, request=BidAdminSerializer())
     def patch(self, request, round_id, bid_id):
-        cache = {}
+        cache = self.cache
         bid = get_object_or_404(Bid, id=bid_id, round_id=round_id)
         serializer = BidAdminSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -655,7 +667,7 @@ class ConfirmBidsView(BiddingRoundFeatureFlagMixin, APIView):
         request=ConfirmBidsSerializer(),
     )
     def post(self, request, round_id):
-        cache = {}
+        cache = self.cache
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         serializer = ConfirmBidsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -675,7 +687,7 @@ class RoundLockAverageBidView(BiddingRoundFeatureFlagMixin, APIView):
 
     @extend_schema(responses={200: RoundSerializer}, request=LockAverageBidSerializer())
     def post(self, request, round_id):
-        cache = {}
+        cache = self.cache
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         serializer = LockAverageBidSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -708,7 +720,7 @@ class RoundUnlockAverageBidView(BiddingRoundFeatureFlagMixin, APIView):
 
     @extend_schema(responses={200: RoundSerializer})
     def post(self, request, round_id):
-        cache = {}
+        cache = self.cache
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         try:
             BiddingRoundService.unlock_average_bid(bidding_round, cache=cache)
