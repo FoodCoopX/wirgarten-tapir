@@ -4,6 +4,7 @@ from unittest.mock import patch, Mock, call, MagicMock
 from django.http import Http404
 from rest_framework.response import Response
 from tapir.mail.models import EmailConfigurationVersion
+from tapir.mail.services.bcc_copy import BccCopy
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 from tapir.mail.views.email_configurations import EmailConfigurationVersionViewSet
 
@@ -52,22 +53,27 @@ class TestEmailConfigurationVersion(TapirUnitTest):
         autospec=True,
         side_effect=lambda mjml, *_, **__: mjml,
     )
-    @patch("tapir.mail.views.email_configurations.prepare_email")
-    @patch("tapir.mail.views.email_configurations.get_object_or_404")
+    @patch(
+        "tapir.mail.views.email_configurations.mjml2html",
+        autospec=True,
+        side_effect=lambda mjml: f"html of {mjml}",
+    )
+    @patch.object(BccCopy, "build", autospec=True, return_value=None)
+    @patch("tapir.mail.views.email_configurations.build_email", autospec=True)
+    @patch("tapir.mail.views.email_configurations.get_object_or_404", autospec=True)
     def test_sendTestMail_validRecipient_sendsMailAndReturns200Response(
         self,
-        mock_get_object_or_404: Mock,
-        mock_prepare_mail: Mock,
+        mock_get_object_or_404: MagicMock,
+        mock_build_email: MagicMock,
+        mock_build_bcc_copy: MagicMock,
         _: MagicMock,
+        __: MagicMock,
     ):
         mock_request = Mock()
         recipients = ["test@test.de", "test2@mail.de"]
         mock_request.data.get.return_value = recipients
         email_configuration_version_id = 123
-        email_configuration_version = SimpleNamespace(
-            content="<mjml><mj-body><mj-text>Test Email<mj-body><mj-text></mjml>",
-            subject="TEST_SUBJECT",
-        )
+        email_configuration_version = self._build_email_configuration_version()
         mock_get_object_or_404.return_value = email_configuration_version
 
         response = EmailConfigurationVersionViewSet().send_test_email(
@@ -80,19 +86,56 @@ class TestEmailConfigurationVersion(TapirUnitTest):
         mock_request.data.get.assert_called_once_with("recipients", [])
         self.assertIsInstance(response, Response)
         self.assertEqual(200, response.status_code)
-        self.assertEqual(2, mock_prepare_mail.call_count)
-        mock_prepare_mail.assert_has_calls(
+        html = f"html of {email_configuration_version.content}"
+        self.assertEqual(2, mock_build_email.call_count)
+        mock_build_email.assert_has_calls(
             [
                 call(
-                    mjml=email_configuration_version.content,
+                    html=html,
                     subject=email_configuration_version.subject,
                     recipients=["test@test.de"],
                 ),
                 call(
-                    mjml=email_configuration_version.content,
+                    html=html,
                     subject=email_configuration_version.subject,
                     recipients=["test2@mail.de"],
                 ),
             ],
             any_order=True,
+        )
+        self.assertEqual(2, mock_build_email.return_value.send.call_count)
+        mock_build_bcc_copy.assert_called_with(
+            original=mock_build_email.return_value, html=html, bcc_provider=None
+        )
+
+    @patch(
+        "tapir.mail.views.email_configurations.replace_tokens",
+        autospec=True,
+        side_effect=lambda mjml, *_, **__: mjml,
+    )
+    @patch("tapir.mail.views.email_configurations.mjml2html", autospec=True)
+    @patch.object(BccCopy, "build", autospec=True)
+    @patch("tapir.mail.views.email_configurations.build_email", autospec=True)
+    @patch("tapir.mail.views.email_configurations.get_object_or_404", autospec=True)
+    def test_sendTestMail_bccCopyBuilt_sendsBccCopy(
+        self,
+        mock_get_object_or_404: MagicMock,
+        _: MagicMock,
+        mock_build_bcc_copy: MagicMock,
+        __: MagicMock,
+        ___: MagicMock,
+    ):
+        mock_request = Mock()
+        mock_request.data.get.return_value = ["test@test.de"]
+        mock_get_object_or_404.return_value = self._build_email_configuration_version()
+
+        EmailConfigurationVersionViewSet().send_test_email(mock_request, 123)
+
+        mock_build_bcc_copy.return_value.send.assert_called_once_with()
+
+    @staticmethod
+    def _build_email_configuration_version() -> SimpleNamespace:
+        return SimpleNamespace(
+            content="<mjml><mj-body><mj-text>Test Email<mj-body><mj-text></mjml>",
+            subject="TEST_SUBJECT",
         )
