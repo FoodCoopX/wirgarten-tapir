@@ -78,20 +78,21 @@ Shared fixture: the Jasmin `Tenant` with `schema_name=settings.JASMIN_TENANT_SCH
     2. `make check-backend`. Stop on failure.
     3. `make poetry-build`, then commit only the wheel as `new build`, push, `gh pr create`. Don't merge.
   - **Tapir half:**
-    1. Point `pyproject.toml` at `https://github.com/FoodCoopX/jasmin/raw/<new-build-sha>/<wheel>`, run `poetry lock`, and stage `poetry.lock`.
+    1. Point `pyproject.toml` at `https://github.com/FoodCoopX/jasmin/raw/<new-build-sha>/<wheel>`, run `poetry lock` in `web`, and stage `poetry.lock`.
     2. Read the lock diff. For each dropped dependency, grep Tapir for direct imports, and check whether `pyproject.toml` declares it.
     3. Run the wheel diff script (below). If a setting is new, add it to the Jasmin block. If a removed module is imported by Tapir, fix the import. If a `jasmin_compat` target changed, adapt it.
-    4. `docker compose exec -T web poetry sync --extras bakery`, then `make test-jasmin`, then `make reset-jasmin`, then `make test-fast` (Jasmin off).
+    4. With `web` running Jasmin off (a prerequisite): `docker compose exec -T web poetry sync --extras bakery`, then `make test-fast`, then `make test-jasmin`, then `make reset-jasmin`.
     5. Report only failures, the dropped or added dependencies, and the open PR link.
 - **Wheel diff script.** `.claude/skills/jasmin-update/diff_wheels.sh <old-url> <new-url>`:
   - Downloads both wheels into a fresh temp dir.
-  - Lists `settings.X` / `getattr(settings, "X")` names that only the new wheel reads.
+  - Lists `settings.X` names that only the new wheel reads and Tapir doesn't define (checked in `web` with Jasmin on), and `getattr(settings, "X")` names that only the new wheel reads. Settings Tapir already lacked are left out: most belong to Jasmin features Tapir doesn't run, and the API sweep catches the ones that matter.
+  - Leaves out the wheel's `tests/` folders.
   - Lists modules under `apps/` and `core/` that the new wheel lost.
   - Lists every `apps.`/`core.` import in Tapir that no longer resolves.
   - The GitHub compare API caps at 300 files, so diff the wheels instead.
 - **Permissions.** `.claude/settings.local.json` (user-local, not committed):
   - `additionalDirectories: ["/var/home/theo/PycharmProjects/fcx-jasmin"]`
-  - allow `make test-jasmin`, `make reset-jasmin`, `make test-fast`, `docker compose exec -T web poetry *`, `poetry lock`, `gh api repos/FoodCoopX/jasmin/*`, and in the fork `make check-backend` and `make poetry-build`.
+  - allow `make test-jasmin`, `make reset-jasmin`, `make test-fast`, `docker compose exec -T web poetry *`, `docker compose exec -T web printenv ENABLE_JASMIN`, the wheel diff script, `gh api repos/FoodCoopX/jasmin/*`, and in the fork `make check-backend`, `make poetry-build` and `make dev-up`, called as `make -C <fork>`.
 - **Leftover checkout.** `fcx-jasmin-sync` is a stale worktree from 2026-11-10. Leave it; mention it in the report.
 
 ## Verification
