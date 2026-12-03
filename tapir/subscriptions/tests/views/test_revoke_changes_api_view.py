@@ -431,3 +431,57 @@ class TestRevokeChangesAPIView(TapirIntegrationTest):
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertFalse(SolidarityContribution.objects.exists())
         self.assertFalse(WaitingListEntry.objects.exists())
+
+    def test_post_putOnWaitingListWithSeveralMembers_createsOneWaitingListEntryPerMember(
+        self,
+    ):
+        actor = MemberFactory.create(is_superuser=True)
+        self.client.force_login(actor)
+
+        member_1 = MemberFactory.create(phone_number="017726254538")
+        member_2 = MemberFactory.create(phone_number="017726254539")
+        subscription_1 = SubscriptionFactory.create(
+            admin_confirmed=None,
+            member=member_1,
+            quantity=2,
+            start_date=self.now.date() + datetime.timedelta(days=1),
+        )
+        subscription_2 = SubscriptionFactory.create(
+            admin_confirmed=None,
+            member=member_2,
+            quantity=3,
+            start_date=self.now.date() + datetime.timedelta(days=1),
+        )
+        transaction_1 = CoopShareTransactionFactory.create(
+            admin_confirmed=None,
+            member=member_1,
+            quantity=4,
+            valid_at=self.now.date() + datetime.timedelta(days=1),
+        )
+        transaction_2 = CoopShareTransactionFactory.create(
+            admin_confirmed=None,
+            member=member_2,
+            quantity=6,
+            valid_at=self.now.date() + datetime.timedelta(days=1),
+        )
+
+        url = reverse("subscriptions:revoke_changes")
+        url = f"{url}?subscription_creation_ids={subscription_1.id}&subscription_creation_ids={subscription_2.id}&coop_share_purchase_ids={transaction_1.id}&coop_share_purchase_ids={transaction_2.id}&put_on_waiting_list=true"
+        response = self.client.post(url)
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(2, WaitingListEntry.objects.count())
+
+        entry_1 = WaitingListEntry.objects.get(member=member_1)
+        self.assertEqual(4, entry_1.number_of_coop_shares)
+        self.assertEqual(
+            [(subscription_1.product_id, 2)],
+            [(wish.product_id, wish.quantity) for wish in entry_1.product_wishes.all()],
+        )
+
+        entry_2 = WaitingListEntry.objects.get(member=member_2)
+        self.assertEqual(6, entry_2.number_of_coop_shares)
+        self.assertEqual(
+            [(subscription_2.product_id, 3)],
+            [(wish.product_id, wish.quantity) for wish in entry_2.product_wishes.all()],
+        )

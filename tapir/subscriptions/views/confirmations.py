@@ -474,10 +474,8 @@ class RevokeChangesApiView(APIView):
             actor=request.user,
         )
 
-        if put_on_waiting_list and (
-            len(subscriptions) > 0 or len(share_transactions) > 0
-        ):
-            self.create_waiting_list_entry(
+        if put_on_waiting_list:
+            self.create_waiting_list_entries(
                 subscriptions=subscriptions,
                 share_transactions=share_transactions,
                 cache=cache,
@@ -566,17 +564,39 @@ class RevokeChangesApiView(APIView):
                 ),
             )
 
-    @staticmethod
-    def create_waiting_list_entry(
+    @classmethod
+    def create_waiting_list_entries(
+        cls,
         subscriptions: list[Subscription],
         share_transactions: list[CoopShareTransaction],
         cache: dict,
     ):
-        if len(subscriptions) > 0:
-            member = subscriptions[0].member
-        else:
-            member = share_transactions[0].member
+        members = {subscription.member for subscription in subscriptions} | {
+            share_transaction.member for share_transaction in share_transactions
+        }
+        for member in members:
+            cls.create_waiting_list_entry(
+                member=member,
+                subscriptions=[
+                    subscription
+                    for subscription in subscriptions
+                    if subscription.member_id == member.id
+                ],
+                share_transactions=[
+                    share_transaction
+                    for share_transaction in share_transactions
+                    if share_transaction.member_id == member.id
+                ],
+                cache=cache,
+            )
 
+    @staticmethod
+    def create_waiting_list_entry(
+        member: Member,
+        subscriptions: list[Subscription],
+        share_transactions: list[CoopShareTransaction],
+        cache: dict,
+    ):
         nb_shares = sum(
             [share_transaction.quantity for share_transaction in share_transactions]
         )
