@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 
+from django.db import transaction
 from django.db.models import QuerySet, OuterRef, Subquery
 
 from tapir.accounts.models import TapirUser
@@ -25,20 +26,21 @@ class MemberSolidarityContributionService:
     @classmethod
     def get_member_contribution(
         cls, member_id: str, reference_date: datetime.date, cache: dict
-    ):
+    ) -> Decimal:
         return TapirCache.get_member_solidarity_contribution_at_date(
             member_id=member_id, reference_date=reference_date, cache=cache
         )
 
     @classmethod
+    @transaction.atomic
     def assign_contribution_to_member(
         cls,
         member: Member,
         change_date: datetime.date,
         amount: Decimal,
         cache: dict,
-        actor: TapirUser,
-    ):
+        actor: TapirUser | None,
+    ) -> None:
         member_contributions = SolidarityContribution.objects.filter(
             member_id=member.id
         )
