@@ -140,28 +140,6 @@ class MemberDataToConfirmApiView(APIView):
         return changes_by_member
 
     @classmethod
-    def get_number_of_unconfirmed_changes(cls) -> int:
-        return (
-            UnconfirmedChangesProvider.get_unconfirmed_cancellations()
-            .values("member_id")
-            .union(
-                UnconfirmedChangesProvider.get_unconfirmed_creations().values(
-                    "member_id"
-                ),
-                UnconfirmedChangesProvider.get_unconfirmed_deletions().values(
-                    "user_id"
-                ),
-                UnconfirmedChangesProvider.get_unconfirmed_share_purchases().values(
-                    "member_id"
-                ),
-                UnconfirmedChangesProvider.get_unconfirmed_solidarity_contributions().values(
-                    "member_id"
-                ),
-            )
-            .count()
-        )
-
-    @classmethod
     def group_changes_by_member_and_product_type(
         cls, subscriptions, key: str, changes_by_member: dict
     ):

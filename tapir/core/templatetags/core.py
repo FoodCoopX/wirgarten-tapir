@@ -7,8 +7,8 @@ from django.utils.translation import gettext_lazy as _
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.models import SidebarLinkGroup
-from tapir.subscriptions.views.confirmations import (
-    MemberDataToConfirmApiView,
+from tapir.subscriptions.services.unconfirmed_changes_provider import (
+    UnconfirmedChangesProvider,
 )
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
@@ -176,7 +176,7 @@ def add_admin_links(groups, request, cache: dict):
             display_name=_("Zeichn. und Künd."),
             material_icon="contract_edit",
             url=reverse_lazy("wirgarten:contract_updates"),
-            notification_count=MemberDataToConfirmApiView.get_number_of_unconfirmed_changes(),
+            notification_count=UnconfirmedChangesProvider.get_number_of_members_with_pending_changes(),
         )
 
         waitlist_entries = WaitingListEntry.objects.count()
