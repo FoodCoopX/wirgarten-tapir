@@ -38,6 +38,18 @@ export interface SolidarityContribution {
   readonly updatedAt: Date;
   /**
    *
+   * @type {Date}
+   * @memberof SolidarityContribution
+   */
+  adminConfirmed?: Date | null;
+  /**
+   *
+   * @type {Date}
+   * @memberof SolidarityContribution
+   */
+  autoConfirmed?: Date | null;
+  /**
+   *
    * @type {string}
    * @memberof SolidarityContribution
    */
@@ -72,12 +84,6 @@ export interface SolidarityContribution {
    * @memberof SolidarityContribution
    */
   cancellationTs?: string | null;
-  /**
-   *
-   * @type {Date}
-   * @memberof SolidarityContribution
-   */
-  adminConfirmed?: Date | null;
   /**
    *
    * @type {string}
@@ -118,6 +124,14 @@ export function SolidarityContributionFromJSONTyped(
     id: json["id"] == null ? undefined : json["id"],
     createdAt: new Date(json["created_at"]),
     updatedAt: new Date(json["updated_at"]),
+    adminConfirmed:
+      json["admin_confirmed"] == null
+        ? undefined
+        : new Date(json["admin_confirmed"]),
+    autoConfirmed:
+      json["auto_confirmed"] == null
+        ? undefined
+        : new Date(json["auto_confirmed"]),
     amount: json["amount"],
     startDate: json["start_date"],
     endDate: json["end_date"],
@@ -129,10 +143,6 @@ export function SolidarityContributionFromJSONTyped(
         : json["trial_end_date_override"],
     cancellationTs:
       json["cancellation_ts"] == null ? undefined : json["cancellation_ts"],
-    adminConfirmed:
-      json["admin_confirmed"] == null
-        ? undefined
-        : new Date(json["admin_confirmed"]),
     member: json["member"],
   };
 }
@@ -153,16 +163,20 @@ export function SolidarityContributionToJSONTyped(
 
   return {
     id: value["id"],
+    admin_confirmed:
+      value["adminConfirmed"] == null
+        ? undefined
+        : (value["adminConfirmed"] as any).toISOString(),
+    auto_confirmed:
+      value["autoConfirmed"] == null
+        ? undefined
+        : (value["autoConfirmed"] as any).toISOString(),
     amount: value["amount"],
     start_date: value["startDate"],
     end_date: value["endDate"],
     trial_disabled: value["trialDisabled"],
     trial_end_date_override: value["trialEndDateOverride"],
     cancellation_ts: value["cancellationTs"],
-    admin_confirmed:
-      value["adminConfirmed"] == null
-        ? undefined
-        : (value["adminConfirmed"] as any).toISOString(),
     member: value["member"],
   };
 }

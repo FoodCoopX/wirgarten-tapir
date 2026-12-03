@@ -153,9 +153,15 @@ const ContractUpdatesCard: React.FC = () => {
             </li>
           ))}
           {memberDataToConfirm.solidarityContributions.map((contribution) => (
-            <li key={contribution.id}>
+            <li
+              key={contribution.id}
+              className={contribution.autoConfirmed ? "text-warning" : ""}
+            >
               Solidarbeitrag: {formatCurrency(Number(contribution.amount))} pro
               Monat ab {formatDateNumeric(contribution.startDate)}
+              {contribution.autoConfirmed
+                ? " (automatische Bestätigung schon versendet)"
+                : ""}
             </li>
           ))}
         </ul>

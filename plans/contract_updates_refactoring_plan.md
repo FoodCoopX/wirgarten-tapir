@@ -7,7 +7,7 @@ Tick a box right after finishing the step.
 
 - [x] Step 1 — `UnconfirmedChangesProvider`: per-member pending changes, fingerprint, badge count
 - [x] Step 2 — `MemberChangesSelectionValidator`
-- [ ] Step 3a — auto-confirmation of solidarity contributions
+- [x] Step 3a — auto-confirmation of solidarity contributions
 - [ ] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
 - [ ] Step 4 — list view on the provider, with fingerprint
 - [ ] Step 5 — confirm view `confirm_member_changes`
@@ -131,6 +131,16 @@ Every step leaves the app working end to end: the frontend switches to a new end
 - `AutomaticConfirmationManager`: contributions block; rename the entry point and its caller. It still passes IDs to the old sender (contributions aren't in the mail yet; the mail itself is still broken until 3b).
 - Frontend: contribution lines show "(automatische Bestätigung schon versendet)" when `autoConfirmed` is set (regenerate the client for the new field).
 - Tests in `test_automatic_confirmation_manager.py`: contribution before / after the deadline; already admin-confirmed contribution untouched.
+- The celery task is renamed `automatic_confirmation` (was `automatic_confirmation_subscriptions_and_share_purchases`), matching its beat entry in `tapir/settings/deployment.py`.
+- Review order:
+  1. `tapir/solidarity_contribution/models.py`
+  2. `tapir/solidarity_contribution/migrations/0012_solidaritycontribution_auto_confirmed.py`
+  3. `tapir/subscriptions/services/automatic_confirmation_manager.py`
+  4. `tapir/subscriptions/tests/services/test_automatic_confirmation_manager.py`
+  5. `tapir/subscriptions/tasks.py`
+  6. `tapir/settings/deployment.py`
+  7. `src_frontend/contract_updates/ContractUpdatesCard.tsx`
+  8. Generated: `schema.yml`, `.schema.hash`, `src_frontend/api-client/models/SolidarityContribution.ts`
 
 ### Step 3b — mail sender methods, auto-confirmation mail fix, tokens, drafts
 - Rename `OrderConfirmationMailSender` → `OrderMailSender` (update the existing callers' imports).

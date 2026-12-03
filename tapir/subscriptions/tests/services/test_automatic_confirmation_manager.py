@@ -4,6 +4,9 @@ from unittest.mock import patch, Mock
 from tapir.mail.services.shortcuts import make_timezone_aware
 
 from tapir.configuration.models import TapirParameter
+from tapir.solidarity_contribution.tests.factories import (
+    SolidarityContributionFactory,
+)
 from tapir.subscriptions.services.automatic_confirmation_manager import (
     AutomaticConfirmationManager,
 )
@@ -59,7 +62,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             start_date=self.yesterday,
         )
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=subscription_1, admin_confirmed=confirmation_time, auto_confirmed=None
@@ -105,7 +108,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             valid_at=self.yesterday,
         )
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=transaction_1, admin_confirmed=confirmation_time, auto_confirmed=None
@@ -137,7 +140,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             start_date=datetime.date(year=2025, month=1, day=19),
         )
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=subscription, admin_confirmed=None, auto_confirmed=None
@@ -162,7 +165,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
         )
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=transaction, admin_confirmed=None, auto_confirmed=None
@@ -190,7 +193,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             key=ParameterKeys.MEMBER_PICKUP_LOCATION_CHANGE_UNTIL
         ).update(value=3)
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=subscription, admin_confirmed=None, auto_confirmed=self.now
@@ -219,7 +222,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             key=ParameterKeys.MEMBER_PICKUP_LOCATION_CHANGE_UNTIL
         ).update(value=3)
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=transaction, admin_confirmed=None, auto_confirmed=self.now
@@ -243,7 +246,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             start_date=datetime.date(year=2025, month=1, day=16),
         )
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=subscription, admin_confirmed=None, auto_confirmed=self.now
@@ -268,7 +271,7 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
         )
 
-        AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
 
         self.refresh_object_and_check_timestamps(
             obj=transaction, admin_confirmed=None, auto_confirmed=self.now
@@ -276,6 +279,79 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
 
         mock_send_confirmation_mail_if_necessary.assert_called_once_with(
             confirm_creation_ids=[], confirm_purchase_ids=[transaction.id]
+        )
+
+    @patch.object(
+        OrderConfirmationMailSender,
+        "send_confirmation_mail_if_necessary",
+        autospec=True,
+    )
+    def test_confirm_contributionsAlreadyConfirmed_confirmationTimestampNotUpdated(
+        self, _: Mock
+    ):
+        confirmation_time = make_timezone_aware(
+            datetime.datetime(year=2024, month=12, day=25)
+        )
+        contribution_1 = SolidarityContributionFactory.create(
+            admin_confirmed=confirmation_time, start_date=self.yesterday
+        )
+        contribution_2 = SolidarityContributionFactory.create(
+            admin_confirmed=None,
+            auto_confirmed=confirmation_time,
+            start_date=self.yesterday,
+        )
+
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
+
+        self.refresh_object_and_check_timestamps(
+            obj=contribution_1, admin_confirmed=confirmation_time, auto_confirmed=None
+        )
+        self.refresh_object_and_check_timestamps(
+            obj=contribution_2, admin_confirmed=None, auto_confirmed=confirmation_time
+        )
+
+    @patch.object(
+        OrderConfirmationMailSender,
+        "send_confirmation_mail_if_necessary",
+        autospec=True,
+    )
+    def test_confirm_contributionStartsAfterThreshold_confirmationTimestampNotUpdated(
+        self, _: Mock
+    ):
+        contribution = SolidarityContributionFactory.create(
+            admin_confirmed=None,
+            auto_confirmed=None,
+            start_date=datetime.date(year=2025, month=1, day=19),
+        )
+
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
+
+        self.refresh_object_and_check_timestamps(
+            obj=contribution, admin_confirmed=None, auto_confirmed=None
+        )
+
+    @patch.object(
+        OrderConfirmationMailSender,
+        "send_confirmation_mail_if_necessary",
+        autospec=True,
+    )
+    def test_confirm_contributionStartsBeforeThreshold_confirmationTimestampUpdated(
+        self, _: Mock
+    ):
+        contribution = SolidarityContributionFactory.create(
+            admin_confirmed=None,
+            auto_confirmed=None,
+            start_date=datetime.date(year=2025, month=1, day=19),
+        )
+        # thursday
+        TapirParameter.objects.filter(
+            key=ParameterKeys.MEMBER_PICKUP_LOCATION_CHANGE_UNTIL
+        ).update(value=3)
+
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
+
+        self.refresh_object_and_check_timestamps(
+            obj=contribution, admin_confirmed=None, auto_confirmed=self.now
         )
 
     def refresh_object_and_check_timestamps(self, obj, admin_confirmed, auto_confirmed):

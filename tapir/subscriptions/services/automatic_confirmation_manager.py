@@ -1,6 +1,7 @@
 import datetime
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.subscriptions.services.order_confirmation_mail_sender import (
     OrderConfirmationMailSender,
 )
@@ -12,7 +13,7 @@ from tapir.wirgarten.utils import get_today, get_now
 
 class AutomaticConfirmationManager:
     @classmethod
-    def confirm_subscriptions_and_coop_share_purchases_if_necessary(cls):
+    def auto_confirm_pending_changes_if_necessary(cls):
         cache = {}
 
         subscriptions = Subscription.objects.filter(
@@ -36,6 +37,16 @@ class AutomaticConfirmationManager:
         CoopShareTransaction.objects.filter(id__in=transactions_ids_to_confirm).update(
             auto_confirmed=get_now(cache=cache)
         )
+
+        contributions = SolidarityContribution.objects.filter(
+            admin_confirmed__isnull=True, auto_confirmed__isnull=True
+        )
+        contributions_ids_to_confirm = cls.get_objects_ids_to_confirm(
+            objects=contributions, field_name="start_date", cache=cache
+        )
+        SolidarityContribution.objects.filter(
+            id__in=contributions_ids_to_confirm
+        ).update(auto_confirmed=get_now(cache=cache))
 
         OrderConfirmationMailSender.send_confirmation_mail_if_necessary(
             confirm_creation_ids=subscriptions_ids_to_confirm,

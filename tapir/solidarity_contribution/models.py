@@ -3,10 +3,10 @@ from django.db import models
 from tapir.accounts.models import TapirUser
 from tapir.core.models import TapirModel
 from tapir.log.models import LogEntry
-from tapir.wirgarten.models import Member
+from tapir.wirgarten.models import Member, AdminConfirmableMixin
 
 
-class SolidarityContribution(TapirModel):
+class SolidarityContribution(TapirModel, AdminConfirmableMixin):
     member = models.ForeignKey(Member, on_delete=models.CASCADE)
     amount = models.DecimalField(decimal_places=2, max_digits=12)
     start_date = models.DateField()
@@ -14,7 +14,6 @@ class SolidarityContribution(TapirModel):
     trial_disabled = models.BooleanField(default=False)
     trial_end_date_override = models.DateField(null=True)
     cancellation_ts = models.DateField(null=True)
-    admin_confirmed = models.DateTimeField(null=True)
 
     def __str__(self):
         return f"{self.member} - {self.amount} - {self.start_date} - {self.end_date}"

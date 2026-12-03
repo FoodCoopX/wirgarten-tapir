@@ -18305,6 +18305,14 @@ components:
           type: string
           format: date-time
           readOnly: true
+        admin_confirmed:
+          type: string
+          format: date-time
+          nullable: true
+        auto_confirmed:
+          type: string
+          format: date-time
+          nullable: true
         amount:
           type: string
           format: decimal
@@ -18324,10 +18332,6 @@ components:
         cancellation_ts:
           type: string
           format: date
-          nullable: true
-        admin_confirmed:
-          type: string
-          format: date-time
           nullable: true
         member:
           type: string
