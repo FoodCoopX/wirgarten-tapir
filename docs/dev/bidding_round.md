@@ -173,9 +173,12 @@ Validation and persistence are split: `BiddingRoundValidator` checks creation, p
 configuration changes, `BiddingRoundConfigService.update_round_config` applies a **full** payload
 (`name`, `comment`, `start_at`, `end_at`, `product_type_id`, `bidding_procedure`, `bid_levels`,
 `include_auto_renewed`, `target_amount_per_year`, `prices`), and `BiddingRoundService` owns
-creation, lifecycle and bid writes. `growing_period_id` is required on create. The bid quantity
-range is enforced by `BidSubmitSerializer` and `BidValidator`; there is no database check
-constraint for it.
+creation, lifecycle and bid writes. `growing_period_id` and `product_type_id` are required on
+create; there is no fallback to the only product type with capacity. The bid quantity range is
+enforced by `BidSubmitSerializer` and `BidValidator`, `amount_1` is required on a member bid, and
+`quantity` defaults to 1. There is no database check constraint for the range. `start_at`,
+`comment`, `target_amount_per_year` and `prices` stay optional on create: the round starts in
+`configuration`, and `start_round` enforces the target amount and at least one price with a size.
 
 ```mermaid
 stateDiagram-v2
