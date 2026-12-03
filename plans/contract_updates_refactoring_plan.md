@@ -13,7 +13,7 @@ Tick a box right after finishing the step.
 - [x] Step 5 — confirm view `confirm_member_changes`
 - [x] Step 6a — revoke view `revoke_member_changes`: rejection rules
 - [x] Step 6b — revoke view: revoking, mails, log entries, waiting list; old revoke view removed
-- [ ] Step 7 — manual check with seeded data
+- [x] Step 7 — manual check with seeded data
 - [ ] Step 8 — consider a follow-up plan for association memberships and deposits
 - [ ] Step 9 — consider fixing the parent link in `MemberFactory.build()` and similar factories
 
@@ -223,6 +223,8 @@ Every step leaves the app working end to end: the frontend switches to a new end
 
 ### Step 7 — manual check
 Extend `/tmp/claude-1000/s/455180690454/scratchpad/seed_contract_updates.py` with: a member contract change (cancel + new subscription), a pure pending cancellation, a deletion log entry. Check in the browser: confirm, revoke, revoke blocked per reason, 409 after changing a member's contribution in a second tab.
+- Done: seed script at `/tmp/claude-1000/s/254713957184/scratchpad/seed_contract_updates.py`; contract change and pure cancellation use 15.12.2026 (no local subscription runs across 01.01.2027). The local DB needed `migrate` for `0012_solidaritycontribution_auto_confirmed`. The 409 was triggered by saving the contribution from a shell instead of a second tab.
+- Results: revoke button disabled with the cancellation text for the deletion log entry, the contract change and the pure cancellation, and with the started-items text for the started contribution; confirming the pure cancellation removed the row; revoking Felipe Calvo deleted subscription and shares and wrote both log entries; 409 toast names the member, selection cleared, list reloaded.
 
 ### Step 8 — association memberships and deposits
 Consider writing a new plan to bring `AssociationMembership` and `AssociationDepositTransaction` into the confirm/revoke flow. Today they have no admin confirmation, don't appear in the card, and stay in place when an association member's order is revoked. Open questions for that plan:
