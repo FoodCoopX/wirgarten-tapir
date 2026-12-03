@@ -53,8 +53,8 @@ Shared fixture: the Jasmin `Tenant` with `schema_name=settings.JASMIN_TENANT_SCH
 
 ## Phase 4: CI
 
-`.github/workflows/tests.yml`: new job `test-jasmin`.
-- `if: github.event_name != 'pull_request'`, so it runs on push to master and on dispatch.
+`.github/workflows/tests-jasmin.yml`: new workflow with job `test-jasmin`.
+- Triggers: push to master and `workflow_dispatch`, so it doesn't show up on PRs.
 - Command: `docker compose run -e ENABLE_JASMIN=1 web make test-jasmin`.
 - No coverage upload; Sonar keeps using the main job.
 
