@@ -1,9 +1,11 @@
 import datetime
 
+from django.db.models import Model, QuerySet
+
 from tapir.configuration.parameter import get_parameter_value
 from tapir.solidarity_contribution.models import SolidarityContribution
-from tapir.subscriptions.services.order_confirmation_mail_sender import (
-    OrderConfirmationMailSender,
+from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
+    PendingChangesDecisionMailSender,
 )
 from tapir.wirgarten.models import Subscription, CoopShareTransaction
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -18,49 +20,52 @@ class AutomaticConfirmationManager:
 
         subscriptions = Subscription.objects.filter(
             admin_confirmed__isnull=True, auto_confirmed__isnull=True
-        )
-        subscriptions_ids_to_confirm = cls.get_objects_ids_to_confirm(
+        ).select_related("product__type")
+        subscriptions_to_confirm = cls.get_objects_to_confirm(
             objects=subscriptions, field_name="start_date", cache=cache
         )
-        Subscription.objects.filter(id__in=subscriptions_ids_to_confirm).update(
-            auto_confirmed=get_now(cache=cache)
-        )
+        Subscription.objects.filter(
+            id__in=[subscription.id for subscription in subscriptions_to_confirm]
+        ).update(auto_confirmed=get_now(cache=cache))
 
         transactions = CoopShareTransaction.objects.filter(
             admin_confirmed__isnull=True,
             auto_confirmed__isnull=True,
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
         )
-        transactions_ids_to_confirm = cls.get_objects_ids_to_confirm(
+        transactions_to_confirm = cls.get_objects_to_confirm(
             objects=transactions, field_name="valid_at", cache=cache
         )
-        CoopShareTransaction.objects.filter(id__in=transactions_ids_to_confirm).update(
-            auto_confirmed=get_now(cache=cache)
-        )
+        CoopShareTransaction.objects.filter(
+            id__in=[transaction.id for transaction in transactions_to_confirm]
+        ).update(auto_confirmed=get_now(cache=cache))
 
         contributions = SolidarityContribution.objects.filter(
             admin_confirmed__isnull=True, auto_confirmed__isnull=True
         )
-        contributions_ids_to_confirm = cls.get_objects_ids_to_confirm(
+        contributions_to_confirm = cls.get_objects_to_confirm(
             objects=contributions, field_name="start_date", cache=cache
         )
         SolidarityContribution.objects.filter(
-            id__in=contributions_ids_to_confirm
+            id__in=[contribution.id for contribution in contributions_to_confirm]
         ).update(auto_confirmed=get_now(cache=cache))
 
-        OrderConfirmationMailSender.send_confirmation_mail_if_necessary(
-            confirm_creation_ids=subscriptions_ids_to_confirm,
-            confirm_purchase_ids=transactions_ids_to_confirm,
+        PendingChangesDecisionMailSender.send_confirmation_mails(
+            subscriptions=subscriptions_to_confirm,
+            share_transactions=transactions_to_confirm,
+            solidarity_contributions=contributions_to_confirm,
         )
 
     @classmethod
-    def get_objects_ids_to_confirm(cls, objects, field_name: str, cache: dict):
-        objects_ids_to_confirm = []
+    def get_objects_to_confirm[T: Model](
+        cls, objects: QuerySet[T], field_name: str, cache: dict
+    ) -> list[T]:
+        objects_to_confirm = []
         today = get_today(cache=cache)
         for obj in objects:
             object_valid_at = getattr(obj, field_name)
             if object_valid_at < today:
-                objects_ids_to_confirm.append(obj.id)
+                objects_to_confirm.append(obj)
                 continue
 
             first_delivery_after_validity = get_next_delivery_date(
@@ -80,6 +85,6 @@ class AutomaticConfirmationManager:
                 )
 
             if date_after_which_the_object_must_be_confirmed < today:
-                objects_ids_to_confirm.append(obj.id)
+                objects_to_confirm.append(obj)
 
-        return objects_ids_to_confirm
+        return objects_to_confirm

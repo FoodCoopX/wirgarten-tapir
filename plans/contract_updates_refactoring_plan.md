@@ -8,13 +8,14 @@ Tick a box right after finishing the step.
 - [x] Step 1 — `UnconfirmedChangesProvider`: per-member pending changes, fingerprint, badge count
 - [x] Step 2 — `MemberChangesSelectionValidator`
 - [x] Step 3a — auto-confirmation of solidarity contributions
-- [ ] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
+- [x] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
 - [ ] Step 4 — list view on the provider, with fingerprint
 - [ ] Step 5 — confirm view `confirm_member_changes`
 - [ ] Step 6a — revoke view `revoke_member_changes`: rejection rules
 - [ ] Step 6b — revoke view: revoking, mails, log entries, waiting list; old revoke view removed
 - [ ] Step 7 — manual check with seeded data
 - [ ] Step 8 — consider a follow-up plan for association memberships and deposits
+- [ ] Step 9 — consider fixing the parent link in `MemberFactory.build()` and similar factories
 
 ## Code principles
 - The main goal is readability for humans.
@@ -95,9 +96,9 @@ Today `AutomaticConfirmationManager` only auto-confirms subscription creations a
 - `get_objects_ids_to_confirm` returns the objects instead of IDs, so the mail gets the objects it just confirmed. The entry point `confirm_subscriptions_and_coop_share_purchases_if_necessary` is renamed `auto_confirm_pending_changes_if_necessary` (caller `tapir/subscriptions/tasks.py:18`).
 
 ### Mails
-`OrderConfirmationMailSender` is renamed `OrderMailSender` (it sends both mails) and takes objects:
-- `send_confirmation_mails(subscriptions, share_transactions, solidarity_contributions, cache)` → `ORDER_CONFIRMED_BY_ADMIN`.
-- `send_revocation_mails(subscriptions, share_transactions, solidarity_contributions, cache)` → `ORDER_REVOKED` (moved out of the revoke view).
+`OrderConfirmationMailSender` is renamed `PendingChangesDecisionMailSender` (it sends both mails) and takes objects:
+- `send_confirmation_mails(subscriptions, share_transactions, solidarity_contributions)` → `ORDER_CONFIRMED_BY_ADMIN`.
+- `send_revocation_mails(subscriptions, share_transactions, solidarity_contributions)` → `ORDER_REVOKED` (moved out of the revoke view).
 - Both group by member; one mail per member with anything in the lists; tokens `contract_list`, `number_of_coop_shares` plus `TokenBuilderCoopEntry.build_mail_tokens_for_solidarity_contribution` of the member's earliest contribution.
 - `send_confirmation_mail_if_necessary`, `build_data_by_member` and `skip_auto_confirmed` are removed once their last caller is gone (steps 5 and 6b). Callers choose:
   - Admin confirm: creations, share purchases and contributions with `auto_confirmed is None`.
@@ -143,13 +144,24 @@ Every step leaves the app working end to end: the frontend switches to a new end
   8. Generated: `schema.yml`, `.schema.hash`, `src_frontend/api-client/models/SolidarityContribution.ts`
 
 ### Step 3b — mail sender methods, auto-confirmation mail fix, tokens, drafts
-- Rename `OrderConfirmationMailSender` → `OrderMailSender` (update the existing callers' imports).
+- Rename `OrderConfirmationMailSender` → `PendingChangesDecisionMailSender` (update the existing callers' imports).
 - Add `send_confirmation_mails` and `send_revocation_mails` taking objects. The old `send_confirmation_mail_if_necessary` / `build_data_by_member` stay for the old confirm and revoke views.
 - `AutomaticConfirmationManager`: `get_objects_ids_to_confirm` returns objects; it calls `send_confirmation_mails` with the subscriptions, shares and contributions it just auto-confirmed (fixes bug 2).
 - `tapirmail.py`: solidarity tokens on `ORDER_CONFIRMED_BY_ADMIN`; both drafts.
 - Tests:
-  - `order_mail_sender/`, one file per new method (the old `test_order_confirmation_mail_sender.py` stays until its methods are deleted).
+  - `pending_changes_decision_mail_sender/`, one file per new method (the old `test_order_confirmation_mail_sender.py` stays until its methods are deleted).
   - `test_automatic_confirmation_manager.py`: one test without mocking the sender asserting `TransactionalTrigger.fire_action` gets the auto-confirmed member with subscription, shares and contribution tokens.
+- Done differently: the module is renamed too (`pending_changes_decision_mail_sender.py`); the new methods take no `cache` (nothing needs it); `get_objects_ids_to_confirm` is renamed `get_objects_to_confirm`.
+- Review order:
+  1. `tapir/subscriptions/services/pending_changes_decision_mail_sender.py`
+  2. `tapir/subscriptions/tests/services/pending_changes_decision_mail_sender/test_send_confirmation_mails.py`
+  3. `tapir/subscriptions/tests/services/pending_changes_decision_mail_sender/test_send_revocation_mails.py`
+  4. `tapir/subscriptions/services/automatic_confirmation_manager.py`
+  5. `tapir/subscriptions/tests/services/test_automatic_confirmation_manager.py`
+  6. `tapir/wirgarten/tapirmail.py`
+  7. `tapir/wirgarten/email_drafts/order_confirmed_by_admin.mjml`
+  8. `tapir/wirgarten/email_drafts/order_revoked.mjml`
+  9. Import renames only: `tapir/subscriptions/views/confirmations.py`, `tapir/subscriptions/tests/services/test_order_confirmation_mail_sender.py`, `tapir/subscriptions/tests/views/test_confirm_subscription_changes_view.py`
 
 ### Step 4 — list view
 - `MemberDataToConfirmApiView` uses `get_pending_changes_by_member(None)`; `build_data_to_confirm_for_member` and `classify_changes` take a `MemberPendingChanges`; `MemberDataToConfirmSerializer` gains `fingerprint`.
@@ -159,7 +171,7 @@ Every step leaves the app working end to end: the frontend switches to a new end
 
 ### Step 5 — confirm view
 - `ConfirmMemberChangesApiView`: load pending changes for the selected members, `validate_fingerprints`, one update per kind, `send_confirmation_mails` with the items that have no `auto_confirmed`.
-- Delete `ConfirmSubscriptionChangesView`, `apply_confirmation`, and `OrderMailSender.send_confirmation_mail_if_necessary` with its tests.
+- Delete `ConfirmSubscriptionChangesView`, `apply_confirmation`, and `PendingChangesDecisionMailSender.send_confirmation_mail_if_necessary` with its tests.
 - Frontend (`ContractUpdatesCard.tsx`): confirm sends `{memberId, fingerprint}` per selected row to `confirm_member_changes`; remove `getCancellationIdsToConfirm`, `getSharePurchaseIdsToConfirm`, `getDeletionIdsToConfirm` (and whatever else only confirm used); on error show the toast and reload the list.
 - Tests: rewrite `test_confirm_subscription_changes_view.py` as `test_confirm_member_changes_api_view.py`: 403 for non-admins; 409 on mismatch confirms nothing; default confirms all five kinds and calls the sender with only non-auto-confirmed creations, shares and contributions.
 
@@ -169,7 +181,7 @@ Every step leaves the app working end to end: the frontend switches to a new end
 
 ### Step 6b — revoke view: revoking
 - Success path: mails through `send_revocation_mails` unless waiting list, delete open share payments, delete creations/shares/contributions, log entries (subscriptions, shares, contributions), waiting-list entries per member.
-- Delete `RevokeChangesApiView`, `get_objects_to_delete_or_404`, `OrderMailSender.build_data_by_member` and `test_revoke_changes_api_view.py`.
+- Delete `RevokeChangesApiView`, `get_objects_to_delete_or_404`, `PendingChangesDecisionMailSender.build_data_by_member` and `test_revoke_changes_api_view.py`.
 - Frontend (`ContractUpdatesCard.tsx`): revoke sends `{memberId, fingerprint}` per selected row plus `putOnWaitingList` to `revoke_member_changes`; remove the remaining ID collectors and `isAtLeastOneCancellationSelected`/`alert`; disable the revoke button when a selected row has `subscriptionCancellations`, `subscriptionChanges` or `subscriptionsDeleted` (button text names the reason, like the existing "Nur zukünftige Zeichnungen können widerrufen werden"); on error show the toast and reload the list. `ConfirmRevokeModal.tsx` unchanged apart from props if needed.
 - Tests: move the behaviour tests from `test_revoke_changes_api_view.py` into `test_revoke_member_changes_api_view.py`, keeping coverage of: open share payments deleted (exported kept); one waiting-list entry per member; contribution-only revoke writes the log entry (12 → 0) and sends the mail with solidarity tokens; contribution-only + waiting list creates no entry; mails not sent with waiting list.
 
@@ -183,6 +195,18 @@ Consider writing a new plan to bring `AssociationMembership` and `AssociationDep
 - Log entry on revoke (`AssociationMembershipDeletedLogEntry` exists).
 - Existing never-confirmed memberships and deposits: mark as confirmed in the migration?
 - Mail tokens and drafts.
+
+### Step 9 — parent link in built factories
+`MemberFactory.build()` leaves `tapiruser_ptr_id` (Member's primary key, multi-table inheritance) at `None`, so objects built with `member=member` get `member_id=None`. Consider declaring the ID in the factory and deriving the parent link from it:
+
+```python
+id = factory.Sequence(lambda n: f"{n:010d}")
+tapiruser_ptr_id = factory.SelfAttribute("id")
+```
+
+- Check the other factories of models with multi-table inheritance for the same issue.
+- Remove `_build_member` from `tapir/subscriptions/tests/services/pending_changes_decision_mail_sender/test_send_*.py` afterwards.
+- Run the whole suite: every test creating members goes through these factories.
 
 ## Out of scope
 - Member account / member list after a full revoke (issue 1472 point 3, separate issue).

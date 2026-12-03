@@ -1,7 +1,12 @@
 import datetime
+from decimal import Decimal
 from unittest.mock import patch, Mock
 
 from tapir.mail.services.shortcuts import make_timezone_aware
+from tapir.mail.triggers.transactional_trigger import (
+    TransactionalTrigger,
+    TransactionalTriggerData,
+)
 
 from tapir.configuration.models import TapirParameter
 from tapir.solidarity_contribution.tests.factories import (
@@ -10,15 +15,17 @@ from tapir.solidarity_contribution.tests.factories import (
 from tapir.subscriptions.services.automatic_confirmation_manager import (
     AutomaticConfirmationManager,
 )
-from tapir.subscriptions.services.order_confirmation_mail_sender import (
-    OrderConfirmationMailSender,
+from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
+    PendingChangesDecisionMailSender,
 )
+from tapir.wirgarten.mail_events import Events
 from tapir.wirgarten.models import CoopShareTransaction
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     SubscriptionFactory,
     CoopShareTransactionFactory,
+    MemberFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
@@ -40,12 +47,12 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
         self.yesterday = self.now.date() - datetime.timedelta(days=1)
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_subscriptionsAlreadyConfirmed_confirmationTimestampNotUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         confirmation_time = make_timezone_aware(
             datetime.datetime(year=2024, month=12, day=25)
@@ -76,17 +83,17 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             auto_confirmed=confirmation_time,
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[], confirm_purchase_ids=[]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[], share_transactions=[], solidarity_contributions=[]
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_transactionsAlreadyConfirmed_confirmationTimestampNotUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         confirmation_time = make_timezone_aware(
             datetime.datetime(year=2024, month=12, day=25)
@@ -122,17 +129,17 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             auto_confirmed=confirmation_time,
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[], confirm_purchase_ids=[]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[], share_transactions=[], solidarity_contributions=[]
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_subscriptionStartsAfterThreshold_confirmationTimestampNotUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         subscription = SubscriptionFactory.create(
             admin_confirmed=None,
@@ -146,17 +153,17 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             obj=subscription, admin_confirmed=None, auto_confirmed=None
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[], confirm_purchase_ids=[]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[], share_transactions=[], solidarity_contributions=[]
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_transactionStartsAfterThreshold_confirmationTimestampNotUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         transaction = CoopShareTransactionFactory.create(
             admin_confirmed=None,
@@ -171,17 +178,17 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             obj=transaction, admin_confirmed=None, auto_confirmed=None
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[], confirm_purchase_ids=[]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[], share_transactions=[], solidarity_contributions=[]
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_subscriptionStartsBeforeThreshold_confirmationTimestampUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         subscription = SubscriptionFactory.create(
             admin_confirmed=None,
@@ -199,17 +206,19 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             obj=subscription, admin_confirmed=None, auto_confirmed=self.now
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[subscription.id], confirm_purchase_ids=[]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[subscription],
+            share_transactions=[],
+            solidarity_contributions=[],
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_transactionStartsBeforeThreshold_confirmationTimestampUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         transaction = CoopShareTransactionFactory.create(
             admin_confirmed=None,
@@ -228,17 +237,19 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             obj=transaction, admin_confirmed=None, auto_confirmed=self.now
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[], confirm_purchase_ids=[transaction.id]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[],
+            share_transactions=[transaction],
+            solidarity_contributions=[],
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_subscriptionStartsAfterThresholdButInThePast_confirmationTimestampUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         subscription = SubscriptionFactory.create(
             admin_confirmed=None,
@@ -252,17 +263,19 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             obj=subscription, admin_confirmed=None, auto_confirmed=self.now
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[subscription.id], confirm_purchase_ids=[]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[subscription],
+            share_transactions=[],
+            solidarity_contributions=[],
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_transactionStartsAfterThresholdButInThePast_confirmationTimestampUpdated(
-        self, mock_send_confirmation_mail_if_necessary: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         transaction = CoopShareTransactionFactory.create(
             admin_confirmed=None,
@@ -277,13 +290,15 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
             obj=transaction, admin_confirmed=None, auto_confirmed=self.now
         )
 
-        mock_send_confirmation_mail_if_necessary.assert_called_once_with(
-            confirm_creation_ids=[], confirm_purchase_ids=[transaction.id]
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[],
+            share_transactions=[transaction],
+            solidarity_contributions=[],
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_contributionsAlreadyConfirmed_confirmationTimestampNotUpdated(
@@ -311,8 +326,8 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_contributionStartsAfterThreshold_confirmationTimestampNotUpdated(
@@ -331,12 +346,12 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
-        "send_confirmation_mail_if_necessary",
+        PendingChangesDecisionMailSender,
+        "send_confirmation_mails",
         autospec=True,
     )
     def test_confirm_contributionStartsBeforeThreshold_confirmationTimestampUpdated(
-        self, _: Mock
+        self, mock_send_confirmation_mails: Mock
     ):
         contribution = SolidarityContributionFactory.create(
             admin_confirmed=None,
@@ -352,6 +367,60 @@ class TestAutomaticConfirmationManager(TapirIntegrationTest):
 
         self.refresh_object_and_check_timestamps(
             obj=contribution, admin_confirmed=None, auto_confirmed=self.now
+        )
+
+        mock_send_confirmation_mails.assert_called_once_with(
+            subscriptions=[],
+            share_transactions=[],
+            solidarity_contributions=[contribution],
+        )
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_confirm_default_sendsConfirmationMailWithAllAutoConfirmedItems(
+        self, mock_fire_action: Mock
+    ):
+        member = MemberFactory.create()
+        SubscriptionFactory.create(
+            member=member,
+            admin_confirmed=None,
+            auto_confirmed=None,
+            start_date=self.yesterday,
+            quantity=2,
+            product__name="Product 1",
+        )
+        CoopShareTransactionFactory.create(
+            member=member,
+            admin_confirmed=None,
+            auto_confirmed=None,
+            valid_at=self.yesterday,
+            quantity=3,
+            transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
+        )
+        SolidarityContributionFactory.create(
+            member=member,
+            admin_confirmed=None,
+            auto_confirmed=None,
+            start_date=self.yesterday,
+            amount=Decimal("12.50"),
+        )
+
+        AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()
+
+        self.assert_mail_event_has_been_triggered(
+            mock_fire_action=mock_fire_action, key=Events.ORDER_CONFIRMED_BY_ADMIN
+        )
+        mock_fire_action.assert_called_once()
+        trigger_data: TransactionalTriggerData = mock_fire_action.call_args.kwargs[
+            "trigger_data"
+        ]
+        self.assertEqual(member.id, trigger_data.recipient_id_in_base_queryset)
+        self.assertIn("2 × Product 1", trigger_data.token_data["contract_list"])
+        self.assertEqual(3, trigger_data.token_data["number_of_coop_shares"])
+        self.assertEqual(
+            "12,50", trigger_data.token_data["solidarity_contribution_amount"]
+        )
+        self.assertEqual(
+            "16.01.2025", trigger_data.token_data["solidarity_contribution_start_date"]
         )
 
     def refresh_object_and_check_timestamps(self, obj, admin_confirmed, auto_confirmed):

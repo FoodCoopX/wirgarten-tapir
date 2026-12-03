@@ -12,7 +12,8 @@ _________________ <br /><br />
 
 du hattest folgende Bestellung bei uns aufgegeben. <br />
 {{Bestellung widerrufen.Vertragsliste}} <br />
-{{Bestellung widerrufen.Anzahl an GenoAnteile}} <br /> <br />
+{{Bestellung widerrufen.Anzahl an GenoAnteile}} <br />
+Solidarbeitrag: {{Bestellung widerrufen.Solidarbeitrag - Betrag}} pro Monat ab dem {{Bestellung widerrufen.Solidarbeitrag - Startdatum}} <br /> <br />
 
 Leider können wir dir deine Bestellung nicht bestätigen. <br /><br />
 
@@ -28,6 +29,8 @@ __________________ <br /><br />
 Folgende Token sind hier relevant: <br />
 {{Bestellung widerrufen.Vertragsliste}} <br />
 {{Bestellung widerrufen.Anzahl an GenoAnteile}} <br />
+{{Bestellung widerrufen.Solidarbeitrag - Betrag}} <br />
+{{Bestellung widerrufen.Solidarbeitrag - Startdatum}} <br />
             </mj-text>
         </mj-column>
     </mj-section>

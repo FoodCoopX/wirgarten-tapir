@@ -6,8 +6,8 @@ from rest_framework import status
 from tapir.solidarity_contribution.tests.factories import (
     SolidarityContributionFactory,
 )
-from tapir.subscriptions.services.order_confirmation_mail_sender import (
-    OrderConfirmationMailSender,
+from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
+    PendingChangesDecisionMailSender,
 )
 from tapir.wirgarten.models import Subscription, SubscriptionChangeLogEntry
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -114,7 +114,7 @@ class TestConfirmSubscriptionChangesView(TapirIntegrationTest):
         )
 
     @patch.object(
-        OrderConfirmationMailSender,
+        PendingChangesDecisionMailSender,
         "send_confirmation_mail_if_necessary",
         autospec=True,
     )

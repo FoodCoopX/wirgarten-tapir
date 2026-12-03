@@ -7,8 +7,8 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
-from tapir.subscriptions.services.order_confirmation_mail_sender import (
-    OrderConfirmationMailSender,
+from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
+    PendingChangesDecisionMailSender,
 )
 from tapir.wirgarten.mail_events import Events
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -20,7 +20,7 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-class TestOrderConfirmationMailSender(TapirIntegrationTest):
+class TestPendingChangesDecisionMailSender(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
@@ -52,7 +52,7 @@ class TestOrderConfirmationMailSender(TapirIntegrationTest):
             member=member_4, auto_confirmed=make_timezone_aware(datetime.datetime.now())
         )
 
-        OrderConfirmationMailSender.send_confirmation_mail_if_necessary(
+        PendingChangesDecisionMailSender.send_confirmation_mail_if_necessary(
             confirm_creation_ids=[
                 subscription_member_1.id,
                 subscription_member_2.id,

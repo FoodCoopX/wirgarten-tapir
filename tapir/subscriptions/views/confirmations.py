@@ -29,8 +29,8 @@ from tapir.subscriptions.serializers import (
     MemberDataToConfirmSerializer,
     ConfirmSubscriptionChangesRequestSerializer,
 )
-from tapir.subscriptions.services.order_confirmation_mail_sender import (
-    OrderConfirmationMailSender,
+from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
+    PendingChangesDecisionMailSender,
 )
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.subscriptions.services.unconfirmed_changes_provider import (
@@ -335,7 +335,7 @@ class ConfirmSubscriptionChangesView(APIView):
             id_as_int=False,
         )
 
-        OrderConfirmationMailSender.send_confirmation_mail_if_necessary(
+        PendingChangesDecisionMailSender.send_confirmation_mail_if_necessary(
             confirm_creation_ids=confirm_creation_ids,
             confirm_purchase_ids=confirm_purchase_ids,
         )
@@ -507,7 +507,7 @@ class RevokeChangesApiView(APIView):
         coop_share_purchase_ids: list[str],
         solidarity_contributions: list[SolidarityContribution],
     ):
-        data_by_member = OrderConfirmationMailSender.build_data_by_member(
+        data_by_member = PendingChangesDecisionMailSender.build_data_by_member(
             confirm_creation_ids=subscription_creation_ids,
             confirm_purchase_ids=coop_share_purchase_ids,
             skip_auto_confirmed=False,
