@@ -86,7 +86,7 @@ export interface MemberDataToConfirm {
    * @type {Array<SubscriptionChangeLogEntry>}
    * @memberof MemberDataToConfirm
    */
-  subscriptionsDeleted: Array<SubscriptionChangeLogEntry>;
+  subscriptionDeletions: Array<SubscriptionChangeLogEntry>;
   /**
    *
    * @type {boolean}
@@ -111,6 +111,12 @@ export interface MemberDataToConfirm {
    * @memberof MemberDataToConfirm
    */
   solidarityContributions: Array<SolidarityContribution>;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberDataToConfirm
+   */
+  fingerprint: string;
 }
 
 /**
@@ -140,8 +146,8 @@ export function instanceOfMemberDataToConfirm(
   )
     return false;
   if (
-    !("subscriptionsDeleted" in value) ||
-    value["subscriptionsDeleted"] === undefined
+    !("subscriptionDeletions" in value) ||
+    value["subscriptionDeletions"] === undefined
   )
     return false;
   if (!("showWarning" in value) || value["showWarning"] === undefined)
@@ -157,6 +163,8 @@ export function instanceOfMemberDataToConfirm(
     !("solidarityContributions" in value) ||
     value["solidarityContributions"] === undefined
   )
+    return false;
+  if (!("fingerprint" in value) || value["fingerprint"] === undefined)
     return false;
   return true;
 }
@@ -185,7 +193,7 @@ export function MemberDataToConfirmFromJSONTyped(
     subscriptionChanges: (json["subscription_changes"] as Array<any>).map(
       SubscriptionChangeFromJSON,
     ),
-    subscriptionsDeleted: (json["subscriptions_deleted"] as Array<any>).map(
+    subscriptionDeletions: (json["subscription_deletions"] as Array<any>).map(
       SubscriptionChangeLogEntryFromJSON,
     ),
     showWarning: json["show_warning"],
@@ -196,6 +204,7 @@ export function MemberDataToConfirmFromJSONTyped(
     solidarityContributions: (
       json["solidarity_contributions"] as Array<any>
     ).map(SolidarityContributionFromJSON),
+    fingerprint: json["fingerprint"],
   };
 }
 
@@ -224,7 +233,7 @@ export function MemberDataToConfirmToJSONTyped(
     subscription_changes: (value["subscriptionChanges"] as Array<any>).map(
       SubscriptionChangeToJSON,
     ),
-    subscriptions_deleted: (value["subscriptionsDeleted"] as Array<any>).map(
+    subscription_deletions: (value["subscriptionDeletions"] as Array<any>).map(
       SubscriptionChangeLogEntryToJSON,
     ),
     show_warning: value["showWarning"],
@@ -235,5 +244,6 @@ export function MemberDataToConfirmToJSONTyped(
     solidarity_contributions: (
       value["solidarityContributions"] as Array<any>
     ).map(SolidarityContributionToJSON),
+    fingerprint: value["fingerprint"],
   };
 }

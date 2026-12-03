@@ -89,7 +89,7 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": celery.schedules.crontab(hour="2", minute="10"),
     },
     "automatic_confirmation": {
-        "task": "tapir.subscriptions.tasks.automatic_confirmation_subscriptions_and_share_purchases",
+        "task": "tapir.subscriptions.tasks.automatic_confirmation",
         "schedule": celery.schedules.crontab(hour="9", minute="30"),
     },
     "create_payments_for_this_month": {

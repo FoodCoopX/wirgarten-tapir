@@ -21,7 +21,7 @@ import type {
   CancelSubscriptionsRequestRequest,
   CancelSubscriptionsViewResponse,
   CancellationData,
-  ConfirmSubscriptionChangesRequestRequest,
+  ConfirmMemberChangesRequestRequest,
   ConvertWeekToDateForSubscriptionChangeResponse,
   ExtendedProduct,
   MemberDataToConfirm,
@@ -29,6 +29,7 @@ import type {
   OrderConfirmationResponse,
   PatchedExtendedProductRequest,
   Product,
+  RevokeMemberChangesRequestRequest,
   SubscriptionDateChangeRequestRequest,
   SubscriptionDetails,
   SubscriptionPriceOverrideChangeRequestRequest,
@@ -44,7 +45,7 @@ import {
   CancelSubscriptionsRequestRequestToJSON,
   CancelSubscriptionsViewResponseFromJSON,
   CancellationDataFromJSON,
-  ConfirmSubscriptionChangesRequestRequestToJSON,
+  ConfirmMemberChangesRequestRequestToJSON,
   ConvertWeekToDateForSubscriptionChangeResponseFromJSON,
   ExtendedProductFromJSON,
   MemberDataToConfirmFromJSON,
@@ -52,6 +53,7 @@ import {
   OrderConfirmationResponseFromJSON,
   PatchedExtendedProductRequestToJSON,
   ProductFromJSON,
+  RevokeMemberChangesRequestRequestToJSON,
   SubscriptionDateChangeRequestRequestToJSON,
   SubscriptionDetailsFromJSON,
   SubscriptionPriceOverrideChangeRequestRequestToJSON,
@@ -92,8 +94,8 @@ export interface SubscriptionsApiAdminSubscriptionChangeMemberSearchListRequest 
   search?: string;
 }
 
-export interface SubscriptionsApiConfirmSubscriptionChangesCreateRequest {
-  confirmSubscriptionChangesRequestRequest: ConfirmSubscriptionChangesRequestRequest;
+export interface SubscriptionsApiConfirmMemberChangesCreateRequest {
+  confirmMemberChangesRequestRequest: ConfirmMemberChangesRequestRequest;
 }
 
 export interface SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveRequest {
@@ -118,11 +120,8 @@ export interface SubscriptionsApiMemberSubscriptionDataRetrieveRequest {
   memberId?: string;
 }
 
-export interface SubscriptionsApiRevokeChangesCreateRequest {
-  coopSharePurchaseIds: Array<string>;
-  putOnWaitingList: boolean;
-  solidarityContributionIds: Array<string>;
-  subscriptionCreationIds: Array<string>;
+export interface SubscriptionsApiRevokeMemberChangesCreateRequest {
+  revokeMemberChangesRequestRequest: RevokeMemberChangesRequestRequest;
 }
 
 export interface SubscriptionsApiSubscriptionPriceOverrideCreateRequest {
@@ -645,14 +644,14 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiConfirmSubscriptionChangesCreateRaw(
-    requestParameters: SubscriptionsApiConfirmSubscriptionChangesCreateRequest,
+  async subscriptionsApiConfirmMemberChangesCreateRaw(
+    requestParameters: SubscriptionsApiConfirmMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["confirmSubscriptionChangesRequestRequest"] == null) {
+    if (requestParameters["confirmMemberChangesRequestRequest"] == null) {
       throw new runtime.RequiredError(
-        "confirmSubscriptionChangesRequestRequest",
-        'Required parameter "confirmSubscriptionChangesRequestRequest" was null or undefined when calling subscriptionsApiConfirmSubscriptionChangesCreate().',
+        "confirmMemberChangesRequestRequest",
+        'Required parameter "confirmMemberChangesRequestRequest" was null or undefined when calling subscriptionsApiConfirmMemberChangesCreate().',
       );
     }
 
@@ -678,12 +677,12 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/subscriptions/api/confirm_subscription_changes`,
+        path: `/subscriptions/api/confirm_member_changes`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: ConfirmSubscriptionChangesRequestRequestToJSON(
-          requestParameters["confirmSubscriptionChangesRequestRequest"],
+        body: ConfirmMemberChangesRequestRequestToJSON(
+          requestParameters["confirmMemberChangesRequestRequest"],
         ),
       },
       initOverrides,
@@ -698,15 +697,14 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiConfirmSubscriptionChangesCreate(
-    requestParameters: SubscriptionsApiConfirmSubscriptionChangesCreateRequest,
+  async subscriptionsApiConfirmMemberChangesCreate(
+    requestParameters: SubscriptionsApiConfirmMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
-    const response =
-      await this.subscriptionsApiConfirmSubscriptionChangesCreateRaw(
-        requestParameters,
-        initOverrides,
-      );
+    const response = await this.subscriptionsApiConfirmMemberChangesCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
     return await response.value();
   }
 
@@ -1084,61 +1082,22 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiRevokeChangesCreateRaw(
-    requestParameters: SubscriptionsApiRevokeChangesCreateRequest,
+  async subscriptionsApiRevokeMemberChangesCreateRaw(
+    requestParameters: SubscriptionsApiRevokeMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["coopSharePurchaseIds"] == null) {
+    if (requestParameters["revokeMemberChangesRequestRequest"] == null) {
       throw new runtime.RequiredError(
-        "coopSharePurchaseIds",
-        'Required parameter "coopSharePurchaseIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["putOnWaitingList"] == null) {
-      throw new runtime.RequiredError(
-        "putOnWaitingList",
-        'Required parameter "putOnWaitingList" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["solidarityContributionIds"] == null) {
-      throw new runtime.RequiredError(
-        "solidarityContributionIds",
-        'Required parameter "solidarityContributionIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["subscriptionCreationIds"] == null) {
-      throw new runtime.RequiredError(
-        "subscriptionCreationIds",
-        'Required parameter "subscriptionCreationIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
+        "revokeMemberChangesRequestRequest",
+        'Required parameter "revokeMemberChangesRequestRequest" was null or undefined when calling subscriptionsApiRevokeMemberChangesCreate().',
       );
     }
 
     const queryParameters: any = {};
 
-    if (requestParameters["coopSharePurchaseIds"] != null) {
-      queryParameters["coop_share_purchase_ids"] =
-        requestParameters["coopSharePurchaseIds"];
-    }
-
-    if (requestParameters["putOnWaitingList"] != null) {
-      queryParameters["put_on_waiting_list"] =
-        requestParameters["putOnWaitingList"];
-    }
-
-    if (requestParameters["solidarityContributionIds"] != null) {
-      queryParameters["solidarity_contribution_ids"] =
-        requestParameters["solidarityContributionIds"];
-    }
-
-    if (requestParameters["subscriptionCreationIds"] != null) {
-      queryParameters["subscription_creation_ids"] =
-        requestParameters["subscriptionCreationIds"];
-    }
-
     const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
 
     if (this.configuration && this.configuration.apiKey) {
       headerParameters["Authorization"] =
@@ -1156,10 +1115,13 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/subscriptions/api/revoke_changes`,
+        path: `/subscriptions/api/revoke_member_changes`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
+        body: RevokeMemberChangesRequestRequestToJSON(
+          requestParameters["revokeMemberChangesRequestRequest"],
+        ),
       },
       initOverrides,
     );
@@ -1173,11 +1135,11 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiRevokeChangesCreate(
-    requestParameters: SubscriptionsApiRevokeChangesCreateRequest,
+  async subscriptionsApiRevokeMemberChangesCreate(
+    requestParameters: SubscriptionsApiRevokeMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
-    const response = await this.subscriptionsApiRevokeChangesCreateRaw(
+    const response = await this.subscriptionsApiRevokeMemberChangesCreateRaw(
       requestParameters,
       initOverrides,
     );

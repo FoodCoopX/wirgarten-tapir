@@ -6276,22 +6276,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/AdminSubscriptionChangeMemberSummary'
           description: ''
-  /subscriptions/api/confirm_subscription_changes:
+  /subscriptions/api/confirm_member_changes:
     post:
-      operationId: subscriptions_api_confirm_subscription_changes_create
+      operationId: subscriptions_api_confirm_member_changes_create
       tags:
       - subscriptions
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -6299,6 +6299,12 @@ paths:
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -6458,44 +6464,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/MemberSubscriptionData'
           description: ''
-  /subscriptions/api/revoke_changes:
+  /subscriptions/api/revoke_member_changes:
     post:
-      operationId: subscriptions_api_revoke_changes_create
-      parameters:
-      - in: query
-        name: coop_share_purchase_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      - in: query
-        name: put_on_waiting_list
-        schema:
-          type: boolean
-        required: true
-      - in: query
-        name: solidarity_contribution_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      - in: query
-        name: subscription_creation_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
+      operationId: subscriptions_api_revoke_member_changes_create
       tags:
       - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+        required: true
       security:
       - tokenAuth: []
       - cookieAuth: []
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -11469,39 +11472,15 @@ components:
       required:
       - amount
       - confirmation
-    ConfirmSubscriptionChangesRequestRequest:
+    ConfirmMemberChangesRequestRequest:
       type: object
       properties:
-        confirm_cancellation_ids:
+        members:
           type: array
           items:
-            type: string
-            minLength: 1
-        confirm_creation_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_purchase_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_deletion_ids:
-          type: array
-          items:
-            type: integer
-        confirm_solidarity_contribution_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
       required:
-      - confirm_cancellation_ids
-      - confirm_creation_ids
-      - confirm_deletion_ids
-      - confirm_purchase_ids
-      - confirm_solidarity_contribution_ids
+      - members
     ConvertWeekToDateForSubscriptionChangeResponse:
       type: object
       properties:
@@ -14746,6 +14725,18 @@ components:
       - account_owner
       - iban
       - organisation_name
+    MemberChangesSelectionRequest:
+      type: object
+      properties:
+        member_id:
+          type: string
+          minLength: 1
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - fingerprint
+      - member_id
     MemberCredit:
       type: object
       properties:
@@ -14943,7 +14934,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChange'
-        subscriptions_deleted:
+        subscription_deletions:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChangeLogEntry'
@@ -14961,8 +14952,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SolidarityContribution'
+        fingerprint:
+          type: string
       required:
       - cancellation_types
+      - fingerprint
       - member
       - member_profile_url
       - pickup_location
@@ -14972,7 +14966,7 @@ components:
       - subscription_cancellations
       - subscription_changes
       - subscription_creations
-      - subscriptions_deleted
+      - subscription_deletions
     MemberDeliveryAddress:
       type: object
       properties:
@@ -18161,6 +18155,18 @@ components:
         * `available` - available
         * `before_notice_period_end` - before_notice_period_end
         * `not_available` - not_available
+    RevokeMemberChangesRequestRequest:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
+        put_on_waiting_list:
+          type: boolean
+      required:
+      - members
+      - put_on_waiting_list
     RhythmEnum:
       enum:
       - monthly
@@ -18305,6 +18311,14 @@ components:
           type: string
           format: date-time
           readOnly: true
+        admin_confirmed:
+          type: string
+          format: date-time
+          nullable: true
+        auto_confirmed:
+          type: string
+          format: date-time
+          nullable: true
         amount:
           type: string
           format: decimal
@@ -18324,10 +18338,6 @@ components:
         cancellation_ts:
           type: string
           format: date
-          nullable: true
-        admin_confirmed:
-          type: string
-          format: date-time
           nullable: true
         member:
           type: string

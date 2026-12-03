@@ -117,11 +117,12 @@ class MemberDataToConfirmSerializer(serializers.Serializer):
     subscription_cancellations = SubscriptionSerializer(many=True)
     subscription_creations = SubscriptionSerializer(many=True)
     subscription_changes = SubscriptionChangeSerializer(many=True)
-    subscriptions_deleted = SubscriptionChangeLogEntrySerializer(many=True)
+    subscription_deletions = SubscriptionChangeLogEntrySerializer(many=True)
     show_warning = serializers.BooleanField()
     cancellation_types = serializers.ListField(child=serializers.CharField())
     share_purchases = CoopShareTransactionSerializer(many=True)
     solidarity_contributions = SolidarityContributionSerializer(many=True)
+    fingerprint = serializers.CharField()
 
 
 class OrderConfirmationResponseSerializer(serializers.Serializer):
@@ -229,14 +230,18 @@ class ConvertWeekToDateForSubscriptionChangeResponseSerializer(serializers.Seria
     error = serializers.CharField(allow_null=True)
 
 
-class ConfirmSubscriptionChangesRequestSerializer(serializers.Serializer):
-    confirm_cancellation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_creation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_purchase_ids = serializers.ListField(child=serializers.CharField())
-    confirm_deletion_ids = serializers.ListField(child=serializers.IntegerField())
-    confirm_solidarity_contribution_ids = serializers.ListField(
-        child=serializers.CharField()
-    )
+class MemberChangesSelectionSerializer(serializers.Serializer):
+    member_id = serializers.CharField()
+    fingerprint = serializers.CharField()
+
+
+class ConfirmMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+
+
+class RevokeMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+    put_on_waiting_list = serializers.BooleanField()
 
 
 class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):
