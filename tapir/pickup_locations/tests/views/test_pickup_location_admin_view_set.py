@@ -18,7 +18,7 @@ from tapir.wirgarten.tests.test_utils import (
 )
 
 
-class TestPickupLocationViewSet(TapirIntegrationTest):
+class TestPickupLocationAdminViewSet(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls) -> None:
         ParameterDefinitions().import_definitions(bulk_create=True)
@@ -49,7 +49,9 @@ class TestPickupLocationViewSet(TapirIntegrationTest):
 
     def test_adminList_loggedInAsNormalMember_returns403(self):
         self.client.force_login(MemberFactory.create(is_superuser=False))
-        response = self.client.get(reverse("pickup_locations:pickup_locations-list"))
+        response = self.client.get(
+            reverse("pickup_locations:admin_pickup_locations-list")
+        )
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
 
     def test_adminList_endedAndFuturePickupLocations_returnsAllPickupLocations(self):
@@ -58,7 +60,7 @@ class TestPickupLocationViewSet(TapirIntegrationTest):
         self.pickup_location_1.save()
         self.pickup_location_2.save()
         names = self._list_pickup_location_names(
-            "pickup_locations:pickup_locations-list"
+            "pickup_locations:admin_pickup_locations-list"
         )
         self.assertEqual(
             [

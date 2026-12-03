@@ -5363,6 +5363,146 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentTransaction'
           description: ''
+  /pickup_locations/admin_pickup_locations/:
+    get:
+      operationId: pickup_locations_admin_pickup_locations_list
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PickupLocation'
+          description: ''
+    post:
+      operationId: pickup_locations_admin_pickup_locations_create
+      tags:
+      - pickup_locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /pickup_locations/admin_pickup_locations/{id}/:
+    get:
+      operationId: pickup_locations_admin_pickup_locations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+    put:
+      operationId: pickup_locations_admin_pickup_locations_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: pickup_locations_admin_pickup_locations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
   /pickup_locations/api/change_member_pickup_location:
     post:
       operationId: pickup_locations_api_change_member_pickup_location_create
@@ -5804,149 +5944,9 @@ paths:
       responses:
         '204':
           description: No response body
-  /pickup_locations/pickup_locations/:
+  /pickup_locations/member_pickup_locations/:
     get:
-      operationId: pickup_locations_pickup_locations_list
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PickupLocation'
-          description: ''
-    post:
-      operationId: pickup_locations_pickup_locations_create
-      tags:
-      - pickup_locations
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /pickup_locations/pickup_locations/{id}/:
-    get:
-      operationId: pickup_locations_pickup_locations_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-    put:
-      operationId: pickup_locations_pickup_locations_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    delete:
-      operationId: pickup_locations_pickup_locations_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '204':
-          description: No response body
-        '400':
-          content:
-            application/json:
-              schema:
-                type: string
-          description: ''
-  /pickup_locations/public_pickup_locations/:
-    get:
-      operationId: pickup_locations_public_pickup_locations_list
+      operationId: pickup_locations_member_pickup_locations_list
       tags:
       - pickup_locations
       security:
@@ -5962,15 +5962,14 @@ paths:
                 items:
                   $ref: '#/components/schemas/PublicPickupLocation'
           description: ''
-  /pickup_locations/public_pickup_locations/{id}/:
+  /pickup_locations/member_pickup_locations/{id}/:
     get:
-      operationId: pickup_locations_public_pickup_locations_retrieve
+      operationId: pickup_locations_member_pickup_locations_retrieve
       parameters:
       - in: path
         name: id
         schema:
           type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
         required: true
       tags:
       - pickup_locations
@@ -6756,47 +6755,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Product'
-          description: ''
-  /subscriptions/public_product_types/:
-    get:
-      operationId: subscriptions_public_product_types_list
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PublicProductType'
-          description: ''
-  /subscriptions/public_product_types/{id}/:
-    get:
-      operationId: subscriptions_public_product_types_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der product type identifiziert.
-        required: true
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PublicProductType'
           description: ''
   /subscriptions/subscriptions/:
     get:
@@ -17431,6 +17389,9 @@ components:
         is_home_delivery:
           type: boolean
           title: Hauslieferung
+        hidden_in_bestell_wizard:
+          type: boolean
+          title: Im BestellWizard verstecken
         location_route:
           type: string
           nullable: true
@@ -17711,6 +17672,9 @@ components:
           type: boolean
           default: false
         is_home_delivery:
+          type: boolean
+          default: false
+        hidden_in_bestell_wizard:
           type: boolean
           default: false
         opening_times:

@@ -7,7 +7,7 @@ from tapir.subscriptions.services.contract_start_date_calculator import (
     ContractStartDateCalculator,
 )
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import PickupLocationFactory
+from tapir.wirgarten.tests.factories import MemberFactory, PickupLocationFactory
 from tapir.wirgarten.tests.test_utils import (
     TapirIntegrationTest,
     monday_after,
@@ -15,7 +15,7 @@ from tapir.wirgarten.tests.test_utils import (
 )
 
 
-class TestPublicPickupLocationViewSet(TapirIntegrationTest):
+class TestPickupLocationMemberViewSet(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls) -> None:
         ParameterDefinitions().import_definitions(bulk_create=True)
@@ -44,9 +44,9 @@ class TestPublicPickupLocationViewSet(TapirIntegrationTest):
         self.assertStatusCode(response, status.HTTP_200_OK)
         return sorted(pickup_location["name"] for pickup_location in response.json())
 
-    def test_publicList_noDates_returnsAllPickupLocations(self):
+    def test_list_noDates_returnsAllPickupLocations(self):
         names = self._list_pickup_location_names(
-            "pickup_locations:public_pickup_locations-list"
+            "pickup_locations:member_pickup_locations-list"
         )
         self.assertEqual(
             [
@@ -57,23 +57,23 @@ class TestPublicPickupLocationViewSet(TapirIntegrationTest):
             names,
         )
 
-    def test_publicList_withPastEndDate_isExcluded(self):
+    def test_list_withPastEndDate_isExcluded(self):
         self.pickup_location_1.end_date = sunday_before(self.reference_date)
         self.pickup_location_1.save()
         names = self._list_pickup_location_names(
-            "pickup_locations:public_pickup_locations-list"
+            "pickup_locations:member_pickup_locations-list"
         )
         self.assertEqual(["pickup_location_name_2", "pickup_location_name_3"], names)
 
-    def test_publicList_withFutureStartDate_isExcluded(self):
+    def test_list_withFutureStartDate_isExcluded(self):
         self.pickup_location_1.start_date = monday_after(self.reference_date)
         self.pickup_location_1.save()
         names = self._list_pickup_location_names(
-            "pickup_locations:public_pickup_locations-list"
+            "pickup_locations:member_pickup_locations-list"
         )
         self.assertEqual(["pickup_location_name_2", "pickup_location_name_3"], names)
 
-    def test_publicList_activeWithinWindow_isIncluded(self):
+    def test_list_activeWithinWindow_isIncluded(self):
         self.pickup_location_1.start_date = monday_after(
             self.reference_date - datetime.timedelta(days=30)
         )
@@ -84,6 +84,37 @@ class TestPublicPickupLocationViewSet(TapirIntegrationTest):
         self.pickup_location_1.save()
         self.pickup_location_2.save()
         names = self._list_pickup_location_names(
-            "pickup_locations:public_pickup_locations-list"
+            "pickup_locations:member_pickup_locations-list"
         )
         self.assertEqual(["pickup_location_name_1", "pickup_location_name_3"], names)
+
+    def test_list_hiddenInBestellWizardAndUserIsAdmin_isIncluded(self):
+        self.pickup_location_1.hidden_in_bestell_wizard = True
+        self.pickup_location_1.save()
+        names = self._list_pickup_location_names(
+            "pickup_locations:member_pickup_locations-list"
+        )
+        self.assertEqual(
+            [
+                "pickup_location_name_1",
+                "pickup_location_name_2",
+                "pickup_location_name_3",
+            ],
+            names,
+        )
+
+    def test_list_hiddenInBestellWizardAndUserIsNormalMember_isExcluded(self):
+        self.pickup_location_1.hidden_in_bestell_wizard = True
+        self.pickup_location_1.save()
+        self.client.force_login(MemberFactory.create(is_superuser=False))
+        names = self._list_pickup_location_names(
+            "pickup_locations:member_pickup_locations-list"
+        )
+        self.assertEqual(["pickup_location_name_2", "pickup_location_name_3"], names)
+
+    def test_list_userNotLoggedIn_returns401(self):
+        self.client.logout()
+        response = self.client.get(
+            reverse("pickup_locations:member_pickup_locations-list")
+        )
+        self.assertStatusCode(response, status.HTTP_401_UNAUTHORIZED)

@@ -123,7 +123,7 @@ const AdminSubscriptionAdditionModal: React.FC<
         setMemberData(data);
         if (data.prerequisites.pickupLocationName === null) {
           return pickupLocationsApi
-            .pickupLocationsPublicPickupLocationsList()
+            .pickupLocationsMemberPickupLocationsList()
             .then(setPickupLocations);
         }
       })

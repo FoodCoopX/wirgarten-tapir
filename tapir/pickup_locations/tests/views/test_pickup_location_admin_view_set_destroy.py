@@ -17,7 +17,7 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-class TestPickupLocationViewSetDestroy(TapirIntegrationTest):
+class TestPickupLocationAdminViewSetDestroy(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
@@ -30,7 +30,7 @@ class TestPickupLocationViewSetDestroy(TapirIntegrationTest):
     def _destroy(self, pickup_location_id: str) -> HttpResponse:
         return self.client.delete(
             reverse(
-                "pickup_locations:pickup_locations-detail",
+                "pickup_locations:admin_pickup_locations-detail",
                 kwargs={"pk": pickup_location_id},
             )
         )

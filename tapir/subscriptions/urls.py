@@ -123,11 +123,6 @@ router.register(
     basename="products",
 )
 router.register(
-    r"public_product_types",
-    other.PublicProductTypeViewSet,
-    basename="public_product_types",
-)
-router.register(
     r"subscriptions",
     other.SubscriptionViewSet,
     basename="subscriptions",

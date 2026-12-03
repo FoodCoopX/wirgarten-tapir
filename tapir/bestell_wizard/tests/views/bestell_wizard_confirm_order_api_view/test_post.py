@@ -1894,3 +1894,24 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
                 deposit_agreement_requested_at__isnull=False
             ).exists()
         )
+
+    def test_post_pickupLocationHiddenInBestellWizard_returnOrderNotConfirmedAndDontCreateMember(
+        self,
+    ):
+        PickupLocation.objects.filter(id=self.pickup_location_1.id).update(
+            hidden_in_bestell_wizard=True
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assert_order_not_confirmed(
+            response.json(),
+            "Dieser Abholort kann im BestellWizard nicht ausgewählt werden.",
+        )
+        self.assertFalse(Member.objects.exists())

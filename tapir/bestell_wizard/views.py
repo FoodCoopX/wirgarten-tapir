@@ -245,6 +245,11 @@ class BestellWizardConfirmOrderApiView(APIView):
         if not validated_serializer_data["privacy_policy_read"]:
             raise ValidationError("Die Datenschutzklärung muss akzeptiert werden.")
 
+        BestellWizardOrderValidator.validate_pickup_locations_not_hidden(
+            pickup_location_ids=validated_serializer_data["pickup_location_ids"],
+            cache=cache,
+        )
+
         order = TapirOrderBuilder.build_tapir_order_from_shopping_cart_serializer(
             validated_serializer_data["shopping_cart_order"], cache=cache
         )

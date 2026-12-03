@@ -169,6 +169,18 @@ class BestellWizardOrderValidator:
             )
 
     @classmethod
+    def validate_pickup_locations_not_hidden(
+        cls, pickup_location_ids: list[str], cache: dict
+    ):
+        for pickup_location_id in pickup_location_ids:
+            if TapirCache.get_pickup_location_by_id(
+                cache=cache, pickup_location_id=pickup_location_id
+            ).hidden_in_bestell_wizard:
+                raise ValidationError(
+                    "Dieser Abholort kann im BestellWizard nicht ausgewählt werden."
+                )
+
+    @classmethod
     def validate_distribution_channels(cls, given_channel_ids: list[str], cache: dict):
         valid_ids = set(
             QuestionnaireSourceService.get_questionnaire_source_choices(

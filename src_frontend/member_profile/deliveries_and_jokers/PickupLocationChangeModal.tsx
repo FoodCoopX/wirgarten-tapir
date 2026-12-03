@@ -114,7 +114,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
 
   useEffect(() => {
     pickupLocationsApi
-      .pickupLocationsPublicPickupLocationsList()
+      .pickupLocationsMemberPickupLocationsList()
       .then((responsePickupLocations) => {
         responsePickupLocations.sort((a, b) => {
           return a.name.localeCompare(b.name);

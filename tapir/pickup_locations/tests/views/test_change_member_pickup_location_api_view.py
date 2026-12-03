@@ -694,3 +694,62 @@ class TestChangeMemberPickupLocationApiView(TapirIntegrationTest):
         self.assertFalse(PickupLocationChangedLogEntry.objects.exists())
 
         mock_fire_action.assert_not_called()
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_post_memberChoosesLocationHiddenInBestellWizard_doesntApplyChangesAndReturnsFalse(
+        self, mock_fire_action: Mock
+    ):
+        old_member_pickup_location = MemberPickupLocationFactory.create(
+            valid_from=datetime.datetime(year=1998, month=1, day=1)
+        )
+        new_pickup_location = PickupLocationFactory.create(
+            hidden_in_bestell_wizard=True
+        )
+        member = old_member_pickup_location.member
+
+        self.client.force_login(member)
+        response = self._post(
+            member_id=member.id, pickup_location_id=new_pickup_location.id
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assert_response_content_is_correct(
+            response,
+            error_message="Dieser Abholort kann nur von der Verwaltung zugewiesen werden.",
+        )
+
+        self.assertEqual(1, MemberPickupLocation.objects.count())
+        self.assertFalse(PickupLocationChangedLogEntry.objects.exists())
+
+        mock_fire_action.assert_not_called()
+
+    @patch.object(TransactionalTrigger, "fire_action", autospec=True)
+    def test_post_adminChoosesLocationHiddenInBestellWizard_appliesChanges(
+        self, _: Mock
+    ):
+        old_member_pickup_location = MemberPickupLocationFactory.create(
+            valid_from=datetime.datetime(year=1998, month=1, day=1)
+        )
+        target_member = old_member_pickup_location.member
+        new_pickup_location = PickupLocationFactory.create(
+            hidden_in_bestell_wizard=True
+        )
+        SubscriptionFactory.create(
+            member=target_member,
+            start_date=datetime.datetime(year=1998, month=1, day=1),
+            product__type__delivery_cycle=WEEKLY[0],
+        )
+
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        response = self._post(
+            member_id=target_member.id, pickup_location_id=new_pickup_location.id
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assert_response_content_is_correct(response, error_message=None)
+        self.assertEqual(
+            new_pickup_location.id,
+            MemberPickupLocation.objects.order_by("valid_from")
+            .last()
+            .pickup_location_id,
+        )

@@ -21,7 +21,7 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-class TestPickupLocationViewSetSave(TapirIntegrationTest):
+class TestPickupLocationAdminViewSetSave(TapirIntegrationTest):
     @staticmethod
     def _build_request_data(**overrides) -> dict:
         data = {
@@ -51,7 +51,7 @@ class TestPickupLocationViewSetSave(TapirIntegrationTest):
 
     def _create(self, data: dict) -> HttpResponse:
         return self.client.post(
-            reverse("pickup_locations:pickup_locations-list"),
+            reverse("pickup_locations:admin_pickup_locations-list"),
             data=data,
             content_type="application/json",
         )
@@ -59,7 +59,7 @@ class TestPickupLocationViewSetSave(TapirIntegrationTest):
     def _update(self, pickup_location_id: str, data: dict) -> HttpResponse:
         return self.client.put(
             reverse(
-                "pickup_locations:pickup_locations-detail",
+                "pickup_locations:admin_pickup_locations-detail",
                 kwargs={"pk": pickup_location_id},
             ),
             data=data,

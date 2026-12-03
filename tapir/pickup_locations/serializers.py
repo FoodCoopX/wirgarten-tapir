@@ -76,6 +76,7 @@ class PickupLocationSaveRequestSerializer(serializers.Serializer):
     end_date = serializers.DateField(allow_null=True, default=None)
     show_details_in_basket_totals_export = serializers.BooleanField(default=False)
     is_home_delivery = serializers.BooleanField(default=False)
+    hidden_in_bestell_wizard = serializers.BooleanField(default=False)
     opening_times = PickupLocationOpeningTimeInputSerializer(many=True)
 
 

@@ -69,7 +69,7 @@ const WaitingListCard: React.FC = () => {
 
   useEffect(() => {
     pickupLocationApi
-      .pickupLocationsPickupLocationsList()
+      .pickupLocationsAdminPickupLocationsList()
       .then(setPickupLocations)
       .catch((error) =>
         handleRequestError(
