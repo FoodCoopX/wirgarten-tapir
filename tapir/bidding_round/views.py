@@ -175,19 +175,7 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
         growing_period = get_object_or_404(
             GrowingPeriod, id=validated["growing_period_id"]
         )
-        product_type_id = validated.get("product_type_id")
-        if not product_type_id:
-            product_types = (
-                BiddingRoundService.get_product_types_with_capacity_for_period(
-                    growing_period
-                )
-            )
-            if len(product_types) != 1:
-                return Response(
-                    {"error": _("Bitte genau einen Produkttyp auswählen.")},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            product_type_id = product_types[0].id
+        product_type_id = validated["product_type_id"]
         try:
             BiddingRoundValidator.validate_creation(
                 end_at=validated["end_at"],

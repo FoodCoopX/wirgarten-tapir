@@ -18,7 +18,6 @@ from tapir.accounts.models import TapirUser
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
     MemberFactory,
-    ProductCapacityFactory,
     ProductFactory,
     ProductTypeFactory,
     SubscriptionFactory,
@@ -173,6 +172,22 @@ class TestMemberBidView(BiddingRoundApiTestBase):
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
 
+    def test_post_withoutAmount_returns400(self):
+        self._enable()
+        bidding_round = create_open_round()
+        self.client.force_login(MemberFactory.create())
+
+        response = self.client.post(
+            reverse("bidding_rounds:member_bid", args=[bidding_round.id]),
+            data={
+                "product_id": get_product_for_round(bidding_round).id,
+                "quantity": 1,
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
 
 class TestRoundAdminViews(BiddingRoundApiTestBase):
     def setUp(self):
@@ -201,32 +216,8 @@ class TestRoundAdminViews(BiddingRoundApiTestBase):
         self.assertStatusCode(list_response, status.HTTP_200_OK)
         self.assertEqual(1, len(list_response.data))
 
-    def test_listAndCreate_withoutProductType_usesTheOnlyProductTypeWithCapacity(
-        self,
-    ):
+    def test_listAndCreate_withoutProductType_returns400(self):
         growing_period = GrowingPeriodFactory.create()
-        product_type = ProductTypeFactory.create()
-        ProductCapacityFactory.create(
-            period=growing_period, product_type=product_type, capacity=1000
-        )
-
-        response = self.client.post(
-            reverse("bidding_rounds:round_list_create"),
-            data={
-                "growing_period_id": growing_period.id,
-                "name": "Beitragsrunde Test",
-                "end_at": (get_now(cache={}) + datetime.timedelta(days=1)).isoformat(),
-            },
-            content_type="application/json",
-        )
-
-        self.assertStatusCode(response, status.HTTP_201_CREATED)
-        self.assertEqual(product_type.id, response.data["product"]["product_type_id"])
-
-    def test_listAndCreate_withoutProductTypeAndAmbiguousCapacity_returns400(self):
-        growing_period = GrowingPeriodFactory.create()
-        for _ in range(2):
-            ProductCapacityFactory.create(period=growing_period, capacity=1000)
 
         response = self.client.post(
             reverse("bidding_rounds:round_list_create"),

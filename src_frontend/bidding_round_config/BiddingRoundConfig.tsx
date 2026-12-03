@@ -132,7 +132,7 @@ const BiddingRoundConfig: React.FC = () => {
   function editRound(round: Round) {
     setEditingRoundId(round.id);
     setForm(roundToForm(round));
-    void loadProductTypes(round.growingPeriodId ?? "");
+    void loadProductTypes(round.growingPeriodId);
     setShowModal(true);
   }
 

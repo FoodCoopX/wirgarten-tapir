@@ -198,7 +198,8 @@ const BiddingRound: React.FC = () => {
 
   async function submitBid() {
     const variant = getSelectedVariant();
-    if (!data?.biddableProduct || !data.round || !variant) {
+    const amount1 = toDotDecimal(amount);
+    if (!data?.biddableProduct || !data.round || !variant || amount1 === null) {
       return;
     }
     setSubmitting(true);
@@ -208,7 +209,7 @@ const BiddingRound: React.FC = () => {
         bidSubmitRequest: {
           productId: variant.id,
           quantity: quantity,
-          amount1: toDotDecimal(amount),
+          amount1,
         },
       });
       setConfirmationHtml(texts.bid.successText);

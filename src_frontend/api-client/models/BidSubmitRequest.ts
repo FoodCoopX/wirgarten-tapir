@@ -35,7 +35,7 @@ export interface BidSubmitRequest {
    * @type {string}
    * @memberof BidSubmitRequest
    */
-  amount1?: string | null;
+  amount1: string;
 }
 
 /**
@@ -45,6 +45,7 @@ export function instanceOfBidSubmitRequest(
   value: object,
 ): value is BidSubmitRequest {
   if (!("productId" in value) || value["productId"] === undefined) return false;
+  if (!("amount1" in value) || value["amount1"] === undefined) return false;
   return true;
 }
 
@@ -62,7 +63,7 @@ export function BidSubmitRequestFromJSONTyped(
   return {
     productId: json["product_id"],
     quantity: json["quantity"] == null ? undefined : json["quantity"],
-    amount1: json["amount_1"] == null ? undefined : json["amount_1"],
+    amount1: json["amount_1"],
   };
 }
 

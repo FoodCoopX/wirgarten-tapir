@@ -44,6 +44,7 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
     !form.name ||
     !form.endAt ||
     !form.growingPeriodId ||
+    !form.productTypeId ||
     (editing && !form.startAt) ||
     hasInvalidSize;
 

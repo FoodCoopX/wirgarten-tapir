@@ -25,7 +25,7 @@ class RoundCreateSerializer(serializers.Serializer):
     end_at = serializers.DateTimeField()
     start_at = serializers.DateTimeField(required=False, allow_null=True)
     comment = serializers.CharField(required=False, allow_blank=True)
-    product_type_id = serializers.CharField(required=False, allow_null=True)
+    product_type_id = serializers.CharField()
     target_amount_per_year = serializers.CharField(
         required=False, allow_null=True, allow_blank=True
     )
@@ -47,7 +47,7 @@ class BidSubmitSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(
         required=False, min_value=1, max_value=5, default=1
     )
-    amount_1 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    amount_1 = serializers.CharField()
 
 
 class CreateContractsSerializer(serializers.Serializer):
@@ -116,13 +116,13 @@ class RoundSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
     name = serializers.CharField()
     status = serializers.CharField()
-    start_at = serializers.DateTimeField(allow_null=True)
+    start_at = serializers.DateTimeField()
     end_at = serializers.DateTimeField()
     contracts_created_at = serializers.DateTimeField(allow_null=True)
-    growing_period_id = serializers.CharField(allow_null=True)
+    growing_period_id = serializers.CharField()
     comment = serializers.CharField()
     has_bids = serializers.SerializerMethodField()
-    product = RoundProductSerializer(source="*", allow_null=True)
+    product = RoundProductSerializer(source="*")
 
     class Meta:
         model = BiddingRound
@@ -153,7 +153,7 @@ class BidSerializer(serializers.ModelSerializer):
     product_id = serializers.CharField()
     product_name = serializers.CharField(source="product.name")
     amount_1 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
-    updated_at = serializers.DateTimeField(allow_null=True)
+    updated_at = serializers.DateTimeField()
     quantity = serializers.IntegerField()
     amount_per_year = serializers.SerializerMethodField()
     total_per_year = serializers.SerializerMethodField()
