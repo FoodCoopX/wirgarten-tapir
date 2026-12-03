@@ -9,7 +9,7 @@ Tick a box right after finishing the step.
 - [x] Step 2 — `MemberChangesSelectionValidator`
 - [x] Step 3a — auto-confirmation of solidarity contributions
 - [x] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
-- [ ] Step 4 — list view on the provider, with fingerprint
+- [x] Step 4 — list view on the provider, with fingerprint
 - [ ] Step 5 — confirm view `confirm_member_changes`
 - [ ] Step 6a — revoke view `revoke_member_changes`: rejection rules
 - [ ] Step 6b — revoke view: revoking, mails, log entries, waiting list; old revoke view removed
@@ -168,6 +168,16 @@ Every step leaves the app working end to end: the frontend switches to a new end
 - Delete `build_changes_by_member`, `group_changes_by_member_and_product_type`, and `TapirCache.get_unconfirmed_coop_share_purchases`, `get_unconfirmed_coop_share_purchases_by_member_id`, `get_unconfirmed_solidarity_contributions_by_member_id`.
 - Tests: adapt `test_member_data_to_confirm_api_view/` (`test_build_changes_by_member.py` is replaced by the provider tests; `test_get.py` asserts the fingerprint).
 - Regenerate the client (new `fingerprint` field); no frontend change yet.
+- The provider test for a cancelled subscription whose creation is still unconfirmed (listed as cancellation only) moved over from `test_build_changes_by_member.py`.
+- Review order:
+  1. `tapir/subscriptions/views/confirmations.py`
+  2. `tapir/subscriptions/tests/views/test_member_data_to_confirm_api_view/test_classify_changes.py`
+  3. `tapir/subscriptions/tests/views/test_member_data_to_confirm_api_view/test_get.py`
+  4. `tapir/subscriptions/serializers.py`
+  5. `tapir/utils/services/tapir_cache.py`
+  6. `tapir/subscriptions/tests/services/unconfirmed_changes_provider/test_get_pending_changes_by_member.py`
+  7. Deleted: `test_build_changes_by_member.py`
+  8. Generated: `schema.yml`, `.schema.hash`, `src_frontend/api-client/models/MemberDataToConfirm.ts`
 
 ### Step 5 — confirm view
 - `ConfirmMemberChangesApiView`: load pending changes for the selected members, `validate_fingerprints`, one update per kind, `send_confirmation_mails` with the items that have no `auto_confirmed`.

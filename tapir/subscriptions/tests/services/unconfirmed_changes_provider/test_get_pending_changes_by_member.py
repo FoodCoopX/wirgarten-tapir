@@ -126,6 +126,23 @@ class TestGetPendingChangesByMember(TapirIntegrationTest):
 
         self.assertEqual({}, result)
 
+    def test_getPendingChangesByMember_cancelledSubscriptionWithUnconfirmedCreation_onlyListedAsCancellation(
+        self,
+    ):
+        subscription = SubscriptionFactory.create(
+            admin_confirmed=None,
+            cancellation_ts=timezone.now(),
+            cancellation_admin_confirmed=None,
+        )
+
+        result = UnconfirmedChangesProvider.get_pending_changes_by_member(
+            member_ids=None
+        )
+
+        pending_changes = result[subscription.member_id]
+        self.assertEqual([subscription], pending_changes.subscription_cancellations)
+        self.assertEqual([], pending_changes.subscription_creations)
+
     @staticmethod
     def _create_deletion_log_entry(member: Member) -> SubscriptionChangeLogEntry:
         return SubscriptionChangeLogEntry.objects.create(

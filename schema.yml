@@ -14961,8 +14961,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SolidarityContribution'
+        fingerprint:
+          type: string
       required:
       - cancellation_types
+      - fingerprint
       - member
       - member_profile_url
       - pickup_location

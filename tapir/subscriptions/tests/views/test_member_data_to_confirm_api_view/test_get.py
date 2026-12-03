@@ -4,6 +4,9 @@ from rest_framework import status
 from tapir.solidarity_contribution.tests.factories import (
     SolidarityContributionFactory,
 )
+from tapir.subscriptions.services.unconfirmed_changes_provider import (
+    UnconfirmedChangesProvider,
+)
 from tapir.wirgarten.models import SubscriptionChangeLogEntry
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -90,6 +93,14 @@ class TestMemberDataToConfirmView(TapirIntegrationTest):
         self.assertEqual(
             purchase.id,
             member_data["share_purchases"][0]["id"],
+        )
+
+        pending_changes = UnconfirmedChangesProvider.get_pending_changes_by_member(
+            member_ids={member.id}
+        )[member.id]
+        self.assertEqual(
+            UnconfirmedChangesProvider.build_fingerprint(pending_changes),
+            member_data["fingerprint"],
         )
 
     def test_get_memberHasOnlySharePurchasesToConfirm_memberIsInTheReturnedData(self):

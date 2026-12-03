@@ -35,6 +35,7 @@ from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.subscriptions.services.unconfirmed_changes_provider import (
     UnconfirmedChangesProvider,
+    MemberPendingChanges,
 )
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.mail_events import Events
@@ -46,6 +47,7 @@ from tapir.wirgarten.models import (
     WaitingListProductWish,
     SubscriptionChangeLogEntry,
     Payment,
+    ProductType,
 )
 from tapir.wirgarten.utils import (
     get_today,
@@ -63,14 +65,14 @@ class MemberDataToConfirmApiView(APIView):
     )
     def get(self, request):
         cache = {}
-        changes_by_member = self.build_changes_by_member(cache=cache)
+        pending_changes_by_member = (
+            UnconfirmedChangesProvider.get_pending_changes_by_member(member_ids=None)
+        )
         member_data_to_confirm = [
             self.build_data_to_confirm_for_member(
-                member=member,
-                changes_by_product_type=changes_by_product_type,
-                cache=cache,
+                pending_changes=pending_changes, cache=cache
             )
-            for member, changes_by_product_type in changes_by_member.items()
+            for pending_changes in pending_changes_by_member.values()
         ]
         data = MemberDataToConfirmSerializer(
             member_data_to_confirm,
@@ -81,89 +83,12 @@ class MemberDataToConfirmApiView(APIView):
         return Response(data)
 
     @classmethod
-    def build_changes_by_member(cls, cache: dict):
-        changes_by_member = {}
-
-        unconfirmed_cancellations = (
-            UnconfirmedChangesProvider.get_unconfirmed_cancellations().select_related(
-                "member", "product__type"
-            )
-        )
-        cls.group_changes_by_member_and_product_type(
-            subscriptions=unconfirmed_cancellations,
-            key="cancellations",
-            changes_by_member=changes_by_member,
-        )
-
-        unconfirmed_creations = (
-            UnconfirmedChangesProvider.get_unconfirmed_creations().select_related(
-                "member", "product__type"
-            )
-        )
-        cls.group_changes_by_member_and_product_type(
-            subscriptions=unconfirmed_creations,
-            key="creations",
-            changes_by_member=changes_by_member,
-        )
-
-        unconfirmed_deletions = (
-            UnconfirmedChangesProvider.get_unconfirmed_deletions().select_related(
-                "user__member"
-            )
-        )
-        for change in unconfirmed_deletions:
-            member = change.user.member
-            if member not in changes_by_member:
-                changes_by_member[member] = {}
-            if "deleted" not in changes_by_member[member]:
-                changes_by_member[member]["deleted"] = []
-            changes_by_member[member]["deleted"].append(change)
-
-        members_with_unconfirmed_share_purchases = Member.objects.filter(
-            id__in=TapirCache.get_unconfirmed_coop_share_purchases_by_member_id(
-                cache=cache
-            ).keys()
-        )
-        for member in members_with_unconfirmed_share_purchases:
-            if member not in changes_by_member:
-                changes_by_member[member] = {}
-
-        members_with_unconfirmed_solidarity_contributions = Member.objects.filter(
-            id__in=TapirCache.get_unconfirmed_solidarity_contributions_by_member_id(
-                cache=cache
-            ).keys()
-        )
-        for member in members_with_unconfirmed_solidarity_contributions:
-            if member not in changes_by_member:
-                changes_by_member[member] = {}
-
-        return changes_by_member
-
-    @classmethod
-    def group_changes_by_member_and_product_type(
-        cls, subscriptions, key: str, changes_by_member: dict
-    ):
-        for subscription in subscriptions:
-            if subscription.member not in changes_by_member:
-                changes_by_member[subscription.member] = {}
-
-            if subscription.product.type not in changes_by_member[subscription.member]:
-                changes_by_member[subscription.member][subscription.product.type] = {
-                    "cancellations": [],
-                    "creations": [],
-                }
-
-            changes_by_member[subscription.member][subscription.product.type][
-                key
-            ].append(subscription)
-
-    @classmethod
     def build_data_to_confirm_for_member(
         cls,
-        member: Member,
-        changes_by_product_type: dict,
+        pending_changes: MemberPendingChanges,
         cache: dict,
     ) -> dict:
+        member = pending_changes.member
         pickup_location_id = (
             MemberPickupLocationGetter.get_member_pickup_location_id_from_cache(
                 member.id, reference_date=get_today(cache=cache), cache=cache
@@ -176,7 +101,7 @@ class MemberDataToConfirmApiView(APIView):
                 cache=cache, pickup_location_id=pickup_location_id
             )
 
-        classified_changes = cls.classify_changes(changes_by_product_type)
+        classified_changes = cls.classify_changes(pending_changes)
 
         cancellation_types = []
         show_warning = False
@@ -196,21 +121,26 @@ class MemberDataToConfirmApiView(APIView):
             "show_warning": show_warning,
             "subscription_creations": classified_changes["creations"],
             "subscription_changes": classified_changes["changes"],
-            "subscriptions_deleted": changes_by_product_type.get("deleted", []),
-            "share_purchases": TapirCache.get_unconfirmed_coop_share_purchases_by_member_id(
-                cache=cache
-            ).get(
-                member.id, []
-            ),
-            "solidarity_contributions": TapirCache.get_unconfirmed_solidarity_contributions_by_member_id(
-                cache=cache
-            ).get(
-                member.id, []
+            "subscriptions_deleted": pending_changes.subscription_deletions,
+            "share_purchases": pending_changes.share_purchases,
+            "solidarity_contributions": pending_changes.solidarity_contributions,
+            "fingerprint": UnconfirmedChangesProvider.build_fingerprint(
+                pending_changes
             ),
         }
 
     @classmethod
-    def classify_changes(cls, changes_by_product_type: dict):
+    def classify_changes(cls, pending_changes: MemberPendingChanges) -> dict:
+        changes_by_product_type: dict[ProductType, dict[str, list[Subscription]]] = {}
+        for subscription in pending_changes.subscription_creations:
+            changes_by_product_type.setdefault(
+                subscription.product.type, {"creations": [], "cancellations": []}
+            )["creations"].append(subscription)
+        for subscription in pending_changes.subscription_cancellations:
+            changes_by_product_type.setdefault(
+                subscription.product.type, {"creations": [], "cancellations": []}
+            )["cancellations"].append(subscription)
+
         creations = []
         cancellations = []
         changes = []
@@ -219,25 +149,16 @@ class MemberDataToConfirmApiView(APIView):
             product_type,
             changes_for_this_product_type,
         ) in changes_by_product_type.items():
-            if product_type is None or product_type == "deleted":
-                continue
-
             creations_for_this_product_type = changes_for_this_product_type["creations"]
             cancellations_for_this_product_type = changes_for_this_product_type[
                 "cancellations"
             ]
 
-            if (
-                len(creations_for_this_product_type) > 0
-                and len(cancellations_for_this_product_type) == 0
-            ):
+            if len(cancellations_for_this_product_type) == 0:
                 creations.extend(creations_for_this_product_type)
                 continue
 
-            if (
-                len(creations_for_this_product_type) == 0
-                and len(cancellations_for_this_product_type) > 0
-            ):
+            if len(creations_for_this_product_type) == 0:
                 cancellations.extend(cancellations_for_this_product_type)
                 continue
 

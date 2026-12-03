@@ -111,6 +111,12 @@ export interface MemberDataToConfirm {
    * @memberof MemberDataToConfirm
    */
   solidarityContributions: Array<SolidarityContribution>;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberDataToConfirm
+   */
+  fingerprint: string;
 }
 
 /**
@@ -158,6 +164,8 @@ export function instanceOfMemberDataToConfirm(
     value["solidarityContributions"] === undefined
   )
     return false;
+  if (!("fingerprint" in value) || value["fingerprint"] === undefined)
+    return false;
   return true;
 }
 
@@ -196,6 +204,7 @@ export function MemberDataToConfirmFromJSONTyped(
     solidarityContributions: (
       json["solidarity_contributions"] as Array<any>
     ).map(SolidarityContributionFromJSON),
+    fingerprint: json["fingerprint"],
   };
 }
 
@@ -235,5 +244,6 @@ export function MemberDataToConfirmToJSONTyped(
     solidarity_contributions: (
       value["solidarityContributions"] as Array<any>
     ).map(SolidarityContributionToJSON),
+    fingerprint: value["fingerprint"],
   };
 }

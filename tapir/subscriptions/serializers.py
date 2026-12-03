@@ -122,6 +122,7 @@ class MemberDataToConfirmSerializer(serializers.Serializer):
     cancellation_types = serializers.ListField(child=serializers.CharField())
     share_purchases = CoopShareTransactionSerializer(many=True)
     solidarity_contributions = SolidarityContributionSerializer(many=True)
+    fingerprint = serializers.CharField()
 
 
 class OrderConfirmationResponseSerializer(serializers.Serializer):
