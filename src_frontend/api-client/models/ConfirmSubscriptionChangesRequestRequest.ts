@@ -42,6 +42,12 @@ export interface ConfirmSubscriptionChangesRequestRequest {
    * @memberof ConfirmSubscriptionChangesRequestRequest
    */
   confirmDeletionIds: Array<number>;
+  /**
+   *
+   * @type {Array<string>}
+   * @memberof ConfirmSubscriptionChangesRequestRequest
+   */
+  confirmSolidarityContributionIds: Array<string>;
 }
 
 /**
@@ -70,6 +76,11 @@ export function instanceOfConfirmSubscriptionChangesRequestRequest(
     value["confirmDeletionIds"] === undefined
   )
     return false;
+  if (
+    !("confirmSolidarityContributionIds" in value) ||
+    value["confirmSolidarityContributionIds"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -91,6 +102,8 @@ export function ConfirmSubscriptionChangesRequestRequestFromJSONTyped(
     confirmCreationIds: json["confirm_creation_ids"],
     confirmPurchaseIds: json["confirm_purchase_ids"],
     confirmDeletionIds: json["confirm_deletion_ids"],
+    confirmSolidarityContributionIds:
+      json["confirm_solidarity_contribution_ids"],
   };
 }
 
@@ -113,5 +126,7 @@ export function ConfirmSubscriptionChangesRequestRequestToJSONTyped(
     confirm_creation_ids: value["confirmCreationIds"],
     confirm_purchase_ids: value["confirmPurchaseIds"],
     confirm_deletion_ids: value["confirmDeletionIds"],
+    confirm_solidarity_contribution_ids:
+      value["confirmSolidarityContributionIds"],
   };
 }

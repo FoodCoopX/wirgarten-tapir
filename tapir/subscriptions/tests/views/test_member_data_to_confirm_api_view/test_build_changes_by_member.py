@@ -1,5 +1,8 @@
 from django.utils import timezone
 
+from tapir.solidarity_contribution.tests.factories import (
+    SolidarityContributionFactory,
+)
 from tapir.subscriptions.views.confirmations import MemberDataToConfirmApiView
 from tapir.wirgarten.models import SubscriptionChangeLogEntry, CoopShareTransaction
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -153,3 +156,23 @@ class TestBuildChangesByMember(TapirIntegrationTest):
         result = MemberDataToConfirmApiView.build_changes_by_member(cache={})
 
         self.assertNotIn(transaction.member, result.keys())
+
+    def test_buildChangesByMember_memberHasUnconfirmedSolidarityContribution_memberIsIncludedInResults(
+        self,
+    ):
+        contribution = SolidarityContributionFactory.create(admin_confirmed=None)
+
+        result = MemberDataToConfirmApiView.build_changes_by_member(cache={})
+
+        self.assertIn(contribution.member, result.keys())
+
+    def test_buildChangesByMember_memberOnlyHasConfirmedSolidarityContribution_memberIsNotIncludedInResults(
+        self,
+    ):
+        contribution = SolidarityContributionFactory.create(
+            admin_confirmed=timezone.now()
+        )
+
+        result = MemberDataToConfirmApiView.build_changes_by_member(cache={})
+
+        self.assertNotIn(contribution.member, result.keys())

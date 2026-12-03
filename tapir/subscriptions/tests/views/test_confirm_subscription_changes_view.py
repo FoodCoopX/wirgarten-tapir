@@ -3,6 +3,9 @@ from unittest.mock import patch, Mock
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.solidarity_contribution.tests.factories import (
+    SolidarityContributionFactory,
+)
 from tapir.subscriptions.services.order_confirmation_mail_sender import (
     OrderConfirmationMailSender,
 )
@@ -131,12 +134,14 @@ class TestConfirmSubscriptionChangesView(TapirIntegrationTest):
             admin_confirmed=None,
             user=MemberFactory.create(),
         )
+        contribution = SolidarityContributionFactory.create(admin_confirmed=None)
 
         response = self._call_view_with_post_data(
             confirm_cancellation_ids=[subscription_1.id],
             confirm_creation_ids=[subscription_2.id],
             confirm_purchase_ids=[purchase.id],
             confirm_deletion_ids=[deletion.id],
+            confirm_solidarity_contribution_ids=[contribution.id],
         )
 
         self.assertStatusCode(response, status.HTTP_200_OK)
@@ -148,6 +153,8 @@ class TestConfirmSubscriptionChangesView(TapirIntegrationTest):
         self.assertEqual(self.now, purchase.admin_confirmed)
         deletion.refresh_from_db()
         self.assertEqual(self.now, deletion.admin_confirmed)
+        contribution.refresh_from_db()
+        self.assertEqual(self.now, contribution.admin_confirmed)
 
         mock_send_confirmation_mail_if_necessary.assert_called_once_with(
             confirm_creation_ids=[subscription_2.id], confirm_purchase_ids=[purchase.id]
@@ -159,12 +166,15 @@ class TestConfirmSubscriptionChangesView(TapirIntegrationTest):
         confirm_creation_ids: list[str] = None,
         confirm_purchase_ids: list[str] = None,
         confirm_deletion_ids: list[int] = None,
+        confirm_solidarity_contribution_ids: list[str] = None,
     ):
         post_data = {
             "confirm_cancellation_ids": confirm_cancellation_ids or [],
             "confirm_creation_ids": confirm_creation_ids or [],
             "confirm_purchase_ids": confirm_purchase_ids or [],
             "confirm_deletion_ids": confirm_deletion_ids or [],
+            "confirm_solidarity_contribution_ids": confirm_solidarity_contribution_ids
+            or [],
         }
 
         url = reverse("subscriptions:confirm_subscription_changes")

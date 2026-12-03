@@ -14,6 +14,7 @@ class SolidarityContribution(TapirModel):
     trial_disabled = models.BooleanField(default=False)
     trial_end_date_override = models.DateField(null=True)
     cancellation_ts = models.DateField(null=True)
+    admin_confirmed = models.DateTimeField(null=True)
 
     def __str__(self):
         return f"{self.member} - {self.amount} - {self.start_date} - {self.end_date}"

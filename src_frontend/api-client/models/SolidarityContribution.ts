@@ -74,6 +74,12 @@ export interface SolidarityContribution {
   cancellationTs?: string | null;
   /**
    *
+   * @type {Date}
+   * @memberof SolidarityContribution
+   */
+  adminConfirmed?: Date | null;
+  /**
+   *
    * @type {string}
    * @memberof SolidarityContribution
    */
@@ -123,6 +129,10 @@ export function SolidarityContributionFromJSONTyped(
         : json["trial_end_date_override"],
     cancellationTs:
       json["cancellation_ts"] == null ? undefined : json["cancellation_ts"],
+    adminConfirmed:
+      json["admin_confirmed"] == null
+        ? undefined
+        : new Date(json["admin_confirmed"]),
     member: json["member"],
   };
 }
@@ -149,6 +159,10 @@ export function SolidarityContributionToJSONTyped(
     trial_disabled: value["trialDisabled"],
     trial_end_date_override: value["trialEndDateOverride"],
     cancellation_ts: value["cancellationTs"],
+    admin_confirmed:
+      value["adminConfirmed"] == null
+        ? undefined
+        : (value["adminConfirmed"] as any).toISOString(),
     member: value["member"],
   };
 }

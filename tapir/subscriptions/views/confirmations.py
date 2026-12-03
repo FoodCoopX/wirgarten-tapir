@@ -1,7 +1,7 @@
 from typing import Type
 
 from django.db import transaction
-from django.db.models import Model
+from django.db.models import Model, QuerySet
 from django.http import Http404
 from django.urls import reverse
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -15,7 +15,12 @@ from tapir.mail.triggers.transactional_trigger import (
 )
 
 from tapir.coop.models import CoopSharesRevokedLogEntry
+from tapir.coop.services.token_builder_coop_entry import TokenBuilderCoopEntry
 from tapir.generic_exports.permissions import HasCoopManagePermission
+from tapir.solidarity_contribution.models import (
+    SolidarityContribution,
+    SolidarityContributionChangedLogEntry,
+)
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
 )
@@ -40,6 +45,7 @@ from tapir.wirgarten.models import (
     WaitingListEntry,
     WaitingListProductWish,
     SubscriptionChangeLogEntry,
+    Payment,
 )
 from tapir.wirgarten.utils import (
     get_today,
@@ -122,6 +128,15 @@ class MemberDataToConfirmApiView(APIView):
             if member not in changes_by_member:
                 changes_by_member[member] = {}
 
+        members_with_unconfirmed_solidarity_contributions = Member.objects.filter(
+            id__in=TapirCache.get_unconfirmed_solidarity_contributions_by_member_id(
+                cache=cache
+            ).keys()
+        )
+        for member in members_with_unconfirmed_solidarity_contributions:
+            if member not in changes_by_member:
+                changes_by_member[member] = {}
+
         return changes_by_member
 
     @classmethod
@@ -137,6 +152,9 @@ class MemberDataToConfirmApiView(APIView):
                     "user_id"
                 ),
                 UnconfirmedChangesProvider.get_unconfirmed_share_purchases().values(
+                    "member_id"
+                ),
+                UnconfirmedChangesProvider.get_unconfirmed_solidarity_contributions().values(
                     "member_id"
                 ),
             )
@@ -202,6 +220,11 @@ class MemberDataToConfirmApiView(APIView):
             "subscription_changes": classified_changes["changes"],
             "subscriptions_deleted": changes_by_product_type.get("deleted", []),
             "share_purchases": TapirCache.get_unconfirmed_coop_share_purchases_by_member_id(
+                cache=cache
+            ).get(
+                member.id, []
+            ),
+            "solidarity_contributions": TapirCache.get_unconfirmed_solidarity_contributions_by_member_id(
                 cache=cache
             ).get(
                 member.id, []
@@ -324,6 +347,16 @@ class ConfirmSubscriptionChangesView(APIView):
             id_as_int=True,
         )
 
+        self.apply_confirmation(
+            model=SolidarityContribution,
+            ids_to_confirm=serializer.validated_data[
+                "confirm_solidarity_contribution_ids"
+            ],
+            confirmation_field="admin_confirmed",
+            cache=cache,
+            id_as_int=False,
+        )
+
         OrderConfirmationMailSender.send_confirmation_mail_if_necessary(
             confirm_creation_ids=confirm_creation_ids,
             confirm_purchase_ids=confirm_purchase_ids,
@@ -377,6 +410,9 @@ class RevokeChangesApiView(APIView):
                 name="coop_share_purchase_ids", type=str, required=True, many=True
             ),
             OpenApiParameter(
+                name="solidarity_contribution_ids", type=str, required=True, many=True
+            ),
+            OpenApiParameter(
                 name="put_on_waiting_list", type=bool, required=True, many=False
             ),
         ],
@@ -390,35 +426,57 @@ class RevokeChangesApiView(APIView):
         coop_share_purchase_ids = request.query_params.getlist(
             "coop_share_purchase_ids"
         )
+        solidarity_contribution_ids = request.query_params.getlist(
+            "solidarity_contribution_ids"
+        )
         put_on_waiting_list = request.query_params.get("put_on_waiting_list") == "true"
 
-        if not put_on_waiting_list:
-            self.send_mail_to_members(
-                subscription_creation_ids=subscription_creation_ids,
-                coop_share_purchase_ids=coop_share_purchase_ids,
-            )
-
-        subscriptions = self.delete_objects_or_404(
+        subscriptions_to_delete = self.get_objects_to_delete_or_404(
             ids_to_delete=subscription_creation_ids,
             model=Subscription,
             field_start_date="start_date",
             cache=cache,
         )
-
-        share_transactions = self.delete_objects_or_404(
+        share_transactions_to_delete = self.get_objects_to_delete_or_404(
             ids_to_delete=coop_share_purchase_ids,
             model=CoopShareTransaction,
             field_start_date="valid_at",
             cache=cache,
         )
+        solidarity_contributions_to_delete = self.get_objects_to_delete_or_404(
+            ids_to_delete=solidarity_contribution_ids,
+            model=SolidarityContribution,
+            field_start_date="start_date",
+            cache=cache,
+        )
+        subscriptions = list(subscriptions_to_delete)
+        share_transactions = list(share_transactions_to_delete)
+        solidarity_contributions = list(solidarity_contributions_to_delete)
+
+        if not put_on_waiting_list:
+            self.send_mail_to_members(
+                subscription_creation_ids=subscription_creation_ids,
+                coop_share_purchase_ids=coop_share_purchase_ids,
+                solidarity_contributions=solidarity_contributions,
+            )
+
+        Payment.objects.filter(
+            coop_share_transaction__in=share_transactions, transaction__isnull=True
+        ).delete()
+        subscriptions_to_delete.delete()
+        share_transactions_to_delete.delete()
+        solidarity_contributions_to_delete.delete()
 
         self.create_log_entries(
             subscriptions=subscriptions,
             share_transactions=share_transactions,
+            solidarity_contributions=solidarity_contributions,
             actor=request.user,
         )
 
-        if put_on_waiting_list:
+        if put_on_waiting_list and (
+            len(subscriptions) > 0 or len(share_transactions) > 0
+        ):
             self.create_waiting_list_entry(
                 subscriptions=subscriptions,
                 share_transactions=share_transactions,
@@ -432,6 +490,7 @@ class RevokeChangesApiView(APIView):
         cls,
         subscriptions: list[Subscription],
         share_transactions: list[CoopShareTransaction],
+        solidarity_contributions: list[SolidarityContribution],
         actor,
     ):
         subscriptions_by_member = {}
@@ -458,16 +517,35 @@ class RevokeChangesApiView(APIView):
                 coop_share_transactions=member_transactions, actor=actor, user=member
             ).save()
 
+        for contribution in solidarity_contributions:
+            SolidarityContributionChangedLogEntry().populate_solidarity_contribution(
+                actor=actor,
+                user=contribution.member,
+                old_contribution=contribution,
+                new_contribution=None,
+            ).save()
+
     @staticmethod
     def send_mail_to_members(
-        subscription_creation_ids: list[str], coop_share_purchase_ids: list[str]
+        subscription_creation_ids: list[str],
+        coop_share_purchase_ids: list[str],
+        solidarity_contributions: list[SolidarityContribution],
     ):
         data_by_member = OrderConfirmationMailSender.build_data_by_member(
             confirm_creation_ids=subscription_creation_ids,
             confirm_purchase_ids=coop_share_purchase_ids,
             skip_auto_confirmed=False,
         )
-        for member, data in data_by_member.items():
+        contributions_by_member: dict[Member, list[SolidarityContribution]] = {}
+        for contribution in solidarity_contributions:
+            contributions_by_member.setdefault(contribution.member, []).append(
+                contribution
+            )
+
+        for member in data_by_member.keys() | contributions_by_member.keys():
+            data = data_by_member.get(
+                member, {"subscriptions": [], "number_of_coop_shares": 0}
+            )
             TransactionalTrigger.fire_action(
                 TransactionalTriggerData(
                     key=Events.ORDER_REVOKED,
@@ -477,7 +555,14 @@ class RevokeChangesApiView(APIView):
                             data["subscriptions"]
                         ),
                         "number_of_coop_shares": data["number_of_coop_shares"],
-                    },
+                    }
+                    | TokenBuilderCoopEntry.build_mail_tokens_for_solidarity_contribution(
+                        min(
+                            contributions_by_member.get(member, []),
+                            key=lambda contribution: contribution.start_date,
+                            default=None,
+                        )
+                    ),
                 ),
             )
 
@@ -519,9 +604,9 @@ class RevokeChangesApiView(APIView):
         )
 
     @staticmethod
-    def delete_objects_or_404[T: Model](
+    def get_objects_to_delete_or_404[T: Model](
         ids_to_delete: list[str], model: Type[T], field_start_date: str, cache: dict
-    ) -> list[T]:
+    ) -> QuerySet[T]:
         ids_to_delete = [
             ids_to_delete.strip()
             for ids_to_delete in ids_to_delete
@@ -541,6 +626,4 @@ class RevokeChangesApiView(APIView):
         if len(ids_not_found) > 0:
             raise Http404(f"Could not find {model.__name__} with ids {ids_not_found}")
 
-        objects = list(objects_to_delete)
-        objects_to_delete.delete()
-        return objects
+        return objects_to_delete

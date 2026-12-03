@@ -1,6 +1,9 @@
 from django.urls import reverse
 from rest_framework import status
 
+from tapir.solidarity_contribution.tests.factories import (
+    SolidarityContributionFactory,
+)
 from tapir.wirgarten.models import SubscriptionChangeLogEntry
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -110,6 +113,23 @@ class TestMemberDataToConfirmView(TapirIntegrationTest):
         self.assertEqual(
             purchase.id,
             member_data["share_purchases"][0]["id"],
+        )
+
+    def test_get_memberHasOnlySolidarityContributionToConfirm_memberIsInTheReturnedData(
+        self,
+    ):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        contribution = SolidarityContributionFactory.create(admin_confirmed=None)
+
+        response = self.client.get(reverse("subscriptions:member_data_to_confirm"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        response_content = response.json()
+        self.assertEqual(1, len(response_content))
+        self.assertEqual(
+            [contribution.id],
+            [data["id"] for data in response_content[0]["solidarity_contributions"]],
         )
 
     def test_get_subscriptionsGotDeletedBecauseCancelledBeforeTheyStarted_returnedDataContainsLogEntry(

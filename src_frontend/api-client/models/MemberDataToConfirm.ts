@@ -21,6 +21,11 @@ import type { Member } from "./Member";
 import { MemberFromJSON, MemberToJSON } from "./Member";
 import type { PickupLocation } from "./PickupLocation";
 import { PickupLocationFromJSON, PickupLocationToJSON } from "./PickupLocation";
+import type { SolidarityContribution } from "./SolidarityContribution";
+import {
+  SolidarityContributionFromJSON,
+  SolidarityContributionToJSON,
+} from "./SolidarityContribution";
 import type { Subscription } from "./Subscription";
 import { SubscriptionFromJSON, SubscriptionToJSON } from "./Subscription";
 import type { SubscriptionChange } from "./SubscriptionChange";
@@ -100,6 +105,12 @@ export interface MemberDataToConfirm {
    * @memberof MemberDataToConfirm
    */
   sharePurchases: Array<CoopShareTransaction>;
+  /**
+   *
+   * @type {Array<SolidarityContribution>}
+   * @memberof MemberDataToConfirm
+   */
+  solidarityContributions: Array<SolidarityContribution>;
 }
 
 /**
@@ -142,6 +153,11 @@ export function instanceOfMemberDataToConfirm(
     return false;
   if (!("sharePurchases" in value) || value["sharePurchases"] === undefined)
     return false;
+  if (
+    !("solidarityContributions" in value) ||
+    value["solidarityContributions"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -177,6 +193,9 @@ export function MemberDataToConfirmFromJSONTyped(
     sharePurchases: (json["share_purchases"] as Array<any>).map(
       CoopShareTransactionFromJSON,
     ),
+    solidarityContributions: (
+      json["solidarity_contributions"] as Array<any>
+    ).map(SolidarityContributionFromJSON),
   };
 }
 
@@ -213,5 +232,8 @@ export function MemberDataToConfirmToJSONTyped(
     share_purchases: (value["sharePurchases"] as Array<any>).map(
       CoopShareTransactionToJSON,
     ),
+    solidarity_contributions: (
+      value["solidarityContributions"] as Array<any>
+    ).map(SolidarityContributionToJSON),
   };
 }

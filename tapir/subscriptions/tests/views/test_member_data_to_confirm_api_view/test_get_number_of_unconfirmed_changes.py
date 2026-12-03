@@ -1,5 +1,8 @@
 from django.utils import timezone
 
+from tapir.solidarity_contribution.tests.factories import (
+    SolidarityContributionFactory,
+)
 from tapir.subscriptions.views.confirmations import MemberDataToConfirmApiView
 from tapir.wirgarten.models import SubscriptionChangeLogEntry, CoopShareTransaction
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -48,13 +51,18 @@ class TestGetNumberOfUnconfirmedChanges(TapirIntegrationTest):
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
             admin_confirmed=None,
         )
+        SolidarityContributionFactory.create(
+            member=cancellation.member, admin_confirmed=None
+        )
+        SolidarityContributionFactory.create(admin_confirmed=None)
+        SolidarityContributionFactory.create(admin_confirmed=timezone.now())
         SubscriptionFactory.create(
             cancellation_ts=timezone.now(), cancellation_admin_confirmed=timezone.now()
         )
 
         result = MemberDataToConfirmApiView.get_number_of_unconfirmed_changes()
 
-        self.assertEqual(4, result)
+        self.assertEqual(5, result)
         self.assertEqual(
             len(MemberDataToConfirmApiView.build_changes_by_member(cache={})), result
         )

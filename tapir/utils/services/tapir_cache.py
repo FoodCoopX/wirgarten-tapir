@@ -566,6 +566,24 @@ class TapirCache:
         )
 
     @classmethod
+    def get_unconfirmed_solidarity_contributions_by_member_id(
+        cls, cache: dict
+    ) -> dict[str, list[SolidarityContribution]]:
+        def compute():
+            contributions_by_member_id = {}
+            for (
+                contribution
+            ) in UnconfirmedChangesProvider.get_unconfirmed_solidarity_contributions():
+                if contribution.member_id not in contributions_by_member_id:
+                    contributions_by_member_id[contribution.member_id] = []
+                contributions_by_member_id[contribution.member_id].append(contribution)
+            return contributions_by_member_id
+
+        return get_from_cache_or_compute(
+            cache, "unconfirmed_solidarity_contributions_by_member_id", compute
+        )
+
+    @classmethod
     def get_product_type_capacity_at_date(
         cls, cache: dict, product_type: ProductType, reference_date: datetime.date
     ):

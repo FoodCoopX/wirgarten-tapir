@@ -16,6 +16,7 @@ from tapir.products.serializers import (
     ProductTypeSerializer,
     ProductSerializer,
 )
+from tapir.solidarity_contribution.serializers import SolidarityContributionSerializer
 from tapir.subscriptions.config import NOTICE_PERIOD_UNIT_OPTIONS
 from tapir.subscriptions.services.renewal_cancellation_status_provider import (
     RenewalCancellationStatusProvider,
@@ -120,6 +121,7 @@ class MemberDataToConfirmSerializer(serializers.Serializer):
     show_warning = serializers.BooleanField()
     cancellation_types = serializers.ListField(child=serializers.CharField())
     share_purchases = CoopShareTransactionSerializer(many=True)
+    solidarity_contributions = SolidarityContributionSerializer(many=True)
 
 
 class OrderConfirmationResponseSerializer(serializers.Serializer):
@@ -232,6 +234,9 @@ class ConfirmSubscriptionChangesRequestSerializer(serializers.Serializer):
     confirm_creation_ids = serializers.ListField(child=serializers.CharField())
     confirm_purchase_ids = serializers.ListField(child=serializers.CharField())
     confirm_deletion_ids = serializers.ListField(child=serializers.IntegerField())
+    confirm_solidarity_contribution_ids = serializers.ListField(
+        child=serializers.CharField()
+    )
 
 
 class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):

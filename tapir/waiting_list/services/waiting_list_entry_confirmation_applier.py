@@ -126,6 +126,7 @@ class WaitingListEntryConfirmationApplier:
                     actor=actor,
                     cache=cache,
                     amount=Decimal(str(validated_data["solidarity_contribution"])),
+                    admin_confirmed=None,
                 )
             )
 

@@ -121,6 +121,7 @@ export interface SubscriptionsApiMemberSubscriptionDataRetrieveRequest {
 export interface SubscriptionsApiRevokeChangesCreateRequest {
   coopSharePurchaseIds: Array<string>;
   putOnWaitingList: boolean;
+  solidarityContributionIds: Array<string>;
   subscriptionCreationIds: Array<string>;
 }
 
@@ -1101,6 +1102,13 @@ export class SubscriptionsApi extends runtime.BaseAPI {
       );
     }
 
+    if (requestParameters["solidarityContributionIds"] == null) {
+      throw new runtime.RequiredError(
+        "solidarityContributionIds",
+        'Required parameter "solidarityContributionIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
+      );
+    }
+
     if (requestParameters["subscriptionCreationIds"] == null) {
       throw new runtime.RequiredError(
         "subscriptionCreationIds",
@@ -1118,6 +1126,11 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     if (requestParameters["putOnWaitingList"] != null) {
       queryParameters["put_on_waiting_list"] =
         requestParameters["putOnWaitingList"];
+    }
+
+    if (requestParameters["solidarityContributionIds"] != null) {
+      queryParameters["solidarity_contribution_ids"] =
+        requestParameters["solidarityContributionIds"];
     }
 
     if (requestParameters["subscriptionCreationIds"] != null) {

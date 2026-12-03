@@ -1,5 +1,6 @@
 from django.db.models import QuerySet
 
+from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.wirgarten.models import (
     Subscription,
     SubscriptionChangeLogEntry,
@@ -35,3 +36,9 @@ class UnconfirmedChangesProvider:
             admin_confirmed__isnull=True,
             transaction_type=CoopShareTransaction.CoopShareTransactionType.PURCHASE,
         )
+
+    @classmethod
+    def get_unconfirmed_solidarity_contributions(
+        cls,
+    ) -> QuerySet[SolidarityContribution]:
+        return SolidarityContribution.objects.filter(admin_confirmed__isnull=True)

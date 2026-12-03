@@ -11,6 +11,7 @@ import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { toApiDate } from "../utils/apiDate.ts";
+import { formatCurrency } from "../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
 import { getMinimumDate } from "../utils/getMinimumDate.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
@@ -151,6 +152,12 @@ const ContractUpdatesCard: React.FC = () => {
                 : ""}
             </li>
           ))}
+          {memberDataToConfirm.solidarityContributions.map((contribution) => (
+            <li key={contribution.id}>
+              Solidarbeitrag: {formatCurrency(Number(contribution.amount))} pro
+              Monat ab {formatDateNumeric(contribution.startDate)}
+            </li>
+          ))}
         </ul>
       </>
     );
@@ -174,6 +181,15 @@ const ContractUpdatesCard: React.FC = () => {
       dates = [
         ...dates,
         ...data.sharePurchases.map((purchase) => purchase.validAt),
+      ];
+    }
+
+    if ("solidarityContributions" in data) {
+      dates = [
+        ...dates,
+        ...data.solidarityContributions.map(
+          (contribution) => contribution.startDate,
+        ),
       ];
     }
 
@@ -237,6 +253,18 @@ const ContractUpdatesCard: React.FC = () => {
     return ids;
   }
 
+  function getSolidarityContributionIds() {
+    const ids = [];
+    for (const change of selectedChanges) {
+      ids.push(
+        ...change.solidarityContributions.map(
+          (contribution) => contribution.id!,
+        ),
+      );
+    }
+    return ids;
+  }
+
   function getDeletionIdsToConfirm() {
     const ids = [];
     for (const change of selectedChanges) {
@@ -257,6 +285,7 @@ const ContractUpdatesCard: React.FC = () => {
           confirmCancellationIds: getCancellationIdsToConfirm(),
           confirmPurchaseIds: getSharePurchaseIdsToConfirm(),
           confirmDeletionIds: getDeletionIdsToConfirm(),
+          confirmSolidarityContributionIds: getSolidarityContributionIds(),
         },
       })
       .then(() => {
@@ -298,6 +327,7 @@ const ContractUpdatesCard: React.FC = () => {
       .subscriptionsApiRevokeChangesCreate({
         subscriptionCreationIds: getCreationIdsToConfirm(),
         coopSharePurchaseIds: coopSharePurchaseIds,
+        solidarityContributionIds: getSolidarityContributionIds(),
         putOnWaitingList: putOnWaitingList,
       })
       .then(() => {
@@ -334,7 +364,8 @@ const ContractUpdatesCard: React.FC = () => {
     return (
       change.subscriptionCreations.length > 0 ||
       change.subscriptionChanges.length > 0 ||
-      change.sharePurchases.length > 0
+      change.sharePurchases.length > 0 ||
+      change.solidarityContributions.length > 0
     );
   }
 

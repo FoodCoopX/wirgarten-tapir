@@ -53,8 +53,8 @@ const ConfirmRevokeModal: React.FC<ConfirmRevokeModalProps> = ({
               <h4 className={"card-subtitle"}>Widerrufen</h4>
               <p>
                 Wenn die Zeichnungen widerrufen werden bekommt das Mitglied eine
-                automatisiert Mail. Alle Verträge und Genossenschaftsanteile
-                werden aus der Datenbank gelöscht.
+                automatisiert Mail. Alle Verträge, Genossenschaftsanteile und
+                Solidarbeiträge werden aus der Datenbank gelöscht.
               </p>
               <div className={"d-flex justify-content-end"}>
                 <TapirButton
@@ -70,10 +70,10 @@ const ConfirmRevokeModal: React.FC<ConfirmRevokeModalProps> = ({
               <h4 className={"card-subtitle"}>Auf Warteliste verschieben</h4>
               <p>
                 Wenn die Zeichnungen auf der Warteliste verschoben werden,
-                bekommt das Mitglied keine automatisiert Mail. Alle Verträge und
-                Genossenschaftsanteile werden aus der Datenbank gelöscht, aber
-                einen Warteliste-Eintrag wird erzeugt der genau die Zeichnungen
-                entspricht.
+                bekommt das Mitglied keine automatisiert Mail. Alle Verträge,
+                Genossenschaftsanteile und Solidarbeiträge werden aus der
+                Datenbank gelöscht, aber einen Warteliste-Eintrag wird erzeugt
+                der genau die Zeichnungen entspricht.
               </p>
               <div className={"d-flex justify-content-end"}>
                 <TapirButton
