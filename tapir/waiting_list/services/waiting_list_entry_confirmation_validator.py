@@ -66,6 +66,11 @@ class WaitingListEntryConfirmationValidator:
             raise ValidationError("Vertragsgrundsätze müssen akzeptiert sein")
 
         cls.validate_home_delivery_address(waiting_list_entry=waiting_list_entry)
+        cls.validate_solidarity_contribution(
+            waiting_list_entry=waiting_list_entry,
+            validated_data=validated_data,
+            cache=cache,
+        )
 
         return waiting_list_entry
 
@@ -121,6 +126,15 @@ class WaitingListEntryConfirmationValidator:
                 payment_option=validated_data["association_deposit_payment_option"],
             )
 
+    @classmethod
+    def validate_solidarity_contribution(
+        cls, waiting_list_entry: WaitingListEntry, validated_data: dict, cache: dict
+    ):
+        if not WaitingListEntryConfirmationApplier.should_ask_for_solidarity_contribution(
+            waiting_list_entry=waiting_list_entry, cache=cache
+        ):
+            return
+
         contract_start_date = (
             WaitingListEntryConfirmationApplier.get_contract_start_date(
                 waiting_list_entry=waiting_list_entry, cache=cache
@@ -129,7 +143,9 @@ class WaitingListEntryConfirmationValidator:
         if not SolidarityValidator.is_the_ordered_solidarity_allowed(
             amount=validated_data["solidarity_contribution"],
             start_date=contract_start_date,
-            order=order,
+            order=TapirOrderBuilder.build_tapir_order_from_waiting_list_entry(
+                waiting_list_entry
+            ),
             cache=cache,
         ):
             raise ValidationError("Solidarbeitrag zu niedrig")

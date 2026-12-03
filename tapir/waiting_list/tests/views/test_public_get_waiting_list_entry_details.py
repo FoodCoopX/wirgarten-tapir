@@ -191,3 +191,51 @@ class TestPublicGetWaitingListEntryDetails(TapirIntegrationTest):
 
         response_content = response.json()
         self.assertFalse(response_content["should_show_solidarity_step"])
+
+    def test_get_entryHasMemberWithFutureSolidarity_dontShowSolidarityStep(self):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2021, month=2, day=1, tzinfo=datetime.timezone.utc
+            ),
+        )
+        SolidarityContributionFactory.create(
+            member=member, start_date=datetime.date(year=2021, month=3, day=1)
+        )
+        url = reverse("waiting_list:public_get_waiting_list_entry_details")
+        url = f"{url}?entry_id={entry.id}&link_key={entry.confirmation_link_key}"
+        response = self.client.get(url)
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+
+        response_content = response.json()
+        self.assertFalse(response_content["should_show_solidarity_step"])
+
+    def test_get_entryHasMemberWithPastSolidarityOnly_showSolidarityStep(self):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(
+            test=self,
+            now=datetime.datetime(
+                year=2021, month=2, day=1, tzinfo=datetime.timezone.utc
+            ),
+        )
+        SolidarityContributionFactory.create(
+            member=member,
+            start_date=datetime.date(year=2020, month=1, day=1),
+            end_date=datetime.date(year=2020, month=12, day=31),
+        )
+        url = reverse("waiting_list:public_get_waiting_list_entry_details")
+        url = f"{url}?entry_id={entry.id}&link_key={entry.confirmation_link_key}"
+        response = self.client.get(url)
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+
+        response_content = response.json()
+        self.assertTrue(response_content["should_show_solidarity_step"])

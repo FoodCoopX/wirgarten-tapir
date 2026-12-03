@@ -49,6 +49,7 @@ from tapir.subscriptions.services.growing_period_choice_provider import (
     GrowingPeriodChoiceProvider,
 )
 from tapir.subscriptions.services.tapir_order_builder import TapirOrderBuilder
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.waiting_list.models import WaitingListChangeConfirmedLogEntry
 from tapir.wirgarten.models import (
     WaitingListEntry,
@@ -75,6 +76,9 @@ class WaitingListEntryConfirmationApplier:
         cache: dict,
     ):
         is_new_member = waiting_list_entry.member is None
+        ask_for_solidarity_contribution = cls.should_ask_for_solidarity_contribution(
+            waiting_list_entry=waiting_list_entry, cache=cache
+        )
 
         member = waiting_list_entry.member
         actor = request.user if request.user.is_authenticated else member
@@ -114,7 +118,7 @@ class WaitingListEntryConfirmationApplier:
         )
 
         solidarity_contribution = None
-        if not waiting_list_entry.member:
+        if ask_for_solidarity_contribution:
             solidarity_contribution = (
                 MemberSolidarityContributionService.assign_contribution_to_member(
                     member=member,
@@ -183,6 +187,21 @@ class WaitingListEntryConfirmationApplier:
                 association_membership=None,
                 solidarity_contribution=solidarity_contribution,
             )
+
+    @classmethod
+    def should_ask_for_solidarity_contribution(
+        cls, waiting_list_entry: WaitingListEntry, cache: dict
+    ) -> bool:
+        if waiting_list_entry.member_id is None:
+            return True
+
+        today = get_today(cache=cache)
+        return not any(
+            contribution.end_date >= today
+            for contribution in TapirCache.get_all_solidarity_contributions_for_member(
+                member_id=waiting_list_entry.member_id, cache=cache
+            )
+        )
 
     @classmethod
     def get_contract_start_date(
