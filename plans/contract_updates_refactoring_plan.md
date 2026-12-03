@@ -6,7 +6,7 @@ Repo copy: `plans/contract_updates_refactoring_plan.md` (not under `docs/`, whic
 Tick a box right after finishing the step.
 
 - [x] Step 1 — `UnconfirmedChangesProvider`: per-member pending changes, fingerprint, badge count
-- [ ] Step 2 — `MemberChangesSelectionValidator`
+- [x] Step 2 — `MemberChangesSelectionValidator`
 - [ ] Step 3a — auto-confirmation of solidarity contributions
 - [ ] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
 - [ ] Step 4 — list view on the provider, with fingerprint
@@ -83,7 +83,7 @@ Old endpoints and parameters are removed; `ContractUpdatesCard` is the only clie
 `tapir/subscriptions/services/member_changes_selection_validator.py`, `MemberChangesSelectionValidator`, works on `MemberPendingChanges` only (unit-testable without DB):
 - `validate_fingerprints(selected_fingerprints: dict[str, str], pending_changes_by_member: dict[str, MemberPendingChanges])` → raises `ValidationError`; view answers 409.
 - `validate_revocable(pending_changes: list[MemberPendingChanges], cache: dict)` → raises `ValidationError` for pending cancellations/deletions or started items; view answers 400.
-Messages name the members (`first_name last_name #member_no`).
+Messages name the members (`first_name last_name #member_no`), except for selected members without pending changes left: only their ID is known, so the message stays generic.
 
 ### Auto-confirmation covers solidarity contributions
 Today `AutomaticConfirmationManager` only auto-confirms subscription creations and share purchases (the two models with `AdminConfirmableMixin`, `tapir/wirgarten/models.py:599`). Without contributions, a BestellWizard order would get an auto-confirmation mail with "0,00 €" in the solidarity tokens, and later a second admin-confirmation mail containing only the contribution.
