@@ -21,7 +21,7 @@ import type {
   CancelSubscriptionsRequestRequest,
   CancelSubscriptionsViewResponse,
   CancellationData,
-  ConfirmSubscriptionChangesRequestRequest,
+  ConfirmMemberChangesRequestRequest,
   ConvertWeekToDateForSubscriptionChangeResponse,
   ExtendedProduct,
   MemberDataToConfirm,
@@ -44,7 +44,7 @@ import {
   CancelSubscriptionsRequestRequestToJSON,
   CancelSubscriptionsViewResponseFromJSON,
   CancellationDataFromJSON,
-  ConfirmSubscriptionChangesRequestRequestToJSON,
+  ConfirmMemberChangesRequestRequestToJSON,
   ConvertWeekToDateForSubscriptionChangeResponseFromJSON,
   ExtendedProductFromJSON,
   MemberDataToConfirmFromJSON,
@@ -92,8 +92,8 @@ export interface SubscriptionsApiAdminSubscriptionChangeMemberSearchListRequest 
   search?: string;
 }
 
-export interface SubscriptionsApiConfirmSubscriptionChangesCreateRequest {
-  confirmSubscriptionChangesRequestRequest: ConfirmSubscriptionChangesRequestRequest;
+export interface SubscriptionsApiConfirmMemberChangesCreateRequest {
+  confirmMemberChangesRequestRequest: ConfirmMemberChangesRequestRequest;
 }
 
 export interface SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveRequest {
@@ -645,14 +645,14 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiConfirmSubscriptionChangesCreateRaw(
-    requestParameters: SubscriptionsApiConfirmSubscriptionChangesCreateRequest,
+  async subscriptionsApiConfirmMemberChangesCreateRaw(
+    requestParameters: SubscriptionsApiConfirmMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["confirmSubscriptionChangesRequestRequest"] == null) {
+    if (requestParameters["confirmMemberChangesRequestRequest"] == null) {
       throw new runtime.RequiredError(
-        "confirmSubscriptionChangesRequestRequest",
-        'Required parameter "confirmSubscriptionChangesRequestRequest" was null or undefined when calling subscriptionsApiConfirmSubscriptionChangesCreate().',
+        "confirmMemberChangesRequestRequest",
+        'Required parameter "confirmMemberChangesRequestRequest" was null or undefined when calling subscriptionsApiConfirmMemberChangesCreate().',
       );
     }
 
@@ -678,12 +678,12 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/subscriptions/api/confirm_subscription_changes`,
+        path: `/subscriptions/api/confirm_member_changes`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: ConfirmSubscriptionChangesRequestRequestToJSON(
-          requestParameters["confirmSubscriptionChangesRequestRequest"],
+        body: ConfirmMemberChangesRequestRequestToJSON(
+          requestParameters["confirmMemberChangesRequestRequest"],
         ),
       },
       initOverrides,
@@ -698,15 +698,14 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiConfirmSubscriptionChangesCreate(
-    requestParameters: SubscriptionsApiConfirmSubscriptionChangesCreateRequest,
+  async subscriptionsApiConfirmMemberChangesCreate(
+    requestParameters: SubscriptionsApiConfirmMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
-    const response =
-      await this.subscriptionsApiConfirmSubscriptionChangesCreateRaw(
-        requestParameters,
-        initOverrides,
-      );
+    const response = await this.subscriptionsApiConfirmMemberChangesCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
     return await response.value();
   }
 

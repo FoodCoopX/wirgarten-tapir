@@ -25,9 +25,9 @@ urlpatterns = [
         name="extended_product",
     ),
     path(
-        "api/confirm_subscription_changes",
-        confirmations.ConfirmSubscriptionChangesView.as_view(),
-        name="confirm_subscription_changes",
+        "api/confirm_member_changes",
+        confirmations.ConfirmMemberChangesApiView.as_view(),
+        name="confirm_member_changes",
     ),
     path(
         "api/member_data_to_confirm",

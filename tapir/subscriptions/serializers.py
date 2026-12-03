@@ -230,14 +230,13 @@ class ConvertWeekToDateForSubscriptionChangeResponseSerializer(serializers.Seria
     error = serializers.CharField(allow_null=True)
 
 
-class ConfirmSubscriptionChangesRequestSerializer(serializers.Serializer):
-    confirm_cancellation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_creation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_purchase_ids = serializers.ListField(child=serializers.CharField())
-    confirm_deletion_ids = serializers.ListField(child=serializers.IntegerField())
-    confirm_solidarity_contribution_ids = serializers.ListField(
-        child=serializers.CharField()
-    )
+class MemberChangesSelectionSerializer(serializers.Serializer):
+    member_id = serializers.CharField()
+    fingerprint = serializers.CharField()
+
+
+class ConfirmMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
 
 
 class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):

@@ -6276,22 +6276,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/AdminSubscriptionChangeMemberSummary'
           description: ''
-  /subscriptions/api/confirm_subscription_changes:
+  /subscriptions/api/confirm_member_changes:
     post:
-      operationId: subscriptions_api_confirm_subscription_changes_create
+      operationId: subscriptions_api_confirm_member_changes_create
       tags:
       - subscriptions
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -6299,6 +6299,12 @@ paths:
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -11469,39 +11475,15 @@ components:
       required:
       - amount
       - confirmation
-    ConfirmSubscriptionChangesRequestRequest:
+    ConfirmMemberChangesRequestRequest:
       type: object
       properties:
-        confirm_cancellation_ids:
+        members:
           type: array
           items:
-            type: string
-            minLength: 1
-        confirm_creation_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_purchase_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_deletion_ids:
-          type: array
-          items:
-            type: integer
-        confirm_solidarity_contribution_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
       required:
-      - confirm_cancellation_ids
-      - confirm_creation_ids
-      - confirm_deletion_ids
-      - confirm_purchase_ids
-      - confirm_solidarity_contribution_ids
+      - members
     ConvertWeekToDateForSubscriptionChangeResponse:
       type: object
       properties:
@@ -14746,6 +14728,18 @@ components:
       - account_owner
       - iban
       - organisation_name
+    MemberChangesSelectionRequest:
+      type: object
+      properties:
+        member_id:
+          type: string
+          minLength: 1
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - fingerprint
+      - member_id
     MemberCredit:
       type: object
       properties:

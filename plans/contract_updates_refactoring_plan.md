@@ -10,7 +10,7 @@ Tick a box right after finishing the step.
 - [x] Step 3a — auto-confirmation of solidarity contributions
 - [x] Step 3b — object-based mail sender methods; auto-confirmation mail fix; solidarity tokens + drafts
 - [x] Step 4 — list view on the provider, with fingerprint
-- [ ] Step 5 — confirm view `confirm_member_changes`
+- [x] Step 5 — confirm view `confirm_member_changes`
 - [ ] Step 6a — revoke view `revoke_member_changes`: rejection rules
 - [ ] Step 6b — revoke view: revoking, mails, log entries, waiting list; old revoke view removed
 - [ ] Step 7 — manual check with seeded data
@@ -180,20 +180,33 @@ Every step leaves the app working end to end: the frontend switches to a new end
   8. Generated: `schema.yml`, `.schema.hash`, `src_frontend/api-client/models/MemberDataToConfirm.ts`
 
 ### Step 5 — confirm view
-- `ConfirmMemberChangesApiView`: load pending changes for the selected members, `validate_fingerprints`, one update per kind, `send_confirmation_mails` with the items that have no `auto_confirmed`.
+- `ConfirmMemberChangesApiView`: load pending changes for the selected members, `validate_fingerprints`, then `PendingChangesDecisionManager.confirm`: one update per kind, `send_confirmation_mails` with the items that have no `auto_confirmed`.
 - Delete `ConfirmSubscriptionChangesView`, `apply_confirmation`, and `PendingChangesDecisionMailSender.send_confirmation_mail_if_necessary` with its tests.
 - Frontend (`ContractUpdatesCard.tsx`): confirm sends `{memberId, fingerprint}` per selected row to `confirm_member_changes`; remove `getCancellationIdsToConfirm`, `getSharePurchaseIdsToConfirm`, `getDeletionIdsToConfirm` (and whatever else only confirm used); on error show the toast and reload the list.
-- Tests: rewrite `test_confirm_subscription_changes_view.py` as `test_confirm_member_changes_api_view.py`: 403 for non-admins; 409 on mismatch confirms nothing; default confirms all five kinds and calls the sender with only non-auto-confirmed creations, shares and contributions.
+- Tests: rewrite `test_confirm_subscription_changes_view.py` as `test_confirm_member_changes_api_view.py`: 403 for non-admins; 409 on mismatch confirms nothing; default calls `confirm` with the selected members' pending changes. `pending_changes_decision_manager/test_confirm.py`: confirms all five kinds and calls the sender with only non-auto-confirmed creations, shares and contributions.
+- `skip_auto_confirmed` is removed from `build_data_by_member` now: its only remaining caller (revoke) passed `False`.
+- On error the frontend also clears the selection, since the reloaded list replaces the selected rows.
+- Review order:
+  1. `tapir/subscriptions/services/pending_changes_decision_manager.py`
+  2. `tapir/subscriptions/tests/services/pending_changes_decision_manager/test_confirm.py`
+  3. `tapir/subscriptions/views/confirmations.py` (`ConfirmMemberChangesApiView`; `skip_auto_confirmed` removal in `send_mail_to_members`)
+  4. `tapir/subscriptions/tests/views/test_confirm_member_changes_api_view.py`
+  5. `tapir/subscriptions/serializers.py`
+  6. `tapir/subscriptions/urls.py`
+  7. `tapir/subscriptions/services/pending_changes_decision_mail_sender.py`
+  8. `src_frontend/contract_updates/ContractUpdatesCard.tsx`
+  9. Deleted: `test_confirm_subscription_changes_view.py`, `test_order_confirmation_mail_sender.py`
+  10. Generated: `schema.yml`, `.schema.hash`, `src_frontend/api-client/`
 
 ### Step 6a — revoke view: rejection rules
 - New `RevokeMemberChangesApiView` + URL `revoke_member_changes` + `RevokeMemberChangesRequestSerializer`: load pending changes, `validate_fingerprints` (409), `validate_revocable` (400). The success path only returns `"OK"` for now; the frontend still uses the old `RevokeChangesApiView`.
 - Tests in `test_revoke_member_changes_api_view.py`: 403 for non-admins; 409 on mismatch; 400 for pending cancellation, for a contract change pair, for a deletion log entry, for a started subscription / share purchase / contribution — each deleting nothing.
 
 ### Step 6b — revoke view: revoking
-- Success path: mails through `send_revocation_mails` unless waiting list, delete open share payments, delete creations/shares/contributions, log entries (subscriptions, shares, contributions), waiting-list entries per member.
+- Success path in `PendingChangesDecisionManager.revoke(pending_changes, put_on_waiting_list, actor, cache)`: mails through `send_revocation_mails` unless waiting list, delete open share payments, delete creations/shares/contributions, log entries (subscriptions, shares, contributions), waiting-list entries per member. The view only parses, loads, validates (`validate_fingerprints`, `validate_revocable`) and builds the response, like the confirm view.
 - Delete `RevokeChangesApiView`, `get_objects_to_delete_or_404`, `PendingChangesDecisionMailSender.build_data_by_member` and `test_revoke_changes_api_view.py`.
 - Frontend (`ContractUpdatesCard.tsx`): revoke sends `{memberId, fingerprint}` per selected row plus `putOnWaitingList` to `revoke_member_changes`; remove the remaining ID collectors and `isAtLeastOneCancellationSelected`/`alert`; disable the revoke button when a selected row has `subscriptionCancellations`, `subscriptionChanges` or `subscriptionsDeleted` (button text names the reason, like the existing "Nur zukünftige Zeichnungen können widerrufen werden"); on error show the toast and reload the list. `ConfirmRevokeModal.tsx` unchanged apart from props if needed.
-- Tests: move the behaviour tests from `test_revoke_changes_api_view.py` into `test_revoke_member_changes_api_view.py`, keeping coverage of: open share payments deleted (exported kept); one waiting-list entry per member; contribution-only revoke writes the log entry (12 → 0) and sends the mail with solidarity tokens; contribution-only + waiting list creates no entry; mails not sent with waiting list.
+- Tests: `test_revoke_member_changes_api_view.py` covers 403, 409 and the rejection messages, and that `revoke` gets the selected members' pending changes (patched). The behaviour tests from `test_revoke_changes_api_view.py` move to `pending_changes_decision_manager/test_revoke.py`, keeping coverage of: open share payments deleted (exported kept); one waiting-list entry per member; contribution-only revoke writes the log entry (12 → 0) and sends the mail with solidarity tokens; contribution-only + waiting list creates no entry; mails not sent with waiting list.
 
 ### Step 7 — manual check
 Extend `/tmp/claude-1000/s/455180690454/scratchpad/seed_contract_updates.py` with: a member contract change (cancel + new subscription), a pure pending cancellation, a deletion log entry. Check in the browser: confirm, revoke, revoke blocked per reason, 409 after changing a member's contribution in a second tab.

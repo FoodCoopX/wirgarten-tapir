@@ -78,7 +78,7 @@ models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
 models/CollectAssociationDepositRequestRequest.ts
-models/ConfirmSubscriptionChangesRequestRequest.ts
+models/ConfirmMemberChangesRequestRequest.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
 models/CopyWeekSettingsRequestRequest.ts
@@ -164,6 +164,7 @@ models/MandateReferencePreviewResponse.ts
 models/Member.ts
 models/MemberAssociationMembershipDetails.ts
 models/MemberBankDataResponse.ts
+models/MemberChangesSelectionRequest.ts
 models/MemberCredit.ts
 models/MemberCreditCreateRequest.ts
 models/MemberCreditSettleRequest.ts

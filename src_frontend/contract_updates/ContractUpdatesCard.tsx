@@ -232,33 +232,6 @@ const ContractUpdatesCard: React.FC = () => {
     return ids;
   }
 
-  function getCancellationIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.subscriptionCancellations.map(
-          (subscriptions) => subscriptions.id!,
-        ),
-      );
-      for (const temp of change.subscriptionChanges) {
-        ids.push(
-          ...temp.subscriptionCancellations.map(
-            (subscription) => subscription.id!,
-          ),
-        );
-      }
-    }
-    return ids;
-  }
-
-  function getSharePurchaseIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(...change.sharePurchases.map((purchase) => purchase.id!));
-    }
-    return ids;
-  }
-
   function getSolidarityContributionIds() {
     const ids = [];
     for (const change of selectedChanges) {
@@ -271,27 +244,16 @@ const ContractUpdatesCard: React.FC = () => {
     return ids;
   }
 
-  function getDeletionIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.subscriptionsDeleted.map((subscription) => subscription.id!),
-      );
-    }
-    return ids;
-  }
-
   function onConfirm() {
     setLoading(true);
 
     subscriptionsApi
-      .subscriptionsApiConfirmSubscriptionChangesCreate({
-        confirmSubscriptionChangesRequestRequest: {
-          confirmCreationIds: getCreationIdsToConfirm(),
-          confirmCancellationIds: getCancellationIdsToConfirm(),
-          confirmPurchaseIds: getSharePurchaseIdsToConfirm(),
-          confirmDeletionIds: getDeletionIdsToConfirm(),
-          confirmSolidarityContributionIds: getSolidarityContributionIds(),
+      .subscriptionsApiConfirmMemberChangesCreate({
+        confirmMemberChangesRequestRequest: {
+          members: Array.from(selectedChanges).map((change) => ({
+            memberId: change.member.id!,
+            fingerprint: change.fingerprint,
+          })),
         },
       })
       .then(() => {
@@ -299,9 +261,11 @@ const ContractUpdatesCard: React.FC = () => {
         setSelectedChanges(new Set());
         loadList();
       })
-      .catch((error) =>
-        handleRequestError(error, "Fehler beim Bestätigen", setToastDatas),
-      )
+      .catch((error) => {
+        handleRequestError(error, "Fehler beim Bestätigen", setToastDatas);
+        setSelectedChanges(new Set());
+        loadList();
+      })
       .finally(() => setLoading(false));
   }
 

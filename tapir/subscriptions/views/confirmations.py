@@ -1,5 +1,6 @@
 from typing import Type
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Model, QuerySet
 from django.http import Http404
@@ -27,7 +28,13 @@ from tapir.pickup_locations.services.member_pickup_location_getter import (
 from tapir.subscriptions.models import SubscriptionsRevokedLogEntry
 from tapir.subscriptions.serializers import (
     MemberDataToConfirmSerializer,
-    ConfirmSubscriptionChangesRequestSerializer,
+    ConfirmMemberChangesRequestSerializer,
+)
+from tapir.subscriptions.services.member_changes_selection_validator import (
+    MemberChangesSelectionValidator,
+)
+from tapir.subscriptions.services.pending_changes_decision_manager import (
+    PendingChangesDecisionManager,
 )
 from tapir.subscriptions.services.pending_changes_decision_mail_sender import (
     PendingChangesDecisionMailSender,
@@ -45,7 +52,6 @@ from tapir.wirgarten.models import (
     CoopShareTransaction,
     WaitingListEntry,
     WaitingListProductWish,
-    SubscriptionChangeLogEntry,
     Payment,
     ProductType,
 )
@@ -196,104 +202,42 @@ class MemberDataToConfirmApiView(APIView):
         return cancellation_type, show_warning
 
 
-class ConfirmSubscriptionChangesView(APIView):
+class ConfirmMemberChangesApiView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
-        responses={200: str},
-        request=ConfirmSubscriptionChangesRequestSerializer,
+        responses={200: str, 409: str},
+        request=ConfirmMemberChangesRequestSerializer,
     )
     @transaction.atomic
     def post(self, request: Request):
-        serializer = ConfirmSubscriptionChangesRequestSerializer(data=request.data)
+        serializer = ConfirmMemberChangesRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         cache = {}
-
-        confirm_cancellation_ids = serializer.validated_data["confirm_cancellation_ids"]
-        self.apply_confirmation(
-            model=Subscription,
-            ids_to_confirm=confirm_cancellation_ids,
-            confirmation_field="cancellation_admin_confirmed",
-            cache=cache,
-            id_as_int=False,
+        selected_fingerprints = {
+            selection["member_id"]: selection["fingerprint"]
+            for selection in serializer.validated_data["members"]
+        }
+        pending_changes_by_member = (
+            UnconfirmedChangesProvider.get_pending_changes_by_member(
+                member_ids=set(selected_fingerprints.keys())
+            )
         )
 
-        confirm_creation_ids = serializer.validated_data["confirm_creation_ids"]
-        self.apply_confirmation(
-            model=Subscription,
-            ids_to_confirm=confirm_creation_ids,
-            confirmation_field="admin_confirmed",
-            cache=cache,
-            id_as_int=False,
-        )
+        try:
+            MemberChangesSelectionValidator.validate_fingerprints(
+                selected_fingerprints=selected_fingerprints,
+                pending_changes_by_member=pending_changes_by_member,
+            )
+        except ValidationError as error:
+            return Response(error.message, status=status.HTTP_409_CONFLICT)
 
-        confirm_purchase_ids = serializer.validated_data["confirm_purchase_ids"]
-        self.apply_confirmation(
-            model=CoopShareTransaction,
-            ids_to_confirm=confirm_purchase_ids,
-            confirmation_field="admin_confirmed",
-            cache=cache,
-            id_as_int=False,
-        )
-
-        confirm_deletion_ids = serializer.validated_data["confirm_deletion_ids"]
-        self.apply_confirmation(
-            model=SubscriptionChangeLogEntry,
-            ids_to_confirm=confirm_deletion_ids,
-            confirmation_field="admin_confirmed",
-            cache=cache,
-            id_as_int=True,
-        )
-
-        self.apply_confirmation(
-            model=SolidarityContribution,
-            ids_to_confirm=serializer.validated_data[
-                "confirm_solidarity_contribution_ids"
-            ],
-            confirmation_field="admin_confirmed",
-            cache=cache,
-            id_as_int=False,
-        )
-
-        PendingChangesDecisionMailSender.send_confirmation_mail_if_necessary(
-            confirm_creation_ids=confirm_creation_ids,
-            confirm_purchase_ids=confirm_purchase_ids,
+        PendingChangesDecisionManager.confirm(
+            pending_changes=list(pending_changes_by_member.values()), cache=cache
         )
 
         return Response("OK", status=status.HTTP_200_OK)
-
-    @staticmethod
-    def apply_confirmation(
-        model: Type[Model],
-        ids_to_confirm: list[str] | list[int],
-        confirmation_field: str,
-        cache: dict,
-        id_as_int: bool,
-    ):
-        if not id_as_int:
-            ids_to_confirm = [
-                id_to_confirm.strip()
-                for id_to_confirm in ids_to_confirm
-                if id_to_confirm.strip() != ""
-            ]
-
-        objects_to_confirm = model.objects.filter(id__in=ids_to_confirm).filter(
-            **{f"{confirmation_field}__isnull": True}
-        )
-
-        ids_not_found = [
-            object_id
-            for object_id in ids_to_confirm
-            if object_id not in [obj.id for obj in objects_to_confirm]
-        ]
-
-        if len(ids_not_found) > 0:
-            raise Http404(
-                f"No {model.__name__} to confirm with ids {ids_not_found} found, field: {confirmation_field}"
-            )
-
-        objects_to_confirm.update(**{confirmation_field: get_now(cache=cache)})
 
 
 class RevokeChangesApiView(APIView):
@@ -431,7 +375,6 @@ class RevokeChangesApiView(APIView):
         data_by_member = PendingChangesDecisionMailSender.build_data_by_member(
             confirm_creation_ids=subscription_creation_ids,
             confirm_purchase_ids=coop_share_purchase_ids,
-            skip_auto_confirmed=False,
         )
         contributions_by_member: dict[Member, list[SolidarityContribution]] = {}
         for contribution in solidarity_contributions:

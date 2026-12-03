@@ -112,46 +112,16 @@ class PendingChangesDecisionMailSender:
         return data_by_member_id
 
     @classmethod
-    def send_confirmation_mail_if_necessary(
-        cls,
-        confirm_creation_ids: list[str],
-        confirm_purchase_ids: list[str],
-    ):
-        if len(confirm_creation_ids) == 0 and len(confirm_purchase_ids) == 0:
-            return
-
-        data_by_member = cls.build_data_by_member(
-            confirm_creation_ids, confirm_purchase_ids, skip_auto_confirmed=True
-        )
-
-        for member, data in data_by_member.items():
-            TransactionalTrigger.fire_action(
-                TransactionalTriggerData(
-                    key=Events.ORDER_CONFIRMED_BY_ADMIN,
-                    recipient_id_in_base_queryset=member.id,
-                    token_data={
-                        "contract_list": format_subscription_list_html(
-                            data["subscriptions"]
-                        ),
-                        "number_of_coop_shares": data["number_of_coop_shares"],
-                    },
-                ),
-            )
-
-    @classmethod
     def build_data_by_member(
         cls,
         confirm_creation_ids: list[str],
         confirm_purchase_ids: list[str],
-        skip_auto_confirmed: bool,
     ):
         data_by_member = {}
 
         for subscription in Subscription.objects.filter(
             id__in=confirm_creation_ids
         ).select_related("member", "product__type"):
-            if skip_auto_confirmed and subscription.auto_confirmed is not None:
-                continue
             if subscription.member not in data_by_member:
                 data_by_member[subscription.member] = {
                     "subscriptions": [],
@@ -162,8 +132,6 @@ class PendingChangesDecisionMailSender:
         for share_transaction in CoopShareTransaction.objects.filter(
             id__in=confirm_purchase_ids
         ).select_related("member"):
-            if skip_auto_confirmed and share_transaction.auto_confirmed is not None:
-                continue
             if share_transaction.member not in data_by_member:
                 data_by_member[share_transaction.member] = {
                     "subscriptions": [],
