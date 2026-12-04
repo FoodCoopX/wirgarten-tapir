@@ -3,12 +3,17 @@ import datetime
 from django.urls import reverse
 from tapir.mail.services.shortcuts import make_timezone_aware
 
+from tapir.associations.tests.factories import AssociationMembershipFactory
+from tapir.configuration.models import TapirParameter
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
+
 from tapir.waiting_list.tests.factories import WaitingListEntryFactory
 from tapir.wirgarten.models import (
     MemberPickupLocation,
     WaitingListProductWish,
     WaitingListPickupLocationWish,
 )
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     MemberFactory,
@@ -18,6 +23,7 @@ from tapir.wirgarten.tests.factories import (
     ProductCapacityFactory,
     PickupLocationCapabilityFactory,
     ProductPriceFactory,
+    CoopShareTransactionFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
@@ -205,3 +211,78 @@ class TestWaitingListAPIView(TapirIntegrationTest):
             response_content["results"][1]["url_to_member_profile"],
         )
         self.assertTrue(response_content["results"][1]["can_be_fulfilled"])
+
+    def test_get_orderByMemberSinceAndLegalStatusIsCooperative_sortsByCoopEntryDate(
+        self,
+    ):
+        self._set_legal_status(LEGAL_STATUS_COOPERATIVE)
+        entry_early, entry_middle, entry_late = (
+            self._create_entries_with_reversed_coop_and_association_dates(
+                coop_entry_dates_are_ascending=True
+            )
+        )
+
+        self.assertEqual(
+            [entry_early.id, entry_middle.id, entry_late.id],
+            self._get_ordered_entry_ids("member_since"),
+        )
+        self.assertEqual(
+            [entry_late.id, entry_middle.id, entry_early.id],
+            self._get_ordered_entry_ids("-member_since"),
+        )
+
+    def test_get_orderByMemberSinceAndLegalStatusIsAssociation_sortsByAssociationEntryDate(
+        self,
+    ):
+        self._set_legal_status(LEGAL_STATUS_ASSOCIATION)
+        entry_early, entry_middle, entry_late = (
+            self._create_entries_with_reversed_coop_and_association_dates(
+                coop_entry_dates_are_ascending=False
+            )
+        )
+
+        self.assertEqual(
+            [entry_early.id, entry_middle.id, entry_late.id],
+            self._get_ordered_entry_ids("member_since"),
+        )
+        self.assertEqual(
+            [entry_late.id, entry_middle.id, entry_early.id],
+            self._get_ordered_entry_ids("-member_since"),
+        )
+
+    @staticmethod
+    def _set_legal_status(legal_status: str):
+        TapirParameter.objects.filter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS
+        ).update(value=legal_status)
+
+    @staticmethod
+    def _create_entries_with_reversed_coop_and_association_dates(
+        coop_entry_dates_are_ascending: bool,
+    ):
+        dates = [
+            datetime.date(year=2022, month=3, day=1),
+            datetime.date(year=2023, month=6, day=1),
+            datetime.date(year=2024, month=9, day=1),
+        ]
+        entries = []
+        for index, date in enumerate(dates):
+            member = MemberFactory.create()
+            other_date = dates[len(dates) - 1 - index]
+            CoopShareTransactionFactory.create(
+                member=member,
+                valid_at=date if coop_entry_dates_are_ascending else other_date,
+            )
+            AssociationMembershipFactory.create(
+                member=member,
+                start_date=other_date if coop_entry_dates_are_ascending else date,
+            )
+            entries.append(WaitingListEntryFactory.create(member=member))
+        return entries
+
+    def _get_ordered_entry_ids(self, order_by: str):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        url = reverse("waiting_list:api_list")
+        response = self.client.get(f"{url}?limit=10&offset=0&order_by={order_by}")
+        self.assertEqual(200, response.status_code)
+        return [entry["id"] for entry in response.json()["results"]]

@@ -375,6 +375,7 @@ models/WaitingListEntry.ts
 models/WaitingListEntryDetails.ts
 models/WaitingListEntryRequest.ts
 models/WaitingListEntryUpdateRequest.ts
+models/WaitingListLegalStatus.ts
 models/WaitingListPickupLocationWish.ts
 models/WaitingListProductWish.ts
 models/WeekSettingsSource.ts
