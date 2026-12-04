@@ -40,14 +40,9 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
                 <td>
                   <Form.Control
                     size={"sm"}
-                    value={form.prices[product.id].referenceValue}
-                    onChange={(event) =>
-                      onPriceChange(
-                        product.id,
-                        "referenceValue",
-                        event.target.value,
-                      )
-                    }
+                    plaintext
+                    readOnly
+                    value={form.prices[product.id].referenceValue || "–"}
                   />
                 </td>
                 <td>
@@ -72,6 +67,19 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
             ))}
         </tbody>
       </Table>
+      <Form.Text className={"d-block mt-2"}>
+        Der Richtwert wird aus dem Feld „Preis (monatlich, €)“ der Anteilsgröße in
+        der gewählten Vertragsperiode übernommen und auf den Basisanteil
+        umgerechnet (Produktpreis ÷ Produktgröße). Er gilt je Anteil und Monat,
+        ist hier nicht änderbar und wird beim Sperren des Durchschnittsgebots
+        festgeschrieben.
+      </Form.Text>
+      <Form.Text className={"d-block"}>
+        * Die Produktgröße ist der Faktor zur Basis-Anteilsgröße. Der Monatspreis
+        dieser Anteilsgröße ergibt sich aus Gebot bzw. Durchschnittsgebot je
+        Anteil × Produktgröße. Der Standardwert wird aus der Produktkonfiguration
+        der gewählten Vertragsperiode übernommen und kann hier angepasst werden.
+      </Form.Text>
     </>
   );
 };

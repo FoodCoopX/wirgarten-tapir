@@ -1,8 +1,13 @@
+from dataclasses import replace
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from tapir.bidding_round.models import BiddingRound
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.bidding_round_validator import BiddingRoundValidator
 from tapir.bidding_round.services.round_config import (
@@ -26,6 +31,15 @@ class BiddingRoundConfigService:
                     "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."
                 )
             )
+        changes = replace(
+            changes,
+            prices=BiddingRoundReferenceValueService.resolve_price_inputs(
+                changes.prices,
+                bidding_round.growing_period,
+                cache,
+                bidding_round=bidding_round,
+            ),
+        )
         BiddingRoundValidator.validate_config_change(bidding_round, changes)
         BiddingRoundValidator.validate_prices(
             changes.prices,

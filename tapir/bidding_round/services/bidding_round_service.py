@@ -17,6 +17,9 @@ from tapir.bidding_round.models import (
 )
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bid_validator import BidValidator
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 from tapir.bidding_round.services.bidding_round_validator import BiddingRoundValidator
 from tapir.bidding_round.services.round_config import RoundPriceInput
 from tapir.wirgarten.models import GrowingPeriod, Member, ProductType
@@ -38,7 +41,11 @@ class BiddingRoundService:
         target_amount_per_year: Decimal | None = None,
         prices: list[RoundPriceInput] | None = None,
     ) -> BiddingRound:
+        BiddingRoundValidator.validate_product_type(product_type_id)
         if prices is not None:
+            prices = BiddingRoundReferenceValueService.resolve_price_inputs(
+                prices, growing_period, cache
+            )
             BiddingRoundValidator.validate_prices(prices, product_type_id)
         bidding_round = BiddingRound.objects.create(
             growing_period=growing_period,

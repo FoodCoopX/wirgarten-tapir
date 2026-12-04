@@ -39,7 +39,6 @@ export function buildPrices(
 ): RoundProductPriceInputRequest[] {
   return Object.entries(form.prices).map(([productId, price]) => ({
     productId,
-    referenceValue: price.referenceValue || null,
     minAmount: price.minAmount || null,
     size: price.size,
   }));

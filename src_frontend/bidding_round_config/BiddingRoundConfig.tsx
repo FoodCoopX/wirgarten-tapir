@@ -82,9 +82,9 @@ const BiddingRoundConfig: React.FC = () => {
         const prices: Record<string, PriceDraft> = {};
         for (const product of productType?.products ?? []) {
           prices[product.id] = current.prices[product.id] ?? {
-            referenceValue: "",
+            referenceValue: product.referenceValue ?? "",
             minAmount: "",
-            size: "",
+            size: product.size != null ? String(product.size) : "",
           };
         }
         next.prices = prices;

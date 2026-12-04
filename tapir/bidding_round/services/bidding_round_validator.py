@@ -12,7 +12,10 @@ from tapir.bidding_round.services.round_config import (
     price_signature,
     stored_price_signature,
 )
-from tapir.wirgarten.models import Product
+from tapir.deliveries.services.subscription_price_type_decider import (
+    SubscriptionPricingStrategyDecider,
+)
+from tapir.wirgarten.models import Product, ProductType
 
 
 class BiddingRoundValidator:
@@ -25,6 +28,20 @@ class BiddingRoundValidator:
         if start_at is not None and start_at > end_at:
             raise ValidationError(
                 _("Das Startdatum darf nicht nach dem Enddatum liegen.")
+            )
+
+    @classmethod
+    def validate_product_type(cls, product_type_id: str) -> None:
+        product_type = ProductType.objects.filter(id=product_type_id).first()
+        if product_type is None:
+            raise ValidationError(_("Der Produktanteil existiert nicht."))
+        if SubscriptionPricingStrategyDecider.is_price_by_delivery(
+            product_type.delivery_cycle
+        ):
+            raise ValidationError(
+                _(
+                    "Produktanteile mit Preis pro Lieferung können in der Beitragsrunde nicht verwendet werden."
+                )
             )
 
     @classmethod
@@ -99,6 +116,7 @@ class BiddingRoundValidator:
             raise ValidationError(
                 _("Das Startdatum darf nicht nach dem Enddatum liegen.")
             )
+        cls.validate_product_type(changes.product_type_id)
         cls.validate_non_negative(
             changes.target_amount_per_year,
             _("Der Zielbetrag pro Jahr darf nicht negativ sein."),

@@ -7,6 +7,9 @@ from tapir.bidding_round.serializers import (
     RoundSerializer,
     RoundTextsSerializer,
 )
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.wirgarten.models import Member, Product, Subscription
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -41,12 +44,19 @@ class BiddingRoundViewService:
         ]
 
     @classmethod
-    def _serialize_price_values(cls, price: BiddingRoundProductPrice | None) -> dict:
+    def _serialize_price_values(
+        cls,
+        price: BiddingRoundProductPrice | None,
+        bidding_round: BiddingRound,
+        product: Product,
+        cache: dict,
+    ) -> dict:
+        reference_value = BiddingRoundReferenceValueService.get_reference_value(
+            bidding_round, product, cache
+        )
         return {
             "reference_value": (
-                str(price.reference_value)
-                if price is not None and price.reference_value is not None
-                else None
+                str(reference_value) if reference_value is not None else None
             ),
             "min_amount": (
                 str(price.min_amount)
@@ -126,7 +136,7 @@ class BiddingRoundViewService:
                 {
                     "id": product.id,
                     "name": product.name,
-                    **cls._serialize_price_values(price),
+                    **cls._serialize_price_values(price, bidding_round, product, cache),
                     "current_quantity": current_quantities.get(product.id),
                 }
                 for product, price in products_with_prices

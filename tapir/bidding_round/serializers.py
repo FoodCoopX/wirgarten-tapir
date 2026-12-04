@@ -6,13 +6,13 @@ from rest_framework import serializers
 from tapir.bidding_round.models import Bid, BiddingRound
 from tapir.bidding_round.services.product_size_service import ProductSizeService
 from tapir.wirgarten.models import Product, ProductType
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 
 
 class RoundProductPriceInputSerializer(serializers.Serializer):
     product_id = serializers.CharField()
-    reference_value = serializers.CharField(
-        required=False, allow_null=True, allow_blank=True
-    )
     min_amount = serializers.CharField(
         required=False, allow_null=True, allow_blank=True
     )
@@ -85,17 +85,19 @@ class RoundProductSerializer(serializers.ModelSerializer):
         products = Product.objects.filter(
             type_id=bidding_round.product_type_id, deleted=False
         )
+        cache = self.context.get("cache", {})
         rows = []
         for product in products:
             price = prices_by_product.get(product.id)
+            reference_value = BiddingRoundReferenceValueService.get_reference_value(
+                bidding_round, product, cache
+            )
             rows.append(
                 {
                     "product_id": product.id,
                     "product_name": product.name,
                     "reference_value": (
-                        str(price.reference_value)
-                        if price is not None and price.reference_value is not None
-                        else None
+                        str(reference_value) if reference_value is not None else None
                     ),
                     "min_amount": (
                         str(price.min_amount)
@@ -253,14 +255,25 @@ class GrowingPeriodOptionSerializer(serializers.Serializer):
 class ProductOptionSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
     size = serializers.SerializerMethodField()
+    reference_value = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
-        fields = ["id", "name", "size"]
+        fields = ["id", "name", "size", "reference_value"]
 
     @extend_schema_field(serializers.DecimalField(max_digits=8, decimal_places=4))
     def get_size(self, product: Product) -> Decimal:
         return ProductSizeService.get_size(
+            product,
+            growing_period=self.context["growing_period"],
+            cache=self.context["cache"],
+        )
+
+    @extend_schema_field(
+        serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
+    )
+    def get_reference_value(self, product: Product) -> Decimal | None:
+        return BiddingRoundReferenceValueService.get_reference_value_per_share(
             product,
             growing_period=self.context["growing_period"],
             cache=self.context["cache"],
