@@ -295,6 +295,7 @@ class RollbackMembersResponseSerializer(RoundSerializer):
     class Meta(RoundSerializer.Meta):
         fields = RoundSerializer.Meta.fields + ["results"]
 
+
 class BidSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
     member_id = serializers.CharField()
