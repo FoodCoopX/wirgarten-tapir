@@ -3,14 +3,14 @@
 Two access paths:
 
 * the member area and the admin pages authorise through the **logged in user** (no token at all),
-* the link from the mail carries a **signed token** and needs no login; it is valid for 30 days
-  and is bound to exactly one invoice.
+* the link from the mail carries a **signed token** and needs no login; it is valid for 30 days and
+  is bound to exactly one invoice (see ``services/invoice_download_token_service``).
 
 The whole app sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and
 every endpoint answers 404, so an installation that does not invoice exposes nothing.
 
-The pages are server rendered (they work without JavaScript); the interactive table islands come
-with the frontend layer and use the same API.
+The pages are server rendered (they work without JavaScript); the interactive table is rendered by
+a React island that calls the same API.
 """
 
 import csv
@@ -30,7 +30,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.invoice.config import OPTIONS_INVOICE_PURPOSE
+from tapir.invoice.config import INVOICE_MAIL_RETRY_WINDOW_DAYS, OPTIONS_INVOICE_PURPOSE
 from tapir.invoice.models import Invoice
 from tapir.invoice.serializers import (
     InvoiceCancelRequestSerializer,
@@ -44,6 +44,7 @@ from tapir.invoice.services.invoice_download_token_service import (
     build_download_token,
     parse_download_token,
 )
+from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
 from tapir.invoice.services.member_invoice_overview_service import (
     MemberInvoiceOverviewService,
@@ -117,6 +118,7 @@ class InvoiceAdminListView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+
         invoices = (
             Invoice.objects.annotate(total_gross=Sum("items__amount_gross"))
             .select_related("member")
@@ -135,6 +137,7 @@ class InvoiceAdminListView(
         context["year_filter"] = year_filter or ""
         context["month_options"] = [(str(month), month) for month in range(1, 13)]
         context["year_options"] = list(range(2020, datetime.date.today().year + 2))
+        context["mail_retry_window_days"] = INVOICE_MAIL_RETRY_WINDOW_DAYS
         return context
 
 
@@ -288,6 +291,39 @@ class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
             cache=self.cache,
             actor=request.user,
         )
+        return Response(InvoiceSerializer(invoice).data)
+
+
+class InvoiceSendView(InvoiceFeatureFlagMixin, APIView):
+    """Admin "per E-Mail senden": send the invoice mail for one invoice.
+
+    The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled
+    for documents outside the retry window.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        responses={
+            200: InvoiceSerializer,
+            400: OpenApiResponse(
+                description="The document date is outside the retry window."
+            ),
+        },
+    )
+    def post(self, request, invoice_id):
+        if not request.user.has_perm(Permission.Payments.MANAGE):
+            raise PermissionDenied
+
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        sent = InvoiceMailSender.send_invoice_mail(invoice=invoice, cache=self.cache)
+        if not sent:
+            return Response(
+                {
+                    "error": "Dokumente, deren Rechnungsdatum länger als 7 Tage zurückliegt, werden nicht per E-Mail versendet."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response(InvoiceSerializer(invoice).data)
 
 

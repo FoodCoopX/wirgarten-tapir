@@ -33,6 +33,8 @@ class TapirFactoryMixin:
 
 
 @override_settings(
+    # The cron renders the PDFs in production; tests stay lazy to save time.
+    INVOICE_RENDER_PDF_ON_CREATION=False,
     # This disables the ViteManifestStaticFilesStorage from the settings: with the manifest storage, collectstatic must be run before tests can work
     STORAGES={
         **settings.STORAGES,

@@ -108,6 +108,9 @@ ROOT_URLCONF = "tapir.urls"
 
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
+# The 05:10 cron renders the PDFs of newly created invoices; tests override this to stay lazy.
+INVOICE_RENDER_PDF_ON_CREATION = True
+
 
 DIRS = [
     os.path.join(BASE_DIR, "tapir/templates"),
