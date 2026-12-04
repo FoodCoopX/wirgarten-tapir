@@ -8,6 +8,7 @@ apis/CoopApi.ts
 apis/CoreApi.ts
 apis/DeliveriesApi.ts
 apis/GenericExportsApi.ts
+apis/InvoicesApi.ts
 apis/PaymentsApi.ts
 apis/PickupLocationsApi.ts
 apis/ProductsApi.ts
@@ -136,6 +137,9 @@ models/GrowingPeriodWithDeliveryDayAdjustments.ts
 models/IncreaseAssociationDepositRequestRequest.ts
 models/Ingredient.ts
 models/IngredientRequest.ts
+models/Invoice.ts
+models/InvoiceItem.ts
+models/InvoiceStatusEnum.ts
 models/Joker.ts
 models/JokerCreditIntendedUsePreviewResponse.ts
 models/JokerRestriction.ts
@@ -304,6 +308,7 @@ models/PublicSubscription.ts
 models/PublicWaitingListEntryDetails.ts
 models/PublicWaitingListEntryExistingMemberCreateRequest.ts
 models/PublicWaitingListProductWish.ts
+models/PurposeEnum.ts
 models/RecipientRequest.ts
 models/RenewalCancellationStatusEnum.ts
 models/RevokeMemberChangesRequestRequest.ts

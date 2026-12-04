@@ -1,0 +1,35 @@
+from django.urls import path
+
+from tapir.invoice import views
+
+app_name = "invoice"
+
+urlpatterns = [
+    path("admin/", views.InvoiceAdminListView.as_view(), name="invoice_admin_list"),
+    path(
+        "admin/month.zip",
+        views.InvoiceMonthZipView.as_view(),
+        name="invoice_month_zip",
+    ),
+    path(
+        "admin/export.csv",
+        views.InvoiceCsvExportView.as_view(),
+        name="invoice_export_csv",
+    ),
+    path(
+        "<str:invoice_id>/file",
+        views.InvoiceDownloadView.as_view(),
+        name="invoice_download",
+    ),
+    path(
+        "<str:invoice_id>/preview",
+        views.InvoicePreviewView.as_view(),
+        name="invoice_preview",
+    ),
+    path(
+        "<str:invoice_id>/recreate",
+        views.InvoiceRecreateView.as_view(),
+        name="invoice_recreate",
+    ),
+    path("<str:invoice_id>", views.InvoiceDeleteView.as_view(), name="invoice_delete"),
+]

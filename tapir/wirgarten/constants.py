@@ -34,6 +34,7 @@ class ParameterCategory:
     BESTELLWIZARD = "BestellWizard"
     BUSINESS = "{{legal_status}}"
     DELIVERY = "Lieferung"
+    INVOICE = "Rechnungen"
     JOKERS = "Joker"
     MAIL = "E-Mails"
     MEMBER_DASHBOARD = "Mitgliederbereich"
