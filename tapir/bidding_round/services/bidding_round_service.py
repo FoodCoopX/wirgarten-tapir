@@ -39,6 +39,9 @@ from tapir.bidding_round.services.round_member_effect_service import (
     RoundMemberEffectService,
 )
 from tapir.configuration.parameter import get_parameter_value
+from tapir.deliveries.services.subscription_price_type_decider import (
+    SubscriptionPricingStrategyDecider,
+)
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -383,11 +386,15 @@ class BiddingRoundService:
         connects a type to a period by creating the ProductCapacity row, and the
         value itself may not be planned yet.
         """
-        return list(
-            ProductType.objects.filter(
+        return [
+            product_type
+            for product_type in ProductType.objects.filter(
                 productcapacity__period=growing_period
             ).distinct()
-        )
+            if not SubscriptionPricingStrategyDecider.is_price_by_delivery(
+                product_type.delivery_cycle
+            )
+        ]
 
     @classmethod
     def save_bid(

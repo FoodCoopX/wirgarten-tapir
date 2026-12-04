@@ -8,9 +8,9 @@ der Beitragsrunde verwendet werden.
 Das **zu deckende Jahresbudget** ist die Summe, die die Beiträge der kommenden Saison decken sollen.
 Es kommt aus dem Wirtschaftsplan der Organisation und wird pro Beitragsrunde eingetragen.
 
-Das Jahresbudget ist die Planungsgröße. Der Richtwert wird von der Organisation aus dem Jahresbudget
-und der geplanten Anteilszahl abgeleitet und je Anteilsgröße manuell eingetragen; Tapir berechnet ihn
-nicht automatisch. Die Summe der tatsächlich gebotenen Beiträge kann vom Jahresbudget abweichen; die
+Das Jahresbudget ist die Planungsgröße. Der Richtwert wird nicht aus dem Jahresbudget berechnet,
+sondern aus dem monatlichen Produktpreis der gewählten Vertragsperiode abgeleitet (siehe
+„Richtwert“). Die Summe der tatsächlich gebotenen Beiträge kann vom Jahresbudget abweichen; die
 Auswertung zeigt die Differenz als „Lücke zum Jahresbudget“.
 
 ## Richtwert
@@ -22,9 +22,16 @@ Der **Richtwert** ist ein Orientierungswert je Anteil und Monat. Er ist kein Fes
 - Automatisch verlängerte Verträge zahlen mindestens den Richtwert; liegt das Durchschnittsgebot
   höher, gilt das Durchschnittsgebot.
 
-Der Richtwert wird je Anteilsgröße manuell gepflegt. Die Auswertung nutzt ihn für die erwarteten
-Beiträge automatisch verlängerter Verträge und als Untergrenze für die Beiträge der nicht bietenden
-Mitglieder.
+Der Richtwert wird aus dem Feld „Preis (monatlich, €)“ der Anteilsgröße in der gewählten
+Vertragsperiode übernommen und auf den Basisanteil umgerechnet:
+
+> Richtwert = Produktpreis ÷ Produktgröße
+
+Er ist in der Beitragsrunde nicht editierbar und wird bis zum Sperren des Durchschnittsgebots live
+aus dem Produktpreis gelesen. Mit dem Sperren wird er festgeschrieben; „Standardpreis angleichen“
+kann ihn danach nicht mehr verschieben. Die Auswertung nutzt ihn für die erwarteten Beiträge
+automatisch verlängerter Verträge und als Untergrenze für die Beiträge der nicht bietenden
+Mitglieder. Siehe ADR 0001, E16.
 
 ## Mindestbeitrag
 
@@ -45,9 +52,10 @@ Anteil umrechnet, zum Beispiel 0,5 für einen kleinen, 1 für einen großen und 
 großen Anteil.
 
 Die Beitragsrunde verwendet diesen Faktor für die Umrechnung von Anteilen, Durchschnittsgebot und
-Vertragspreis. Der Wert wird bewusst an der Beitragsrunde gepflegt und nicht aus dem Produktkatalog
-übernommen, weil die Kataloggrößen nicht immer zuverlässig gepflegt sind. So bleibt die Berechnung
-stabil, auch wenn der Katalog später angepasst wird.
+Vertragspreis. Der Standardwert wird aus der Produktkonfiguration der gewählten Vertragsperiode
+übernommen (`ProductPrice.size`) und kann in der Beitragsrunde angepasst werden, wenn die
+Kataloggröße nicht zuverlässig gepflegt ist. Der Richtwert wird mit der Kataloggröße normiert; die
+Runden-Größe skaliert den Vertragspreis.
 
 ## Abholort und Anteilsgröße ändern
 

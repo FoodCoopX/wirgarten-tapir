@@ -62,9 +62,9 @@ flowchart LR
 |---|---|---|
 | Beitragsrunde (Bietrunde) | `BiddingRound` | The yearly round in which members submit their contribution bids. |
 | Zu deckendes Jahresbudget | `target_amount_per_year` | The total the season's contributions should cover, derived from the Wirtschaftsplan. It is the reference for coverage, not `reference_value * shares`. |
-| Richtwert | `reference_value` | Orientation amount per share and month. Not a fixed price; auto-renewed contracts pay at least this value. |
+| Richtwert | `reference_value` | Orientation amount per base share and month, derived from `ProductPrice.price / ProductPrice.size` of the contract period. Read-only in the admin form; live until the average bid is locked, then frozen. See ADR 0001 E16. |
 | Mindestbeitrag | `min_amount` | Lower bound per share and month. Every bid amount must reach it; it may not exceed the reference value. |
-| Anteilsgröße (Äquivalent) | `size` | Factor that converts a share size to the simple share. Maintained per round because catalog sizes are not always reliable. |
+| Anteilsgröße (Äquivalent) | `size` | Factor that converts a share size to the simple share. Defaults to `ProductPrice.size` of the period and stays editable on the round because catalog sizes are not always reliable. |
 | Deckung | `coverage_percent` | Reached contributions divided by the annual budget to cover. |
 | Auslastung | `utilization_percent` | Bidden shares divided by the available shares. |
 | Durchschnittsgebot der Bietenden | `bidder_average_per_month` | Bid-weighted average per share and month. |
@@ -167,10 +167,11 @@ erDiagram
   (`start_at` is non-nullable and defaults to the round's creation time), comment,
   `include_auto_renewed`, `contracts_created_at` and the locked average bid values.
 - `BiddingRoundProductPrice`: `reference_value` (Richtwert) and `min_amount` (Mindestbeitrag) per
-  share plus the round's product `size` (Anteilsgröße, an equivalent factor), unique per round and
-  product. The amounts apply 1:1 per share; `size` turns the round's average bid into an amount per
-  share and back. It is not `ProductPrice.size`; it is maintained on the round because catalog sizes
-  are not always reliable.
+  base share plus the round's product `size` (Anteilsgröße, an equivalent factor), unique per round
+  and product. `reference_value` is derived from `ProductPrice.price / ProductPrice.size` of the
+  growing period while the round is open and frozen when the average bid is locked; `min_amount`
+  stays manual. `size` defaults to `ProductPrice.size` but remains editable; it turns the round's
+  average bid into an amount per product share and back.
 - `Bid`: one bid per member and round with one product, a share count (1–5, enforced by a check
   constraint) and the procedure's amounts (`amount_1..3`; the bid range uses `amount_1` = green and
   `amount_2` = red), plus the confirmation/admin flags. The bid does not store a pickup location;
@@ -504,6 +505,9 @@ move contracts that are already fixed when the catalog is edited later.
 - `BiddingRoundCreatedSubscription.monthly_price_per_share` freezes the per-share amount the round
   gave the contract. Bidder contracts freeze the locked bidder average per share scaled to the share
   size; auto-renewed contracts freeze `max(reference_value, bidder rate)` scaled to the share size.
+  The reference value itself is read from `ProductPrice.price / ProductPrice.size` until the average
+  bid is locked and stored as a snapshot at the lock, so "Standardpreis angleichen" cannot move it
+  afterwards (ADR 0001 E16).
   `BiddingRoundSubscriptionPriceService` multiplies the frozen value by the quantity, and
   `price_override` keeps priority, including `0`.
 - Lists and exports that annotate instead of calling the calculator get the same price:
@@ -522,6 +526,11 @@ period. Its capacity value does not filter the list, so a type that is connected
 (capacity `0`, the default when connecting a type in the product configuration) is selectable; the
 evaluation then reports `0` available shares. Types without a `ProductCapacity` row are not offered
 and the modal links to the product configuration of the period instead.
+
+The form shows the reference value read-only, derived from the period's product price and frozen at
+the average lock. The product size is prefilled from `ProductPrice.size` and stays editable. Product
+types with a `custom` delivery cycle are not offered and are rejected by the validator, because their
+catalog price is per delivery and not monthly.
 
 ## Admin tools
 
