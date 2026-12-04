@@ -191,34 +191,10 @@ def _add_payments_links(group, request, cache: dict):
         material_icon="euro",
         url=reverse_lazy("payments:payment_transaction_list"),
     )
-<<<<<<< HEAD
-    group.add_link(
-        display_name=_("Gutschriften"),
-        material_icon="euro",
-        url=reverse_lazy("payments:credit_list"),
-    )
-    if settings.INVOICE_MODULE_ENABLED and get_parameter_value(
-        key=ParameterKeys.INVOICE_ENABLED, cache=cache
-    ):
-        group.add_link(
-            display_name=_("Rechnungen & Gutschriften"),
-            material_icon="receipt_long",
-            url=reverse_lazy("invoice:invoice_admin_list"),
-        )
-        if get_parameter_value(
-            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
-        ):
-            group.add_link(
-                display_name=_("Zahlungskontrolle"),
-                material_icon="balance",
-                url=reverse_lazy("invoice:invoice_reconciliation"),
-            )
-=======
-        if not request.user.has_perm(Permission.Accounts.VIEW):
-            # A payments user who cannot see the member area finds the lists here instead of
-            # under "Zeichn. und Künd." (see add_money_links).
-            add_money_links(group=group, request=request, cache=cache)
->>>>>>> 8a563eb2b (feat(payments): combine the payment and credit lists (#1327))
+    if not request.user.has_perm(Permission.Accounts.VIEW):
+        # A payments user who cannot see the member area finds the lists here instead of
+        # under "Zeichn. und Künd." (see add_money_links).
+        add_money_links(group=group, request=request, cache=cache)
 
 
 def _add_export_links(group, request):

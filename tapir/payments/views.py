@@ -697,17 +697,17 @@ class MemberCreditMarkPaidApiView(APIView):
             return Response(
                 "Bitte wählen Sie mindestens eine Gutschrift aus.", status=400
             )
-        credits = list(
+        member_credits = list(
             MemberCredit.objects.select_related("payout_payment").filter(
                 id__in=credit_ids
             )
         )
-        if len(credits) != len(set(credit_ids)):
+        if len(member_credits) != len(set(credit_ids)):
             return Response(
                 "Mindestens eine Gutschrift wurde nicht gefunden. Bitte laden Sie die Liste neu.",
                 status=400,
             )
-        for credit in credits:
+        for credit in member_credits:
             payout = credit.payout_payment
             if payout is None:
                 return Response(
@@ -721,7 +721,9 @@ class MemberCreditMarkPaidApiView(APIView):
                     status=400,
                 )
 
-        count = MemberCreditService.mark_paid(credits=credits, actor=request.user)
+        count = MemberCreditService.mark_paid(
+            credits=member_credits, actor=request.user
+        )
         return Response(f"OK ({count} als bezahlt markiert)")
 
 
