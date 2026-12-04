@@ -11,14 +11,25 @@ from tapir.invoice.config import (
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_log_service import InvoiceLogService
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
+from tapir.invoice.services.invoice_payment_settlement_service import (
+    SETTLEMENT_BLOCK_REASON_PAYMENT_EXPORTED,
+    SETTLEMENT_BLOCK_REASON_PAYMENT_SHARED,
+    InvoicePaymentSettlementService,
+    InvoiceSettlementBlocked,
+    PaymentSettlementPlan,
+)
 from tapir.wirgarten.utils import get_today
 
 DELETE_BLOCK_REASON_SENT = "invoice_sent"
 DELETE_BLOCK_REASON_CREDIT_NOTE = "invoice_has_credit_note"
 DELETE_BLOCK_REASON_CANCELLATION_CREDIT_NOTE = "invoice_cancellation_credit_note"
+DELETE_BLOCK_REASON_PAYMENT_EXPORTED = SETTLEMENT_BLOCK_REASON_PAYMENT_EXPORTED
+DELETE_BLOCK_REASON_PAYMENT_SHARED = SETTLEMENT_BLOCK_REASON_PAYMENT_SHARED
 CANCEL_BLOCK_REASON_CANCELLED = "invoice_cancelled"
 CANCEL_BLOCK_REASON_CREDIT_NOTE = "invoice_is_credit_note"
 CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE = "invoice_has_credit_note"
+CANCEL_BLOCK_REASON_PAYMENT_SHARED = SETTLEMENT_BLOCK_REASON_PAYMENT_SHARED
+CANCEL_BLOCK_REASON_REFUND_NEEDS_CREDIT_NOTE = "invoice_refund_requires_credit_note"
 
 MAX_LENGTH_OF_ITEM_DESCRIPTION = 256
 
@@ -33,6 +44,10 @@ class InvoiceCannotBeDeleted(Exception):
     def __init__(self, code: str):
         super().__init__(code)
         self.code = code
+
+
+class InvoiceRefundRequiresCreditNote(Exception):
+    code = CANCEL_BLOCK_REASON_REFUND_NEEDS_CREDIT_NOTE
 
 
 class InvoiceCancellationService:
@@ -55,6 +70,10 @@ class InvoiceCancellationService:
             and invoice.references_invoice.status == INVOICE_STATUS_CANCELLED
         ):
             return DELETE_BLOCK_REASON_CANCELLATION_CREDIT_NOTE
+        if invoice.document_type == INVOICE_DOCUMENT_TYPE_INVOICE:
+            return InvoicePaymentSettlementService.get_block_reason(
+                invoice, for_delete=True
+            )
         return None
 
     @classmethod
@@ -69,7 +88,9 @@ class InvoiceCancellationService:
             return CANCEL_BLOCK_REASON_CANCELLED
         if invoice.credit_notes.exists():
             return CANCEL_BLOCK_REASON_HAS_CREDIT_NOTE
-        return None
+        return InvoicePaymentSettlementService.get_block_reason(
+            invoice, for_delete=False
+        )
 
     @classmethod
     @transaction.atomic
@@ -77,36 +98,116 @@ class InvoiceCancellationService:
         block_reason = cls.get_deletion_block_reason(invoice)
         if block_reason is not None:
             raise InvoiceCannotBeDeleted(block_reason)
+
+        if invoice.document_type == INVOICE_DOCUMENT_TYPE_INVOICE:
+            try:
+                plan = InvoicePaymentSettlementService.build_plan(invoice, cache or {})
+            except InvoiceSettlementBlocked as error:
+                raise InvoiceCannotBeDeleted(error.code) from error
+            if plan.refund_total > 0:
+                raise InvoiceCannotBeDeleted(DELETE_BLOCK_REASON_PAYMENT_EXPORTED)
+            InvoicePaymentSettlementService.apply(plan)
+
         InvoiceLogService.log_deleted(invoice=invoice)
         invoice.delete()
 
     @classmethod
     @transaction.atomic
     def cancel(
-        cls, invoice: Invoice, create_credit_note: bool, cache: dict, actor=None
+        cls,
+        invoice: Invoice,
+        create_credit_note: bool,
+        cache: dict,
+        actor=None,
+        handle_payments: bool = True,
     ) -> Invoice | None:
         """Cancels the document and optionally creates the credit note correcting it.
 
         A cancelled document cannot be cancelled again; a credit note already documents the
-        correction, so no second one is added.
+        correction, so no second one is added. Unexported payments are deleted or reduced;
+        exported payments are refunded through a MemberCredit and its payout.
         """
         block_reason = cls.get_cancellation_block_reason(invoice)
         if block_reason is not None:
             raise InvoiceCannotBeCancelled(block_reason)
 
+        plan = cls._build_cancellation_plan(
+            invoice=invoice,
+            cache=cache,
+            create_credit_note=create_credit_note,
+            handle_payments=handle_payments,
+        )
+
         invoice.status = INVOICE_STATUS_CANCELLED
         invoice.save(update_fields=["status", "updated_at"])
         InvoiceLogService.log_cancelled(invoice=invoice, actor=actor)
 
-        if not create_credit_note or invoice.credit_notes.exists():
-            return None
+        credit_note = cls._create_credit_note_with_refund(
+            invoice=invoice,
+            plan=plan,
+            create_credit_note=create_credit_note,
+            actor=actor,
+            cache=cache,
+        )
 
-        credit_note = cls._create_cancellation_credit_note(invoice=invoice, cache=cache)
-        InvoiceLogService.log_created(invoice=credit_note, actor=actor)
+        if credit_note is not None:
+            InvoiceLogService.log_created(invoice=credit_note, actor=actor)
+        if plan is not None:
+            InvoicePaymentSettlementService.apply(plan)
         return credit_note
 
     @classmethod
-    def _create_cancellation_credit_note(cls, invoice: Invoice, cache: dict) -> Invoice:
+    def _build_cancellation_plan(
+        cls,
+        invoice: Invoice,
+        cache: dict,
+        create_credit_note: bool,
+        handle_payments: bool,
+    ) -> PaymentSettlementPlan | None:
+        if not handle_payments:
+            return None
+        try:
+            plan = InvoicePaymentSettlementService.build_plan(invoice, cache)
+        except InvoiceSettlementBlocked as error:
+            raise InvoiceCannotBeCancelled(error.code) from error
+        if plan.refund_total > 0 and not create_credit_note:
+            raise InvoiceRefundRequiresCreditNote()
+        return plan
+
+    @classmethod
+    def _create_credit_note_with_refund(
+        cls,
+        invoice: Invoice,
+        plan: PaymentSettlementPlan | None,
+        create_credit_note: bool,
+        actor,
+        cache: dict,
+    ) -> Invoice | None:
+        if not create_credit_note or invoice.credit_notes.exists():
+            return None
+        refund_credit = None
+        if plan is not None and plan.refund_total > 0:
+            refund_credit = InvoicePaymentSettlementService.create_refund_credit(
+                invoice=invoice,
+                amount=plan.refund_total,
+                actor=actor,
+                cache=cache,
+            )
+        return cls._create_cancellation_credit_note(
+            invoice=invoice,
+            cache=cache,
+            refund_credit=refund_credit,
+            refunded_item_ids=(plan.refunded_item_ids if plan is not None else None),
+        )
+
+    @classmethod
+    def _create_cancellation_credit_note(
+        cls,
+        invoice: Invoice,
+        cache: dict,
+        refund_credit=None,
+        refunded_item_ids: set[str] | None = None,
+    ) -> Invoice:
         invoice_date = get_today(cache=cache)
         credit_note = Invoice.objects.create(
             member=invoice.member,
@@ -129,7 +230,15 @@ class InvoiceCancellationService:
         InvoiceItem.objects.bulk_create(
             [
                 cls._build_cancellation_item(
-                    credit_note=credit_note, original_invoice=invoice, item=item
+                    credit_note=credit_note,
+                    original_invoice=invoice,
+                    item=item,
+                    member_credit=(
+                        refund_credit
+                        if refunded_item_ids is not None
+                        and item.id in refunded_item_ids
+                        else None
+                    ),
                 )
                 for item in invoice.items.all()
             ]
@@ -138,12 +247,16 @@ class InvoiceCancellationService:
 
     @classmethod
     def _build_cancellation_item(
-        cls, credit_note: Invoice, original_invoice: Invoice, item: InvoiceItem
+        cls,
+        credit_note: Invoice,
+        original_invoice: Invoice,
+        item: InvoiceItem,
+        member_credit=None,
     ) -> InvoiceItem:
         cancelled_item = InvoiceItem(
             invoice=credit_note,
             payment=None,
-            member_credit=None,
+            member_credit=member_credit,
             description=cls._build_cancellation_description(
                 invoice=original_invoice, description=item.description
             ),
