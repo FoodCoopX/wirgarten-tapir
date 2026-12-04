@@ -32,6 +32,16 @@ function getRoundIdFromPath(): string {
   return parts[adminIndex + 1] ?? "";
 }
 
+function getCoverageVariant(coverage: number): string {
+  if (coverage >= 100) {
+    return "success";
+  }
+  if (coverage >= 90) {
+    return "warning";
+  }
+  return "danger";
+}
+
 const BiddingRoundResults: React.FC = () => {
   const api = useApi(BiddingRoundsApi);
   const roundId = getRoundIdFromPath();
@@ -42,7 +52,7 @@ const BiddingRoundResults: React.FC = () => {
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
   async function load() {
@@ -108,6 +118,44 @@ const BiddingRoundResults: React.FC = () => {
 
   const coverage = Math.min(Math.round(results.coveragePercent), 100);
 
+  let contractsSection: React.ReactNode;
+  if (round.contractsCreatedAt) {
+    contractsSection = (
+      <Alert variant={"success"}>
+        Verträge erstellt am{" "}
+        {new Date(round.contractsCreatedAt).toLocaleString("de-DE")}. Die
+        Erzeugung ist endgültig; Korrekturen laufen über die normalen
+        Verwaltungswerkzeuge.
+      </Alert>
+    );
+  } else if (round.status !== "closed") {
+    contractsSection = (
+      <Alert variant={"info"}>
+        Verträge können erst erstellt werden, wenn die Beitragsrunde geschlossen
+        ist.
+      </Alert>
+    );
+  } else {
+    contractsSection = (
+      <Button
+        variant={"dark"}
+        disabled={busy || results.bids.length === 0}
+        onClick={() =>
+          runAction(
+            () =>
+              api.biddingRoundsApiCreateContractsCreate({
+                roundId,
+                createContractsRequest: {},
+              }),
+            "Verträge erstellt",
+          )
+        }
+      >
+        Verträge aus allen Geboten erstellen
+      </Button>
+    );
+  }
+
   return (
     <Container fluid className={"py-4"}>
       <TapirToastContainer
@@ -163,16 +211,7 @@ const BiddingRoundResults: React.FC = () => {
             <span>Deckung</span>
             <strong>{results.coveragePercent.toFixed(1)} %</strong>
           </div>
-          <ProgressBar
-            now={coverage}
-            variant={
-              coverage >= 100
-                ? "success"
-                : coverage >= 90
-                  ? "warning"
-                  : "danger"
-            }
-          />
+          <ProgressBar now={coverage} variant={getCoverageVariant(coverage)} />
         </Card.Body>
       </Card>
 
@@ -218,38 +257,7 @@ const BiddingRoundResults: React.FC = () => {
         <Card.Header>
           <strong>Verträge</strong>
         </Card.Header>
-        <Card.Body>
-          {round.contractsCreatedAt ? (
-            <Alert variant={"success"}>
-              Verträge erstellt am{" "}
-              {new Date(round.contractsCreatedAt).toLocaleString("de-DE")}. Die
-              Erzeugung ist endgültig; Korrekturen laufen über die normalen
-              Verwaltungswerkzeuge.
-            </Alert>
-          ) : round.status !== "closed" ? (
-            <Alert variant={"info"}>
-              Verträge können erst erstellt werden, wenn die Beitragsrunde
-              geschlossen ist.
-            </Alert>
-          ) : (
-            <Button
-              variant={"dark"}
-              disabled={busy || results.bids.length === 0}
-              onClick={() =>
-                runAction(
-                  () =>
-                    api.biddingRoundsApiCreateContractsCreate({
-                      roundId,
-                      createContractsRequest: {},
-                    }),
-                  "Verträge erstellt",
-                )
-              }
-            >
-              Verträge aus allen Geboten erstellen
-            </Button>
-          )}
-        </Card.Body>
+        <Card.Body>{contractsSection}</Card.Body>
       </Card>
     </Container>
   );
