@@ -13,11 +13,19 @@ from tapir.wirgarten.tests.test_utils import TapirUnitTest
 class TestGetCalculationPartsForSingleMembershipWithinRange(TapirUnitTest):
     @patch.object(
         MonthPaymentBuilderAssociationMembership,
+        "is_membership_fee_waived",
+        return_value=False,
+        autospec=True,
+    )
+    @patch.object(
+        MonthPaymentBuilderAssociationMembership,
         "_build_calculation_part_for_membership_within_month",
         autospec=True,
     )
     def test_getCalculationPartsForSingleMembershipWithinRange_default_returnsPartOfEachCoveredMonth(
-        self, mock_build_calculation_part_for_membership_within_month: MagicMock
+        self,
+        mock_build_calculation_part_for_membership_within_month: MagicMock,
+        mock_is_membership_fee_waived: MagicMock,
     ):
         membership = AssociationMembershipFactory.build()
         cache = {}
@@ -54,3 +62,31 @@ class TestGetCalculationPartsForSingleMembershipWithinRange(TapirUnitTest):
         self.assertEqual(
             4, mock_build_calculation_part_for_membership_within_month.call_count
         )
+
+    @patch.object(
+        MonthPaymentBuilderAssociationMembership,
+        "is_membership_fee_waived",
+        return_value=True,
+        autospec=True,
+    )
+    @patch.object(
+        MonthPaymentBuilderAssociationMembership,
+        "_build_calculation_part_for_membership_within_month",
+        autospec=True,
+    )
+    def test_membershipFeeWaived_returnsNoPartsWithoutCalculatingMonths(
+        self,
+        mock_build_calculation_part_for_membership_within_month: MagicMock,
+        mock_is_membership_fee_waived: MagicMock,
+    ):
+        membership = AssociationMembershipFactory.build()
+
+        result = MonthPaymentBuilderAssociationMembership._get_calculation_parts_for_single_membership_within_range(
+            range_start=datetime.date(year=2012, month=2, day=1),
+            range_end=datetime.date(year=2012, month=5, day=30),
+            membership=membership,
+            cache={},
+        )
+
+        self.assertEqual([], result)
+        mock_build_calculation_part_for_membership_within_month.assert_not_called()

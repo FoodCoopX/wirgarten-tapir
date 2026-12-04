@@ -221,6 +221,18 @@ gesetzlicher Abschluss.
 *Begründung:* Die Rechnung ist ein Snapshot; ändern sich Zahlungen später, soll das sichtbar werden,
 ohne die Buchhaltung mit einer stillen Differenz zu überraschen.
 
+### E14 — Vereinsbeiträge entfallen bei Produkten
+
+Der Parameter `ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS` lässt die Zahlungserzeugung den
+Vereinsbeitrag überspringen, wenn das Mitglied im abgerechneten Zahlungszeitraum einen
+Produktvertrag hat; Probe-Abos zählen mit. Weil Rechnungen aus den gespeicherten Zahlungen entstehen,
+folgt daraus weder eine Mitgliedschaftsrechnung noch eine Mitgliedschaftsposition auf der
+Produktrechnung. Bestehende Zahlungen und Rechnungen bleiben unverändert; für Altdaten hilft ein
+Payment-Rebuild oder frisches Demo-Datenmaterial. Der Bestell-Wizard zeigt den Preis weiterhin an.
+
+*Begründung:* Wo die Produktbeiträge den Verein finanzieren, wäre ein zusätzlicher Beitrag für
+Produkthalter eine Doppelbelastung. Es ist eine Zahlungsregel, keine Preisänderung.
+
 ### E15 — Harte Feature-Flags und getrennte Rechte
 
 `INVOICE_ENABLED=false` liefert auf allen Seiten und Endpunkten 404 und lässt die Cron-Tasks
