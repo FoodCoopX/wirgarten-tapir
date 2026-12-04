@@ -87,10 +87,15 @@ class SolidarityContributionGenerator:
             start_date = subscription.start_date
             end_date = subscription.end_date
 
+        admin_confirmed = (
+            subscription.admin_confirmed
+            if subscriptions
+            else UserGenerator.get_confirmation_datetime(start_date, cache=cache)
+        )
         return SolidarityContribution(
             member=member,
             amount=random.choice(possible_amounts_for_this_member),
-            admin_confirmed=subscription.admin_confirmed,
+            admin_confirmed=admin_confirmed,
             start_date=start_date,
             end_date=end_date,
         )

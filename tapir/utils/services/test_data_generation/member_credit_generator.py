@@ -27,12 +27,12 @@ class MemberCreditGenerator:
     @classmethod
     def generate_member_credits(cls):
         cache = {}
-        credits = cls.build_joker_credits(cache=cache) + cls.build_admin_credits(
+        member_credits = cls.build_joker_credits(cache=cache) + cls.build_admin_credits(
             cache=cache
         )
 
-        MemberCredit.objects.bulk_create(credits)
-        CreditPayoutService.create_payouts(credits=credits, cache=cache)
+        MemberCredit.objects.bulk_create(member_credits)
+        CreditPayoutService.create_payouts(credits=member_credits, cache=cache)
 
     @classmethod
     def build_joker_credits(cls, cache: dict) -> list[MemberCredit]:
@@ -66,12 +66,12 @@ class MemberCreditGenerator:
         """
         today = get_today(cache=cache)
 
-        credits = []
+        member_credits = []
         candidates = Member.objects.filter(email__endswith="@example.com").order_by(
             "member_no"
         )
         for member in candidates:
-            if len(credits) >= ADMIN_CREDIT_MEMBER_COUNT:
+            if len(member_credits) >= ADMIN_CREDIT_MEMBER_COUNT:
                 break
             if not Subscription.objects.filter(member=member).exists():
                 continue
@@ -81,7 +81,7 @@ class MemberCreditGenerator:
             due_date = MemberPaymentRhythmService.get_first_day_of_rhythm_period(
                 rhythm=rhythm, reference_date=today, cache=cache
             )
-            credits.append(
+            member_credits.append(
                 MemberCredit(
                     member=member,
                     due_date=due_date,
@@ -91,4 +91,4 @@ class MemberCreditGenerator:
                     source=CREDIT_SOURCE_ADMIN,
                 )
             )
-        return credits
+        return member_credits
