@@ -249,7 +249,7 @@ const BestellWizardShoppingCartOverlay: React.FC<
           )}
           {showPickupLocations && (
             <li>
-              <span>Verteilstation</span>
+              <span>{settings.strings.pickupLocationLabel}</span>
               {selectedPickupLocations.length === 0 ? (
                 <ul>
                   <li>Nicht ausgewählt</li>

@@ -50,7 +50,7 @@ const PSEUDONYM_MAX_LENGTH = 150;
 
 const PSEUDONYM_HELP_TEXT =
   "Wenn du ein Pseudonym angibst, steht es auf der Abholliste für die Brote " +
-  "an deiner Verteilstation anstelle deines Namens. Überall sonst wird " +
+  "anstelle deines Namens. Überall sonst wird " +
   "weiterhin dein echter Name verwendet. Du kannst das Pseudonym auch später " +
   "im Mitgliederbereich eintragen, ändern oder entfernen.";
 
