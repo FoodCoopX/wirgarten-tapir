@@ -22,7 +22,9 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
 )
-from tapir.core.config import LEGAL_STATUS_COOPERATIVE
+from tapir.core.services.organisation_entry_date_annotator import (
+    OrganisationEntryDateAnnotator,
+)
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
@@ -53,6 +55,7 @@ from tapir.waiting_list.serializers import (
     PublicConfirmWaitingListEntryRequestSerializer,
     OptionalWaitingListEntryDetailsSerializer,
     PublicWaitingListEntryDetailsSerializer,
+    WaitingListLegalStatusSerializer,
 )
 from tapir.waiting_list.services.can_be_fulfilled_checker import CanBeFulFilledChecker
 from tapir.waiting_list.services.waiting_list_categories_service import (
@@ -175,7 +178,9 @@ class WaitingListApiView(APIView):
         if "created_at" in order_by:
             entries = entries.order_by(order_by)
         else:
-            entries = self.order_by_coop_entry_date(entries, descending="-" in order_by)
+            entries = self.order_by_organisation_entry_date(
+                entries, descending="-" in order_by, cache=self.cache
+            )
 
         entries = entries.distinct()
 
@@ -282,24 +287,23 @@ class WaitingListApiView(APIView):
         return entries.filter(id__in=filtered_entries)
 
     @classmethod
-    def order_by_coop_entry_date(
-        cls, entries: QuerySet[WaitingListEntry], descending: bool
+    def order_by_organisation_entry_date(
+        cls, entries: QuerySet[WaitingListEntry], descending: bool, cache: dict
     ):
+        members_with_entry_date = (
+            OrganisationEntryDateAnnotator.annotate_with_organisation_entry_date(
+                queryset=Member.objects.filter(id=OuterRef("member_id")), cache=cache
+            )
+        )
         entries = entries.annotate(
-            coop_entry_date=Subquery(
-                CoopShareTransaction.objects.filter(
-                    transaction_type__in=[
-                        CoopShareTransaction.CoopShareTransactionType.PURCHASE,
-                        CoopShareTransaction.CoopShareTransactionType.TRANSFER_IN,
-                    ],
-                    member_id=OuterRef("member_id"),
-                )
-                .order_by("valid_at")
-                .values("valid_at")[:1]
+            organisation_entry_date=Subquery(
+                members_with_entry_date.values(
+                    OrganisationEntryDateAnnotator.ANNOTATION_ORGANISATION_ENTRY_DATE
+                )[:1]
             )
         )
 
-        order_by = "coop_entry_date"
+        order_by = "organisation_entry_date"
         if descending:
             order_by = "-" + order_by
         return entries.order_by(order_by)
@@ -588,18 +592,21 @@ class WaitingListCategoriesView(APIView):
         )
 
 
-class WaitingListShowsCoopContentView(APIView):
+class WaitingListLegalStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
-        responses={200: bool},
+        responses={200: WaitingListLegalStatusSerializer},
     )
     def get(self, request):
         return Response(
-            (
-                get_parameter_value(ParameterKeys.ORGANISATION_LEGAL_STATUS)
-                == LEGAL_STATUS_COOPERATIVE
-            ),
+            WaitingListLegalStatusSerializer(
+                {
+                    "legal_status": get_parameter_value(
+                        ParameterKeys.ORGANISATION_LEGAL_STATUS, cache={}
+                    )
+                }
+            ).data,
             status=status.HTTP_200_OK,
         )
 
