@@ -284,7 +284,7 @@ const BestellWizardShoppingCartOverlay: React.FC<
                     <TapirButton
                       variant={BUTTON_VARIANT}
                       size={"sm"}
-                      text={"Anteile anpassen"}
+                      text={"Mitgliedschaft anpassen"}
                       icon={"edit"}
                       onClick={() => {
                         setCurrentStep("6b_coop_shares");
