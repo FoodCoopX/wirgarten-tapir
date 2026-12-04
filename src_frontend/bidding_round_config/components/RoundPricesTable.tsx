@@ -28,7 +28,7 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
             <th>Produkt</th>
             <th>Richtwert (€/Monat)</th>
             <th>Mindestbetrag (€/Monat)</th>
-            <th>Produktgröße *</th>
+            <th>Produktgröße</th>
           </tr>
         </thead>
         <tbody>
@@ -68,17 +68,18 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
         </tbody>
       </Table>
       <Form.Text className={"d-block mt-2"}>
-        Der Richtwert wird aus dem Feld „Preis (monatlich, €)“ der Anteilsgröße in
-        der gewählten Vertragsperiode übernommen und auf den Basisanteil
-        umgerechnet (Produktpreis ÷ Produktgröße). Er gilt je Anteil und Monat,
-        ist hier nicht änderbar und wird beim Sperren des Durchschnittsgebots
-        festgeschrieben.
+        Der <strong>Richtwert</strong> wird aus dem Feld „Preis (monatlich, €)“
+        der Anteilsgröße in der gewählten Vertragsperiode übernommen und auf den
+        Basisanteil umgerechnet (Produktpreis ÷ Produktgröße). Er gilt je Anteil
+        und Monat, ist hier nicht änderbar und wird beim Sperren des
+        Durchschnittsgebots festgeschrieben.
       </Form.Text>
       <Form.Text className={"d-block"}>
-        * Die Produktgröße ist der Faktor zur Basis-Anteilsgröße. Der Monatspreis
-        dieser Anteilsgröße ergibt sich aus Gebot bzw. Durchschnittsgebot je
-        Anteil × Produktgröße. Der Standardwert wird aus der Produktkonfiguration
-        der gewählten Vertragsperiode übernommen und kann hier angepasst werden.
+        Die <strong>Produktgröße</strong> ist der Faktor zur Basis-Anteilsgröße.
+        Der Monatspreis dieser Anteilsgröße ergibt sich aus Gebot bzw.
+        Durchschnittsgebot je Anteil × Produktgröße. Der Standardwert wird aus
+        der Produktkonfiguration der gewählten Vertragsperiode übernommen und
+        kann hier angepasst werden.
       </Form.Text>
     </>
   );

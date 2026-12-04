@@ -117,6 +117,7 @@ export interface SubscriptionsApiExtendedProductPartialUpdateRequest {
 }
 
 export interface SubscriptionsApiExtendedProductRetrieveRequest {
+  growingPeriodId?: string;
   productId?: string;
 }
 
@@ -941,6 +942,11 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<ExtendedProduct>> {
     const queryParameters: any = {};
+
+    if (requestParameters["growingPeriodId"] != null) {
+      queryParameters["growing_period_id"] =
+        requestParameters["growingPeriodId"];
+    }
 
     if (requestParameters["productId"] != null) {
       queryParameters["product_id"] = requestParameters["productId"];

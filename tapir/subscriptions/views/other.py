@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -6,6 +8,9 @@ from rest_framework import status, permissions, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from tapir.bidding_round.services.bidding_round_product_price_lock_service import (
+    BiddingRoundProductPriceLockService,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.deliveries.services.subscription_price_type_decider import (
     SubscriptionPricingStrategyDecider,
@@ -46,12 +51,14 @@ from tapir.subscriptions.services.subscription_date_change_applier import (
 )
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
+    GrowingPeriod,
     Product,
     ProductType,
     Subscription,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.products import (
+    get_next_product_price_change_date,
     get_product_price,
 )
 from tapir.wirgarten.utils import legal_status_is_cooperative
@@ -60,13 +67,17 @@ from tapir.wirgarten.utils import legal_status_is_cooperative
 class ExtendedProductView(APIView):
     @extend_schema(
         responses={200: ExtendedProductSerializer()},
-        parameters=[OpenApiParameter(name="product_id", type=str)],
+        parameters=[
+            OpenApiParameter(name="product_id", type=str),
+            OpenApiParameter(name="growing_period_id", type=str, required=False),
+        ],
     )
     def get(self, request):
         if not request.user.has_perm(Permission.Products.VIEW):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
         product = get_object_or_404(Product, id=request.query_params.get("product_id"))
+        growing_period_id = request.query_params.get("growing_period_id")
 
         data = {
             attribute: getattr(product, attribute)
@@ -85,7 +96,13 @@ class ExtendedProductView(APIView):
         }
 
         cache = {}
-        product_price_object = get_product_price(product, cache=cache)
+        price_reference_date = None
+        if growing_period_id is not None:
+            growing_period = get_object_or_404(GrowingPeriod, id=growing_period_id)
+            price_reference_date = get_next_product_price_change_date(growing_period.id)
+        product_price_object = get_product_price(
+            product, reference_date=price_reference_date, cache=cache
+        )
         if product_price_object:
             data.update(
                 {"price": product_price_object.price, "size": product_price_object.size}
@@ -111,7 +128,9 @@ class ExtendedProductView(APIView):
         )
 
         data["show_min_coop_shares"] = legal_status_is_cooperative(cache=cache)
-
+        data["price_locked"] = BiddingRoundProductPriceLockService.is_locked(
+            product, growing_period_id
+        )
         return Response(
             ExtendedProductSerializer(data).data,
             status=status.HTTP_200_OK,
@@ -142,9 +161,20 @@ class ExtendedProductView(APIView):
 
         product = get_object_or_404(Product, id=request_serializer.validated_data["id"])
 
+        try:
+            BiddingRoundProductPriceLockService.validate_price_change(
+                product=product,
+                growing_period_id=request_serializer.validated_data.get(
+                    "growing_period_id"
+                ),
+                price=Decimal(str(request_serializer.validated_data["price"])),
+                size=Decimal(str(request_serializer.validated_data["size"])),
+            )
+        except ValidationError as error:
+            return Response(data=error.message, status=status.HTTP_400_BAD_REQUEST)
+
         with transaction.atomic():
             ProductUpdater.update_product(product, request_serializer)
-
         return Response(
             "OK",
             status=status.HTTP_200_OK,
