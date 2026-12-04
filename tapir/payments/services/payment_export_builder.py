@@ -179,7 +179,7 @@ class PaymentExportBuilder:
         )
         for payment in payments:
             payment.transaction = payment_transaction
-            payment.status = Payment.PaymentStatus.PAID
+            payment.status = Payment.PaymentStatus.EXPORTED
         Payment.objects.bulk_update(
             payments, ["transaction", "status", "excluded_from_export"]
         )
@@ -249,7 +249,7 @@ class PaymentExportBuilder:
         )
         for payment in payments:
             payment.transaction = payment_transaction
-            payment.status = Payment.PaymentStatus.PAID
+            payment.status = Payment.PaymentStatus.EXPORTED
         Payment.objects.bulk_update(payments, ["transaction", "status"])
 
     @classmethod

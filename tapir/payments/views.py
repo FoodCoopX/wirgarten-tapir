@@ -180,7 +180,7 @@ class GetFutureMemberPaymentsApiView(APIView):
                 Q(
                     due_date__gte=get_today(cache=self.cache),
                 )
-                | Q(status=Payment.PaymentStatus.DUE)
+                | Q(status=Payment.PaymentStatus.OPEN)
             )
             .select_related("mandate_ref", "coop_share_transaction")
             .prefetch_related("coop_share_transaction__payments")

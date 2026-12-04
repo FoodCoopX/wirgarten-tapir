@@ -140,7 +140,7 @@ class MonthPaymentBuilderDeliveryCharges:
                     due_date=due_date,
                     amount=delta.amount,
                     mandate_ref=mandate_ref,
-                    status=Payment.PaymentStatus.DUE,
+                    status=Payment.PaymentStatus.OPEN,
                     type=cls.PAYMENT_TYPE_DELIVERY_CHARGE,
                     subscription_payment_range_start=delta.range_start,
                     subscription_payment_range_end=delta.range_end,

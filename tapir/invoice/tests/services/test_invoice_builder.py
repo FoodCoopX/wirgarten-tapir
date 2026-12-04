@@ -77,7 +77,7 @@ def create_payment(
         "mandate_ref__member": member,
         "type": payment_type,
         "amount": Decimal(amount),
-        "status": Payment.PaymentStatus.DUE,
+        "status": Payment.PaymentStatus.OPEN,
         "transaction": None,
         "due_date": range_start,
         "subscription_payment_range_start": range_start,
@@ -926,7 +926,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
             "107.00",
             day(1),
             day(1, 31),
-            status=Payment.PaymentStatus.PAID,
+            status=Payment.PaymentStatus.EXPORTED,
             transaction=PaymentTransactionFactory.create(type=product_type.name),
         )
         payments_before = list(Payment.objects.order_by("id").values())
