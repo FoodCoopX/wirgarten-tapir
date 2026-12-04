@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Form, Modal, Spinner, Table } from "react-bootstrap";
 
 import type { BiddableProduct } from "../../api-client/models/BiddableProduct.ts";
 import TapirButton from "../../components/TapirButton.tsx";
@@ -229,20 +229,29 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
           biddersAveragePerMonth != null && (
             <Alert variant="info" className="border border-info">
               <div className="fw-bold mb-1">
-                {"Hinweis: Standardpreis und Durchschnittsgebot"}
+                {"Hinweis: Preis der Vertragsperiode und Durchschnittsgebot"}
               </div>
               <ul className="mb-0">
                 {biddableProduct?.products.map((product) => {
                   const size = Number(product.size ?? 1);
                   return (
                     <li key={product.id}>
-                      {product.name}: Vertragsperiode Standardpreis{" "}
-                      {formatEuro(Number(product.standardPrice ?? 0))} / Monat,
-                      Richtwert der Beitragsrunde{" "}
-                      {formatEuro(Number(product.referenceValue ?? 0))} / Monat,
-                      Durchschnittsgebot{" "}
-                      {formatEuro(biddersAveragePerMonth * size)} / Monat
-                      (Anteilsgröße {formatNumber(product.size)}).
+                      <strong>{product.name}</strong>:{" "}
+                      <strong>Preis der Vertragsperiode</strong>{" "}
+                      <strong>
+                        {formatEuro(Number(product.standardPrice ?? 0))} / Monat
+                      </strong>{" "}
+                      (= <strong>Richtwert je Anteil</strong>{" "}
+                      <strong>
+                        {formatEuro(Number(product.referenceValue ?? 0))}
+                      </strong>{" "}
+                      × <strong>Produktgröße</strong>{" "}
+                      <strong>{formatNumber(product.size)}</strong>),{" "}
+                      <strong>Durchschnittsgebot</strong>{" "}
+                      <strong>
+                        {formatEuro(biddersAveragePerMonth * size)} / Monat
+                      </strong>
+                      .
                     </li>
                   );
                 })}
@@ -309,13 +318,20 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
               type="switch"
               id="create-auto-renewed-switch"
               label={
-                "Auch automatisch verlängerte Verträge vor Ablauf der Kündigungsfrist anlegen"
+                <>
+                  Auch automatisch verlängerte Verträge vor Ablauf der
+                  Kündigungsfrist anlegen{" "}
+                  <strong>(überschreibt bereits vorhandene Verträge)</strong>
+                </>
               }
               checked={createAutoRenewed}
               onChange={(event) =>
                 onCreateAutoRenewedChange(event.target.checked)
               }
             />
+            <Form.Text className={"text-danger"}>
+              Bitte prüfen Sie vorher, ob die Vertragsbedingungen das erlauben.
+            </Form.Text>
           </>
         )}
       </Modal.Body>

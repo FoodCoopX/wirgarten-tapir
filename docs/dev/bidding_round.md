@@ -565,6 +565,12 @@ the average lock. The product size is prefilled from `ProductPrice.size` and sta
 types with a `custom` delivery cycle are not offered and are rejected by the validator, because their
 catalog price is per delivery and not monthly.
 
+`ExtendedProductView` (`tapir/subscriptions/views/other.py`) accepts an optional
+`growing_period_id`, returns `price_locked` and the product price of that period, and rejects an
+actual price or size change while `BiddingRoundProductPriceLockService` finds an active round for the
+product type and period. The lock covers both fields because the reference value is
+`ProductPrice.price / ProductPrice.size`; the admin product modal warns and disables them.
+
 ## Admin tools
 
 - **Confirm bids**: single or all, sets `admin_confirmed`.
