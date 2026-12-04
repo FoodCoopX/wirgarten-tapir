@@ -102,6 +102,10 @@ class MemberExtraEmailApiView(APIView):
                     )
                     > 0,
                     "mailing_lists_enabled": settings.MAILING_LISTS_ENABLED,
+                    "receives_direct_mails_by_default": get_parameter_value(
+                        ParameterKeys.EXTRA_MAIL_ADDRESSES_RECEIVE_DIRECT_MAILS_BY_DEFAULT,
+                        cache=self.cache,
+                    ),
                 }
             ).data
         )
