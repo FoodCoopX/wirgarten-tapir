@@ -289,6 +289,9 @@ class ParameterKeys:
         f"{PREFIX}.bestellwizard.step9.payment_rhythm_modal_text"
     )
     BESTELLWIZARD_STEP10_TITLE = f"{PREFIX}.bestellwizard.step10.title"
+    BESTELLWIZARD_STEP10_TITLE_WAITING_LIST = (
+        f"{PREFIX}.bestellwizard.step10.title_waiting_list"
+    )
     BESTELLWIZARD_STEP10_BACKGROUND_IMAGE = (
         f"{PREFIX}.bestellwizard.step10.background_image"
     )

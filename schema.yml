@@ -10344,6 +10344,8 @@ components:
           type: string
         step10_title:
           type: string
+        step10_title_waiting_list:
+          type: string
         step10_flag_student:
           type: string
         step10_text_student:
@@ -10390,6 +10392,7 @@ components:
       - step10_flag_student
       - step10_text_student
       - step10_title
+      - step10_title_waiting_list
       - step11_privacy_policy_label
       - step11_privacy_policy_text
       - step11_revocation_label
