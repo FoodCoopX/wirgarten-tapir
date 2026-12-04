@@ -1,5 +1,4 @@
 import datetime
-import uuid
 from functools import partial
 
 from django.contrib.postgres.fields import ArrayField
@@ -103,6 +102,9 @@ class PickupLocation(TapirModel):
         default=False,
     )
     is_home_delivery = models.BooleanField(_("Hauslieferung"), default=False)
+    hidden_in_bestell_wizard = models.BooleanField(
+        _("Im BestellWizard verstecken"), default=False
+    )
 
     class Meta:
         constraints = [
@@ -395,6 +397,7 @@ class Member(TapirUser):
     delivery_postcode = models.CharField(max_length=32, blank=True)
     delivery_city = models.CharField(max_length=50, blank=True)
     delivery_country = CountryField(blank=True, default="DE")
+    delivery_drop_off_location = models.CharField(max_length=255, blank=True)
 
     @property
     def pickup_location(self):
@@ -750,6 +753,12 @@ class Payment(TapirModel):
         null=True,
         related_name="payments",
     )
+    association_deposit_transaction = models.ForeignKey(
+        "associations.AssociationDepositTransaction",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="payments",
+    )
     # Only set if the coop shares are paid in instalments
     instalment_number = models.PositiveSmallIntegerField(null=True)
     calculation_explanation = models.TextField(blank=True, default="")
@@ -1033,6 +1042,7 @@ class WaitingListEntry(TapirModel):
     delivery_postcode = models.CharField(max_length=32, blank=True)
     delivery_city = models.CharField(max_length=50, blank=True)
     delivery_country = CountryField(blank=True, default="DE")
+    delivery_drop_off_location = models.CharField(max_length=255, blank=True)
 
 
 class WaitingListPickupLocationWish(TapirModel):
@@ -1154,7 +1164,6 @@ class MemberExtraEmail(TapirModel):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     confirmed_on = models.DateTimeField(null=True)
-    secret = models.UUIDField(default=uuid.uuid4)
     receives_direct_mails = models.BooleanField(default=True)
 
     def __str__(self):

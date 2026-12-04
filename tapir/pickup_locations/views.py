@@ -180,7 +180,7 @@ class PickupLocationCapacitiesView(APIView):
         )
 
 
-class PickupLocationViewSet(viewsets.ReadOnlyModelViewSet):
+class PickupLocationAdminViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = PickupLocation.objects.prefetch_related("opening_times")
     serializer_class = PickupLocationSerializer
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
@@ -310,8 +310,8 @@ class PickupLocationCapacityEvolutionView(APIView):
         }
 
 
-class PublicPickupLocationViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = []
+class PickupLocationMemberViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [permissions.IsAuthenticated]
     serializer_class = PublicPickupLocationSerializer
 
     def __init__(self, **kwargs):
@@ -325,7 +325,11 @@ class PublicPickupLocationViewSet(viewsets.ReadOnlyModelViewSet):
             cache=self.cache,
         )
         return PublicPickupLocationProvider.get_pickup_locations_available_for_members(
-            cache=self.cache, reference_date=reference_date
+            cache=self.cache,
+            include_hidden_in_bestell_wizard=self.request.user.has_perm(
+                Permission.Accounts.MANAGE
+            ),
+            reference_date=reference_date,
         )
 
     def get_serializer_context(self):
@@ -488,6 +492,9 @@ class ChangeMemberPickupLocationApiView(APIView):
                 member=member,
                 new_pickup_location=new_pickup_location,
                 valid_from=valid_from,
+                actor_can_manage_accounts=request.user.has_perm(
+                    Permission.Accounts.MANAGE
+                ),
             )
         except ValidationError as error:
             return Response(
@@ -519,6 +526,7 @@ class ChangeMemberPickupLocationApiView(APIView):
         member: Member,
         new_pickup_location: PickupLocation,
         valid_from: datetime.date,
+        actor_can_manage_accounts: bool,
     ):
         old_pickup_location_id = (
             MemberPickupLocationGetter.get_member_pickup_location_id(
@@ -534,6 +542,14 @@ class ChangeMemberPickupLocationApiView(APIView):
         ):
             raise ValidationError(
                 "Dieser Abholort kann nicht ausgewählt werden (das ist der Sonder-Abholort für Spenden)."
+            )
+
+        if (
+            new_pickup_location.hidden_in_bestell_wizard
+            and not actor_can_manage_accounts
+        ):
+            raise ValidationError(
+                "Dieser Abholort kann nur von der Verwaltung zugewiesen werden."
             )
 
         if not PickupLocationActiveFilter.get_active_at_date(
@@ -689,6 +705,7 @@ class MemberDeliveryAddressApiView(APIView):
                     "postcode": member.delivery_postcode,
                     "city": member.delivery_city,
                     "country": str(member.delivery_country),
+                    "drop_off_location": member.delivery_drop_off_location,
                     "change_warning_text": self.get_change_warning_text(),
                 }
             ).data

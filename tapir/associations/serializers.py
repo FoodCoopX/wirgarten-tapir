@@ -35,6 +35,7 @@ class AssociationMembershipTypeSerializer(ModelSerializer):
     class Meta:
         model = AssociationMembershipType
         fields = "__all__"
+        validators = []
 
     prices = SerializerMethodField()
     can_be_hard_deleted = SerializerMethodField()
@@ -80,6 +81,7 @@ class MemberAssociationMembershipDetailsSerializer(Serializer):
     memberships = AssociationMembershipSerializer(many=True)
     order_wizard_url = CharField(allow_null=True)
     contact_email = serializers.EmailField()
+    deposits_enabled = serializers.BooleanField()
 
 
 class ExistingMemberUpdatesAssociationMembershipRequest(Serializer):
@@ -103,3 +105,48 @@ class GraphDatasetSerializer(Serializer):
 class NumberOfAssociationMembersPerMonthResponseSerializer(Serializer):
     labels = ListField(child=CharField())
     datasets = GraphDatasetSerializer(many=True)
+
+
+class PublicAssociationDepositSettingsSerializer(Serializer):
+    enabled = serializers.BooleanField()
+    name = CharField()
+    minimum = serializers.DecimalField(
+        max_digits=8, decimal_places=2, coerce_to_string=False
+    )
+    increment = serializers.DecimalField(
+        max_digits=8, decimal_places=2, coerce_to_string=False
+    )
+    deposit_required_for_supporting_members = serializers.BooleanField()
+    signup_text = CharField()
+    allow_larger_signup = serializers.BooleanField()
+    allow_individual_agreement = serializers.BooleanField()
+    individual_agreement_label = CharField()
+
+
+class AssociationDepositDetailsSerializer(Serializer):
+    name = CharField()
+    amount = serializers.DecimalField(
+        max_digits=10, decimal_places=2, coerce_to_string=False
+    )
+    agreement_requested = serializers.BooleanField()
+    can_increase = serializers.BooleanField()
+    collectable_amount = serializers.DecimalField(
+        max_digits=10, decimal_places=2, coerce_to_string=False
+    )
+    can_collect = serializers.BooleanField()
+    minimum = serializers.DecimalField(
+        max_digits=8, decimal_places=2, coerce_to_string=False
+    )
+    increment = serializers.DecimalField(
+        max_digits=8, decimal_places=2, coerce_to_string=False
+    )
+
+
+class IncreaseAssociationDepositRequestSerializer(Serializer):
+    total_amount = serializers.DecimalField(max_digits=8, decimal_places=2)
+    confirmation = serializers.BooleanField()
+
+
+class CollectAssociationDepositRequestSerializer(Serializer):
+    amount = serializers.DecimalField(max_digits=8, decimal_places=2)
+    confirmation = serializers.BooleanField()

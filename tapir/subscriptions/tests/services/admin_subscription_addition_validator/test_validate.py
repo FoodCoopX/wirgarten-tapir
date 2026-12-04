@@ -1,6 +1,10 @@
 import datetime
 from unittest.mock import patch, MagicMock
 
+from tapir.associations.services.member_supporting_membership_checker import (
+    MemberSupportingMembershipChecker,
+)
+
 from tapir.subscriptions.services.admin_start_date_validator import (
     AdminStartDateValidator,
 )
@@ -26,6 +30,11 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 
 
+@patch.object(
+    MemberSupportingMembershipChecker,
+    "validate_can_conclude_product_contract",
+    autospec=True,
+)
 @patch.object(
     SubscriptionPrerequisitesValidator, "validate_sepa_mandate", autospec=True
 )
@@ -70,6 +79,7 @@ class TestAdminSubscriptionAdditionValidatorValidate(TapirUnitTest):
         mock_validate_order_general: MagicMock,
         mock_validate_banking_data: MagicMock,
         mock_validate_sepa_mandate: MagicMock,
+        mock_validate_can_conclude_product_contract: MagicMock,
     ):
         member = MemberFactory.build()
         product = ProductFactory.build()
@@ -92,6 +102,11 @@ class TestAdminSubscriptionAdditionValidatorValidate(TapirUnitTest):
         AdminSubscriptionAdditionValidator.validate(addition=addition, cache=cache)
 
         mock_validate_product.assert_called_once_with(product=product, quantity=2)
+        mock_validate_can_conclude_product_contract.assert_called_once_with(
+            member=member,
+            contract_start_date=start_date,
+            cache=cache,
+        )
         mock_validate_no_subscription_of_same_product.assert_called_once_with(
             member=member, product=product, start_date=start_date, cache=cache
         )

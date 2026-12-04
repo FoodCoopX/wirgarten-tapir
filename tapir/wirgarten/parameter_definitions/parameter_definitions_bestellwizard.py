@@ -232,9 +232,10 @@ class ParameterDefinitionsBestellwizard:
             label="Seite 3: Produktauswahl - Name für Fördermitgliedschaften",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Fördermitgliedschaft",
-            description="In der Produktauswahl-Seite (soll sie aktiviert sein), kann die interessierte Person ggf. kein "
-            "Produkt auswählen und nur eine Fördermitgliedschaft zeichnen. "
-            "Die Name für dieser Auswahl kann ich personalisiert werden.",
+            description="Wird auf Seite 3 als Fördermitgliedschaft angezeigt, wenn keine "
+            "Vereins-Mitgliedschaftstypen mit „Ist Fördermitgliedschaft“ markiert sind oder die "
+            "Rechtsform keine Vereinsmitgliedschaftstypen hat (z. B. Genossenschaft). Sind bei der "
+            "Rechtsform Verein Typen markiert, werden stattdessen deren Namen angezeigt.",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,
         )
@@ -645,6 +646,17 @@ class ParameterDefinitionsBestellwizard:
             datatype=TapirParameterDatatype.STRING,
             initial_value="",
             description="",
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP8B_DELIVERY_AREA_IMAGE,
+            label="Seite 8B: Lieferadresse - Bild des Liefergebiets",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description="Link zu einem Bild, z.B. einer Karte des Liefergebiets, das bei der Eingabe der Lieferadresse angezeigt wird. Leer lassen, um kein Bild anzuzeigen.",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,
         )

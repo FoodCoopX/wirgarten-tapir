@@ -28,7 +28,8 @@ from tapir.mail.serializers import (
     PreviewSerializer,
     PreviewResponseSerializer,
 )
-from tapir.mail.services.email import prepare_email
+from tapir.mail.services.bcc_copy import BccCopy
+from tapir.mail.services.email import build_email
 from tapir.mail.services.layout import apply_layout, render_email_mjml
 from tapir.mail.services.mail_content_validator import MailContentValidator
 from tapir.mail.services.mjml import mjml2html
@@ -480,12 +481,16 @@ class EmailConfigurationVersionViewSet(
                 strict_token_validation=False,
                 cache=cache,
             )
-            email = prepare_email(
-                mjml=mjml,
+            html = mjml2html(mjml)
+            test_email = build_email(
+                html=html,
                 subject=email_version_configuration.subject,
                 recipients=[email],
             )
-            email.send()
+            test_email.send()
+            bcc_copy = BccCopy.build(original=test_email, html=html, bcc_provider=None)
+            if bcc_copy is not None:
+                bcc_copy.send()
 
         LOG.info("Test email sent to: " + ", ".join(recipients_list))
 

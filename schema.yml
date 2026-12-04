@@ -138,6 +138,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrderConfirmationResponse'
           description: ''
+  /associations/api/member_association_deposit/{member_id}:
+    get:
+      operationId: associations_api_member_association_deposit_retrieve
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
+    post:
+      operationId: associations_api_member_association_deposit_create
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncreaseAssociationDepositRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IncreaseAssociationDepositRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IncreaseAssociationDepositRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
+  /associations/api/member_association_deposit/{member_id}/collect:
+    post:
+      operationId: associations_api_member_association_deposit_collect_create
+      parameters:
+      - in: path
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - associations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CollectAssociationDepositRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssociationDepositDetails'
+          description: ''
   /associations/api/member_association_memberships:
     get:
       operationId: associations_api_member_association_memberships_retrieve
@@ -698,12 +787,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/SolverError'
           description: ''
-  /bakery/api/bread-capacity-allocations/:
+  /bakery/api/copy-week-settings/:
     get:
-      operationId: bakery_api_bread_capacity_allocations_retrieve
-      description: The capacities of one delivery day, shaped the way the allocation
-        table needs them.
-      summary: Get the bread capacities of every station delivered on a weekday
+      operationId: bakery_api_copy_week_settings_retrieve
+      description: Weeks before the given one that bake an active bread, latest first.
+      summary: List the earlier weeks whose bread plan can be copied into a week
+      parameters:
+      - in: query
+        name: delivery_week
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: year
+        schema:
+          type: integer
+        required: true
+      tags:
+      - bakery
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeekSettingsSourcesResponse'
+          description: ''
+    post:
+      operationId: bakery_api_copy_week_settings_create
+      description: Replaces, on each delivery day of the target week that is not over,
+        the breads baked and their day settings with the source week's, and clears
+        members' choices of breads no longer baked. With dry_run, only says what it
+        would do.
+      summary: Copy the bread plan and day settings of an earlier week into a week
+      tags:
+      - bakery
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyWeekSettingsRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CopyWeekSettingsRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CopyWeekSettingsRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyWeekSettingsResponse'
+          description: ''
+        '400':
+          description: 'Validation errors: a week that does not exist, or a source
+            week that is not before the target week or bakes no active bread'
+  /bakery/api/delivery-days/:
+    get:
+      operationId: bakery_api_delivery_days_retrieve
+      description: Returns the earliest delivery day per pickup location, 0=Montag.
+      summary: Get distinct list of delivery days
+      tags:
+      - bakery
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryDaysResponse'
+          description: ''
+  /bakery/api/direct-order-limits/:
+    get:
+      operationId: bakery_api_direct_order_limits_retrieve
+      description: |-
+        What members may order directly of each bread on one delivery day. The
+        percentages are saved through the bread specifics bulk update.
+      summary: Get the direct-order limits of every bread baked on a delivery day
       parameters:
       - in: query
         name: delivery_day
@@ -731,53 +903,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BreadCapacityAllocationResponse'
-          description: ''
-    post:
-      operationId: bakery_api_bread_capacity_allocations_create
-      description: The capacities of one delivery day, shaped the way the allocation
-        table needs them.
-      summary: Create, update and delete bread capacities in one request
-      tags:
-      - bakery
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BreadCapacityBulkUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BreadCapacityBulkUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BreadCapacityBulkUpdateRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          description: '{"status": "success"}'
-        '400':
-          description: Validation errors
-  /bakery/api/delivery-days/:
-    get:
-      operationId: bakery_api_delivery_days_retrieve
-      description: Returns the earliest delivery day per pickup location, 0=Montag.
-      summary: Get distinct list of delivery days
-      tags:
-      - bakery
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DeliveryDaysResponse'
+                $ref: '#/components/schemas/DirectOrderLimitsResponse'
           description: ''
   /bakery/api/pickup-locations-by-delivery-day/:
     get:
@@ -872,7 +998,8 @@ paths:
           description: ''
     post:
       operationId: bakery_available_breads_for_delivery_create
-      description: Get or toggle breads for a specific year, week and day
+      description: Switching a bread off clears the members' choices of it for that
+        day. With dry_run, only counts them. A day that is over can no longer be changed.
       summary: Toggle bread availability for a delivery day
       tags:
       - bakery
@@ -899,6 +1026,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/ToggleBreadResponse'
           description: ''
+        '400':
+          description: Validation errors, or the delivery day is over
+        '404':
+          description: Bread not found
   /bakery/bread-deliveries/:
     get:
       operationId: bakery_bread_deliveries_list
@@ -1525,6 +1656,13 @@ paths:
       operationId: bakery_breads_list_list
       description: One TapirCache for the whole request, shared with the serializer.
       parameters:
+      - in: query
+        name: delivery_id
+        schema:
+          type: string
+        description: 'The slot being chosen for (with pickup_location_id, year and
+          week): its own choice is left out of the counts, so a switch to another
+          bread of a full group is offered.'
       - in: query
         name: is_active
         schema:
@@ -2470,45 +2608,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/BestellWizardBaseDataResponse'
           description: ''
-  /bestell_wizard/api/contract_start_date_waiting_list_entry:
-    get:
-      operationId: bestell_wizard_api_contract_start_date_waiting_list_entry_retrieve
-      parameters:
-      - in: query
-        name: waiting_list_entry_id
-        schema:
-          type: string
-      tags:
-      - bestell_wizard
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: date
-          description: ''
-  /bestell_wizard/api/earliest_contract_start_date:
-    get:
-      operationId: bestell_wizard_api_earliest_contract_start_date_retrieve
-      tags:
-      - bestell_wizard
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: date
-          description: ''
   /bestell_wizard/api/is_email_address_valid:
     get:
       operationId: bestell_wizard_api_is_email_address_valid_retrieve
@@ -2869,27 +2968,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/Member'
           description: ''
-  /core/api/get_theme:
-    get:
-      operationId: core_api_get_theme_retrieve
-      tags:
-      - core
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                enum:
-                - l2g
-                - biotop
-                - wirgarten
-                - mm
-                type: string
-          description: ''
   /core/api/mailing_list_create:
     post:
       operationId: core_api_mailing_list_create_create
@@ -3117,6 +3195,86 @@ paths:
             application/json:
               schema:
                 type: string
+          description: ''
+  /core/api/mailing_list_template:
+    put:
+      operationId: core_api_mailing_list_template_update
+      tags:
+      - core
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MailingListTemplateUpdateRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
+    delete:
+      operationId: core_api_mailing_list_template_destroy
+      parameters:
+      - in: query
+        name: list_name
+        schema:
+          type: string
+      - in: query
+        name: template_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
+          description: ''
+  /core/api/mailing_list_templates:
+    get:
+      operationId: core_api_mailing_list_templates_list
+      parameters:
+      - in: query
+        name: list_name
+        schema:
+          type: string
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailingListTemplate'
           description: ''
   /core/api/mailing_list_unsubscribe:
     post:
@@ -5145,6 +5303,146 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentTransaction'
           description: ''
+  /pickup_locations/admin_pickup_locations/:
+    get:
+      operationId: pickup_locations_admin_pickup_locations_list
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PickupLocation'
+          description: ''
+    post:
+      operationId: pickup_locations_admin_pickup_locations_create
+      tags:
+      - pickup_locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /pickup_locations/admin_pickup_locations/{id}/:
+    get:
+      operationId: pickup_locations_admin_pickup_locations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+    put:
+      operationId: pickup_locations_admin_pickup_locations_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: pickup_locations_admin_pickup_locations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
   /pickup_locations/api/change_member_pickup_location:
     get:
       operationId: pickup_locations_api_change_member_pickup_location_retrieve
@@ -5601,149 +5899,9 @@ paths:
       responses:
         '204':
           description: No response body
-  /pickup_locations/pickup_locations/:
+  /pickup_locations/member_pickup_locations/:
     get:
-      operationId: pickup_locations_pickup_locations_list
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PickupLocation'
-          description: ''
-    post:
-      operationId: pickup_locations_pickup_locations_create
-      tags:
-      - pickup_locations
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /pickup_locations/pickup_locations/{id}/:
-    get:
-      operationId: pickup_locations_pickup_locations_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-    put:
-      operationId: pickup_locations_pickup_locations_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    delete:
-      operationId: pickup_locations_pickup_locations_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '204':
-          description: No response body
-        '400':
-          content:
-            application/json:
-              schema:
-                type: string
-          description: ''
-  /pickup_locations/public_pickup_locations/:
-    get:
-      operationId: pickup_locations_public_pickup_locations_list
+      operationId: pickup_locations_member_pickup_locations_list
       tags:
       - pickup_locations
       security:
@@ -5759,15 +5917,14 @@ paths:
                 items:
                   $ref: '#/components/schemas/PublicPickupLocation'
           description: ''
-  /pickup_locations/public_pickup_locations/{id}/:
+  /pickup_locations/member_pickup_locations/{id}/:
     get:
-      operationId: pickup_locations_public_pickup_locations_retrieve
+      operationId: pickup_locations_member_pickup_locations_retrieve
       parameters:
       - in: path
         name: id
         schema:
           type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
         required: true
       tags:
       - pickup_locations
@@ -6134,22 +6291,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/AdminSubscriptionChangeMemberSummary'
           description: ''
-  /subscriptions/api/confirm_subscription_changes:
+  /subscriptions/api/confirm_member_changes:
     post:
-      operationId: subscriptions_api_confirm_subscription_changes_create
+      operationId: subscriptions_api_confirm_member_changes_create
       tags:
       - subscriptions
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -6157,6 +6314,12 @@ paths:
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -6295,34 +6458,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/MemberDataToConfirm'
           description: ''
-  /subscriptions/api/member_profile_capacity_check:
-    post:
-      operationId: subscriptions_api_member_profile_capacity_check_create
-      tags:
-      - subscriptions
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BestellWizardCapacityCheckResponse'
-          description: ''
   /subscriptions/api/member_subscription_data:
     get:
       operationId: subscriptions_api_member_subscription_data_retrieve
@@ -6344,37 +6479,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/MemberSubscriptionData'
           description: ''
-  /subscriptions/api/revoke_changes:
+  /subscriptions/api/revoke_member_changes:
     post:
-      operationId: subscriptions_api_revoke_changes_create
-      parameters:
-      - in: query
-        name: coop_share_purchase_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      - in: query
-        name: put_on_waiting_list
-        schema:
-          type: boolean
-        required: true
-      - in: query
-        name: subscription_creation_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
+      operationId: subscriptions_api_revoke_member_changes_create
       tags:
       - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+        required: true
       security:
       - tokenAuth: []
       - cookieAuth: []
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -6553,47 +6692,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Product'
-          description: ''
-  /subscriptions/public_product_types/:
-    get:
-      operationId: subscriptions_public_product_types_list
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PublicProductType'
-          description: ''
-  /subscriptions/public_product_types/{id}/:
-    get:
-      operationId: subscriptions_public_product_types_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der product type identifiziert.
-        required: true
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PublicProductType'
           description: ''
   /subscriptions/subscriptions/:
     get:
@@ -8382,171 +8480,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /tapirmail/api/media_library/temporary_upload/:
-    get:
-      operationId: temporaryuploads_list
-      parameters:
-      - name: limit
-        required: false
-        in: query
-        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
-        schema:
-          type: integer
-      - name: offset
-        required: false
-        in: query
-        description: Der initiale Index, von dem die Ergebnisse zurückgegeben werden
-          sollen.
-        schema:
-          type: integer
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedTemporaryUploadList'
-          description: ''
-    post:
-      operationId: temporaryuploads_create
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-  /tapirmail/api/media_library/temporary_upload/{upload_id}/:
-    get:
-      operationId: temporaryuploads_retrieve
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    put:
-      operationId: temporaryuploads_update
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    patch:
-      operationId: temporaryuploads_partial_update
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    delete:
-      operationId: temporaryuploads_destroy
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '204':
-          description: No response body
   /tapirmail/api/missing_triggers:
     get:
       operationId: tapirmail_api_missing_triggers_list
@@ -9717,6 +9650,62 @@ components:
         * `no_favorites` - no_favorites
         * `got_favorite` - got_favorite
         * `no_match` - no_match
+    AssociationDepositDetails:
+      type: object
+      properties:
+        name:
+          type: string
+        amount:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        agreement_requested:
+          type: boolean
+        can_increase:
+          type: boolean
+        collectable_amount:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        can_collect:
+          type: boolean
+        minimum:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        increment:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+      required:
+      - agreement_requested
+      - amount
+      - can_collect
+      - can_increase
+      - collectable_amount
+      - increment
+      - minimum
+      - name
+    AssociationDepositPaymentOptionEnum:
+      enum:
+      - once
+      - individual_agreement
+      type: string
+      description: |-
+        * `once` - Einmalzahlung
+        * `individual_agreement` - Individuelle Vereinbarung
     AssociationMembership:
       type: object
       properties:
@@ -9739,6 +9728,10 @@ components:
         end_date:
           type: string
           format: date
+          nullable: true
+        deposit_agreement_requested_at:
+          type: string
+          format: date-time
           nullable: true
         cancellation_ts:
           type: string
@@ -9790,6 +9783,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
       required:
       - can_be_hard_deleted
@@ -9876,6 +9871,8 @@ components:
           minimum: -2147483648
         hidden_in_bestell_wizard:
           type: boolean
+        is_supporting_membership:
+          type: boolean
       required:
       - description_in_bestell_wizard
       - name
@@ -9905,6 +9902,9 @@ components:
           type: integer
         delivery_day:
           type: integer
+        delivery_day_is_over:
+          type: boolean
+          description: Its breads can no longer be switched on or off.
         breads:
           type: array
           items:
@@ -9912,6 +9912,7 @@ components:
       required:
       - breads
       - delivery_day
+      - delivery_day_is_over
       - delivery_week
       - year
     AvailableSegmentsResponse:
@@ -9926,6 +9927,8 @@ components:
     BestellWizardBaseDataResponse:
       type: object
       properties:
+        association_deposit:
+          $ref: '#/components/schemas/PublicAssociationDepositSettings'
         price_of_a_share:
           type: number
           format: double
@@ -10011,6 +10014,7 @@ components:
           type: boolean
       required:
       - allow_investing_membership
+      - association_deposit
       - association_membership_types
       - associations_allow_investing_membership
       - contact_mail_address
@@ -10044,20 +10048,6 @@ components:
       - theme
       - trial_period_length_in_weeks
       - website_url
-    BestellWizardCapacityCheckResponse:
-      type: object
-      properties:
-        ids_of_products_over_capacity:
-          type: array
-          items:
-            type: string
-        ids_of_product_types_over_capacity:
-          type: array
-          items:
-            type: string
-      required:
-      - ids_of_product_types_over_capacity
-      - ids_of_products_over_capacity
     BestellWizardConfirmOrderRequestRequest:
       type: object
       properties:
@@ -10077,6 +10067,18 @@ components:
           type: boolean
         statute_accepted:
           type: boolean
+        association_deposit_amount:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          default: 0.00
+        association_deposit_payment_option:
+          allOf:
+          - $ref: '#/components/schemas/AssociationDepositPaymentOptionEnum'
+          default: once
         number_of_coop_shares:
           type: integer
         pay_coop_shares_in_instalments:
@@ -10202,6 +10204,9 @@ components:
         step8_background_image:
           type: string
           format: uri
+        step8b_delivery_area_image:
+          type: string
+          format: uri
         step9_background_image:
           type: string
           format: uri
@@ -10233,6 +10238,7 @@ components:
       - step5_background_image
       - step6_background_image
       - step8_background_image
+      - step8b_delivery_area_image
       - step9_background_image
     BestellWizardOrderEvaluationRequestRequest:
       type: object
@@ -10481,58 +10487,6 @@ components:
       - bread_name
       - count
       - directly_chosen
-    BreadCapacityAllocationResponse:
-      type: object
-      properties:
-        pickup_locations:
-          type: array
-          items:
-            $ref: '#/components/schemas/PickupLocationDeliveryDay'
-        allocations:
-          type: object
-          additionalProperties:
-            type: object
-            additionalProperties:
-              type: integer
-              nullable: true
-      required:
-      - allocations
-      - pickup_locations
-    BreadCapacityBulkUpdateRequest:
-      type: object
-      properties:
-        year:
-          type: integer
-          minimum: 0
-        delivery_week:
-          type: integer
-          maximum: 53
-          minimum: 1
-        updates:
-          type: array
-          items:
-            $ref: '#/components/schemas/BreadCapacityUpdateItemRequest'
-      required:
-      - delivery_week
-      - updates
-      - year
-    BreadCapacityUpdateItemRequest:
-      type: object
-      properties:
-        pickup_location:
-          type: string
-          minLength: 1
-        bread:
-          type: string
-          minLength: 1
-        capacity:
-          type: integer
-          maximum: 1000
-          minimum: 0
-          nullable: true
-      required:
-      - bread
-      - pickup_location
     BreadContent:
       type: object
       properties:
@@ -10703,25 +10657,80 @@ components:
           readOnly: true
         is_active:
           type: boolean
-        capacity:
+        direct_order_limit:
           type: integer
           readOnly: true
-        delivery_count:
+          nullable: true
+          description: 'Set for a pickup location''s week only: the bread''s direct-order
+            limit on the pickup location''s delivery day, null when unlimited.'
+        direct_orders:
           type: integer
           readOnly: true
-        available_capacity:
+          description: 'Set for a pickup location''s week only: direct orders of the
+            bread on that delivery day, over all pickup locations delivered that day.'
+        remaining_direct_orders:
           type: integer
           readOnly: true
+          nullable: true
+          description: 'Set for a pickup location''s week only: what is left of the
+            bread''s limit and its group''s, null when neither has one.'
       required:
-      - available_capacity
-      - capacity
       - contents
-      - delivery_count
+      - direct_order_limit
+      - direct_orders
       - id
       - label_names
       - labels
       - name
+      - remaining_direct_orders
       - weight
+    BreadDirectOrderLimit:
+      type: object
+      properties:
+        bread_id:
+          type: string
+        bread_name:
+          type: string
+        group_id:
+          type: string
+          nullable: true
+        group_name:
+          type: string
+          nullable: true
+        total_capacity:
+          type: integer
+          nullable: true
+          description: What may be baked of the bread that day; null when nothing
+            bounds it.
+        total_capacity_source:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TotalCapacitySourceEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        min_remaining:
+          type: integer
+        default_percent:
+          type: integer
+        percent:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+          description: How many members may choose directly; null means unlimited.
+        ordered:
+          type: integer
+      required:
+      - bread_id
+      - bread_name
+      - default_percent
+      - group_id
+      - group_name
+      - limit
+      - min_remaining
+      - ordered
+      - percent
+      - total_capacity
+      - total_capacity_source
     BreadGroup:
       type: object
       properties:
@@ -10800,15 +10809,23 @@ components:
         id:
           type: string
           readOnly: true
-        capacity:
+        direct_order_limit:
           type: integer
           readOnly: true
-        delivery_count:
+          nullable: true
+          description: 'Set for a pickup location''s week only: the bread''s direct-order
+            limit on the pickup location''s delivery day, null when unlimited.'
+        direct_orders:
           type: integer
           readOnly: true
-        available_capacity:
+          description: 'Set for a pickup location''s week only: direct orders of the
+            bread on that delivery day, over all pickup locations delivered that day.'
+        remaining_direct_orders:
           type: integer
           readOnly: true
+          nullable: true
+          description: 'Set for a pickup location''s week only: what is left of the
+            bread''s limit and its group''s, null when neither has one.'
         contents:
           type: array
           items:
@@ -10871,6 +10888,12 @@ components:
           nullable: true
           description: Minimum amount of breads that should remain available for this
             bread on a baking day (e.g., for walk-in customers)
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: Share of a baking day's capacity (max_pieces, less min_remaining_pieces)
+            that members may order directly, in percent. See DirectOrderLimitService.
         is_active:
           type: boolean
         group:
@@ -10881,14 +10904,14 @@ components:
           items:
             type: string
       required:
-      - available_capacity
-      - capacity
       - contents
       - created_at
-      - delivery_count
+      - direct_order_limit
+      - direct_orders
       - group_name
       - id
       - name
+      - remaining_direct_orders
       - updated_at
       - weight
     BreadListRequest:
@@ -10940,6 +10963,12 @@ components:
           nullable: true
           description: Minimum amount of breads that should remain available for this
             bread on a baking day (e.g., for walk-in customers)
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: Share of a baking day's capacity (max_pieces, less min_remaining_pieces)
+            that members may order directly, in percent. See DirectOrderLimitService.
         is_active:
           type: boolean
         group:
@@ -10981,7 +11010,7 @@ components:
           minimum: 0
         delivery_day:
           type: integer
-          maximum: 2147483647
+          maximum: 6
           minimum: 0
         min_pieces:
           type: integer
@@ -11013,6 +11042,13 @@ components:
           nullable: true
           description: If set, exactly this number of pieces should be baked for this
             bread on this delivery day (overrides min/max)
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          description: Overrides the bread's max_direct_order_percent on this delivery
+            day
         bread:
           type: string
       required:
@@ -11026,6 +11062,7 @@ components:
       - year
     BreadSpecificsPerDeliveryDayBulkUpdateItemRequest:
       type: object
+      description: A field left out keeps its value; null clears it.
       properties:
         bread:
           type: string
@@ -11048,6 +11085,11 @@ components:
         fixed_pieces:
           type: integer
           maximum: 1000
+          minimum: 0
+          nullable: true
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
           minimum: 0
           nullable: true
       required:
@@ -11088,7 +11130,7 @@ components:
           minimum: 0
         delivery_day:
           type: integer
-          maximum: 2147483647
+          maximum: 6
           minimum: 0
         min_pieces:
           type: integer
@@ -11120,6 +11162,13 @@ components:
           nullable: true
           description: If set, exactly this number of pieces should be baked for this
             bread on this delivery day (overrides min/max)
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          description: Overrides the bread's max_direct_order_percent on this delivery
+            day
         bread:
           type: string
           minLength: 1
@@ -11426,33 +11475,27 @@ components:
         * `CANCELLED` - Kündigung
         * `RENEWED` - Verlängerung
         * `NOT_RENEWED` - Keine Verlängerung
-    ConfirmSubscriptionChangesRequestRequest:
+    CollectAssociationDepositRequestRequest:
       type: object
       properties:
-        confirm_cancellation_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_creation_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_purchase_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_deletion_ids:
-          type: array
-          items:
-            type: integer
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        confirmation:
+          type: boolean
       required:
-      - confirm_cancellation_ids
-      - confirm_creation_ids
-      - confirm_deletion_ids
-      - confirm_purchase_ids
+      - amount
+      - confirmation
+    ConfirmMemberChangesRequestRequest:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
+      required:
+      - members
     ConvertWeekToDateForSubscriptionChangeResponse:
       type: object
       properties:
@@ -11520,6 +11563,50 @@ components:
       - transaction_type
       - updated_at
       - valid_at
+    CopyWeekSettingsRequestRequest:
+      type: object
+      properties:
+        source_year:
+          type: integer
+        source_week:
+          type: integer
+          maximum: 53
+          minimum: 1
+        target_year:
+          type: integer
+        target_week:
+          type: integer
+          maximum: 53
+          minimum: 1
+        dry_run:
+          type: boolean
+          default: false
+          description: Changes nothing; the response says what copying would do.
+      required:
+      - source_week
+      - source_year
+      - target_week
+      - target_year
+    CopyWeekSettingsResponse:
+      type: object
+      properties:
+        copied_days:
+          type: array
+          items:
+            type: integer
+          description: Days of the target week replaced, or that would be with dry_run.
+        kept_days:
+          type: array
+          items:
+            type: integer
+          description: Days of the target week that are over and keep their settings.
+        cleared_choices:
+          type: integer
+          description: Members' choices of breads the copy stops baking on their day.
+      required:
+      - cleared_choices
+      - copied_days
+      - kept_days
     CountryEnum:
       enum:
       - AD
@@ -12219,6 +12306,9 @@ components:
         country:
           type: string
           default: DE
+        drop_off_location:
+          type: string
+          default: ''
       required:
       - same_as_billing_address
     DeliveryCountryEnum:
@@ -12787,6 +12877,20 @@ components:
       - cancellation_limit
       - delivery_date
       - donation
+    DirectOrderLimitsResponse:
+      type: object
+      properties:
+        breads:
+          type: array
+          items:
+            $ref: '#/components/schemas/BreadDirectOrderLimit'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupDirectOrderLimit'
+      required:
+      - breads
+      - groups
     DispatchStatusEnum:
       enum:
       - error
@@ -13736,6 +13840,54 @@ components:
       - color
       - name
       - values
+    GroupDirectOrderLimit:
+      type: object
+      properties:
+        group_id:
+          type: string
+        group_name:
+          type: string
+        bread_ids:
+          type: array
+          items:
+            type: string
+          description: 'The breads sharing the group''s limit: those without a fixed
+            amount.'
+        max_pieces:
+          type: integer
+          nullable: true
+        fixed_pieces:
+          type: integer
+          description: What the group's breads with a fixed amount take of max_pieces.
+        total_capacity:
+          type: integer
+          nullable: true
+          description: max_pieces less fixed_pieces.
+        min_remaining:
+          type: integer
+        open_min_pieces:
+          type: integer
+          description: Day minimums of the group's breads not yet covered by their
+            own orders and Min. Rest, held back like Min. Rest.
+        percent:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+        ordered:
+          type: integer
+      required:
+      - bread_ids
+      - fixed_pieces
+      - group_id
+      - group_name
+      - limit
+      - max_pieces
+      - min_remaining
+      - open_min_pieces
+      - ordered
+      - percent
+      - total_capacity
     GroupedEmailDispatch:
       type: object
       properties:
@@ -13856,6 +14008,18 @@ components:
       - joker_restrictions
       - jokers_enabled
       - max_jokers_per_member
+    IncreaseAssociationDepositRequestRequest:
+      type: object
+      properties:
+        total_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        confirmation:
+          type: boolean
+      required:
+      - confirmation
+      - total_amount
     Ingredient:
       type: object
       properties:
@@ -13940,6 +14104,8 @@ components:
             type: string
         error:
           type: string
+        warning:
+          type: string
         tokens:
           type: array
           items:
@@ -13960,6 +14126,7 @@ components:
       - previews_new
       - previews_old
       - tokens
+      - warning
     JokerRestriction:
       type: object
       properties:
@@ -14321,6 +14488,47 @@ components:
       required:
       - list_name
       - member_id
+    MailingListTemplate:
+      type: object
+      properties:
+        template_name:
+          type: string
+        label:
+          type: string
+        placeholders:
+          type: array
+          items:
+            type: string
+        default_text:
+          type: string
+        instance_text:
+          type: string
+          nullable: true
+        list_text:
+          type: string
+          nullable: true
+      required:
+      - default_text
+      - instance_text
+      - label
+      - list_text
+      - placeholders
+      - template_name
+    MailingListTemplateUpdateRequestRequest:
+      type: object
+      properties:
+        template_name:
+          type: string
+          minLength: 1
+        list_name:
+          type: string
+          nullable: true
+          minLength: 1
+        text:
+          type: string
+      required:
+      - template_name
+      - text
     MandateReferencePreviewResponse:
       type: object
       properties:
@@ -14490,6 +14698,9 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DeliveryCountryEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        delivery_drop_off_location:
+          type: string
+          maxLength: 255
       required:
       - created_at
       - first_name
@@ -14509,8 +14720,11 @@ components:
         contact_email:
           type: string
           format: email
+        deposits_enabled:
+          type: boolean
       required:
       - contact_email
+      - deposits_enabled
       - memberships
       - order_wizard_url
     MemberBankDataResponse:
@@ -14526,6 +14740,18 @@ components:
       - account_owner
       - iban
       - organisation_name
+    MemberChangesSelectionRequest:
+      type: object
+      properties:
+        member_id:
+          type: string
+          minLength: 1
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - fingerprint
+      - member_id
     MemberCredit:
       type: object
       properties:
@@ -14723,7 +14949,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChange'
-        subscriptions_deleted:
+        subscription_deletions:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChangeLogEntry'
@@ -14737,17 +14963,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CoopShareTransaction'
+        solidarity_contributions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolidarityContribution'
+        fingerprint:
+          type: string
       required:
       - cancellation_types
+      - fingerprint
       - member
       - member_profile_url
       - pickup_location
       - share_purchases
       - show_warning
+      - solidarity_contributions
       - subscription_cancellations
       - subscription_changes
       - subscription_creations
-      - subscriptions_deleted
+      - subscription_deletions
     MemberDeliveryAddress:
       type: object
       properties:
@@ -14763,12 +14997,15 @@ components:
           type: string
         country:
           type: string
+        drop_off_location:
+          type: string
         change_warning_text:
           type: string
       required:
       - change_warning_text
       - city
       - country
+      - drop_off_location
       - postcode
       - same_as_billing_address
       - street
@@ -14824,9 +15061,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        secret:
-          type: string
-          format: uuid
         receives_direct_mails:
           type: boolean
         member:
@@ -14877,9 +15111,21 @@ components:
             $ref: '#/components/schemas/MemberExtraEmail'
         explanation_text:
           type: string
+        confirmation_link_validity_days:
+          type: integer
+        management_link_validity_hours:
+          type: integer
+        has_mail_categories:
+          type: boolean
+        mailing_lists_enabled:
+          type: boolean
       required:
+      - confirmation_link_validity_days
       - explanation_text
       - extra_mails
+      - has_mail_categories
+      - mailing_lists_enabled
+      - management_link_validity_hours
     MemberJokerInformation:
       type: object
       properties:
@@ -15020,19 +15266,6 @@ components:
       required:
       - takes_effect_immediately
       - valid_from
-    MemberProfileCapacityCheckRequestRequest:
-      type: object
-      properties:
-        member_id:
-          type: string
-          minLength: 1
-        shopping_cart:
-          type: object
-          additionalProperties:
-            type: integer
-      required:
-      - member_id
-      - shopping_cart
     MemberProfilePersonalDataResponse:
       type: object
       properties:
@@ -15132,8 +15365,21 @@ components:
         bestell_wizard_url_template:
           type: string
           format: uri
+        is_supporting_member_at_next_contract_start:
+          type: boolean
+        next_contract_start_date:
+          type: string
+          format: date
+          nullable: true
+        next_non_supporting_membership_start_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - bestell_wizard_url_template
+      - is_supporting_member_at_next_contract_start
+      - next_contract_start_date
+      - next_non_supporting_membership_start_date
       - product_types
       - subscriptions
     MissingTrigger:
@@ -15177,6 +15423,9 @@ components:
       description: |-
         * `months` - Monate
         * `weeks` - Wochen
+    NullEnum:
+      enum:
+      - null
     NumberOfAssociationMembersPerMonthResponse:
       type: object
       properties:
@@ -15439,29 +15688,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StoredUpload'
-    PaginatedTemporaryUploadList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?offset=400&limit=100
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?offset=200&limit=100
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/TemporaryUpload'
     PaginatedWaitingListEntryDetailsList:
       type: object
       required:
@@ -15523,6 +15749,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
     PatchedBreadContentRequest:
       type: object
@@ -15614,6 +15842,12 @@ components:
           nullable: true
           description: Minimum amount of breads that should remain available for this
             bread on a baking day (e.g., for walk-in customers)
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: Share of a baking day's capacity (max_pieces, less min_remaining_pieces)
+            that members may order directly, in percent. See DirectOrderLimitService.
         is_active:
           type: boolean
         group:
@@ -15638,7 +15872,7 @@ components:
           minimum: 0
         delivery_day:
           type: integer
-          maximum: 2147483647
+          maximum: 6
           minimum: 0
         min_pieces:
           type: integer
@@ -15670,6 +15904,13 @@ components:
           nullable: true
           description: If set, exactly this number of pieces should be baked for this
             bread on this delivery day (overrides min/max)
+        max_direct_order_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          description: Overrides the bread's max_direct_order_percent on this delivery
+            day
         bread:
           type: string
           minLength: 1
@@ -16115,33 +16356,6 @@ components:
           type: string
           minLength: 1
           nullable: true
-    PatchedTemporaryUploadRequest:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file_name:
-          type: string
-          minLength: 1
-        file_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file:
-          type: string
-          format: binary
-        upload_name:
-          type: string
-          minLength: 1
-          maxLength: 512
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          minLength: 1
-          nullable: true
     PatchedUpdateMemberBankDataRequestRequest:
       type: object
       properties:
@@ -16248,6 +16462,9 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DeliveryCountryEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        delivery_drop_off_location:
+          type: string
+          maxLength: 255
         member:
           type: string
           minLength: 1
@@ -16261,6 +16478,9 @@ components:
         amount:
           type: number
           format: double
+        type_label:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -16311,6 +16531,7 @@ components:
       - due_date
       - mandate_ref
       - type
+      - type_label
       - updated_at
     PaymentExportExclusionPeriod:
       type: object
@@ -16417,6 +16638,8 @@ components:
             type: string
         error:
           type: string
+        warning:
+          type: string
         tokens:
           type: array
           items:
@@ -16436,6 +16659,7 @@ components:
       - previews_new
       - previews_old
       - tokens
+      - warning
     PaymentList:
       type: object
       properties:
@@ -16459,6 +16683,9 @@ components:
         id:
           type: string
           maxLength: 10
+        type_label:
+          type: string
+          readOnly: true
         payments_count:
           type: integer
           readOnly: true
@@ -16508,6 +16735,7 @@ components:
       - payments_count
       - payments_sum
       - type
+      - type_label
       - updated_at
       - xml_download_url
     PaymentTransactionDetails:
@@ -16869,6 +17097,9 @@ components:
         is_home_delivery:
           type: boolean
           title: Hauslieferung
+        hidden_in_bestell_wizard:
+          type: boolean
+          title: Im BestellWizard verstecken
         location_route:
           type: string
           nullable: true
@@ -17149,6 +17380,9 @@ components:
           type: boolean
           default: false
         is_home_delivery:
+          type: boolean
+          default: false
+        hidden_in_bestell_wizard:
           type: boolean
           default: false
         opening_times:
@@ -17517,9 +17751,62 @@ components:
       - product_types_without_capacity
       - show_jokers
       - show_notice_period
+    PublicAssociationDepositSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        name:
+          type: string
+        minimum:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        increment:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        deposit_required_for_supporting_members:
+          type: boolean
+        signup_text:
+          type: string
+        allow_larger_signup:
+          type: boolean
+        allow_individual_agreement:
+          type: boolean
+        individual_agreement_label:
+          type: string
+      required:
+      - allow_individual_agreement
+      - allow_larger_signup
+      - deposit_required_for_supporting_members
+      - enabled
+      - increment
+      - individual_agreement_label
+      - minimum
+      - name
+      - signup_text
     PublicConfirmWaitingListEntryRequestRequest:
       type: object
       properties:
+        association_deposit_amount:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: -1000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          default: 0.00
+        association_deposit_payment_option:
+          allOf:
+          - $ref: '#/components/schemas/AssociationDepositPaymentOptionEnum'
+          default: once
         entry_id:
           type: string
           minLength: 1
@@ -17894,6 +18181,18 @@ components:
         * `available` - available
         * `before_notice_period_end` - before_notice_period_end
         * `not_available` - not_available
+    RevokeMemberChangesRequestRequest:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
+        put_on_waiting_list:
+          type: boolean
+      required:
+      - members
+      - put_on_waiting_list
     RhythmEnum:
       enum:
       - monthly
@@ -18038,6 +18337,14 @@ components:
           type: string
           format: date-time
           readOnly: true
+        admin_confirmed:
+          type: string
+          format: date-time
+          nullable: true
+        auto_confirmed:
+          type: string
+          format: date-time
+          nullable: true
         amount:
           type: string
           format: decimal
@@ -18411,9 +18718,12 @@ components:
           type: string
         country:
           type: string
+        drop_off_location:
+          type: string
       required:
       - city
       - country
+      - drop_off_location
       - postcode
       - same_as_billing_address
       - street
@@ -18965,76 +19275,6 @@ components:
       description: |-
         * `start` - Start-Vorlage
         * `layout` - Layout-Vorlage
-    TemporaryUpload:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          maxLength: 22
-          minLength: 22
-        file_name:
-          type: string
-        file_id:
-          type: string
-          maxLength: 22
-          minLength: 22
-        file:
-          type: string
-          format: uri
-        upload_name:
-          type: string
-          maxLength: 512
-        uploaded:
-          type: string
-          format: date-time
-          readOnly: true
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          nullable: true
-      required:
-      - file
-      - file_id
-      - file_name
-      - upload_id
-      - upload_name
-      - upload_type
-      - uploaded
-    TemporaryUploadRequest:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file_name:
-          type: string
-          minLength: 1
-        file_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file:
-          type: string
-          format: binary
-        upload_name:
-          type: string
-          minLength: 1
-          maxLength: 512
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          minLength: 1
-          nullable: true
-      required:
-      - file
-      - file_id
-      - file_name
-      - upload_id
-      - upload_name
-      - upload_type
     ToggleBreadRequestRequest:
       type: object
       properties:
@@ -19042,13 +19282,22 @@ components:
           type: integer
         delivery_week:
           type: integer
+          maximum: 53
+          minimum: 1
         delivery_day:
           type: integer
+          maximum: 6
+          minimum: 0
         bread_id:
           type: string
           minLength: 1
         is_active:
           type: boolean
+        dry_run:
+          type: boolean
+          default: false
+          description: Changes nothing; cleared_choices says how many choices switching
+            the bread off would clear.
       required:
       - bread_id
       - delivery_day
@@ -19064,11 +19313,27 @@ components:
           type: boolean
         deleted:
           type: boolean
+        cleared_choices:
+          type: integer
+          description: Members' choices of the bread on that day, cleared when it
+            is switched off, or that would be with dry_run.
         bread_id:
           type: string
       required:
       - bread_id
       - success
+    TotalCapacitySourceEnum:
+      enum:
+      - fixed
+      - day_max
+      - group_max
+      - bread_max
+      type: string
+      description: |-
+        * `fixed` - fixed
+        * `day_max` - day_max
+        * `group_max` - group_max
+        * `bread_max` - bread_max
     TransactionTypeEnum:
       enum:
       - purchase
@@ -19265,14 +19530,6 @@ components:
       - product_type_id
       - sepa_allowed
       - shopping_cart
-    UploadTypeEnum:
-      enum:
-      - F
-      - U
-      type: string
-      description: |-
-        * `F` - Uploaded file data
-        * `U` - Remote file URL
     UsedJokerInGrowingPeriod:
       type: object
       properties:
@@ -19390,6 +19647,9 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DeliveryCountryEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        delivery_drop_off_location:
+          type: string
+          maxLength: 255
         member:
           type: string
           nullable: true
@@ -19595,6 +19855,9 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DeliveryCountryEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        delivery_drop_off_location:
+          type: string
+          maxLength: 255
         member:
           type: string
           minLength: 1
@@ -19703,6 +19966,31 @@ components:
       - product
       - quantity
       - waiting_list_entry
+    WeekSettingsSource:
+      type: object
+      properties:
+        year:
+          type: integer
+        delivery_week:
+          type: integer
+        bread_count:
+          type: integer
+          description: Distinct active breads baked that week, over all its days.
+      required:
+      - bread_count
+      - delivery_week
+      - year
+    WeekSettingsSourcesResponse:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeekSettingsSource'
+          description: Weeks before the given one that bake an active bread, latest
+            first.
+      required:
+      - sources
     counts:
       type: object
       properties:

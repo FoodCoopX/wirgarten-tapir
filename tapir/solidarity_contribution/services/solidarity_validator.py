@@ -39,6 +39,9 @@ class SolidarityValidator:
         if amount >= 0:
             return True
 
+        if not any(quantity > 0 for quantity in order.values()):
+            return False
+
         minimum = cls.get_solidarity_contribution_minimum(
             reference_date=start_date, cache=cache
         )

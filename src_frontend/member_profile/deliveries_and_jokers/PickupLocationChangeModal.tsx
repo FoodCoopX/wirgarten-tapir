@@ -119,7 +119,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
 
   useEffect(() => {
     pickupLocationsApi
-      .pickupLocationsPublicPickupLocationsList()
+      .pickupLocationsMemberPickupLocationsList()
       .then((responsePickupLocations) => {
         responsePickupLocations.sort((a, b) => {
           return a.name.localeCompare(b.name);
@@ -163,6 +163,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
           postcode: result.postcode,
           city: result.city,
           country: result.country || "DE",
+          dropOffLocation: result.dropOffLocation,
         }),
       )
       .catch((error) =>

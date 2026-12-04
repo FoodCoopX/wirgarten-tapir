@@ -15,10 +15,6 @@ from rest_framework.exceptions import (
 )
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from tapir.mail.triggers.transactional_trigger import (
-    TransactionalTrigger,
-    TransactionalTriggerData,
-)
 
 from tapir.accounts.models import UpdateTapirUserLogEntry
 from tapir.associations.apps import AssociationsConfig
@@ -37,16 +33,35 @@ from tapir.associations.serializers import (
     SetAssociationMembershipEndDateRequestSerializer,
     NumberOfAssociationMembersPerMonthResponseSerializer,
 )
+from tapir.associations.services.association_deposit_mail_token_provider import (
+    AssociationDepositMailTokenProvider,
+)
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
 from tapir.associations.services.association_membership_change_handler import (
     AssociationMembershipChangeHandler,
 )
+from tapir.associations.services.association_membership_type_change_validator import (
+    AssociationMembershipTypeChangeValidator,
+)
 from tapir.associations.services.dashboard_data_builder import DashboardDataBuilder
+from tapir.associations.services.membership_type_can_be_removed_validator import (
+    MembershipTypeCanBeRemovedValidator,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_needs_banking_data_checker import (
     MemberNeedsBankingDataChecker,
 )
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.log.util import freeze_for_log
+from tapir.mail.triggers.transactional_trigger import (
+    TransactionalTrigger,
+    TransactionalTriggerData,
+)
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.subscriptions.serializers import OrderConfirmationResponseSerializer
 from tapir.subscriptions.services.contract_start_date_calculator import (
     ContractStartDateCalculator,
@@ -71,16 +86,61 @@ class AssociationMembershipConfigView(PermissionRequiredMixin, TemplateView):
     permission_required = Permission.Coop.MANAGE
     template_name = "associations/association_membership_config_view.html"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["intro_enabled"] = get_parameter_value(
+            key=ParameterKeys.BESTELLWIZARD_SHOW_INTRO, cache={}
+        )
+        return context
+
 
 class AssociationMembershipTypeViewSet(viewsets.ModelViewSet):
     queryset = AssociationMembershipType.objects.all()
     serializer_class = AssociationMembershipTypeSerializer
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cache = {}
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        context["cache"] = context.get("cache", {})
+        context["cache"] = self.cache
         return context
+
+    def perform_create(self, serializer):
+        self.validate_change(serializer)
+        serializer.save()
+
+    def perform_update(self, serializer):
+        self.validate_change(serializer)
+        serializer.save()
+
+    def validate_change(self, serializer):
+        data = serializer.validated_data
+        existing_membership_type = serializer.instance
+        try:
+            AssociationMembershipTypeChangeValidator.validate(
+                existing_membership_type=existing_membership_type,
+                is_supporting=data.get(
+                    "is_supporting_membership",
+                    getattr(
+                        existing_membership_type, "is_supporting_membership", False
+                    ),
+                ),
+                is_hidden=data.get(
+                    "hidden_in_bestell_wizard",
+                    getattr(
+                        existing_membership_type, "hidden_in_bestell_wizard", False
+                    ),
+                ),
+                is_deleted=data.get(
+                    "deleted", getattr(existing_membership_type, "deleted", False)
+                ),
+                cache=self.cache,
+            )
+        except DjangoValidationError as error:
+            raise RestValidationError(error.message_dict) from error
 
     def destroy(self, request, *args, **kwargs):
         raise MethodNotAllowed(
@@ -105,6 +165,9 @@ class AssociationMembershipTypeSoftDeleteApiView(APIView):
                 "This membership type has no membership, it should be hard-deleted instead of soft-deleted"
             )
 
+        MembershipTypeCanBeRemovedValidator.validate_membership_type_can_be_removed(
+            membership_type, cache={}
+        )
         membership_type.deleted = True
         membership_type.save()
 
@@ -127,6 +190,9 @@ class AssociationMembershipTypeHardDeleteApiView(APIView):
                 "Memberships with this type exist, it should be soft-deleted instead of hard-deleted"
             )
 
+        MembershipTypeCanBeRemovedValidator.validate_membership_type_can_be_removed(
+            membership_type, cache={}
+        )
         membership_type.delete()
 
         return Response("deleted")
@@ -170,6 +236,7 @@ class MemberAssociationMembershipDetails(APIView):
                 {
                     "memberships": memberships,
                     "order_wizard_url": order_wizard_url,
+                    "deposits_enabled": association_deposits_enabled(cache),
                     "contact_email": get_parameter_value(
                         ParameterKeys.SITE_EMAIL, cache=cache
                     ),
@@ -344,7 +411,7 @@ class ExistingMemberUpdatesAssociationMembershipApiView(APIView):
 
             if update_banking_data:
                 frozen_before = freeze_for_log(member)
-                member.iban = iban
+                member.iban = AccountIdentifierNormalizer.normalize(iban)
                 member.account_owner = account_owner
                 member.sepa_consent = get_now(cache=cache)
                 member.save()
@@ -413,7 +480,10 @@ class SetAssociationMembershipEndDateApiView(APIView):
                         "end_date_before": format_date(end_date_before),
                         "end_date_after": format_date(membership.end_date),
                         "membership_type_name": membership.type.name,
-                    },
+                    }
+                    | AssociationDepositMailTokenProvider.build_tokens(
+                        member=membership.member, cache=cache
+                    ),
                 ),
             )
 

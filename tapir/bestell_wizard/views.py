@@ -5,13 +5,15 @@ from django.shortcuts import get_object_or_404
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.templatetags.static import static
 from django.views.generic import TemplateView
-from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from tapir.mail.triggers.transactional_trigger import TransactionalTriggerData
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.associations.models import AssociationMembershipType
 from tapir.bestell_wizard.serializers import (
     BestellWizardConfirmOrderRequestSerializer,
@@ -242,6 +244,11 @@ class BestellWizardConfirmOrderApiView(APIView):
         if not validated_serializer_data["privacy_policy_read"]:
             raise ValidationError("Die Datenschutzklärung muss akzeptiert werden.")
 
+        BestellWizardOrderValidator.validate_pickup_locations_not_hidden(
+            pickup_location_ids=validated_serializer_data["pickup_location_ids"],
+            cache=cache,
+        )
+
         order = TapirOrderBuilder.build_tapir_order_from_shopping_cart_serializer(
             validated_serializer_data["shopping_cart_order"], cache=cache
         )
@@ -417,6 +424,9 @@ class BestellWizardConfirmOrderApiView(APIView):
         validated_serializer_data: dict,
     ) -> DeliveryAddressInput:
         delivery_address = validated_serializer_data.get("delivery_address")
+        drop_off_location = (
+            "" if delivery_address is None else delivery_address["drop_off_location"]
+        )
         if delivery_address is None or delivery_address["same_as_billing_address"]:
             return DeliveryAddressInput(
                 same_as_billing_address=True,
@@ -425,6 +435,7 @@ class BestellWizardConfirmOrderApiView(APIView):
                 postcode="",
                 city="",
                 country="",
+                drop_off_location=drop_off_location,
             )
 
         return DeliveryAddressInput(
@@ -434,6 +445,7 @@ class BestellWizardConfirmOrderApiView(APIView):
             postcode=delivery_address["postcode"],
             city=delivery_address["city"],
             country=delivery_address["country"],
+            drop_off_location=drop_off_location,
         )
 
 
@@ -518,6 +530,9 @@ class BestellWizardBaseDataApiView(APIView):
         ]
 
         response_data = self.build_simple_response_fields(self.cache)
+        response_data["association_deposit"] = AssociationDepositPolicy.get_settings(
+            self.cache
+        )
 
         trial_period_length_in_weeks = 0
         if get_parameter_value(
@@ -676,6 +691,7 @@ class BestellWizardBaseDataApiView(APIView):
             "step5_background_image": ParameterKeys.BESTELLWIZARD_STEP5_BACKGROUND_IMAGE,
             "step6_background_image": ParameterKeys.BESTELLWIZARD_STEP6_BACKGROUND_IMAGE,
             "step8_background_image": ParameterKeys.BESTELLWIZARD_STEP8_BACKGROUND_IMAGE,
+            "step8b_delivery_area_image": ParameterKeys.BESTELLWIZARD_STEP8B_DELIVERY_AREA_IMAGE,
             "step9_background_image": ParameterKeys.BESTELLWIZARD_STEP9_BACKGROUND_IMAGE,
             "step10_background_image": ParameterKeys.BESTELLWIZARD_STEP10_BACKGROUND_IMAGE,
             "step11_background_image": ParameterKeys.BESTELLWIZARD_STEP11_BACKGROUND_IMAGE,
@@ -695,54 +711,6 @@ class BestellWizardBaseDataApiView(APIView):
             serializer_key: get_parameter_value(key=parameter_key, cache=cache)
             for serializer_key, parameter_key in serializer_key_to_parameter_key_map.items()
         }
-
-
-class GetContractStartDateForWaitingListEntryApiView(APIView):
-    permission_classes = []
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.cache = {}
-
-    @extend_schema(
-        responses={200: OpenApiTypes.DATE},
-        parameters=[
-            OpenApiParameter("waiting_list_entry_id", type=str),
-        ],
-    )
-    def get(self, request):
-        waiting_list_entry_id = request.query_params.get("waiting_list_entry_id")
-        waiting_list_entry = get_object_or_404(
-            WaitingListEntry, id=waiting_list_entry_id
-        )
-        contract_start_date = ContractStartDateCalculator.get_next_contract_start_date(
-            reference_date=waiting_list_entry.desired_start_date
-            or get_today(cache=self.cache),
-            apply_buffer_time=False,
-            cache=self.cache,
-        )
-
-        return Response(contract_start_date)
-
-
-class GetEarliestContractStartDateApiView(APIView):
-    permission_classes = []
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.cache = {}
-
-    @extend_schema(
-        responses={200: OpenApiTypes.DATE},
-    )
-    def get(self, request):
-        contract_start_date = ContractStartDateCalculator.get_next_contract_start_date(
-            reference_date=get_today(cache=self.cache),
-            apply_buffer_time=True,
-            cache=self.cache,
-        )
-
-        return Response(contract_start_date)
 
 
 class PublicBestellWizardIsEmailAddressValidApiView(APIView):

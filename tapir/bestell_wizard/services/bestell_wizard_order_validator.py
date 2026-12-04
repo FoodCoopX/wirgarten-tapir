@@ -5,6 +5,9 @@ from django.shortcuts import get_object_or_404
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.associations.models import AssociationMembershipType
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
 from tapir.bestell_wizard.services.questionnaire_source_service import (
     QuestionnaireSourceService,
 )
@@ -128,6 +131,19 @@ class BestellWizardOrderValidator:
                 cache=cache,
             )
 
+            AssociationDepositPolicy.validate_registration_selection(
+                amount=validated_serializer_data["association_deposit_amount"],
+                has_products=any(
+                    quantity > 0
+                    for cart in ("shopping_cart_order", "shopping_cart_waiting_list")
+                    for quantity in validated_serializer_data[cart].values()
+                ),
+                cache=cache,
+                payment_option=validated_serializer_data[
+                    "association_deposit_payment_option"
+                ],
+            )
+
         cls.validate_distribution_channels(
             validated_serializer_data["distribution_channels"], cache=cache
         )
@@ -151,6 +167,18 @@ class BestellWizardOrderValidator:
                     cache=cache, pickup_location_id=pickup_location_id
                 ),
             )
+
+    @classmethod
+    def validate_pickup_locations_not_hidden(
+        cls, pickup_location_ids: list[str], cache: dict
+    ):
+        for pickup_location_id in pickup_location_ids:
+            if TapirCache.get_pickup_location_by_id(
+                cache=cache, pickup_location_id=pickup_location_id
+            ).hidden_in_bestell_wizard:
+                raise ValidationError(
+                    "Dieser Abholort kann im BestellWizard nicht ausgewählt werden."
+                )
 
     @classmethod
     def validate_distribution_channels(cls, given_channel_ids: list[str], cache: dict):
@@ -274,6 +302,11 @@ class BestellWizardOrderValidator:
         if not membership_type:
             raise ValidationError(
                 f"Unbekannte Vereinsmitgliedschafttyp-ID: {association_membership_type_id}"
+            )
+
+        if len(order) > 0 and membership_type.is_supporting_membership:
+            raise ValidationError(
+                "Eine Fördermitgliedschaft kann nicht mit Produkten kombiniert werden."
             )
 
         if len(order) == 0 and not get_parameter_value(

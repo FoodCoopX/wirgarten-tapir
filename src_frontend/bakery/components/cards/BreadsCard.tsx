@@ -14,6 +14,7 @@ import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { shrinkBreadPicture } from "../../utils/shrinkBreadPicture";
 import { BreadContentsModal } from "../modals/BreadContentsModal";
 import { BreadModal } from "../modals/BreadModal";
 import { LabelsModal } from "../modals/LabelsModal";
@@ -89,9 +90,10 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
     fileInputRefs.current[breadId]?.click();
   };
 
-  const handleImageUpload = (breadId: string, file: File) => {
+  const handleImageUpload = async (breadId: string, file: File) => {
+    const picture = await shrinkBreadPicture(file);
     const formData = new FormData();
-    formData.append("picture", file);
+    formData.append("picture", picture);
 
     bakeryApi
       .bakeryBreadsListPartialUpdateRaw(

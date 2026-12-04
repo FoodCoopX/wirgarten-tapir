@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import React from "react";
 import { Accordion, AccordionBody } from "react-bootstrap";
 import {
+  AssociationDepositPaymentOptionEnum,
   AssociationMembershipType,
   BestellWizardGrowingPeriodChoice,
   DeliveryAddressRequest,
@@ -10,25 +11,26 @@ import {
   PublicWaitingListEntryDetails,
 } from "../../api-client";
 import { getAssociationMembershipTypeCurrentPrice } from "../../association_memberships_config/getAssociationMembershipTypeCurrentPrice.ts";
+import { buildDeliveryChargeBadge } from "../utils/buildDeliveryChargeBadge.tsx";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { PersonalData } from "../../bestell_wizard/types/PersonalData.ts";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { doesProductBelongsToProductType } from "../../bestell_wizard/utils/doesProductBelongToProductType.ts";
 import { isAtLeastOneProductOrdered } from "../../bestell_wizard/utils/isAtLeastOneProductOrdered.ts";
 import { isProductTypeOrdered } from "../../bestell_wizard/utils/isProductTypeOrdered.ts";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
+import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { toApiDate } from "../../utils/apiDate.ts";
 import formatAddress from "../../utils/formatAddress.ts";
 import { formatCoopShareLabel } from "../../utils/formatCoopShareLabel.ts";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
 import { Step } from "../types/Step.ts";
 import { atLeastOneMonthlyPayment } from "../utils/atLeastOneMonthlyPayment.ts";
-import { buildDeliveryChargeBadge } from "../utils/buildDeliveryChargeBadge.tsx";
-import { BUTTON_VARIANT } from "../utils/BUTTON_VARIANT.ts";
 import { doesWaitingListHaveProductType } from "../utils/doesWaitingListHaveProductType.ts";
 import { getAssociationMembershipTypeMonthlyPriceFormatted } from "../utils/getAssociationMembershipTypeMonthlyPriceFormatted.ts";
+import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
 import { getFirstPickupLocationWithCapacity } from "../utils/getFirstPickupLocationWithCapacity.ts";
 import { getNumberOfCoopShareInstalments } from "../utils/getNumberOfCoopShareInstalments.ts";
 import {
@@ -37,11 +39,12 @@ import {
 } from "../utils/getProductByIdGlobal.ts";
 import { getProductTypeByProductId } from "../utils/getProductTypeByProductId.ts";
 import { getTotalPriceForProductType } from "../utils/getTotalPriceForProductType.ts";
-import { getVisibleAssociationMembershipTypes } from "../utils/getVisibleAssociationMembershipTypes.ts";
 import { scrollIntoView } from "../utils/scrollIntoView.ts";
 import { willBecomeMemberNow } from "../utils/willBecomeMemberNow.ts";
 
 interface Step10OrderSummaryProps {
+  associationDepositAmount?: number | null;
+  associationDepositPaymentOption?: AssociationDepositPaymentOptionEnum;
   settings: BestellWizardSettings;
   shoppingCart: ShoppingCart;
   numberOfCoopShares: number;
@@ -70,6 +73,7 @@ interface Step10OrderSummaryProps {
   stepActive: boolean;
   setCurrentStep: (step: Step) => void;
   deliveryAddress?: DeliveryAddressRequest;
+  investingMembership?: boolean;
 }
 
 const PaymentRow: React.FC<{
@@ -87,6 +91,8 @@ const PaymentRow: React.FC<{
 );
 
 const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
+  associationDepositAmount,
+  associationDepositPaymentOption,
   settings,
   shoppingCart,
   numberOfCoopShares,
@@ -113,7 +119,18 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   stepActive,
   setCurrentStep,
   deliveryAddress,
+  investingMembership = false,
 }) => {
+  let depositSummary = "Keine Einlage";
+  if (
+    associationDepositPaymentOption ===
+    AssociationDepositPaymentOptionEnum.IndividualAgreement
+  ) {
+    depositSummary = "Individuelle Vereinbarung offen – noch kein Einzug";
+  } else if (associationDepositAmount != null && associationDepositAmount > 0) {
+    depositSummary = `${formatCurrency(associationDepositAmount)} als Einmalzahlung`;
+  }
+
   function getRelevantPickupLocation(): PublicPickupLocation | undefined {
     if (waitingListEntryDetails === undefined) {
       return getFirstPickupLocationWithCapacity(
@@ -277,6 +294,9 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
       <>
         <li>Hauslieferung: {pickupLocation.name}</li>
         {address && <li>Lieferadresse: {address}</li>}
+        {address && deliveryAddress?.dropOffLocation && (
+          <li>Alternativer Ablageort: {deliveryAddress.dropOffLocation}</li>
+        )}
         {deliveryChargeBadge && <li>Liefergebühr: {deliveryChargeBadge}</li>}
       </>
     );
@@ -422,6 +442,31 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
       );
     }
 
+    if (
+      associationDepositAmount != null &&
+      associationDepositAmount > 0 &&
+      associationDepositPaymentOption !==
+        AssociationDepositPaymentOptionEnum.IndividualAgreement
+    ) {
+      segments.push(
+        <PaymentRow
+          key="deposit"
+          label={`${settings.associationDeposit.name} (einmalig)`}
+          amount={associationDepositAmount}
+        />,
+      );
+    }
+    if (
+      associationDepositPaymentOption ===
+      AssociationDepositPaymentOptionEnum.IndividualAgreement
+    ) {
+      segments.push(
+        <p key="deposit-pending">
+          {settings.associationDeposit.name}: Individuelle Vereinbarung offen.
+          Noch kein Gesamtbetrag und kein Einzug vereinbart.
+        </p>,
+      );
+    }
     if (monthlyPayments.length > 0) {
       segments.push(
         <>
@@ -607,7 +652,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                     <TapirButton
                       variant={BUTTON_VARIANT}
                       size={"sm"}
-                      text={"Anteile anpassen"}
+                      text={"Mitgliedschaft anpassen"}
                       icon={"edit"}
                       onClick={() => {
                         setCurrentStep("6b_coop_shares");
@@ -639,8 +684,23 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                       )}
                     </li>
                   )}
-                  {getVisibleAssociationMembershipTypes(
+                  {(associationDepositAmount != null ||
+                    associationDepositPaymentOption ===
+                      AssociationDepositPaymentOptionEnum.IndividualAgreement) && (
+                    <li>
+                      {settings.associationDeposit.name}: {depositSummary}
+                      <TapirButton
+                        variant={BUTTON_VARIANT}
+                        size="sm"
+                        text="Einlage anpassen"
+                        icon="edit"
+                        onClick={() => setCurrentStep("6d_association_deposit")}
+                      />
+                    </li>
+                  )}
+                  {getDisplayedAssociationMembershipTypes(
                     settings.associationMembershipTypes,
+                    investingMembership,
                   ).length > 1 && (
                     <li>
                       <TapirButton

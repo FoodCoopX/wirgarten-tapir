@@ -1,7 +1,14 @@
+from decimal import Decimal
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from tapir.associations.serializers import AssociationMembershipTypeSerializer
+from tapir.associations.models import AssociationDepositPaymentOption
+
+from tapir.associations.serializers import (
+    AssociationMembershipTypeSerializer,
+    PublicAssociationDepositSettingsSerializer,
+)
 from tapir.core.config import LEGAL_STATUS_OPTIONS
 from tapir.bestell_wizard.services.growing_period_choice_builder import (
     GrowingPeriodChoice,
@@ -39,6 +46,17 @@ class BestellWizardConfirmOrderRequestSerializer(serializers.Serializer):
     sepa_allowed = serializers.BooleanField()
     contract_accepted = serializers.BooleanField()
     statute_accepted = serializers.BooleanField()
+    association_deposit_amount = serializers.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        required=False,
+        default=Decimal("0"),
+        coerce_to_string=False,
+    )
+    association_deposit_payment_option = serializers.ChoiceField(
+        choices=AssociationDepositPaymentOption.choices,
+        default=AssociationDepositPaymentOption.ONCE,
+    )
     number_of_coop_shares = serializers.IntegerField()
     pay_coop_shares_in_instalments = serializers.BooleanField(default=False)
     pickup_location_ids = serializers.ListField(child=serializers.CharField())
@@ -55,13 +73,6 @@ class BestellWizardConfirmOrderRequestSerializer(serializers.Serializer):
         required=False, allow_blank=True
     )
     delivery_address = DeliveryAddressSerializer(required=False)
-
-
-class BestellWizardCapacityCheckResponseSerializer(serializers.Serializer):
-    ids_of_products_over_capacity = serializers.ListField(child=serializers.CharField())
-    ids_of_product_types_over_capacity = serializers.ListField(
-        child=serializers.CharField()
-    )
 
 
 class BestellWizardStringsSerializer(serializers.Serializer):
@@ -132,6 +143,7 @@ class BestellWizardImagesSerializer(serializers.Serializer):
     step5_background_image = serializers.URLField()
     step6_background_image = serializers.URLField()
     step8_background_image = serializers.URLField()
+    step8b_delivery_area_image = serializers.URLField()
     step9_background_image = serializers.URLField()
     step10_background_image = serializers.URLField()
     step11_background_image = serializers.URLField()
@@ -179,6 +191,7 @@ class BestellWizardGrowingPeriodChoiceSerializer(serializers.Serializer):
 
 
 class BestellWizardBaseDataResponseSerializer(serializers.Serializer):
+    association_deposit = PublicAssociationDepositSettingsSerializer()
     price_of_a_share = serializers.FloatField()
     coop_min_shares = serializers.IntegerField()
     coop_share_instalments_enabled = serializers.BooleanField()

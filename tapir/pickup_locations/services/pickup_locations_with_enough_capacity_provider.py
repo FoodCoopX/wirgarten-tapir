@@ -16,7 +16,9 @@ class PickupLocationsWithEnoughCapacityProvider:
     ) -> list[str]:
         candidates = (
             PublicPickupLocationProvider.get_pickup_locations_available_for_members(
-                cache=cache, reference_date=subscription_start
+                cache=cache,
+                include_hidden_in_bestell_wizard=False,
+                reference_date=subscription_start,
             )
         )
 

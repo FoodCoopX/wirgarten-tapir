@@ -273,6 +273,7 @@ class CancelSubscriptionsView(APIView):
                     member=member, cache=self.cache
                 ),
                 amount=0,
+                admin_confirmed=None,
                 actor=actor,
                 cache=self.cache,
             )

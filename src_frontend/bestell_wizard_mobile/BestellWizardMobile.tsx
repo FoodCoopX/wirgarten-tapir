@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Spinner } from "react-bootstrap";
 import { v4 as uuidv4 } from "uuid";
-import "../../tapir/core/static/core/bootstrap/5.3.8/css/bootstrap.min.css";
-import "../../tapir/core/static/core/css/base.css";
 import {
+  AssociationDepositPaymentOptionEnum,
   AssociationMembershipType,
   BestellWizardApi,
   BestellWizardGrowingPeriodChoice,
@@ -55,6 +54,7 @@ import Step5EPickupLocationConfirmWaitingList from "./steps/Step5EPickupLocation
 import Step6BAssociationMembership from "./steps/Step6BAssociationMembership.tsx";
 import Step6BCoopShares from "./steps/Step6BCoopShares.tsx";
 import Step6CCoopMemberNow from "./steps/Step6CCoopMemberNow.tsx";
+import Step6DAssociationDeposit from "./steps/Step6DAssociationDeposit.tsx";
 import Step7SolidarityContribution from "./steps/Step7SolidarityContribution.tsx";
 import Step8BDeliveryAddress from "./steps/Step8BDeliveryAddress.tsx";
 import Step8PersonalData from "./steps/Step8PersonalData.tsx";
@@ -65,13 +65,13 @@ import { Phase } from "./types/Phase.ts";
 import { PickupLocationTab } from "./types/PickupLocationTab.ts";
 import { Step } from "./types/Step.ts";
 import { buildSteps } from "./utils/buildSteps.ts";
+import { getDisplayedAssociationMembershipTypes } from "./utils/getDisplayedAssociationMembershipTypes.ts";
 import { getGrowingPeriodForWaitingListEntry } from "./utils/getGrowingPeriodForWaitingListEntry.ts";
 import { getPhase } from "./utils/getPhase.ts";
 import { getPickupLocationsForDeliveryMode } from "./utils/getPickupLocationsForDeliveryMode.ts";
 import { getProductTypeByProductId } from "./utils/getProductTypeByProductId.ts";
 import { getProductTypeFromStep } from "./utils/getProductTypeFromStep.ts";
 import { getPublicPickupLocationById } from "./utils/getPublicPickupLocationById.ts";
-import { getVisibleAssociationMembershipTypes } from "./utils/getVisibleAssociationMembershipTypes.ts";
 import { isOrderWaitingListOnly } from "./utils/isOrderWaitingListOnly.ts";
 import { isSolidarityContributionSkipped } from "./utils/isSolidarityContributionSkipped.ts";
 import { updateWaitingList } from "./utils/updateWaitingList.ts";
@@ -108,6 +108,13 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
   >([]);
   const [pickupLocationsWithCapacityFull, setPickupLocationsWithCapacityFull] =
     useState<Set<PublicPickupLocation>>(new Set<PublicPickupLocation>());
+  const [associationDepositAmount, setAssociationDepositAmount] = useState<
+    number | null
+  >(null);
+  const [associationDepositPaymentOption, setAssociationDepositPaymentOption] =
+    useState<AssociationDepositPaymentOptionEnum>(
+      AssociationDepositPaymentOptionEnum.Once,
+    );
   const [selectedNumberOfCoopShares, setSelectedNumberOfCoopShares] =
     useState(0);
   const [statuteAccepted, setStatuteAccepted] = useState(false);
@@ -179,6 +186,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       postcode: "",
       city: "",
       country: "DE",
+      dropOffLocation: "",
     });
 
   useEffect(() => {
@@ -515,8 +523,9 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
         break;
       case "association":
         setSelectedAssociationMembershipType(
-          getVisibleAssociationMembershipTypes(
+          getDisplayedAssociationMembershipTypes(
             settings.associationMembershipTypes,
+            investingMembership,
           )[0],
         );
     }
@@ -559,6 +568,8 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
         .waitingListApiPublicConfirmWaitingListEntryCreate({
           publicConfirmWaitingListEntryRequestRequest: {
             entryId: waitingListEntryDetails.entryId,
+            associationDepositAmount: selectedDepositAmount ?? 0,
+            associationDepositPaymentOption: selectedDepositPaymentOption,
             accountOwner: personalData.accountOwner,
             contractAccepted:
               contractAccepted || waitingListEntryDetails.memberAlreadyExists,
@@ -636,6 +647,8 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
           )
             ? deliveryAddress
             : undefined,
+          associationDepositAmount: selectedDepositAmount ?? 0,
+          associationDepositPaymentOption: selectedDepositPaymentOption,
         },
       })
       .then(handleOrderResponse)
@@ -683,6 +696,14 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
     }
     setCurrentStep(`${productType.id!}_order`);
   }
+
+  const hasDepositStep = steps.includes("6d_association_deposit");
+  const selectedDepositAmount = hasDepositStep
+    ? associationDepositAmount
+    : null;
+  const selectedDepositPaymentOption = hasDepositStep
+    ? associationDepositPaymentOption
+    : AssociationDepositPaymentOptionEnum.Once;
 
   function getStepComponent(step: Step) {
     switch (step) {
@@ -853,6 +874,22 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             setPayInInstalments={setPayCoopSharesInInstalments}
           />
         );
+      case "6d_association_deposit":
+        return (
+          <Step6DAssociationDeposit
+            settings={settings}
+            depositRequired={
+              settings.associationDeposit.depositRequiredForSupportingMembers ||
+              isAtLeastOneProductOrdered(shoppingCart)
+            }
+            amount={associationDepositAmount}
+            paymentOption={associationDepositPaymentOption}
+            setPaymentOption={setAssociationDepositPaymentOption}
+            setAmount={setAssociationDepositAmount}
+            stepActive={currentStep === step}
+            goToNextStep={goToNextStep}
+          />
+        );
       case "6b_association_membership":
         return (
           <Step6BAssociationMembership
@@ -867,6 +904,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             contractStartDate={contractStartDate}
             stepActive={currentStep === step}
             isOrderStep={false}
+            investingMembership={investingMembership}
           />
         );
       case "6c_coop_member_now":
@@ -943,6 +981,8 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       case "10_summary":
         return (
           <Step10OrderSummary
+            associationDepositAmount={selectedDepositAmount}
+            associationDepositPaymentOption={selectedDepositPaymentOption}
             goToNextStep={goToNextStep}
             settings={settings}
             studentStatusEnabled={studentStatusEnabled}
@@ -970,6 +1010,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             stepActive={step === currentStep}
             setCurrentStep={setCurrentStep}
             deliveryAddress={deliveryAddress}
+            investingMembership={investingMembership}
           />
         );
       case "11_legal":
@@ -1106,6 +1147,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       associationMembershipType={selectedAssociationMembershipType}
       contractStartDate={contractStartDate}
       selectedGrowingPeriod={selectedGrowingPeriod}
+      investingMembership={investingMembership}
     />
   );
 };

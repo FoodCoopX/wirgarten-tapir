@@ -36,7 +36,6 @@ import type {
   PaginatedEmailTemplateList,
   PaginatedGroupedEmailDispatchList,
   PaginatedStoredUploadList,
-  PaginatedTemporaryUploadList,
   PatchedBundledEmailConfigurationRequest,
   PatchedEmailConfigurationDispatchRequest,
   PatchedEmailConfigurationRequest,
@@ -45,7 +44,6 @@ import type {
   PatchedStaticSegmentRecipientRequest,
   PatchedStaticSegmentRequest,
   PatchedStoredUploadRequest,
-  PatchedTemporaryUploadRequest,
   PreviewRequest,
   PreviewResponse,
   RecipientRequest,
@@ -57,8 +55,6 @@ import type {
   StoredUpload,
   StoredUploadRequest,
   TapirmailApiSegmentCombineCreate200Response,
-  TemporaryUpload,
-  TemporaryUploadRequest,
   TriggerDefinition,
 } from "../models/index";
 import {
@@ -85,7 +81,6 @@ import {
   PaginatedEmailTemplateListFromJSON,
   PaginatedGroupedEmailDispatchListFromJSON,
   PaginatedStoredUploadListFromJSON,
-  PaginatedTemporaryUploadListFromJSON,
   PatchedBundledEmailConfigurationRequestToJSON,
   PatchedEmailConfigurationDispatchRequestToJSON,
   PatchedEmailConfigurationRequestToJSON,
@@ -94,7 +89,6 @@ import {
   PatchedStaticSegmentRecipientRequestToJSON,
   PatchedStaticSegmentRequestToJSON,
   PatchedStoredUploadRequestToJSON,
-  PatchedTemporaryUploadRequestToJSON,
   PreviewRequestToJSON,
   PreviewResponseFromJSON,
   RecipientRequestToJSON,
@@ -106,8 +100,6 @@ import {
   StoredUploadFromJSON,
   StoredUploadRequestToJSON,
   TapirmailApiSegmentCombineCreate200ResponseFromJSON,
-  TemporaryUploadFromJSON,
-  TemporaryUploadRequestToJSON,
   TriggerDefinitionFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
@@ -428,33 +420,6 @@ export interface TapirmailApiStaticSegmentUpdateRequest {
 
 export interface TapirmailApiTrackingTrackRetrieveRequest {
   id: string;
-}
-
-export interface TemporaryuploadsCreateRequest {
-  temporaryUploadRequest: TemporaryUploadRequest;
-}
-
-export interface TemporaryuploadsDestroyRequest {
-  uploadId: string;
-}
-
-export interface TemporaryuploadsListRequest {
-  limit?: number;
-  offset?: number;
-}
-
-export interface TemporaryuploadsPartialUpdateRequest {
-  uploadId: string;
-  patchedTemporaryUploadRequest?: PatchedTemporaryUploadRequest;
-}
-
-export interface TemporaryuploadsRetrieveRequest {
-  uploadId: string;
-}
-
-export interface TemporaryuploadsUpdateRequest {
-  uploadId: string;
-  temporaryUploadRequest: TemporaryUploadRequest;
 }
 
 /**
@@ -5613,389 +5578,6 @@ export class TapirmailApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<Array<TriggerDefinition>> {
     const response = await this.tapirmailApiTriggersListRaw(initOverrides);
-    return await response.value();
-  }
-
-  /**
-   */
-  async temporaryuploadsCreateRaw(
-    requestParameters: TemporaryuploadsCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<TemporaryUpload>> {
-    if (requestParameters["temporaryUploadRequest"] == null) {
-      throw new runtime.RequiredError(
-        "temporaryUploadRequest",
-        'Required parameter "temporaryUploadRequest" was null or undefined when calling temporaryuploadsCreate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/tapirmail/api/media_library/temporary_upload/`,
-        method: "POST",
-        headers: headerParameters,
-        query: queryParameters,
-        body: TemporaryUploadRequestToJSON(
-          requestParameters["temporaryUploadRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      TemporaryUploadFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async temporaryuploadsCreate(
-    requestParameters: TemporaryuploadsCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<TemporaryUpload> {
-    const response = await this.temporaryuploadsCreateRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async temporaryuploadsDestroyRaw(
-    requestParameters: TemporaryuploadsDestroyRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<void>> {
-    if (requestParameters["uploadId"] == null) {
-      throw new runtime.RequiredError(
-        "uploadId",
-        'Required parameter "uploadId" was null or undefined when calling temporaryuploadsDestroy().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/tapirmail/api/media_library/temporary_upload/{upload_id}/`.replace(
-          `{${"upload_id"}}`,
-          encodeURIComponent(String(requestParameters["uploadId"])),
-        ),
-        method: "DELETE",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.VoidApiResponse(response);
-  }
-
-  /**
-   */
-  async temporaryuploadsDestroy(
-    requestParameters: TemporaryuploadsDestroyRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<void> {
-    await this.temporaryuploadsDestroyRaw(requestParameters, initOverrides);
-  }
-
-  /**
-   */
-  async temporaryuploadsListRaw(
-    requestParameters: TemporaryuploadsListRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<PaginatedTemporaryUploadList>> {
-    const queryParameters: any = {};
-
-    if (requestParameters["limit"] != null) {
-      queryParameters["limit"] = requestParameters["limit"];
-    }
-
-    if (requestParameters["offset"] != null) {
-      queryParameters["offset"] = requestParameters["offset"];
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/tapirmail/api/media_library/temporary_upload/`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      PaginatedTemporaryUploadListFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async temporaryuploadsList(
-    requestParameters: TemporaryuploadsListRequest = {},
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<PaginatedTemporaryUploadList> {
-    const response = await this.temporaryuploadsListRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async temporaryuploadsPartialUpdateRaw(
-    requestParameters: TemporaryuploadsPartialUpdateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<TemporaryUpload>> {
-    if (requestParameters["uploadId"] == null) {
-      throw new runtime.RequiredError(
-        "uploadId",
-        'Required parameter "uploadId" was null or undefined when calling temporaryuploadsPartialUpdate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/tapirmail/api/media_library/temporary_upload/{upload_id}/`.replace(
-          `{${"upload_id"}}`,
-          encodeURIComponent(String(requestParameters["uploadId"])),
-        ),
-        method: "PATCH",
-        headers: headerParameters,
-        query: queryParameters,
-        body: PatchedTemporaryUploadRequestToJSON(
-          requestParameters["patchedTemporaryUploadRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      TemporaryUploadFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async temporaryuploadsPartialUpdate(
-    requestParameters: TemporaryuploadsPartialUpdateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<TemporaryUpload> {
-    const response = await this.temporaryuploadsPartialUpdateRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async temporaryuploadsRetrieveRaw(
-    requestParameters: TemporaryuploadsRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<TemporaryUpload>> {
-    if (requestParameters["uploadId"] == null) {
-      throw new runtime.RequiredError(
-        "uploadId",
-        'Required parameter "uploadId" was null or undefined when calling temporaryuploadsRetrieve().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/tapirmail/api/media_library/temporary_upload/{upload_id}/`.replace(
-          `{${"upload_id"}}`,
-          encodeURIComponent(String(requestParameters["uploadId"])),
-        ),
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      TemporaryUploadFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async temporaryuploadsRetrieve(
-    requestParameters: TemporaryuploadsRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<TemporaryUpload> {
-    const response = await this.temporaryuploadsRetrieveRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async temporaryuploadsUpdateRaw(
-    requestParameters: TemporaryuploadsUpdateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<TemporaryUpload>> {
-    if (requestParameters["uploadId"] == null) {
-      throw new runtime.RequiredError(
-        "uploadId",
-        'Required parameter "uploadId" was null or undefined when calling temporaryuploadsUpdate().',
-      );
-    }
-
-    if (requestParameters["temporaryUploadRequest"] == null) {
-      throw new runtime.RequiredError(
-        "temporaryUploadRequest",
-        'Required parameter "temporaryUploadRequest" was null or undefined when calling temporaryuploadsUpdate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/tapirmail/api/media_library/temporary_upload/{upload_id}/`.replace(
-          `{${"upload_id"}}`,
-          encodeURIComponent(String(requestParameters["uploadId"])),
-        ),
-        method: "PUT",
-        headers: headerParameters,
-        query: queryParameters,
-        body: TemporaryUploadRequestToJSON(
-          requestParameters["temporaryUploadRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      TemporaryUploadFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async temporaryuploadsUpdate(
-    requestParameters: TemporaryuploadsUpdateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<TemporaryUpload> {
-    const response = await this.temporaryuploadsUpdateRaw(
-      requestParameters,
-      initOverrides,
-    );
     return await response.value();
   }
 }

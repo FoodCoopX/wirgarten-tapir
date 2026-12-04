@@ -1,15 +1,22 @@
 const search = document.getElementById("search-input");
 search.addEventListener("input", (event) => {
   let params = Tapir.getUrlParams();
-  params.q = event.target.value.toLowerCase();
+  params.q = event.target.value;
   Tapir.replaceUrlParams(params);
 
   handleSearch(params.q);
 });
 
+search.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+  }
+});
+
 const handleSearch = (query) => {
+  const normalizedQuery = query.toLowerCase();
   for (const param of document.getElementsByClassName("single-parameter")) {
-    if (!param.innerHTML.toLowerCase().includes(query)) {
+    if (!param.innerHTML.toLowerCase().includes(normalizedQuery)) {
       param.style.display = "none";
     } else {
       param.style.display = "block";

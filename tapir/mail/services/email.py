@@ -1,34 +1,7 @@
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 
-from tapir.mail.config import BccProvider
-from tapir.mail.services.mjml import mjml2html
 from tapir.mail.services.tracking import add_tracking_pixel
-
-
-def prepare_email(
-    mjml: str | None = None,
-    subject: str | None = None,
-    recipients=None,
-    tracking_url: str | None = None,
-    tracking_id: str | None = None,
-    bcc_provider: BccProvider | None = None,
-):
-    """
-    Sends an email using the configuration provided in the kwargs.
-    """
-
-    if not mjml:
-        raise ValueError("mjml is required")
-
-    return build_email(
-        html=mjml2html(mjml),
-        subject=subject,
-        recipients=recipients,
-        tracking_url=tracking_url,
-        tracking_id=tracking_id,
-        bcc_provider=bcc_provider,
-    )
 
 
 def build_email(
@@ -37,7 +10,6 @@ def build_email(
     recipients=None,
     tracking_url: str | None = None,
     tracking_id: str | None = None,
-    bcc_provider: BccProvider | None = None,
 ):
     if recipients is None:
         recipients = []
@@ -54,20 +26,10 @@ def build_email(
     if getattr(settings, "EMAIL_REPLY_TO", None) is not None:
         reply_to = [settings.EMAIL_REPLY_TO]
 
-    bcc_addresses = []
-    if getattr(settings, "EMAIL_AUTO_BCC", None) is not None:
-        bcc_addresses.append(settings.EMAIL_AUTO_BCC)
-
-    if bcc_provider is not None:
-        bcc_address = bcc_provider()
-        if bcc_address:
-            bcc_addresses.append(bcc_address)
-
     email = EmailMultiAlternatives(
         subject=subject,
         body=email_body,
         to=recipients if isinstance(recipients, list) else [recipients],
-        bcc=bcc_addresses,
         from_email=_build_from_email(settings.EMAIL_BOUNCE_ADDRESS, tracking_id),
         headers={
             "From": f"{settings.EMAIL_HOST_SENDER_NAME} <{settings.EMAIL_HOST_SENDER}>",

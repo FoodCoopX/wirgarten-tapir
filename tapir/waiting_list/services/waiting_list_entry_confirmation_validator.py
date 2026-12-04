@@ -4,6 +4,12 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
+from tapir.associations.services.association_deposit_policy import (
+    AssociationDepositPolicy,
+)
+from tapir.associations.services.association_deposit_settings import (
+    association_deposits_enabled,
+)
 from tapir.associations.models import AssociationMembershipType
 from tapir.coop.services.coop_share_instalment_order_validator import (
     CoopShareInstalmentOrderValidator,
@@ -46,14 +52,25 @@ class WaitingListEntryConfirmationValidator:
                 cache=cache,
             )
 
-        if waiting_list_entry.product_wishes.exists():
-            if not validated_data["sepa_allowed"]:
-                raise ValidationError("SEPA-Mandat muss erlaubt sein")
-
-            if not validated_data["contract_accepted"]:
-                raise ValidationError("Vertragsgrundsätze müssen akzeptiert sein")
+        has_product_wishes = waiting_list_entry.product_wishes.filter(
+            quantity__gt=0
+        ).exists()
+        has_deposit = (
+            waiting_list_entry.member_id is None
+            and association_deposits_enabled(cache)
+            and bool(validated_data["association_deposit_amount"])
+        )
+        if (has_product_wishes or has_deposit) and not validated_data["sepa_allowed"]:
+            raise ValidationError("SEPA-Mandat muss erlaubt sein")
+        if has_product_wishes and not validated_data["contract_accepted"]:
+            raise ValidationError("Vertragsgrundsätze müssen akzeptiert sein")
 
         cls.validate_home_delivery_address(waiting_list_entry=waiting_list_entry)
+        cls.validate_solidarity_contribution(
+            waiting_list_entry=waiting_list_entry,
+            validated_data=validated_data,
+            cache=cache,
+        )
 
         return waiting_list_entry
 
@@ -102,6 +119,22 @@ class WaitingListEntryConfirmationValidator:
                 )
             )
 
+            AssociationDepositPolicy.validate_registration_selection(
+                amount=validated_data["association_deposit_amount"],
+                has_products=any(quantity > 0 for quantity in order.values()),
+                cache=cache,
+                payment_option=validated_data["association_deposit_payment_option"],
+            )
+
+    @classmethod
+    def validate_solidarity_contribution(
+        cls, waiting_list_entry: WaitingListEntry, validated_data: dict, cache: dict
+    ):
+        if not WaitingListEntryConfirmationApplier.should_ask_for_solidarity_contribution(
+            waiting_list_entry=waiting_list_entry, cache=cache
+        ):
+            return
+
         contract_start_date = (
             WaitingListEntryConfirmationApplier.get_contract_start_date(
                 waiting_list_entry=waiting_list_entry, cache=cache
@@ -110,7 +143,9 @@ class WaitingListEntryConfirmationValidator:
         if not SolidarityValidator.is_the_ordered_solidarity_allowed(
             amount=validated_data["solidarity_contribution"],
             start_date=contract_start_date,
-            order=order,
+            order=TapirOrderBuilder.build_tapir_order_from_waiting_list_entry(
+                waiting_list_entry
+            ),
             cache=cache,
         ):
             raise ValidationError("Solidarbeitrag zu niedrig")

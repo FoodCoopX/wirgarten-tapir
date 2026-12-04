@@ -14,5 +14,5 @@ def automatic_subscription_renewal():
 
 
 @shared_task
-def automatic_confirmation_subscriptions_and_share_purchases():
-    AutomaticConfirmationManager.confirm_subscriptions_and_coop_share_purchases_if_necessary()
+def automatic_confirmation():
+    AutomaticConfirmationManager.auto_confirm_pending_changes_if_necessary()

@@ -14,8 +14,14 @@ from tapir.accounts.models import EmailChangeRequest
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
+from tapir.utils.services.association_deposit_importer import (
+    AssociationDepositImporter,
+)
 from tapir.deliveries.models import Joker
-from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
+from tapir.mail.services.media_library_uploader_releaser import (
+    MediaLibraryUploaderReleaser,
+)
+from tapir.payments.config import ONE_OFF_TRANSACTION_TYPES
 from tapir.payments.models import MemberCredit
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.utils.config import (
@@ -25,8 +31,6 @@ from tapir.utils.config import (
 )
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.models import (
-    CoopSharesImportedLogEntry,
-    CoopSharesImportUpdatedLogEntry,
     SubscriptionImportedLogEntry,
     SubscriptionImportUpdatedLogEntry,
 )
@@ -55,7 +59,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--type", nargs=1, choices=["members", "shares", "subscriptions"]
+            "--type",
+            nargs=1,
+            choices=["members", "shares", "subscriptions", "deposits"],
         )
         parser.add_argument("--file", nargs=1)
         parser.add_argument("--delete-all", action="store_true")
@@ -93,7 +99,7 @@ class Command(BaseCommand):
             "related data, then exits without importing anything. "
             "The deletion is not done in a transaction and can't be undone.\n"
             "--delete-all on the other hand only deletes the data related to the given --type "
-            "(members: same as --reset-all, shares: share transactions, subscriptions: subscriptions and "
+            "(members: same as --reset-all, shares: share transactions and share payments, subscriptions: subscriptions and "
             "non-share payments), inside the same transaction as the import, then runs the import. "
             "It can be combined with --dry-run."
         )
@@ -129,6 +135,7 @@ class Command(BaseCommand):
             Joker.objects.all().delete()
             for member in Member.objects.all():
                 KeycloakUserDeleteService.delete_user_if_exists(user=member)
+                MediaLibraryUploaderReleaser.release_uploads_of_user(user=member)
                 member.delete()
             return
 
@@ -150,6 +157,11 @@ class Command(BaseCommand):
 
         print_stacktrace = options.get("stacktrace", False)
         update_existing = options.get("update")[0] == "yes"
+
+        if import_type == "deposits" and update_existing:
+            raise TapirDataImportException(
+                "Der Einlagenimport unterstützt --update yes nicht. Er ist nur für die Erstübernahme vorgesehen."
+            )
 
         # Open with utf-8-sig so a potential BOM (U+FEFF) is discarded automatically
         # Normalize/clean header names to remove invisible/odd whitespace
@@ -174,6 +186,9 @@ class Command(BaseCommand):
 
             with transaction.atomic():
                 if delete_all:
+                    if import_type == "deposits":
+                        AssociationDepositImporter.delete_all()
+
                     if import_type == "members":
                         SolidarityContribution.objects.all().delete()
                         SubscriptionChangeLogEntry.objects.all().delete()
@@ -196,13 +211,13 @@ class Command(BaseCommand):
                                 KeycloakUserDeleteService.delete_user_if_exists(
                                     user=member
                                 )
+                            MediaLibraryUploaderReleaser.release_uploads_of_user(
+                                user=member
+                            )
                             member.delete()
 
                     if import_type == "shares":
-                        TransferCoopSharesLogEntry.objects.all().delete()
-                        CoopSharesImportedLogEntry.objects.all().delete()
-                        CoopSharesImportUpdatedLogEntry.objects.all().delete()
-                        CoopShareTransaction.objects.all().delete()
+                        ShareImporter.delete_all()
 
                     if import_type == "subscriptions":
                         SubscriptionChangeLogEntry.objects.all().delete()
@@ -210,9 +225,11 @@ class Command(BaseCommand):
                         SubscriptionImportUpdatedLogEntry.objects.all().delete()
                         Subscription.objects.all().delete()
                         PaymentTransaction.objects.exclude(
-                            type=PAYMENT_TYPE_COOP_SHARES
+                            type__in=ONE_OFF_TRANSACTION_TYPES
                         ).delete()
-                        Payment.objects.exclude(type=PAYMENT_TYPE_COOP_SHARES).delete()
+                        Payment.objects.exclude(
+                            type__in=ONE_OFF_TRANSACTION_TYPES
+                        ).delete()
 
                 self.import_generic(
                     reader=reader,
@@ -250,7 +267,7 @@ class Command(BaseCommand):
         self,
         reader: DictReader[str],
         update_existing: bool,
-        import_type: Literal["members", "shares", "subscriptions"],
+        import_type: Literal["members", "shares", "subscriptions", "deposits"],
         print_stacktrace: bool,
         dry_run: bool,
     ):
@@ -258,13 +275,18 @@ class Command(BaseCommand):
         created = 0
         updated = 0
 
-        if import_type not in ["members", "shares", "subscriptions"]:
+        if import_type not in ["members", "shares", "subscriptions", "deposits"]:
             raise TapirDataImportException(f"Unknown import type: {import_type}")
 
+        cache = {}
         for row_index, row in enumerate(reader):
             try:
                 with transaction.atomic():
                     match import_type:
+                        case "deposits":
+                            import_status = AssociationDepositImporter.import_deposit(
+                                row=row, cache=cache
+                            )
                         case "members":
                             import_status = MemberImporter.import_member(
                                 row=row,
