@@ -74,9 +74,7 @@ class InvoiceAdminListView(
         context["month_filter"] = month_filter or ""
         context["year_filter"] = year_filter or ""
         context["month_options"] = [(str(month), month) for month in range(1, 13)]
-        context["year_options"] = [
-            year for year in range(2020, datetime.date.today().year + 2)
-        ]
+        context["year_options"] = list(range(2020, datetime.date.today().year + 2))
         return context
 
 
@@ -89,7 +87,7 @@ class InvoiceDownloadView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
         if not (is_invoice_admin(request.user) or invoice.member_id == request.user.pk):
             raise PermissionDenied
 
-        return build_pdf_response(invoice=invoice, cache=self.cache)
+        return build_pdf_response(invoice=invoice)
 
 
 class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
@@ -99,9 +97,7 @@ class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
         invoice = get_object_or_404(Invoice, id=invoice_id)
         if not (is_invoice_admin(request.user) or invoice.member_id == request.user.pk):
             raise PermissionDenied
-        return build_pdf_response(
-            invoice=invoice, cache=self.cache, as_attachment=False
-        )
+        return build_pdf_response(invoice=invoice, as_attachment=False)
 
 
 class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):
@@ -212,9 +208,7 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
         return response
 
 
-def build_pdf_response(
-    invoice: Invoice, cache: dict, as_attachment: bool = True
-) -> HttpResponse:
+def build_pdf_response(invoice: Invoice, as_attachment: bool = True) -> HttpResponse:
     if invoice.pdf_file is None:
         raise Http404("The invoice has no PDF yet.")
     response = HttpResponse(bytes(invoice.pdf_file.file), content_type=PDF_CONTENT_TYPE)

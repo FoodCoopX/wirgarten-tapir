@@ -55,6 +55,19 @@ def get_sidebar_link_groups(request, cache: dict):
 
 
 def add_admin_links(groups, request, cache: dict):
+    admin_group = _build_administration_group(request, cache=cache)
+
+    if request.user.has_perm(Permission.Accounts.VIEW):
+        groups.append(_build_members_group())
+
+    if request.user.has_perm(Permission.Coop.MANAGE) and settings.BAKERY_ENABLED:
+        groups.append(_build_bakery_group())
+
+    groups.append(admin_group)
+    groups.append(_build_debug_group())
+
+
+def _build_debug_group() -> SidebarLinkGroup:
     debug_group = SidebarLinkGroup(name=_("Debug"))
     debug_group.add_link(
         display_name=_("Exportierte Dateien"),
@@ -77,7 +90,10 @@ def add_admin_links(groups, request, cache: dict):
             material_icon="reset_wrench",
             url=reverse_lazy("utils:reset_test_data"),
         )
+    return debug_group
 
+
+def _build_administration_group(request, cache: dict) -> SidebarLinkGroup:
     admin_group = SidebarLinkGroup(name=_("Administration"))
     admin_group.add_link(
         display_name=_("Dashboard"),
@@ -90,24 +106,7 @@ def add_admin_links(groups, request, cache: dict):
             material_icon="package_2",
             url=reverse_lazy("jasmin"),
         )
-    if request.user.has_perm(Permission.Coop.MANAGE):
-        admin_group.add_link(
-            display_name=_("Konfiguration"),
-            material_icon="settings",
-            url=reverse_lazy("configuration:parameters"),
-        )
-    if (
-        request.user.has_perm(Permission.Coop.MANAGE)
-        and legal_status_is_association(cache=cache)
-        and get_parameter_value(
-            key=ParameterKeys.ASSOCIATIONS_ENABLE_ASSOCIATION_MEMBERSHIPS, cache=cache
-        )
-    ):
-        admin_group.add_link(
-            display_name=_("Vereinsmitgliedschaften"),
-            material_icon="id_card",
-            url=reverse_lazy("associations:association_memberships_config"),
-        )
+    _add_configuration_links(admin_group, request, cache=cache)
     if request.user.has_perm(Permission.Products.VIEW):
         admin_group.add_link(
             display_name=_("Vertragsperiode & Produktanteile"),
@@ -121,103 +120,135 @@ def add_admin_links(groups, request, cache: dict):
             url=reverse_lazy("wirgarten:pickup_locations"),
         )
 
+    _add_mail_links(admin_group, request)
+    _add_payments_links(admin_group, request, cache=cache)
+    _add_export_links(admin_group, request)
+    return admin_group
+
+
+def _add_configuration_links(group, request, cache: dict):
+    if request.user.has_perm(Permission.Coop.MANAGE):
+        group.add_link(
+            display_name=_("Konfiguration"),
+            material_icon="settings",
+            url=reverse_lazy("configuration:parameters"),
+        )
+    if (
+        request.user.has_perm(Permission.Coop.MANAGE)
+        and legal_status_is_association(cache=cache)
+        and get_parameter_value(
+            key=ParameterKeys.ASSOCIATIONS_ENABLE_ASSOCIATION_MEMBERSHIPS, cache=cache
+        )
+    ):
+        group.add_link(
+            display_name=_("Vereinsmitgliedschaften"),
+            material_icon="id_card",
+            url=reverse_lazy("associations:association_memberships_config"),
+        )
+
+
+def _add_mail_links(group, request):
     if request.user.has_perm(Permission.Email.MANAGE):
-        admin_group.add_link(
+        group.add_link(
             display_name=_("E-Mail"),
             material_icon="email",
             url=reverse_lazy("mail_ui"),
         )
     if settings.MAILING_LISTS_ENABLED:
-        admin_group.add_link(
+        group.add_link(
             display_name=_("Mailing-Listen"),
             material_icon="mail_asterisk",
             url=reverse_lazy("core:mailing_lists"),
         )
 
-    if request.user.has_perm(Permission.Payments.VIEW):
-        admin_group.add_link(
-            display_name=_("Lastschrift"),
-            material_icon="euro",
-            url=reverse_lazy("payments:payment_transaction_list"),
-        )
-        admin_group.add_link(
-            display_name=_("Gutschriften"),
-            material_icon="euro",
-            url=reverse_lazy("payments:credit_list"),
-        )
-        if get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache):
-            admin_group.add_link(
-                display_name=_("Rechnungen"),
-                material_icon="receipt_long",
-                url=reverse_lazy("invoice:invoice_admin_list"),
-            )
 
-    if request.user.has_perm(Permission.Coop.MANAGE):
-        admin_group.add_link(
-            display_name=_("CSV-Exports"),
-            material_icon="csv",
-            url=reverse_lazy("generic_exports:csv_export_editor"),
-        )
-        admin_group.add_link(
-            display_name=_("PDF-Exports"),
-            material_icon="picture_as_pdf",
-            url=reverse_lazy("generic_exports:pdf_export_editor"),
+def _add_payments_links(group, request, cache: dict):
+    if not request.user.has_perm(Permission.Payments.VIEW):
+        return
+    group.add_link(
+        display_name=_("Lastschrift"),
+        material_icon="euro",
+        url=reverse_lazy("payments:payment_transaction_list"),
+    )
+    group.add_link(
+        display_name=_("Gutschriften"),
+        material_icon="euro",
+        url=reverse_lazy("payments:credit_list"),
+    )
+    if get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache):
+        group.add_link(
+            display_name=_("Rechnungen"),
+            material_icon="receipt_long",
+            url=reverse_lazy("invoice:invoice_admin_list"),
         )
 
-    if request.user.has_perm(Permission.Accounts.VIEW):
-        members_group = SidebarLinkGroup(name=_("Mitglieder"))
-        members_group.add_link(
-            display_name=(_("Mitglieder")),
-            material_icon="groups",
-            url=reverse_lazy("wirgarten:member_list"),
-        )
 
-        members_group.add_link(
-            display_name=_("Verträge"),
-            material_icon="contract",
-            url=reverse_lazy("wirgarten:subscription_list"),
-        )
+def _add_export_links(group, request):
+    if not request.user.has_perm(Permission.Coop.MANAGE):
+        return
+    group.add_link(
+        display_name=_("CSV-Exports"),
+        material_icon="csv",
+        url=reverse_lazy("generic_exports:csv_export_editor"),
+    )
+    group.add_link(
+        display_name=_("PDF-Exports"),
+        material_icon="picture_as_pdf",
+        url=reverse_lazy("generic_exports:pdf_export_editor"),
+    )
 
-        members_group.add_link(
-            display_name=_("Zeichn. und Künd."),
-            material_icon="contract_edit",
-            url=reverse_lazy("wirgarten:contract_updates"),
-            notification_count=UnconfirmedChangesProvider.get_number_of_members_with_pending_changes(),
-        )
 
-        waitlist_entries = WaitingListEntry.objects.count()
-        members_group.add_link(
-            display_name=_("Warteliste"),
-            material_icon="pending_actions",
-            url=reverse_lazy("waiting_list:list"),
-            notification_count=waitlist_entries,
-        )
+def _build_members_group() -> SidebarLinkGroup:
+    members_group = SidebarLinkGroup(name=_("Mitglieder"))
+    members_group.add_link(
+        display_name=(_("Mitglieder")),
+        material_icon="groups",
+        url=reverse_lazy("wirgarten:member_list"),
+    )
 
-        groups.append(members_group)
+    members_group.add_link(
+        display_name=_("Verträge"),
+        material_icon="contract",
+        url=reverse_lazy("wirgarten:subscription_list"),
+    )
 
-    if request.user.has_perm(Permission.Coop.MANAGE) and settings.BAKERY_ENABLED:
-        bakery_group = SidebarLinkGroup(name=_("Bäckerei"))
+    members_group.add_link(
+        display_name=_("Zeichn. und Künd."),
+        material_icon="contract_edit",
+        url=reverse_lazy("wirgarten:contract_updates"),
+        notification_count=UnconfirmedChangesProvider.get_number_of_members_with_pending_changes(),
+    )
 
-        bakery_group.add_link(
-            display_name=_("Wochenplan Brote"),
-            material_icon="calendar_view_month",
-            url=reverse_lazy("bakery:weekly-plan-breads"),
-        )
+    waitlist_entries = WaitingListEntry.objects.count()
+    members_group.add_link(
+        display_name=_("Warteliste"),
+        material_icon="pending_actions",
+        url=reverse_lazy("waiting_list:list"),
+        notification_count=waitlist_entries,
+    )
+    return members_group
 
-        bakery_group.add_link(
-            display_name=_("Berichte"),
-            material_icon="download",
-            url=reverse_lazy("bakery:reports"),
-        )
-        bakery_group.add_link(
-            display_name=_("Zutaten & Labels & Brote"),
-            material_icon="bakery_dining",
-            url=reverse_lazy("bakery:ingredients-labels-breads"),
-        )
-        groups.append(bakery_group)
 
-    groups.append(admin_group)
-    groups.append(debug_group)
+def _build_bakery_group() -> SidebarLinkGroup:
+    bakery_group = SidebarLinkGroup(name=_("Bäckerei"))
+
+    bakery_group.add_link(
+        display_name=_("Wochenplan Brote"),
+        material_icon="calendar_view_month",
+        url=reverse_lazy("bakery:weekly-plan-breads"),
+    )
+
+    bakery_group.add_link(
+        display_name=_("Berichte"),
+        material_icon="download",
+        url=reverse_lazy("bakery:reports"),
+    )
+    bakery_group.add_link(
+        display_name=_("Zutaten & Labels & Brote"),
+        material_icon="bakery_dining",
+        url=reverse_lazy("bakery:ingredients-labels-breads"),
+    )
+    return bakery_group
 
 
 @register.inclusion_tag(
