@@ -33,6 +33,16 @@ kann ihn danach nicht mehr verschieben. Die Auswertung nutzt ihn für die erwart
 automatisch verlängerter Verträge und als Untergrenze für die Beiträge der nicht bietenden
 Mitglieder. Siehe ADR 0001, E16.
 
+## Preissperre während der Bietrunde
+
+Solange eine Beitragsrunde **aktiv** ist, sind Preis und Produktgröße der Anteilsgrößen des
+Runden-Produktanteils in der Produktkonfiguration gesperrt. Das Anteilsgrößen-Modal zeigt einen
+Hinweis und deaktiviert beide Felder; auch das Backend lehnt Änderungen ab.
+
+Grund: Der Richtwert der Runde ist `Produktpreis ÷ Produktgröße`. Eine Änderung an Preis oder Größe
+würde den Richtwert während der laufenden Runde verschieben. Nach dem Ende der Bietrunde, also sobald
+die Runde nicht mehr aktiv ist, sind beide Felder wieder editierbar.
+
 ## Mindestbeitrag
 
 Der **Mindestbeitrag** ist die Untergrenze für ein Gebot, je Anteil und Monat. Tapir lehnt Gebote
