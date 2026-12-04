@@ -144,9 +144,7 @@ class InvoiceDownloadView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
     def get(self, request, invoice_id):
         invoice = get_object_or_404(Invoice, id=invoice_id)
 
-        if not invoice.member_id == request.user.pk and not is_invoice_admin(
-            request.user
-        ):
+        if invoice.member_id != request.user.pk and not is_invoice_admin(request.user):
             raise PermissionDenied
         if not member_may_see_own_invoices(request.user, cache=self.cache):
             raise PermissionDenied
@@ -176,9 +174,7 @@ class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
 
     def get(self, request, invoice_id):
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        if not invoice.member_id == request.user.pk and not is_invoice_admin(
-            request.user
-        ):
+        if invoice.member_id != request.user.pk and not is_invoice_admin(request.user):
             raise PermissionDenied
         if not member_may_see_own_invoices(request.user, cache=self.cache):
             raise PermissionDenied
@@ -197,7 +193,7 @@ class InvoicePotentialPreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, V
 
     def get(self, request, member_id, purpose, period_start):
         member = get_object_or_404(Member, id=member_id)
-        if not member.pk == request.user.pk and not is_invoice_admin(request.user):
+        if member.pk != request.user.pk and not is_invoice_admin(request.user):
             raise PermissionDenied
         if not member_may_see_own_invoices(request.user, cache=self.cache):
             raise PermissionDenied
