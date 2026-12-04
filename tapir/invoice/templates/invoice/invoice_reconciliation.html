@@ -13,6 +13,7 @@
   <form method="get" class="d-flex align-items-center gap-2">
     <select name="period"
             class="form-select form-select-sm"
+            aria-label="{% translate 'Vertragsperiode' %}"
             onchange="this.form.submit()">
       <option value="">{% translate "Alle Vertragsperioden" %}</option>
       {% for period in growing_periods %}
@@ -36,14 +37,14 @@
 {% endblock %}
 {% block table_head %}
   <tr>
-    <th>{% translate "Mitglied" %}</th>
-    <th style="text-align: right">{% translate "Rechnungen" %}</th>
-    <th style="text-align: right">{% translate "Gutschriftsbelege" %}</th>
-    <th style="text-align: right">{% translate "Lastschriften" %}</th>
-    <th style="text-align: right">{% translate "Auszahlungen" %}</th>
-    <th style="text-align: right">{% translate "Gutschriften" %}</th>
-    <th style="text-align: right">{% translate "Differenz" %}</th>
-    <th>{% translate "Status" %}</th>
+    <th scope="col">{% translate "Mitglied" %}</th>
+    <th scope="col" style="text-align: right">{% translate "Rechnungen" %}</th>
+    <th scope="col" style="text-align: right">{% translate "Gutschriftsbelege" %}</th>
+    <th scope="col" style="text-align: right">{% translate "Lastschriften" %}</th>
+    <th scope="col" style="text-align: right">{% translate "Auszahlungen" %}</th>
+    <th scope="col" style="text-align: right">{% translate "Gutschriften" %}</th>
+    <th scope="col" style="text-align: right">{% translate "Differenz" %}</th>
+    <th scope="col">{% translate "Status" %}</th>
   </tr>
 {% endblock %}
 {% block table_body %}
