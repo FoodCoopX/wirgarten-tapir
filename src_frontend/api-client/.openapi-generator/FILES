@@ -142,6 +142,7 @@ models/InvoiceCancelRequestRequest.ts
 models/InvoiceItem.ts
 models/InvoiceItemTaxCategory.ts
 models/InvoiceItemTaxCategoryEnum.ts
+models/InvoiceReissueResponse.ts
 models/InvoiceStatusEnum.ts
 models/Joker.ts
 models/JokerCreditIntendedUsePreviewResponse.ts

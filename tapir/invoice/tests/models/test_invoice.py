@@ -9,6 +9,7 @@ from tapir.invoice.config import (
     INVOICE_PURPOSE_COOP_SHARES,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_DRAFT,
 )
 from tapir.invoice.models import Invoice
@@ -36,6 +37,37 @@ class TestInvoice(TapirIntegrationTest):
 
         with self.assertRaises(IntegrityError):
             build_invoice(member, purpose=INVOICE_PURPOSE_COOP_SHARES)
+
+    def test_cancelledAndActiveInvoiceSameMemberPeriodPurpose_isAllowed(self):
+        member = MemberFactory.create()
+        cancelled = build_invoice(
+            member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            status=INVOICE_STATUS_CANCELLED,
+        )
+
+        replacement = build_invoice(member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS)
+
+        self.assertEqual(2, Invoice.objects.filter(member=member).count())
+        self.assertIsNotNone(cancelled.pk)
+        self.assertIsNotNone(replacement.pk)
+
+    def test_twoCancelledInvoicesSameMemberPeriodPurpose_areAllowed(self):
+        member = MemberFactory.create()
+        build_invoice(
+            member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            status=INVOICE_STATUS_CANCELLED,
+        )
+
+        second = build_invoice(
+            member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            status=INVOICE_STATUS_CANCELLED,
+        )
+
+        self.assertEqual(2, Invoice.objects.filter(member=member).count())
+        self.assertIsNotNone(second.pk)
 
     def test_uniqueConstraint_differentPurpose_isAllowed(self):
         member = MemberFactory.create()

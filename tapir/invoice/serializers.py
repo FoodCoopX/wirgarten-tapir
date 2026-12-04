@@ -46,3 +46,8 @@ class InvoiceCancelRequestSerializer(serializers.Serializer):
         default=False,
         help_text="Create the credit note that corrects the cancelled document.",
     )
+
+
+class InvoiceReissueResponseSerializer(serializers.Serializer):
+    cancelled = InvoiceSerializer(allow_null=True, required=False)
+    replacement = InvoiceSerializer()
