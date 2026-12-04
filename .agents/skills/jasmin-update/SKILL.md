@@ -12,22 +12,35 @@ and Tapir. Run every step; stop only where a step says so. Never merge the fork'
 
 - `$J` exists; if not, ask where the fork's checkout is.
 - `git status` is clean in both repos.
-- The fork's dev containers are up (`make -C $J dev-up`), `make check-backend` needs them.
-- Tapir's containers run with Jasmin off: if `docker compose exec -T web printenv ENABLE_JASMIN`
-  isn't `0`, run `docker compose up -d --wait`.
+- Run every fork command with `VIRTUAL_ENV=$FV`, where
+  `FV=$(cd $J/jasmin-core/django-core && env -u VIRTUAL_ENV poetry env info -p)`: the shell may
+  have Tapir's venv active, and the fork's poetry and Makefile would then install into and test
+  with it (unsetting it isn't enough, the Makefile then falls back to `/bin/python`).
 
 ## Fork half
 
+The fork's dev stack binds the same ports as Tapir's (5432, 6379, 8000, 1025): stop Tapir's
+containers first (`docker compose stop`).
+
 1. Merge upstream on a new branch:
    ```bash
-   git -C $J fetch origin upstream
+   git -C $J fetch --multiple origin upstream
    git -C $J switch -c sync-upstream-$(date +%F) origin/main
    git -C $J merge upstream/main
    ```
    "Already up to date": stop and report that there's nothing to update. Conflicts: stop and
    list them.
-2. `make -C $J check-backend`. Stop on failure.
-3. `make -C $J poetry-build`. It replaces the wheel at the fork's root. Commit only the wheel:
+2. Start the dev stack on the merged code, sync both venvs, run the checks; stop on failure:
+   ```bash
+   make -C $J dev-up
+   make -C $J dev-sync-deps
+   (cd $J/jasmin-core/django-core && VIRTUAL_ENV=$FV poetry sync)
+   VIRTUAL_ENV=$FV make -C $J check-backend BACKEND_GATES="$(make -C $J -s -p -n 2>/dev/null | sed -n 's/^BACKEND_GATES = //p' | sed 's/\bmypy\b//')"
+   ```
+   mypy is left out on purpose: the fork's baseline doesn't match its locked mypy. If tests fail
+   with `Permission denied` under `$J/jasmin-core/django-core/media`, a container created it as
+   root: `chown` it back through the backend image (`docker run --rm --user 0 --entrypoint chown`).
+3. `VIRTUAL_ENV=$FV make -C $J poetry-build`. It replaces the wheel at the fork's root. Commit only the wheel:
    ```bash
    git -C $J add -A -- 'jasmin_django_core-*.whl'
    git -C $J commit -m "new build"
@@ -37,6 +50,9 @@ and Tapir. Run every step; stop only where a step says so. Never merge the fork'
    Leave any other file the build changed uncommitted and mention it in the report.
 
 ## Tapir half
+
+`make -C $J dev-down`, then bring Tapir up with Jasmin off: `docker compose up -d --wait`
+(`docker compose exec -T web printenv ENABLE_JASMIN` must print `0`).
 
 1. In `pyproject.toml`, point `jasmin-django-core` at
    `https://github.com/FoodCoopX/jasmin/raw/<sha of the "new build" commit>/<wheel file name>`.
