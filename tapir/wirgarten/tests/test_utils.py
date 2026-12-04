@@ -53,10 +53,14 @@ class TapirIntegrationTest(TapirFactoryMixin, TestCase):
         self.mock_get_keycloak_client = None
         self.mock_keycloak_client = None
         mock_keycloak(self)
-        # Invoicing is on for every integration test: the feature is only interesting when it runs.
-        # A test that needs it off sets the parameter itself.
+        # Invoicing is on for every integration test: the feature is only interesting when it runs,
+        # and the demo data generator produces invoices as well. A test that needs it off sets the
+        # parameter itself.
 
         self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
+        # Validating what was rendered is what keeps the e-invoice honest; Mustang itself is
+        # optional (docker/mustang), a missing one is reported instead of failing the test.
+        self._set_parameter(ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, True)
 
     @staticmethod
     def _set_parameter(key: str, value) -> None:
