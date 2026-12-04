@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("invoice", "0006_alter_invoice_purpose"),
-        ("wirgarten", "0167_alter_taxrate_tax_rate"),
+        ("wirgarten", "0168_alter_taxrate_tax_rate"),
     ]
 
     operations = [
