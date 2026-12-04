@@ -112,6 +112,7 @@ class ExtendedProductSerializer(serializers.Serializer):
     capacity = serializers.IntegerField(allow_null=True)
     min_coop_shares = serializers.IntegerField()
     show_min_coop_shares = serializers.BooleanField(read_only=True)
+    price_locked = serializers.BooleanField(read_only=True)
     price_per_delivery = serializers.BooleanField(read_only=True)
     hidden_in_bestell_wizard = serializers.BooleanField()
     solidarity_choices = serializers.CharField(allow_blank=True)

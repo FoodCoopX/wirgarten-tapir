@@ -80,7 +80,7 @@ export function ProductOptionToJSON(json: any): ProductOption {
 }
 
 export function ProductOptionToJSONTyped(
-  value?: Omit<ProductOption, "size" | "referenceValue"> | null,
+  value?: Omit<ProductOption, "size" | "reference_value"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {

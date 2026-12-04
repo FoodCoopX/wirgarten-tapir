@@ -6849,6 +6849,10 @@ paths:
       operationId: subscriptions_api_extended_product_retrieve
       parameters:
       - in: query
+        name: growing_period_id
+        schema:
+          type: string
+      - in: query
         name: product_id
         schema:
           type: string
@@ -14239,6 +14243,9 @@ components:
         show_min_coop_shares:
           type: boolean
           readOnly: true
+        price_locked:
+          type: boolean
+          readOnly: true
         price_per_delivery:
           type: boolean
           readOnly: true
@@ -14258,6 +14265,7 @@ components:
       - name
       - picking_mode
       - price
+      - price_locked
       - price_per_delivery
       - show_min_coop_shares
       - size
@@ -18383,13 +18391,13 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
-          readOnly: true
           nullable: true
+          readOnly: true
       required:
       - id
       - name
-      - size
       - reference_value
+      - size
     ProductType:
       type: object
       properties:
