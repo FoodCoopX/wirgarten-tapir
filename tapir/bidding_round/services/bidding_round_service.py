@@ -197,6 +197,7 @@ class BiddingRoundService:
                 surcharge_on_average=bool(surcharge_on_average),
                 cache=cache,
             )
+            BiddingRoundReferenceValueService.freeze_reference_values(locked, cache)
             locked.average_bid_locked_at = get_now(cache=cache)
             locked.locked_bid_range_position = position
             locked.locked_surcharge_percent = surcharge
