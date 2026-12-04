@@ -16,6 +16,7 @@ import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { Step } from "../types/Step.ts";
 import { getAssociationMembershipTypeMonthlyPriceFormatted } from "../utils/getAssociationMembershipTypeMonthlyPriceFormatted.ts";
 import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
+import { getPhase } from "../utils/getPhase.ts";
 import { getTotalPriceForProductType } from "../utils/getTotalPriceForProductType.ts";
 
 interface BestellWizardShoppingCartOverlayProps {
@@ -68,17 +69,26 @@ const BestellWizardShoppingCartOverlay: React.FC<
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [showOverlay, onHide]);
 
+  const isOrderSent = getPhase(currentStep) === "confirmation";
+
   function canEditProductTypeOrder(productType: PublicProductType) {
     return (
+      !isOrderSent &&
       steps.indexOf(`${productType.id!}_intro`) < steps.indexOf(currentStep)
     );
   }
 
   function canEditCoopShares() {
-    return steps.indexOf("6b_coop_shares") < steps.indexOf(currentStep);
+    return (
+      !isOrderSent &&
+      steps.indexOf("6b_coop_shares") < steps.indexOf(currentStep)
+    );
   }
 
   function canEditAssociationMembership() {
+    if (isOrderSent) {
+      return false;
+    }
     if (
       getDisplayedAssociationMembershipTypes(
         settings.associationMembershipTypes,
