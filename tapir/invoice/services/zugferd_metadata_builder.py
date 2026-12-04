@@ -60,6 +60,12 @@ XML_LANG_ATTRIBUTE = "{http://www.w3.org/XML/1998/namespace}lang"
 RDF_ABOUT_ATTRIBUTE = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about"
 RDF_PARSE_TYPE_ATTRIBUTE = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}parseType"
 
+RDF_LI = "rdf:li"
+RAM_ID = "ram:ID"
+RAM_TYPE_CODE = "ram:TypeCode"
+RAM_NAME = "ram:Name"
+RAM_CATEGORY_CODE = "ram:CategoryCode"
+RAM_RATE_APPLICABLE_PERCENT = "ram:RateApplicablePercent"
 NAMESPACES = {
     "rsm": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
     "ram": "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100",
@@ -153,7 +159,7 @@ class ZugferdMetadataBuilder:
 
         title_item = cls._sub_element(
             cls._sub_element(cls._sub_element(description, "dc:title"), "rdf:Alt"),
-            "rdf:li",
+            RDF_LI,
         )
         title_item.set(XML_LANG_ATTRIBUTE, "x-default")
         title_item.text = context["pdf_title"]
@@ -166,7 +172,7 @@ class ZugferdMetadataBuilder:
         bag = cls._sub_element(
             cls._sub_element(description, "pdfaExtension:schemas"), "rdf:Bag"
         )
-        schema_item = cls._sub_element(bag, "rdf:li")
+        schema_item = cls._sub_element(bag, RDF_LI)
         schema_item.set(RDF_PARSE_TYPE_ATTRIBUTE, "Resource")
         cls._text(
             schema_item,
@@ -186,7 +192,7 @@ class ZugferdMetadataBuilder:
             cls._sub_element(schema_item, "pdfaSchema:property"), "rdf:Seq"
         )
         for name, value_type, category, property_description in RDF_PROPERTIES:
-            property_item = cls._sub_element(sequence, "rdf:li")
+            property_item = cls._sub_element(sequence, RDF_LI)
             property_item.set(RDF_PARSE_TYPE_ATTRIBUTE, "Resource")
             cls._text(property_item, "pdfaProperty:name", name, required=True)
             cls._text(
@@ -213,13 +219,13 @@ class ZugferdMetadataBuilder:
             cls._sub_element(
                 context, "ram:BusinessProcessSpecifiedDocumentContextParameter"
             ),
-            "ram:ID",
+            RAM_ID,
             "A1",
             required=True,
         )
         cls._text(
             cls._sub_element(context, "ram:GuidelineSpecifiedDocumentContextParameter"),
-            "ram:ID",
+            RAM_ID,
             GUIDELINE_EN16931,
             required=True,
         )
@@ -227,13 +233,13 @@ class ZugferdMetadataBuilder:
     @classmethod
     def _add_exchanged_document(cls, root, invoice: Invoice) -> None:
         document = cls._sub_element(root, "rsm:ExchangedDocument")
-        cls._text(document, "ram:ID", invoice.number or "", required=True)
+        cls._text(document, RAM_ID, invoice.number or "", required=True)
         type_code = (
             CREDIT_NOTE_TYPE_CODE
             if invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
             else INVOICE_TYPE_CODE
         )
-        cls._text(document, "ram:TypeCode", type_code, required=True)
+        cls._text(document, RAM_TYPE_CODE, type_code, required=True)
         date_time_string = cls._sub_element(
             cls._sub_element(document, "ram:IssueDateTime"), "udt:DateTimeString"
         )
@@ -254,7 +260,7 @@ class ZugferdMetadataBuilder:
             )
 
         seller = cls._sub_element(agreement, "ram:SellerTradeParty")
-        cls._text(seller, "ram:Name", context["company"]["name"], required=True)
+        cls._text(seller, RAM_NAME, context["company"]["name"], required=True)
         cls._add_contact(seller, context=context)
         # CII fixes the child order of a trade party: contact, address, electronic address, tax
         # registration — the other order is rejected by the schema.
@@ -263,18 +269,18 @@ class ZugferdMetadataBuilder:
         if context["company"]["vat_id"]:
             registration_id = cls._text(
                 cls._sub_element(seller, "ram:SpecifiedTaxRegistration"),
-                "ram:ID",
+                RAM_ID,
                 context["company"]["vat_id"],
                 required=True,
             )
             registration_id.set("schemeID", "VA")
 
         buyer = cls._sub_element(agreement, "ram:BuyerTradeParty")
-        cls._text(buyer, "ram:Name", context["member"]["name"], required=True)
+        cls._text(buyer, RAM_NAME, context["member"]["name"], required=True)
         if context["member"]["member_number"]:
             legal_id = cls._text(
                 cls._sub_element(buyer, "ram:SpecifiedLegalOrganization"),
-                "ram:ID",
+                RAM_ID,
                 context["member"]["member_number"],
                 required=True,
             )
@@ -302,17 +308,17 @@ class ZugferdMetadataBuilder:
         for tax_group in context["tax_groups"]:
             tax = cls._sub_element(settlement, "ram:ApplicableTradeTax")
             cls._decimal(tax, "ram:CalculatedAmount", tax_group["tax"], required=True)
-            cls._text(tax, "ram:TypeCode", TAX_TYPE_CODE_VAT, required=True)
+            cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
             cls._decimal(tax, "ram:BasisAmount", tax_group["net"], required=True)
             cls._text(
                 tax,
-                "ram:CategoryCode",
+                RAM_CATEGORY_CODE,
                 cls._tax_category(tax_group["tax_rate"]),
                 required=True,
             )
             cls._text(
                 tax,
-                "ram:RateApplicablePercent",
+                RAM_RATE_APPLICABLE_PERCENT,
                 f"{tax_group['tax_rate']:.2f}",
                 required=True,
             )
@@ -433,16 +439,16 @@ class ZugferdMetadataBuilder:
         )
         cls._text(allowance_charge, "ram:Reason", allowance["description"])
         tax = cls._sub_element(allowance_charge, "ram:CategoryTradeTax")
-        cls._text(tax, "ram:TypeCode", TAX_TYPE_CODE_VAT, required=True)
+        cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
         cls._text(
             tax,
-            "ram:CategoryCode",
+            RAM_CATEGORY_CODE,
             cls._tax_category(allowance["tax_rate"]),
             required=True,
         )
         cls._text(
             tax,
-            "ram:RateApplicablePercent",
+            RAM_RATE_APPLICABLE_PERCENT,
             f"{allowance['tax_rate']:.2f}",
             required=True,
         )
@@ -503,7 +509,7 @@ class ZugferdMetadataBuilder:
         )
         cls._text(
             payment_means,
-            "ram:TypeCode",
+            RAM_TYPE_CODE,
             PAYMENT_MEANS_TYPE_DIRECT_DEBIT,
             required=True,
         )
@@ -557,7 +563,7 @@ class ZugferdMetadataBuilder:
         )
         cls._text(
             cls._sub_element(line, "ram:SpecifiedTradeProduct"),
-            "ram:Name",
+            RAM_NAME,
             item["description"],
             required=True,
         )
@@ -580,12 +586,12 @@ class ZugferdMetadataBuilder:
 
         line_settlement = cls._sub_element(line, "ram:SpecifiedLineTradeSettlement")
         tax = cls._sub_element(line_settlement, "ram:ApplicableTradeTax")
-        cls._text(tax, "ram:TypeCode", TAX_TYPE_CODE_VAT, required=True)
+        cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
         cls._text(
-            tax, "ram:CategoryCode", cls._tax_category(item["tax_rate"]), required=True
+            tax, RAM_CATEGORY_CODE, cls._tax_category(item["tax_rate"]), required=True
         )
         cls._text(
-            tax, "ram:RateApplicablePercent", f"{item['tax_rate']:.2f}", required=True
+            tax, RAM_RATE_APPLICABLE_PERCENT, f"{item['tax_rate']:.2f}", required=True
         )
         cls._decimal(
             cls._sub_element(

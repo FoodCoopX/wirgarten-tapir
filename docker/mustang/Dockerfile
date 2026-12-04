@@ -10,14 +10,20 @@ FROM eclipse-temurin:21-jre-jammy
 ARG MUSTANG_CLI_VERSION=2.26.0
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl python3 \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system mustang \
+    && useradd --system --gid mustang --home-dir /opt/mustang mustang \
+    && mkdir -p /opt/mustang \
+    && chown mustang:mustang /opt/mustang
 
-RUN mkdir -p /opt/mustang \
-    && curl -fsSL -o /opt/mustang/Mustang-CLI.jar \
-        "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/${MUSTANG_CLI_VERSION}/Mustang-CLI-${MUSTANG_CLI_VERSION}.jar"
+ADD --chown=mustang:mustang --chmod=0644 \
+    "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/${MUSTANG_CLI_VERSION}/Mustang-CLI-${MUSTANG_CLI_VERSION}.jar" \
+    /opt/mustang/Mustang-CLI.jar
 
-COPY api_server.py /opt/mustang/api_server.py
+COPY --chown=mustang:mustang api_server.py /opt/mustang/api_server.py
+
+USER mustang
 
 ENV MUSTANG_PORT=8090
 

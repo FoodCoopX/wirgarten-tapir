@@ -11,7 +11,6 @@ validated and whether it came out OK, with warnings or as a failure.
 """
 
 import base64
-import binascii
 import json
 import logging
 import os
@@ -136,8 +135,10 @@ class ValidationHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
-        logger.info("Request: GET %s from %s", self.path, self.client_address[0])
-        if self.path.rstrip("/") in ("", "/ping"):
+        path = self.path.rstrip("/")
+        route = path if path in ("", "/ping") else "unknown"
+        logger.info("Request: GET %s from %s", route, self.client_address[0])
+        if path in ("", "/ping"):
             self._respond(200, {"status": "ok"})
         else:
             self._respond(
@@ -146,7 +147,7 @@ class ValidationHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self.path.rstrip("/") != "/validate":
-            logger.info("Request: POST %s from %s", self.path, self.client_address[0])
+            logger.info("Request: POST unknown path from %s", self.client_address[0])
             self._respond(
                 404, {"valid": False, "report": "", "errors": ["unknown path"]}
             )
@@ -181,7 +182,7 @@ class ValidationHandler(BaseHTTPRequestHandler):
             return
         try:
             content = base64.b64decode(encoded_content, validate=True)
-        except (binascii.Error, ValueError):
+        except ValueError:
             logger.error("Validation FAILED: 'content' is not valid base64")
             self._respond(
                 400,
@@ -191,7 +192,7 @@ class ValidationHandler(BaseHTTPRequestHandler):
 
         logger.info(
             "Request: validate %s (%d bytes) from %s",
-            file_name,
+            os.path.basename(str(file_name)),
             len(content),
             self.client_address[0],
         )
@@ -207,4 +208,7 @@ if __name__ == "__main__":
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     logger.info("Mustang validation API on :%s", PORT)
-    ThreadingHTTPServer(("0.0.0.0", PORT), ValidationHandler).serve_forever()
+    # Plain HTTP is intended for this local, isolated test container.
+    ThreadingHTTPServer(
+        ("0.0.0.0", PORT), ValidationHandler
+    ).serve_forever()  # NOSONAR: no TLS listener in the local test container.
