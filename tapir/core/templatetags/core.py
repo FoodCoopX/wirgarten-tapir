@@ -57,6 +57,18 @@ def get_sidebar_link_groups(request, cache: dict):
     return groups
 
 
+def add_bidding_round_link(admin_group, request, cache: dict):
+    if not request.user.has_perm(Permission.Coop.MANAGE):
+        return
+    if not BiddingRoundViewService.is_feature_flag_enabled(cache):
+        return
+    admin_group.add_link(
+        display_name=_("Beitragsrunden"),
+        material_icon="gavel",
+        url=reverse_lazy("bidding_rounds:bidding_rounds_config"),
+    )
+
+
 def add_admin_links(groups, request, cache: dict):
     debug_group = SidebarLinkGroup(name=_("Debug"))
     debug_group.add_link(
@@ -124,14 +136,7 @@ def add_admin_links(groups, request, cache: dict):
             url=reverse_lazy("wirgarten:pickup_locations"),
         )
 
-    if request.user.has_perm(
-        Permission.Coop.MANAGE
-    ) and BiddingRoundViewService.is_feature_flag_enabled(cache):
-        admin_group.add_link(
-            display_name=_("Beitragsrunden"),
-            material_icon="gavel",
-            url=reverse_lazy("bidding_rounds:bidding_rounds_config"),
-        )
+    add_bidding_round_link(admin_group, request, cache)
 
     if request.user.has_perm(Permission.Email.MANAGE):
         admin_group.add_link(
