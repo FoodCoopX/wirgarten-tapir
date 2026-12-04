@@ -22,7 +22,7 @@ from tapir.invoice.config import (
     OPTIONS_INVOICE_PURPOSE,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
-from tapir.invoice.services.invoice_builder import InvoiceBuilder
+from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoicePeriod
 from tapir.payments.services.month_payment_builder import MonthPaymentBuilder
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.shortcuts import get_first_of_next_month
@@ -101,7 +101,7 @@ class MemberInvoiceOverviewService:
         try:
             current_index = growing_periods.index(current)
         except ValueError:
-            return {"current_period": None, "next_period": None, "past_periods": []}
+            return []
         return growing_periods[current_index : current_index + 2]
 
     @classmethod
@@ -125,6 +125,31 @@ class MemberInvoiceOverviewService:
         )
         handled = {(row["purpose"], row["period_start"]) for row in rows}
 
+        for purpose, period in cls._iter_preview_periods(
+            member=member, growing_period=growing_period, cache=cache
+        ):
+            if (purpose, period.start) in handled:
+                continue
+            if cls._is_preview_outdated(period=period, purpose=purpose, today=today):
+                continue
+            row = cls._build_preview_row(
+                member=member,
+                purpose=purpose,
+                period=period,
+                estimated_payments=estimated_payments,
+                cache=cache,
+            )
+            if row is None:
+                continue
+            handled.add((purpose, period.start))
+            rows.append(row)
+
+        return sorted(rows, key=lambda row: (row["period_start"], row["purpose"]))
+
+    @classmethod
+    def _iter_preview_periods(
+        cls, member: Member, growing_period: GrowingPeriod, cache: dict
+    ):
         for purpose in InvoiceBuilder.get_purposes(cache=cache):
             for reference_date in cls.iterate_first_of_months(growing_period):
                 period = InvoiceBuilder.get_invoice_period(
@@ -137,35 +162,43 @@ class MemberInvoiceOverviewService:
                     growing_period.start_date <= period.start <= growing_period.end_date
                 ):
                     continue
-                if (purpose, period.start) in handled:
-                    continue
-                # A credit note is shown as a preview even in a period that is over: the credit
-                # exists, but its document (which needs the invoice of the same period) may not have
-                # been created yet.
-                if period.end < today and purpose != INVOICE_PURPOSE_CREDITS:
-                    continue
-                items = InvoiceBuilder.build_preview_items(
-                    member=member,
-                    purpose=purpose,
-                    period=period,
-                    cache=cache,
-                    payments=estimated_payments,
-                )
-                if not items:
-                    continue
-                handled.add((purpose, period.start))
-                rows.append(
-                    cls.build_row(
-                        member=member,
-                        purpose=purpose,
-                        period_start=period.start,
-                        period_end=period.end,
-                        total_gross=cls.get_total_gross(items=items),
-                        is_preview=True,
-                    )
-                )
+                yield purpose, period
 
-        return sorted(rows, key=lambda row: (row["period_start"], row["purpose"]))
+    @staticmethod
+    def _is_preview_outdated(
+        period: InvoicePeriod, purpose: str, today: datetime.date
+    ) -> bool:
+        # A credit note is shown as a preview even in a period that is over: the credit exists,
+        # but its document (which needs the invoice of the same period) may not have been created
+        # yet.
+        return period.end < today and purpose != INVOICE_PURPOSE_CREDITS
+
+    @classmethod
+    def _build_preview_row(
+        cls,
+        member: Member,
+        purpose: str,
+        period: InvoicePeriod,
+        estimated_payments: list[Payment],
+        cache: dict,
+    ) -> dict | None:
+        items = InvoiceBuilder.build_preview_items(
+            member=member,
+            purpose=purpose,
+            period=period,
+            cache=cache,
+            payments=estimated_payments,
+        )
+        if not items:
+            return None
+        return cls.build_row(
+            member=member,
+            purpose=purpose,
+            period_start=period.start,
+            period_end=period.end,
+            total_gross=cls.get_total_gross(items=items),
+            is_preview=True,
+        )
 
     @classmethod
     def build_rows_of_existing_invoices(
@@ -315,7 +348,6 @@ class MemberInvoiceOverviewService:
         if not items:
             return None, []
 
-        today = get_today(cache=cache)
         payment_term_days = get_parameter_value(
             key=ParameterKeys.INVOICE_PAYMENT_TERM_DAYS, cache=cache
         )
