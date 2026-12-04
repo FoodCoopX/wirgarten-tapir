@@ -36,6 +36,12 @@ export interface ProductOption {
    * @memberof ProductOption
    */
   readonly size: string;
+  /**
+   *
+   * @type {string}
+   * @memberof ProductOption
+   */
+  readonly referenceValue: string | null;
 }
 
 /**
@@ -45,6 +51,8 @@ export function instanceOfProductOption(value: object): value is ProductOption {
   if (!("id" in value) || value["id"] === undefined) return false;
   if (!("name" in value) || value["name"] === undefined) return false;
   if (!("size" in value) || value["size"] === undefined) return false;
+  if (!("referenceValue" in value) || value["referenceValue"] === undefined)
+    return false;
   return true;
 }
 
@@ -63,6 +71,7 @@ export function ProductOptionFromJSONTyped(
     id: json["id"],
     name: json["name"],
     size: json["size"],
+    referenceValue: json["reference_value"],
   };
 }
 
@@ -71,7 +80,7 @@ export function ProductOptionToJSON(json: any): ProductOption {
 }
 
 export function ProductOptionToJSONTyped(
-  value?: Omit<ProductOption, "size"> | null,
+  value?: Omit<ProductOption, "size" | "referenceValue"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {

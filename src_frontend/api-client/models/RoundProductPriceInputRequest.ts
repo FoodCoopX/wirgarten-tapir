@@ -29,12 +29,6 @@ export interface RoundProductPriceInputRequest {
    * @type {string}
    * @memberof RoundProductPriceInputRequest
    */
-  referenceValue?: string | null;
-  /**
-   *
-   * @type {string}
-   * @memberof RoundProductPriceInputRequest
-   */
   minAmount?: string | null;
   /**
    *
@@ -70,8 +64,6 @@ export function RoundProductPriceInputRequestFromJSONTyped(
   }
   return {
     productId: json["product_id"],
-    referenceValue:
-      json["reference_value"] == null ? undefined : json["reference_value"],
     minAmount: json["min_amount"] == null ? undefined : json["min_amount"],
     size: json["size"],
   };
@@ -93,7 +85,6 @@ export function RoundProductPriceInputRequestToJSONTyped(
 
   return {
     product_id: value["productId"],
-    reference_value: value["referenceValue"],
     min_amount: value["minAmount"],
     size: value["size"],
   };

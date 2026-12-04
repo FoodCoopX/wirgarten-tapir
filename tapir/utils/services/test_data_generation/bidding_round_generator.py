@@ -5,6 +5,9 @@ from decimal import Decimal
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.product_size_service import ProductSizeService
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 from tapir.bidding_round.services.round_config import RoundPriceInput
 from tapir.configuration.models import TapirParameter
 from tapir.utils.services.test_data_generation.constants import (
@@ -21,7 +24,6 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_now, get_today
 
 REFERENCE_VALUE_PER_SIZE = Decimal("80.00")
-MIN_AMOUNT_PER_SIZE = Decimal("60.00")
 TARGET_COVERAGE_RATIO = Decimal("0.91")
 BIDDER_RATIO = 0.6
 BID_FACTOR_RANGE = (0.85, 1.15)
@@ -86,13 +88,32 @@ class BiddingRoundGenerator:
             if random.random() < BIDDER_RATIO
         ]
 
+        reference_by_product_id = {}
+        prices = []
+        for product in products:
+            size = cls._get_size_or_one(product, growing_period, cache)
+            reference = BiddingRoundReferenceValueService.get_reference_value_per_share(
+                product, growing_period, cache
+            )
+            if reference is None:
+                reference = (REFERENCE_VALUE_PER_SIZE * size).quantize(Decimal("0.01"))
+            reference_by_product_id[product.id] = reference
+            prices.append(
+                RoundPriceInput(
+                    product_id=product.id,
+                    reference_value=reference,
+                    min_amount=(reference * Decimal("0.5")).quantize(Decimal("0.01")),
+                    size=size,
+                )
+            )
+
         assignments = []
         for member in bidders:
             subscription = subscriptions_by_member_id[member.id]
             product = subscription.product
             size = cls._get_size_or_one(product, growing_period, cache)
             factor = Decimal(str(round(random.uniform(*BID_FACTOR_RANGE), 3)))
-            amount = (REFERENCE_VALUE_PER_SIZE * size * factor).quantize(
+            amount = (reference_by_product_id[product.id] * size * factor).quantize(
                 Decimal("0.01")
             )
             assignments.append((member, product, subscription.quantity, amount))
@@ -104,17 +125,6 @@ class BiddingRoundGenerator:
         target_amount_per_year = (reached_per_year / TARGET_COVERAGE_RATIO).quantize(
             Decimal("0.01")
         )
-        prices = []
-        for product in products:
-            size = cls._get_size_or_one(product, growing_period, cache)
-            prices.append(
-                RoundPriceInput(
-                    product_id=product.id,
-                    reference_value=REFERENCE_VALUE_PER_SIZE * size,
-                    min_amount=MIN_AMOUNT_PER_SIZE * size,
-                    size=size,
-                )
-            )
 
         bidding_round = BiddingRoundService.create_round(
             growing_period=growing_period,

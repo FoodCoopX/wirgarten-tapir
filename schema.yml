@@ -18676,10 +18676,17 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
           readOnly: true
+        reference_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
       required:
       - id
       - name
       - size
+      - reference_value
     ProductType:
       type: object
       properties:
@@ -19414,9 +19421,6 @@ components:
         product_id:
           type: string
           minLength: 1
-        reference_value:
-          type: string
-          nullable: true
         min_amount:
           type: string
           nullable: true

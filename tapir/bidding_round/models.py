@@ -44,11 +44,13 @@ class BiddingRound(TapirModel):
 
 
 class BiddingRoundProductPrice(TapirModel):
-    """Reference value and minimum amount per share, plus the round's share size.
+    """Reference value and minimum amount per base share, plus the round's share size.
 
-    ``reference_value`` and ``min_amount`` apply per share. ``size`` is the round's
-    size for the product, not ``ProductPrice.size``: it turns the round's average bid
-    into an amount per share and back.
+    ``reference_value`` is derived from ``ProductPrice.price / ProductPrice.size``
+    of the growing period until it is frozen; after that the stored value is used.
+    ``min_amount`` stays manually maintained. ``size`` is the round's size for the
+    product and defaults to ``ProductPrice.size``; it turns the round's average bid
+    into an amount per product share and back.
     """
 
     round = models.ForeignKey(
