@@ -23,13 +23,13 @@ const SubscriptionManagementExtraCard: React.FC<
       <Card.Body>
         <p>
           <span>
-            Diese Adresse ist als zusätzliche von {extra.memberFirstName}{" "}
-            eingetragen.
+            Diese Adresse ist als zusätzliche E-Mail-Adresse von{" "}
+            {extra.memberFirstName} eingetragen.
           </span>
           {extra.receivesDirectMails && (
             <span>
               {" "}
-              Sie bekommt eine Kopie der persönlichen Mails an
+              Sie bekommt eine Kopie der persönlichen Mails an{" "}
               {extra.memberFirstName}
             </span>
           )}
@@ -50,7 +50,7 @@ const SubscriptionManagementExtraCard: React.FC<
               text={
                 <>
                   <p>
-                    Diese Adresse ist als zusätzliche Adresse bei{" "}
+                    Diese Adresse ist als zusätzliche E-Mail-Adresse bei{" "}
                     {extra.memberFirstName} eingetragen. Wenn du dich abmeldest,
                     wird sie dort gelöscht. Sie bekommt dann keine Mails mehr
                     über {extra.memberFirstName}
