@@ -1,3 +1,21 @@
+"""All Solawi Vierlande specific demo data.
+
+The profile mirrors the Vierlande instance (its ``vie`` theme): 226 members, three harvest
+share sizes, eleven pickup locations in the city and in the Vierlande with their delivery
+surcharges, and the two membership types of the association.
+
+Every growing period the data generator created (previous, current and next) is filled with
+one subscription per share member:
+194 x 1 + 13 x 2 + 1 x 3 = 223 share units out of the capacity of 230, so every season is
+sold out almost to the limit. That is also what makes the demo interesting for the rest of
+the application: subscriptions per period mean payments per period, and payments per period
+mean invoices per period (see ``InvoiceGenerator``).
+
+This is a leaf of the test data generation: it must not import the other domain generators
+(``ProductGenerator``, ``UserGenerator``, ...). Where it needs one of their generic helpers,
+the generator class is passed in explicitly.
+"""
+
 import datetime
 import random
 from decimal import Decimal
@@ -14,12 +32,17 @@ from tapir.associations.services.association_membership_change_handler import (
 )
 from tapir.configuration.models import TapirParameter
 from tapir.configuration.parameter import get_parameter_value
+from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
+from tapir.payments.services.member_payment_rhythm_service import (
+    MemberPaymentRhythmService,
+)
 from tapir.pickup_locations.tests.factories import PickupLocationDeliveryChargeFactory
-from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.services.test_data_generation.constants import (
     HARVEST_SHARE_PRODUCT_TYPE_NAME,
 )
+from tapir.utils.services.tapir_cache import TapirCache
+from tapir.utils.shortcuts import get_monday
 from tapir.wirgarten.models import (
     GrowingPeriod,
     Member,
@@ -28,7 +51,6 @@ from tapir.wirgarten.models import (
     PickupLocationCapability,
     PickupLocationOpeningTime,
     Product,
-    ProductCapacity,
     ProductType,
     Subscription,
 )
@@ -43,19 +65,12 @@ from tapir.wirgarten.utils import get_today
 
 
 class VierlandeGenerator:
-    """
-    All Solawi Vierlande specific test data: the parameters (member and share counts,
-    product variants, pickup locations, membership types, city/land distribution) and
-    the code that builds them.
-
-    This is the lowest layer of the test data generation: it must not import the other
-    domain generators (``ProductGenerator``, ``UserGenerator``, ...). Where it needs one
-    of their generic helpers, the generator class is passed in explicitly.
-    """
-
     TOTAL_MEMBER_COUNT = 226
     STARTING_MONTH = 3
     CITY_SHARE = Decimal("0.62")
+    # Members are created up to this many days before the first season starts, so that
+    # their subscription in the oldest growing period is valid from its first day.
+    JOINED_BEFORE_FIRST_PERIOD_IN_DAYS = 365
 
     MEMBER_NUMBER_PREFIX = "VL"
 
@@ -64,11 +79,9 @@ class VierlandeGenerator:
     MEMBERSHIP_TYPE_ORDENTLICH_PRICE = Decimal("5.00")
     MEMBERSHIP_TYPE_FOERDER_PRICE = Decimal("0.00")
 
-    SEASON_CAPACITY_PER_PRODUCT_TYPE = {HARVEST_SHARE_PRODUCT_TYPE_NAME: 230}
-
     # (name, base_price, size, count, base, description)
-    # One subscription per share member: 194 * 1 + 13 * 2 + 1 * 3 = 223 assigned share
-    # units of 230 capacity.
+    # One subscription per share member and period: 194 * 1 + 13 * 2 + 1 * 3 = 223 share
+    # units of the capacity of 230 - the season is sold out almost to the limit.
     HARVEST_SHARE_VARIANTS = [
         {
             "name": "einfach",
@@ -226,14 +239,15 @@ class VierlandeGenerator:
 
     @classmethod
     def update_configuration(cls):
+        """The parameters and membership types of the Vierlande profile.
+
+        Runs after the growing periods exist (the prices of the membership types start with
+        the first season) and after ``ConfigurationGenerator.update_settings_for_organization``,
+        which sets the theme and the legal status.
+        """
         TapirParameter.objects.filter(key=ParameterKeys.MEMBER_NUMBER_PREFIX).update(
             value=cls.MEMBER_NUMBER_PREFIX
         )
-
-        # Half of the depots charge a delivery surcharge, so the parameter has to be on.
-        TapirParameter.objects.filter(
-            key=ParameterKeys.DELIVERY_CHARGE_PER_PICKUP_LOCATION_ENABLED
-        ).update(value=True)
 
         valid_from = GrowingPeriod.objects.order_by("start_date").first().start_date
 
@@ -250,6 +264,8 @@ class VierlandeGenerator:
 
         foerdermitglied = AssociationMembershipType.objects.create(
             name=cls.MEMBERSHIP_TYPE_FOERDER,
+            # Careful: the model spells these two with an underscore (unlike Product, whose
+            # generator parameter has none).
             order_in_bestell_wizard=2,
             description_in_bestell_wizard="Fördermitgliedschaft zur Unterstützung des Vereins ohne Stimmrecht.",
         )
@@ -260,19 +276,14 @@ class VierlandeGenerator:
         )
 
     @classmethod
-    def update_product_capacities(cls):
-        for (
-            product_type_name,
-            capacity,
-        ) in cls.SEASON_CAPACITY_PER_PRODUCT_TYPE.items():
-            ProductCapacity.objects.filter(product_type__name=product_type_name).update(
-                capacity=capacity
-            )
-
-    @classmethod
     def generate_products(
         cls, product_generator, product_type_ernteanteile: ProductType
     ):
+        """The three share sizes of the Vierlande profile.
+
+        The profile has product images of its own that are not part of this repository, so the
+        products keep the placeholder image of ``generate_product``.
+        """
         for variant in cls.HARVEST_SHARE_VARIANTS:
             product_generator.generate_product(
                 product_type=product_type_ernteanteile,
@@ -287,9 +298,12 @@ class VierlandeGenerator:
     @classmethod
     def generate_pickup_locations(cls):
         ernteanteile = ProductType.objects.get(name=HARVEST_SHARE_PRODUCT_TYPE_NAME)
-
-        today = datetime.date.today()
-        valid_from = today - datetime.timedelta(days=today.weekday())
+        first_period_start = (
+            GrowingPeriod.objects.order_by("start_date").first().start_date
+        )
+        valid_from = get_monday(first_period_start)
+        if valid_from < first_period_start:
+            valid_from += datetime.timedelta(weeks=1)
 
         for (
             name,
@@ -347,13 +361,16 @@ class VierlandeGenerator:
         weighted_entries,
         city_locations,
         land_locations,
+        city_share: Decimal = None,
     ):
         """
-        Assign each ``(entry, size)`` pair to a pickup location so that the summed size
-        in the city locations is about ``CITY_SHARE`` of the total and the remainder
-        goes to the land locations. Within each group the entries are distributed
-        proportionally to the depot capacities (in share units).
+        Assign each ``(entry, size)`` pair to a pickup location so that the summed size in
+        the city locations is about ``city_share`` of the total and the remainder goes to
+        the land locations. Within each group the entries are distributed proportionally to
+        the depot capacities (in share units).
         """
+        city_share = cls.CITY_SHARE if city_share is None else city_share
+
         all_locations = list(city_locations) + list(land_locations)
         if not all_locations:
             return {}
@@ -365,7 +382,7 @@ class VierlandeGenerator:
         if total_units == 0 or not city_locations or not land_locations:
             return {entry: all_locations[0] for entry, _ in normalized_entries}
 
-        city_target = int(round(float(total_units) * float(cls.CITY_SHARE)))
+        city_target = int(round(float(total_units) * float(city_share)))
         indexed_entries = sorted(
             (
                 (index, entry, size)
@@ -437,46 +454,138 @@ class VierlandeGenerator:
         return assignment
 
     @classmethod
-    def generate_users_and_subscriptions(cls, user_generator):
+    def generate_users_and_subscriptions(cls, user_generator, organization):
         user_count = cls.TOTAL_MEMBER_COUNT
-        share_member_count = sum(
+        number_of_share_members = sum(
             variant["count"] for variant in cls.HARVEST_SHARE_VARIANTS
         )
         print(f"Creating {user_count} Vierlande users, this may take a while")
-        random_generator = random.Random("wirgarten")
+        random.seed("wirgarten")
         fake = Faker("de_DE")
         parsed_users = user_generator.get_test_users()[:user_count]
         cache = {}
 
-        growing_period = TapirCache.get_growing_period_at_date(
-            reference_date=get_today(cache=cache), cache=cache
+        growing_periods = TapirCache.get_all_growing_periods_ascending(cache=cache)
+        if not growing_periods:
+            print("No growing periods found, skipping the Vierlande users")
+            return
+        first_period_start = growing_periods[0].start_date
+        joined_before = first_period_start - datetime.timedelta(
+            days=cls.JOINED_BEFORE_FIRST_PERIOD_IN_DAYS
         )
+
         products_by_name = {
             product.name: product
             for product in Product.objects.filter(
                 type__name=HARVEST_SHARE_PRODUCT_TYPE_NAME
             )
         }
+        share_product_and_size = []
+        for variant in cls.HARVEST_SHARE_VARIANTS:
+            product = products_by_name[variant["name"]]
+            product_price = get_product_price(
+                product=product, reference_date=first_period_start, cache=cache
+            )
+            size = Decimal(str(variant["size"]))
+            if product_price is not None and product_price.size:
+                size = Decimal(str(product_price.size))
+            share_product_and_size.append((product, size))
 
         members_with_sizes = []
         member_index = 0
-        for variant in cls.HARVEST_SHARE_VARIANTS:
-            product = products_by_name[variant["name"]]
-            size = get_product_price(
-                product=product, reference_date=get_today(cache=cache), cache=cache
-            ).size
+        for variant, (product, size) in zip(
+            cls.HARVEST_SHARE_VARIANTS, share_product_and_size
+        ):
             for _ in range(variant["count"]):
                 member = user_generator.create_member(
-                    parsed_user=parsed_users[member_index], cache=cache, fake=fake
+                    parsed_user=parsed_users[member_index],
+                    cache=cache,
+                    fake=fake,
+                    lower_boundary=joined_before,
+                    upper_boundary=first_period_start,
                 )
                 member_index += 1
-                start_date = (
-                    user_generator.get_random_date_in_range_biased_towards_lower_end(
-                        growing_period.start_date,
-                        get_today(cache=cache),
-                        random_generator=random_generator,
-                    )
+                subscriptions = cls.create_subscriptions_for_member(
+                    user_generator=user_generator,
+                    member=member,
+                    product=product,
+                    growing_periods=growing_periods,
+                    cache=cache,
                 )
+                # A membership starts with the member's first contract.
+                cls._start_association_membership(
+                    member=member,
+                    membership_type_name=cls.MEMBERSHIP_TYPE_ORDENTLICH,
+                    start_date=subscriptions[0].start_date,
+                    cache=cache,
+                )
+                cls._assign_random_payment_rhythm(
+                    user_generator=user_generator, member=member, cache=cache
+                )
+                members_with_sizes.append((member, size))
+                if random.random() < 0.3:
+                    user_generator.generate_feedback_for_member(member)
+
+        for _ in range(user_count - number_of_share_members):
+            member = user_generator.create_member(
+                parsed_user=parsed_users[member_index],
+                cache=cache,
+                fake=fake,
+                lower_boundary=joined_before,
+                upper_boundary=first_period_start,
+            )
+            member_index += 1
+            cls._start_association_membership(
+                member=member,
+                membership_type_name=cls.MEMBERSHIP_TYPE_FOERDER,
+                start_date=user_generator.get_contract_start_date(
+                    reference_date=first_period_start,
+                    growing_period=growing_periods[0],
+                ),
+                cache=cache,
+            )
+            cls._assign_random_payment_rhythm(
+                user_generator=user_generator, member=member, cache=cache
+            )
+
+        cls.link_members_to_pickup_location(members_with_sizes)
+
+        assign_member_numbers()
+        # The creation date of subscriptions is used when generating payments, so we have
+        # to set a realistic date.
+        Subscription.objects.update(created_at=F("start_date"))
+
+    @classmethod
+    def create_subscriptions_for_member(
+        cls,
+        user_generator,
+        member: Member,
+        product: Product,
+        growing_periods: list[GrowingPeriod],
+        cache: dict,
+    ) -> list[Subscription]:
+        """One subscription per growing period, so every season has its own payments.
+
+        The subscription covers the whole period: the demo fills every season up to the
+        same number of share units (see ``HARVEST_SHARE_VARIANTS``), which is what makes the
+        capacity and the invoices comparable between the seasons.
+        """
+        mandate_reference = MandateReferenceProvider.get_or_create_mandate_reference(
+            member, cache=cache
+        )
+        notice_period_duration = get_parameter_value(
+            ParameterKeys.SUBSCRIPTION_DEFAULT_NOTICE_PERIOD, cache=cache
+        )
+        notice_period_unit = get_parameter_value(
+            ParameterKeys.SUBSCRIPTION_DEFAULT_NOTICE_PERIOD_UNIT, cache=cache
+        )
+        subscriptions = []
+        for growing_period in growing_periods:
+            # A contract starts in a delivery week, not on an arbitrary day.
+            start_date = user_generator.get_contract_start_date(
+                reference_date=growing_period.start_date, growing_period=growing_period
+            )
+            subscriptions.append(
                 Subscription.objects.create(
                     member=member,
                     product=product,
@@ -484,60 +593,15 @@ class VierlandeGenerator:
                     quantity=1,
                     start_date=start_date,
                     end_date=growing_period.end_date,
-                    mandate_ref=MandateReferenceProvider.get_or_create_mandate_reference(
-                        member, cache=cache
-                    ),
+                    mandate_ref=mandate_reference,
                     admin_confirmed=user_generator.get_confirmation_datetime(
                         start_date, cache=cache
                     ),
-                    notice_period_duration=get_parameter_value(
-                        ParameterKeys.SUBSCRIPTION_DEFAULT_NOTICE_PERIOD, cache=cache
-                    ),
-                    notice_period_unit=get_parameter_value(
-                        ParameterKeys.SUBSCRIPTION_DEFAULT_NOTICE_PERIOD_UNIT,
-                        cache=cache,
-                    ),
+                    notice_period_duration=notice_period_duration,
+                    notice_period_unit=notice_period_unit,
                 )
-                cls._start_association_membership(
-                    member=member,
-                    membership_type_name=cls.MEMBERSHIP_TYPE_ORDENTLICH,
-                    start_date=start_date,
-                    cache=cache,
-                )
-                user_generator.assign_random_payment_rhythm(
-                    member=member,
-                    cache=cache,
-                    actor=member,
-                    random_generator=random_generator,
-                )
-                members_with_sizes.append((member, size))
-                if random_generator.random() < 0.3:
-                    user_generator.generate_feedback_for_member(member)
-
-        for _ in range(user_count - share_member_count):
-            member = user_generator.create_member(
-                parsed_user=parsed_users[member_index], cache=cache, fake=fake
             )
-            member_index += 1
-            cls._start_association_membership(
-                member=member,
-                membership_type_name=cls.MEMBERSHIP_TYPE_FOERDER,
-                start_date=member.date_joined.date(),
-                cache=cache,
-            )
-            user_generator.assign_random_payment_rhythm(
-                member=member,
-                cache=cache,
-                actor=member,
-                random_generator=random_generator,
-            )
-
-        cls.link_members_to_pickup_location(members_with_sizes)
-
-        assign_member_numbers()
-        # The creation date of subscriptions is used when generating payments, so we
-        # have to set a realistic date.
-        Subscription.objects.update(created_at=F("start_date"))
+        return subscriptions
 
     @classmethod
     def _start_association_membership(
@@ -549,8 +613,28 @@ class VierlandeGenerator:
                 name=membership_type_name
             ),
             start_date=start_date,
-            actor=member,
+            actor=None,
             cache=cache,
+        )
+
+    @classmethod
+    def _assign_random_payment_rhythm(cls, user_generator, member: Member, cache: dict):
+        # A rhythm takes effect at the start of a rhythm period (see UserGenerator).
+        rhythm = random.choice(MemberPaymentRhythm.Rhythm.choices)[0]
+        reference_date = (
+            user_generator.get_random_date_in_range_biased_towards_lower_end(
+                lower_boundary=member.date_joined.date(),
+                upper_boundary=get_today(cache=cache),
+            )
+        )
+        MemberPaymentRhythmService.assign_payment_rhythm_to_member(
+            member=member,
+            rhythm=rhythm,
+            valid_from=MemberPaymentRhythmService.get_first_day_of_rhythm_period(
+                rhythm=rhythm, reference_date=reference_date, cache=cache
+            ),
+            cache=cache,
+            actor=member,
         )
 
     @classmethod

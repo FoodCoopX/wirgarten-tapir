@@ -35,7 +35,11 @@ from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
-from tapir.utils.shortcuts import get_timezone_aware_datetime, get_from_cache_or_compute
+from tapir.utils.shortcuts import (
+    get_from_cache_or_compute,
+    get_monday,
+    get_timezone_aware_datetime,
+)
 from tapir.wirgarten.constants import NO_DELIVERY
 from tapir.wirgarten.models import (
     Member,
@@ -102,7 +106,10 @@ class UserGenerator:
     @classmethod
     def generate_users_and_subscriptions(cls, organization: Organization):
         if organization == Organization.VIERLANDE:
-            VierlandeGenerator.generate_users_and_subscriptions(user_generator=cls)
+            # The Vierlande profile brings its own members and subscriptions.
+            VierlandeGenerator.generate_users_and_subscriptions(
+                user_generator=cls, organization=organization
+            )
             return
 
         user_count = cls.get_user_count(organization)
@@ -155,11 +162,26 @@ class UserGenerator:
         AutomaticSubscriptionRenewalService.renew_subscriptions_if_necessary()
 
     @classmethod
-    def create_member(cls, parsed_user, cache, fake, created_by_admin: bool = False):
+    def create_member(
+        cls,
+        parsed_user,
+        cache,
+        fake,
+        lower_boundary: datetime.date | None = None,
+        upper_boundary: datetime.date | None = None,
+    ) -> Member:
+        """A demo member; the join date lies between the given boundaries.
+
+        The boundaries default to the oldest growing period and today. A generator that
+        also bills older periods (the Vierlande profile subscribes every growing period)
+        passes earlier boundaries, so that the subscriptions of the oldest period are
+        valid from its first day.
+        """
         json_user = JsonUser.from_parsed_user(parsed_user)
         json_user.date_joined = get_timezone_aware_datetime(
             cls.get_random_date_in_range_biased_towards_lower_end(
-                cls.get_past_growing_period(cache).start_date, get_today(cache)
+                lower_boundary or cls.get_past_growing_period(cache).start_date,
+                upper_boundary or get_today(cache),
             ),
             datetime.time(hour=random.randint(0, 23), minute=random.randint(0, 59)),
         )
@@ -170,9 +192,9 @@ class UserGenerator:
             is_staff=is_superuser,
             is_active=True,
             date_joined=json_user.date_joined,
-            iban="" if created_by_admin else fake["de_DE"].iban(),
-            account_owner="" if created_by_admin else json_user.get_full_name(),
-            sepa_consent=None if created_by_admin else json_user.date_joined,
+            iban=fake["de_DE"].iban(),
+            account_owner=json_user.get_full_name(),
+            sepa_consent=json_user.date_joined,
             privacy_consent=json_user.date_joined,
             withdrawal_consent=json_user.date_joined,
         )
@@ -185,7 +207,6 @@ class UserGenerator:
             user=member,
             initial_password=member.email.split("@")[0],
         )
-
         return member
 
     @classmethod
@@ -203,12 +224,12 @@ class UserGenerator:
             member_without_subscriptions
             and random.random() < cls.CREATED_BY_ADMIN_PROBABILITY
         )
-        member = cls.create_member(
-            parsed_user=parsed_user,
-            cache=cache,
-            fake=fake,
-            created_by_admin=created_by_admin,
-        )
+        member = cls.create_member(parsed_user=parsed_user, cache=cache, fake=fake)
+        if created_by_admin:
+            member.iban = ""
+            member.account_owner = ""
+            member.sepa_consent = None
+            member.save(update_fields=["iban", "account_owner", "sepa_consent"])
 
         min_coop_shares = 0
         if not member_without_subscriptions:
@@ -240,36 +261,41 @@ class UserGenerator:
         ):
             return
 
-        cls.assign_random_payment_rhythm(member=member, cache=cache, actor=None)
-
-    @classmethod
-    def assign_random_payment_rhythm(
-        cls, member: Member, cache: dict, actor, random_generator=None
-    ):
-        random_generator = random_generator or random
+        # A rhythm takes effect at the start of a rhythm period: a random day in the middle would
+        # make its period overlap the default rhythm's periods before it, and the invoices of the
+        # two rhythms would cover the same days.
+        rhythm = random.choice(MemberPaymentRhythm.Rhythm.choices)[0]
+        reference_date = cls.get_random_date_in_range_biased_towards_lower_end(
+            lower_boundary=member.date_joined.date(),
+            upper_boundary=get_today(cache=cache),
+        )
         MemberPaymentRhythmService.assign_payment_rhythm_to_member(
             member=member,
-            rhythm=random_generator.choice(MemberPaymentRhythm.Rhythm.choices)[0],
-            valid_from=cls.get_random_date_in_range_biased_towards_lower_end(
-                lower_boundary=member.date_joined.date(),
-                upper_boundary=get_today(cache=cache),
-                random_generator=random_generator,
+            rhythm=rhythm,
+            valid_from=MemberPaymentRhythmService.get_first_day_of_rhythm_period(
+                rhythm=rhythm, reference_date=reference_date, cache=cache
             ),
             cache=cache,
-            actor=actor,
+            actor=None,
         )
 
     @classmethod
     def get_random_date_in_range_biased_towards_lower_end(
-        cls,
-        lower_boundary: datetime.date,
-        upper_boundary: datetime.date,
-        random_generator=None,
+        cls, lower_boundary: datetime.date, upper_boundary: datetime.date
     ):
-        random_generator = random_generator or random
         nb_days_range = (upper_boundary - lower_boundary).days
-        nb_days = min([random_generator.randint(0, nb_days_range) for _ in range(3)])
+        nb_days = min([random.randint(0, nb_days_range) for _ in range(3)])
         return lower_boundary + datetime.timedelta(days=nb_days)
+
+    @staticmethod
+    def get_contract_start_date(
+        reference_date: datetime.date, growing_period: GrowingPeriod
+    ) -> datetime.date:
+        """The first delivery week Monday in the growing period at or after the reference date."""
+        start_date = get_monday(reference_date)
+        if start_date < growing_period.start_date:
+            start_date += datetime.timedelta(weeks=1)
+        return start_date
 
     @classmethod
     def create_subscriptions_for_member(
@@ -569,10 +595,22 @@ class UserGenerator:
 
         shares = max(1, shares)
 
+        # The real flows validate a coop share purchase at a contract start: either the end of the
+        # earliest trial period or the next delivery week Monday. The demo uses the member's first
+        # contract start, or the Monday of the join week for members without a contract.
+        shares_valid_at = (
+            Subscription.objects.filter(member=member)
+            .order_by("start_date")
+            .values_list("start_date", flat=True)
+            .first()
+        )
+        if shares_valid_at is None:
+            shares_valid_at = get_monday(member.date_joined.date())
+
         CoopSharePurchaseHandler.buy_cooperative_shares(
             quantity=shares,
             member=member,
-            shares_valid_at=member.date_joined.date(),
+            shares_valid_at=shares_valid_at,
             cache=cache,
             actor=None,
             pay_in_instalments=False,
