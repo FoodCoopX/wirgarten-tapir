@@ -12,7 +12,9 @@ from tapir.bidding_round.models import (
     Bid,
     BiddingRound,
     BiddingRoundCreatedSubscription,
-    BiddingRoundProductPrice,
+)
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
 )
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
@@ -212,15 +214,14 @@ class ContractCreator:
         higher, it wins. The per-share amount is scaled to the product's share size and
         frozen on the link, so later round changes cannot move the contract's price.
         """
-        price = BiddingRoundProductPrice.objects.filter(
-            round=bidding_round,
-            product=product,
-        ).first()
+        reference_value = BiddingRoundReferenceValueService.get_reference_value(
+            bidding_round, product, cache
+        )
         rate = BiddingRoundStatsService.build_non_bidder_rate_per_share(
             bidding_round, cache
         )
-        if price is not None and price.reference_value is not None:
-            rate = max(price.reference_value, rate)
+        if reference_value is not None:
+            rate = max(reference_value, rate)
         size = BiddingRoundStatsService.get_product_size(product, bidding_round, cache)
         return (rate * size).quantize(Decimal("0.0001"))
 

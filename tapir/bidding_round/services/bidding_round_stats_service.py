@@ -12,6 +12,9 @@ from tapir.bidding_round.serializers import RoundResultsResponseSerializer
 from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
     BiddingRoundDeliveryChargeService,
 )
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
 from tapir.bidding_round.services.product_size_service import ProductSizeService
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
@@ -164,10 +167,6 @@ class BiddingRoundStatsService:
 
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
         product_type_id = bidding_round.product_type_id
-        prices_by_product_id = {
-            price.product_id: price
-            for price in BiddingRoundProductPrice.objects.filter(round=bidding_round)
-        }
         try:
             renewing_subscriptions = AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
                 reference_date=bidding_round.growing_period.start_date,
@@ -182,11 +181,11 @@ class BiddingRoundStatsService:
                 continue
             if subscription.product.type_id != product_type_id:
                 continue
-            price = prices_by_product_id.get(subscription.product_id)
-            reference_value = (
-                price.reference_value if price is not None else Decimal("0")
-            )
-            monthly = (reference_value or Decimal("0")) * subscription.quantity
+            reference_value = BiddingRoundReferenceValueService.get_reference_value(
+                bidding_round, subscription.product, cache
+            ) or Decimal("0")
+            size = cls.get_product_size(subscription.product, bidding_round, cache)
+            monthly = reference_value * size * subscription.quantity
             entry = result.setdefault(
                 subscription.member_id,
                 {
