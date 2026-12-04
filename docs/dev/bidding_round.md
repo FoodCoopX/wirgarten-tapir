@@ -560,6 +560,11 @@ period. Its capacity value does not filter the list, so a type that is connected
 evaluation then reports `0` available shares. Types without a `ProductCapacity` row are not offered
 and the modal links to the product configuration of the period instead.
 
+The form shows the reference value read-only, derived from the period's product price and frozen at
+the average lock. The product size is prefilled from `ProductPrice.size` and stays editable. Product
+types with a `custom` delivery cycle are not offered and are rejected by the validator, because their
+catalog price is per delivery and not monthly.
+
 ## Admin tools
 
 - **Confirm bids**: single or all, sets `admin_confirmed`.
