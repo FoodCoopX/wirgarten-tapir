@@ -75,6 +75,7 @@ TWO_PLACES = Decimal("0.01")
 
 PRODUCT_CATEGORY_TAX_RATE = ProductTaxCategory.TAX_RATE
 PRODUCT_CATEGORY_OUT_OF_SCOPE = ProductTaxCategory.OUT_OF_SCOPE
+OUT_OF_SCOPE_NO_EXCHANGE_REASON = "Nicht steuerbar (kein Leistungsaustausch)"
 
 ZERO_CATEGORY_OUT_OF_SCOPE = "O"
 ZERO_CATEGORY_EXEMPT = "E"
@@ -225,7 +226,7 @@ class InvoiceTaxService:
                 return cls._out_of_scope_segment(
                     start=range_start,
                     end=range_end,
-                    reason="Nicht steuerbar (kein Leistungsaustausch)",
+                    reason=OUT_OF_SCOPE_NO_EXCHANGE_REASON,
                     weight=Decimal(1),
                 )
             if regime == INVOICE_TAX_REGIME_SECTION_19:
@@ -516,7 +517,7 @@ class InvoiceTaxService:
                 cls._out_of_scope_segment(
                     start=range_start,
                     end=range_end,
-                    reason="Nicht steuerbar (kein Leistungsaustausch)",
+                    reason=OUT_OF_SCOPE_NO_EXCHANGE_REASON,
                     weight=weight,
                 )
             ]
@@ -602,55 +603,15 @@ class InvoiceTaxService:
 
         for interval_start, next_start in zip(boundaries, boundaries[1:]):
             interval_end = next_start - datetime.timedelta(days=1)
-            active_subscriptions = cls._get_active_subscriptions(
-                member=member, date=interval_start, cache=cache
+            category, rate, reason, code = cls._get_solidarity_interval_tax(
+                member=member,
+                payment=payment,
+                interval_start=interval_start,
+                regime=regime,
+                without_contract_category=without_contract_category,
+                configured_product_type=configured_product_type,
+                cache=cache,
             )
-            if payment.amount < 0 and len(active_subscriptions) == 0:
-                raise TapirImproperlyConfigured(
-                    f"Negative solidarity contribution of member {member.id} has no product "
-                    f"contract on {interval_start.isoformat()}."
-                )
-            if active_subscriptions:
-                categories = {
-                    subscription.product.type.tax_category
-                    for subscription in active_subscriptions
-                }
-                if categories == {PRODUCT_CATEGORY_OUT_OF_SCOPE}:
-                    category, rate, reason, code = (
-                        INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
-                        Decimal(0),
-                        "Nicht steuerbar (kein Leistungsaustausch)",
-                        VATEX_EU_O,
-                    )
-                elif regime == INVOICE_TAX_REGIME_SECTION_19:
-                    category = INVOICE_TAX_CATEGORY_EXEMPT
-                    rate = Decimal(0)
-                    reason = cls.get_section_19_exemption_reason(cache=cache)
-                    code = ""
-                else:
-                    rate = cls._get_solidarity_rate(
-                        active_subscriptions=active_subscriptions,
-                        configured_product_type=configured_product_type,
-                        date=interval_start,
-                        cache=cache,
-                    )
-                    category = (
-                        INVOICE_TAX_CATEGORY_STANDARD
-                        if rate > 0
-                        else INVOICE_TAX_CATEGORY_ZERO_RATED
-                    )
-                    reason, code = "", ""
-            else:
-                category, rate, reason, code = cls._map_zero_category(
-                    value=without_contract_category,
-                    cache=cache,
-                    out_of_scope_reason="Nicht steuerbar (Spende/echter Beitrag)",
-                    standard_rate_percent=get_parameter_value(
-                        key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
-                        cache=cache,
-                    ),
-                )
-
             day_weight = cls._get_solidarity_day_weight(
                 contributions=contributions,
                 day=interval_start,
@@ -666,16 +627,12 @@ class InvoiceTaxService:
                 )
                 continue
             if current_key is not None:
-                segments.append(
-                    InvoiceTaxSegment(
-                        start=current_start,
-                        end=current_end,
-                        tax_category=current_key[0],
-                        tax_rate=current_key[1],
-                        exemption_reason=current_key[2],
-                        exemption_reason_code=current_key[3],
-                        weight=current_weight,
-                    )
+                cls._append_segment(
+                    segments=segments,
+                    key=current_key,
+                    start=current_start,
+                    end=current_end,
+                    weight=current_weight,
                 )
             current_key = key
             current_start = interval_start
@@ -687,18 +644,94 @@ class InvoiceTaxService:
             )
 
         if current_key is not None:
-            segments.append(
-                InvoiceTaxSegment(
-                    start=current_start,
-                    end=current_end,
-                    tax_category=current_key[0],
-                    tax_rate=current_key[1],
-                    exemption_reason=current_key[2],
-                    exemption_reason_code=current_key[3],
-                    weight=current_weight,
-                )
+            cls._append_segment(
+                segments=segments,
+                key=current_key,
+                start=current_start,
+                end=current_end,
+                weight=current_weight,
             )
         return segments
+
+    @classmethod
+    def _get_solidarity_interval_tax(
+        cls,
+        member: Member,
+        payment: Payment,
+        interval_start: datetime.date,
+        regime: str,
+        without_contract_category: str,
+        configured_product_type: ProductType | None,
+        cache: dict,
+    ) -> tuple[str, Decimal, str, str]:
+        active_subscriptions = cls._get_active_subscriptions(
+            member=member, date=interval_start, cache=cache
+        )
+        if payment.amount < 0 and len(active_subscriptions) == 0:
+            raise TapirImproperlyConfigured(
+                f"Negative solidarity contribution of member {member.id} has no product "
+                f"contract on {interval_start.isoformat()}."
+            )
+        if active_subscriptions:
+            categories = {
+                subscription.product.type.tax_category
+                for subscription in active_subscriptions
+            }
+            if categories == {PRODUCT_CATEGORY_OUT_OF_SCOPE}:
+                return (
+                    INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
+                    Decimal(0),
+                    OUT_OF_SCOPE_NO_EXCHANGE_REASON,
+                    VATEX_EU_O,
+                )
+            if regime == INVOICE_TAX_REGIME_SECTION_19:
+                return (
+                    INVOICE_TAX_CATEGORY_EXEMPT,
+                    Decimal(0),
+                    cls.get_section_19_exemption_reason(cache=cache),
+                    "",
+                )
+            rate = cls._get_solidarity_rate(
+                active_subscriptions=active_subscriptions,
+                configured_product_type=configured_product_type,
+                date=interval_start,
+                cache=cache,
+            )
+            category = (
+                INVOICE_TAX_CATEGORY_STANDARD
+                if rate > 0
+                else INVOICE_TAX_CATEGORY_ZERO_RATED
+            )
+            return category, rate, "", ""
+        return cls._map_zero_category(
+            value=without_contract_category,
+            cache=cache,
+            out_of_scope_reason="Nicht steuerbar (Spende/echter Beitrag)",
+            standard_rate_percent=get_parameter_value(
+                key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+                cache=cache,
+            ),
+        )
+
+    @staticmethod
+    def _append_segment(
+        segments: list[InvoiceTaxSegment],
+        key: tuple[str, Decimal, str, str],
+        start: datetime.date,
+        end: datetime.date,
+        weight: Decimal,
+    ) -> None:
+        segments.append(
+            InvoiceTaxSegment(
+                start=start,
+                end=end,
+                tax_category=key[0],
+                tax_rate=key[1],
+                exemption_reason=key[2],
+                exemption_reason_code=key[3],
+                weight=weight,
+            )
+        )
 
     @classmethod
     def _get_solidarity_boundaries(
@@ -719,6 +752,36 @@ class InvoiceTaxService:
             if subscription.start_date <= range_end
             and (subscription.end_date is None or subscription.end_date >= range_start)
         ]
+        cls._add_solidarity_boundaries(
+            boundaries=boundaries,
+            subscriptions=subscriptions,
+            contributions=contributions,
+            range_start=range_start,
+            range_end=range_end,
+        )
+        product_types = {subscription.product.type for subscription in subscriptions}
+        if configured_product_type is not None:
+            product_types.add(configured_product_type)
+        cls._add_tax_rate_boundaries(
+            boundaries=boundaries,
+            product_types=product_types,
+            range_start=range_start,
+            range_end=range_end,
+            cache=cache,
+        )
+        cls._add_month_boundaries(
+            boundaries=boundaries, range_start=range_start, range_end=range_end
+        )
+        return sorted(boundaries)
+
+    @staticmethod
+    def _add_solidarity_boundaries(
+        boundaries: set[datetime.date],
+        subscriptions,
+        contributions,
+        range_start: datetime.date,
+        range_end: datetime.date,
+    ) -> None:
         for subscription in subscriptions:
             boundaries.add(max(subscription.start_date, range_start))
             if subscription.end_date is not None and subscription.end_date < range_end:
@@ -728,9 +791,14 @@ class InvoiceTaxService:
             if contribution.end_date < range_end:
                 boundaries.add(contribution.end_date + datetime.timedelta(days=1))
 
-        product_types = {subscription.product.type for subscription in subscriptions}
-        if configured_product_type is not None:
-            product_types.add(configured_product_type)
+    @staticmethod
+    def _add_tax_rate_boundaries(
+        boundaries: set[datetime.date],
+        product_types,
+        range_start: datetime.date,
+        range_end: datetime.date,
+        cache: dict,
+    ) -> None:
         for product_type in product_types:
             for rate in TapirCache.get_product_type_tax_rates(
                 product_type=product_type, cache=cache
@@ -738,11 +806,16 @@ class InvoiceTaxService:
                 if range_start < rate.valid_from <= range_end:
                     boundaries.add(rate.valid_from)
 
+    @staticmethod
+    def _add_month_boundaries(
+        boundaries: set[datetime.date],
+        range_start: datetime.date,
+        range_end: datetime.date,
+    ) -> None:
         month_start = get_first_of_next_month(range_start)
         while month_start <= range_end:
             boundaries.add(month_start)
             month_start = get_first_of_next_month(month_start)
-        return sorted(boundaries)
 
     @classmethod
     def _get_solidarity_day_weight(cls, contributions, day: datetime.date) -> Decimal:
@@ -794,22 +867,14 @@ class InvoiceTaxService:
             raise TapirImproperlyConfigured(
                 f"Delivery charge payment {payment.id} has no product contract."
             )
-        delivery_dates = (
-            MonthPaymentBuilderDeliveryCharges.get_billable_delivery_dates_in_range(
-                subscriptions=subscriptions,
-                range_start=range_start,
-                range_end=range_end,
-                cache=cache,
-            )
+        delivery_dates = cls._get_delivery_dates(
+            member=member,
+            payment=payment,
+            subscriptions=subscriptions,
+            range_start=range_start,
+            range_end=range_end,
+            cache=cache,
         )
-        delivery_dates = {
-            date
-            for date in delivery_dates
-            if MemberPickupLocationGetter.get_member_pickup_location_id_from_cache(
-                member_id=member.id, reference_date=date, cache=cache
-            )
-            == payment.pickup_location_id
-        }
         if len(delivery_dates) == 0:
             raise TapirImproperlyConfigured(
                 f"Delivery charge payment {payment.id} has no delivery dates at its pickup "
@@ -820,58 +885,118 @@ class InvoiceTaxService:
             key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, cache=cache
         )
         if delivery_charge_category != DELIVERY_CHARGE_TAX_CATEGORY_FOLLOW_PRODUCTS:
-            total_weight = sum(
-                (
-                    PickupLocationDeliveryChargeService.get_delivery_charge_at_date(
-                        pickup_location_id=payment.pickup_location_id,
-                        reference_date=date,
-                        cache=cache,
-                    )
-                    for date in delivery_dates
-                ),
-                Decimal(0),
-            )
-            if total_weight == 0:
-                raise TapirImproperlyConfigured(
-                    f"Delivery charge payment {payment.id} has no positive delivery charge "
-                    f"in its period."
-                )
-            if delivery_charge_category == DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE:
-                return [
-                    cls._out_of_scope_segment(
-                        start=range_start,
-                        end=range_end,
-                        reason="Nicht steuerbar (kein Leistungsaustausch)",
-                        weight=total_weight,
-                    )
-                ]
-            if delivery_charge_category == DELIVERY_CHARGE_TAX_CATEGORY_TAX_RATE:
-                rate = cls._validate_tax_rate_parameter(
-                    key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT,
+            return [
+                cls._get_fixed_delivery_charge_segment(
+                    payment=payment,
+                    delivery_dates=delivery_dates,
+                    delivery_charge_category=delivery_charge_category,
+                    range_start=range_start,
+                    range_end=range_end,
                     cache=cache,
                 )
-                if cls.get_tax_regime(cache=cache) == INVOICE_TAX_REGIME_SECTION_19:
-                    return [
-                        cls._exempt_segment(
-                            start=range_start,
-                            end=range_end,
-                            cache=cache,
-                            weight=total_weight,
-                        )
-                    ]
-                return [
-                    cls._standard_segment(
-                        start=range_start,
-                        end=range_end,
-                        rate=rate,
-                        weight=total_weight,
-                    )
-                ]
-            raise TapirImproperlyConfigured(
-                f"Unknown delivery charge tax category '{delivery_charge_category}'."
-            )
+            ]
+        return cls._get_per_date_delivery_charge_segments(
+            member=member,
+            payment=payment,
+            subscriptions=subscriptions,
+            delivery_dates=delivery_dates,
+            range_start=range_start,
+            range_end=range_end,
+            cache=cache,
+        )
 
-        regime = cls.get_tax_regime(cache=cache)
+    @staticmethod
+    def _get_delivery_dates(
+        member: Member,
+        payment: Payment,
+        subscriptions,
+        range_start: datetime.date,
+        range_end: datetime.date,
+        cache: dict,
+    ) -> set[datetime.date]:
+        delivery_dates = (
+            MonthPaymentBuilderDeliveryCharges.get_billable_delivery_dates_in_range(
+                subscriptions=subscriptions,
+                range_start=range_start,
+                range_end=range_end,
+                cache=cache,
+            )
+        )
+        return {
+            date
+            for date in delivery_dates
+            if MemberPickupLocationGetter.get_member_pickup_location_id_from_cache(
+                member_id=member.id, reference_date=date, cache=cache
+            )
+            == payment.pickup_location_id
+        }
+
+    @classmethod
+    def _get_fixed_delivery_charge_segment(
+        cls,
+        payment: Payment,
+        delivery_dates: set[datetime.date],
+        delivery_charge_category: str,
+        range_start: datetime.date,
+        range_end: datetime.date,
+        cache: dict,
+    ) -> InvoiceTaxSegment:
+        total_weight = sum(
+            (
+                PickupLocationDeliveryChargeService.get_delivery_charge_at_date(
+                    pickup_location_id=payment.pickup_location_id,
+                    reference_date=date,
+                    cache=cache,
+                )
+                for date in delivery_dates
+            ),
+            Decimal(0),
+        )
+        if total_weight == 0:
+            raise TapirImproperlyConfigured(
+                f"Delivery charge payment {payment.id} has no positive delivery charge "
+                f"in its period."
+            )
+        if delivery_charge_category == DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE:
+            return cls._out_of_scope_segment(
+                start=range_start,
+                end=range_end,
+                reason=OUT_OF_SCOPE_NO_EXCHANGE_REASON,
+                weight=total_weight,
+            )
+        if delivery_charge_category == DELIVERY_CHARGE_TAX_CATEGORY_TAX_RATE:
+            rate = cls._validate_tax_rate_parameter(
+                key=ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT,
+                cache=cache,
+            )
+            if cls.get_tax_regime(cache=cache) == INVOICE_TAX_REGIME_SECTION_19:
+                return cls._exempt_segment(
+                    start=range_start,
+                    end=range_end,
+                    cache=cache,
+                    weight=total_weight,
+                )
+            return cls._standard_segment(
+                start=range_start,
+                end=range_end,
+                rate=rate,
+                weight=total_weight,
+            )
+        raise TapirImproperlyConfigured(
+            f"Unknown delivery charge tax category '{delivery_charge_category}'."
+        )
+
+    @classmethod
+    def _get_per_date_delivery_charge_segments(
+        cls,
+        member: Member,
+        payment: Payment,
+        subscriptions,
+        delivery_dates: set[datetime.date],
+        range_start: datetime.date,
+        range_end: datetime.date,
+        cache: dict,
+    ) -> list[InvoiceTaxSegment]:
         product_categories = {
             subscription.product.type.tax_category for subscription in subscriptions
         }
@@ -880,11 +1005,11 @@ class InvoiceTaxService:
                 cls._out_of_scope_segment(
                     start=range_start,
                     end=range_end,
-                    reason="Nicht steuerbar (kein Leistungsaustausch)",
+                    reason=OUT_OF_SCOPE_NO_EXCHANGE_REASON,
                     weight=Decimal(1),
                 )
             ]
-        if regime == INVOICE_TAX_REGIME_SECTION_19:
+        if cls.get_tax_regime(cache=cache) == INVOICE_TAX_REGIME_SECTION_19:
             return [
                 cls._exempt_segment(
                     start=range_start,
@@ -894,6 +1019,7 @@ class InvoiceTaxService:
                 )
             ]
 
+        regime = cls.get_tax_regime(cache=cache)
         segments: list[InvoiceTaxSegment] = []
         current_key = None
         current_start = None
@@ -901,40 +1027,14 @@ class InvoiceTaxService:
         current_weight = Decimal(0)
         total_weight = Decimal(0)
 
-        regime = cls.get_tax_regime(cache=cache)
         for date in sorted(delivery_dates):
-            active_subscriptions = cls._get_active_subscriptions(
-                member=member, date=date, cache=cache
+            category, rate, reason, code = cls._get_delivery_charge_interval_tax(
+                member=member,
+                payment=payment,
+                date=date,
+                regime=regime,
+                cache=cache,
             )
-            if len(active_subscriptions) == 0:
-                raise TapirImproperlyConfigured(
-                    f"Delivery charge payment {payment.id} has no product contract on "
-                    f"{date.isoformat()}."
-                )
-            categories = {
-                subscription.product.type.tax_category
-                for subscription in active_subscriptions
-            }
-            if categories == {PRODUCT_CATEGORY_OUT_OF_SCOPE}:
-                category, rate = INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, Decimal(0)
-                reason, code = (
-                    "Nicht steuerbar (kein Leistungsaustausch)",
-                    VATEX_EU_O,
-                )
-            elif regime == INVOICE_TAX_REGIME_SECTION_19:
-                category, rate = INVOICE_TAX_CATEGORY_EXEMPT, Decimal(0)
-                reason = cls.get_section_19_exemption_reason(cache=cache)
-                code = ""
-            else:
-                rate = cls._get_highest_rate_from_subscriptions(
-                    subscriptions=active_subscriptions, date=date, cache=cache
-                )
-                category = (
-                    INVOICE_TAX_CATEGORY_STANDARD
-                    if rate > 0
-                    else INVOICE_TAX_CATEGORY_ZERO_RATED
-                )
-                reason, code = "", ""
             weight = PickupLocationDeliveryChargeService.get_delivery_charge_at_date(
                 pickup_location_id=payment.pickup_location_id,
                 reference_date=date,
@@ -947,16 +1047,12 @@ class InvoiceTaxService:
                 current_weight += weight
                 continue
             if current_key is not None:
-                segments.append(
-                    InvoiceTaxSegment(
-                        start=current_start,
-                        end=current_end,
-                        tax_category=current_key[0],
-                        tax_rate=current_key[1],
-                        exemption_reason=current_key[2],
-                        exemption_reason_code=current_key[3],
-                        weight=current_weight,
-                    )
+                cls._append_segment(
+                    segments=segments,
+                    key=current_key,
+                    start=current_start,
+                    end=current_end,
+                    weight=current_weight,
                 )
             current_key = key
             current_start = date
@@ -968,18 +1064,59 @@ class InvoiceTaxService:
                 f"period."
             )
         if current_key is not None:
-            segments.append(
-                InvoiceTaxSegment(
-                    start=current_start,
-                    end=current_end,
-                    tax_category=current_key[0],
-                    tax_rate=current_key[1],
-                    exemption_reason=current_key[2],
-                    exemption_reason_code=current_key[3],
-                    weight=current_weight,
-                )
+            cls._append_segment(
+                segments=segments,
+                key=current_key,
+                start=current_start,
+                end=current_end,
+                weight=current_weight,
             )
         return segments
+
+    @classmethod
+    def _get_delivery_charge_interval_tax(
+        cls,
+        member: Member,
+        payment: Payment,
+        date: datetime.date,
+        regime: str,
+        cache: dict,
+    ) -> tuple[str, Decimal, str, str]:
+        active_subscriptions = cls._get_active_subscriptions(
+            member=member, date=date, cache=cache
+        )
+        if len(active_subscriptions) == 0:
+            raise TapirImproperlyConfigured(
+                f"Delivery charge payment {payment.id} has no product contract on "
+                f"{date.isoformat()}."
+            )
+        categories = {
+            subscription.product.type.tax_category
+            for subscription in active_subscriptions
+        }
+        if categories == {PRODUCT_CATEGORY_OUT_OF_SCOPE}:
+            return (
+                INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
+                Decimal(0),
+                OUT_OF_SCOPE_NO_EXCHANGE_REASON,
+                VATEX_EU_O,
+            )
+        if regime == INVOICE_TAX_REGIME_SECTION_19:
+            return (
+                INVOICE_TAX_CATEGORY_EXEMPT,
+                Decimal(0),
+                cls.get_section_19_exemption_reason(cache=cache),
+                "",
+            )
+        rate = cls._get_highest_rate_from_subscriptions(
+            subscriptions=active_subscriptions, date=date, cache=cache
+        )
+        category = (
+            INVOICE_TAX_CATEGORY_STANDARD
+            if rate > 0
+            else INVOICE_TAX_CATEGORY_ZERO_RATED
+        )
+        return category, rate, "", ""
 
     @classmethod
     def _get_configured_segment(

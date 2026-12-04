@@ -66,6 +66,8 @@ export interface PatchedAssociationMembershipTypeRequest {
    * @memberof PatchedAssociationMembershipTypeRequest
    */
   isSupportingMembership?: boolean;
+  /**
+   *
    * @type {AssociationMembershipTypeTaxCategoryEnum}
    * @memberof PatchedAssociationMembershipTypeRequest
    */

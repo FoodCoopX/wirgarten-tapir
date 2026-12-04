@@ -21,7 +21,7 @@ def set_tax_category_from_parameter(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("configuration", "0007_tapirparameter_remove_field_required"),
-        ("wirgarten", "0165_payment_paid_on"),
+        ("wirgarten", "0166_payment_paid_on"),
     ]
 
     operations = [
