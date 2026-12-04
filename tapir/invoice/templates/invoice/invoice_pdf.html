@@ -104,10 +104,14 @@
         margin-top: 4mm;
         border-collapse: collapse;
       }
-      table.totals td { padding: 0.9mm 0; }
-      table.totals td.label { text-align: right; padding-right: 7mm; }
+      table.totals th, table.totals td { padding: 0.9mm 0; }
+      table.totals th.label {
+        text-align: right;
+        padding-right: 7mm;
+        font-weight: normal;
+      }
       table.totals td.number { text-align: right; }
-      table.totals tr.grand td {
+      table.totals tr.grand th, table.totals tr.grand td {
         font-weight: bold;
         border-top: 0.6pt solid #1a1a1a;
         padding-top: 1.6mm;
@@ -137,7 +141,7 @@
   </head>
   <body>
 
-    <table class="page-footer">
+    <table class="page-footer" role="presentation">
       <tr>
         <td class="left">
           <div class="name">{{ company.name }}</div>
@@ -161,7 +165,7 @@
     </table>
     {% organisation_logo_data_uri as logo_src %}
 
-    <table class="top">
+    <table class="top" role="presentation">
       <tr>
         <td class="left">
           <div class="address">
@@ -243,17 +247,17 @@
 
     <table class="totals">
       <tr>
-        <td class="label">Gesamtkosten Netto</td>
+        <th scope="row" class="label">Gesamtkosten Netto</th>
         <td class="number">{{ totals.net|floatformat:2 }} €</td>
       </tr>
       {% for group in tax_groups %}
         <tr>
-          <td class="label">zzgl. {{ group.tax_rate|floatformat:2 }} % MwSt</td>
+          <th scope="row" class="label">zzgl. {{ group.tax_rate|floatformat:2 }} % MwSt</th>
           <td class="number">{{ group.tax|floatformat:2 }} €</td>
         </tr>
       {% endfor %}
       <tr class="grand">
-        <td class="label">Gesamtkosten</td>
+        <th scope="row" class="label">Gesamtkosten</th>
         <td class="number">{{ totals.gross|floatformat:2 }} €</td>
       </tr>
     </table>
