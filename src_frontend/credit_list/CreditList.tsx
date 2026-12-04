@@ -103,7 +103,7 @@ const CreditList: React.FC = () => {
                   {selectedIds.size > 0 && (
                     <TapirButton
                       variant="primary"
-                      text={`${selectedIds.size} als beglichen markieren`}
+                      text={`${selectedIds.size} als ausgezahlt markieren`}
                       icon="check_circle"
                       onClick={markSelectedCreditsAsSettled}
                     />
@@ -166,7 +166,7 @@ const CreditList: React.FC = () => {
                       <Form.Check
                         type="checkbox"
                         id="showAllCredits"
-                        label="Bereits beglichene Gutschriften anzeigen"
+                        label="Bereits ausgezahlte Gutschriften anzeigen"
                         checked={showAll}
                         onChange={(e) => setShowAll(e.target.checked)}
                       />

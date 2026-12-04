@@ -1,5 +1,4 @@
-"""The settings of an invoice that live next to the member: the SEPA mandate reference and the
-company address.
+"""The settings of an invoice that live next to the member: the company address.
 
 Note the site address convention: ``SITE_CITY`` holds "post code and city" in one value, so the
 post code is split off here instead of introducing a second parameter that would duplicate it.

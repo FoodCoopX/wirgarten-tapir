@@ -15,6 +15,7 @@ class TestInvoiceParameters(TapirIntegrationTest):
         expected_keys = [
             ParameterKeys.INVOICE_ENABLED,
             ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
+            ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
             ParameterKeys.INVOICE_NUMBER_PREFIX,
             ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH,
             ParameterKeys.INVOICE_NUMBER_START_VALUE,
@@ -24,6 +25,9 @@ class TestInvoiceParameters(TapirIntegrationTest):
             ParameterKeys.INVOICE_PDF_INTRO_TEXT,
             ParameterKeys.INVOICE_PDF_FOOTER_TEXT,
             ParameterKeys.INVOICE_PDF_PAYMENT_TERMS_TEXT,
+            ParameterKeys.INVOICE_PDF_CREDIT_TITLE,
+            ParameterKeys.INVOICE_PDF_CREDIT_INTRO_TEXT,
+            ParameterKeys.INVOICE_PDF_CREDIT_PAYMENT_TERMS_TEXT,
             ParameterKeys.INVOICE_VAT_ID,
             ParameterKeys.INVOICE_TAX_NUMBER,
         ]
@@ -54,6 +58,14 @@ class TestInvoiceParameters(TapirIntegrationTest):
         self.assertEqual(
             "RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
             get_parameter_value(key=ParameterKeys.INVOICE_NUMBER_PREFIX, cache={}),
+        )
+
+    def test_invoiceCreditNoteNumberPrefix_defaultPattern(self):
+        self.assertEqual(
+            "GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX, cache={}
+            ),
         )
 
     def test_invoiceNumberZeroPadLength_defaultIsFour(self):

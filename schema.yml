@@ -4767,6 +4767,43 @@ paths:
       responses:
         '204':
           description: No response body
+        '409':
+          description: The document is sent or has a credit note; cancel it instead.
+  /invoices/{invoice_id}/cancel:
+    post:
+      operationId: invoices_cancel_create
+      description: Cancels a document, optionally with the credit note that corrects
+        it.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
   /invoices/{invoice_id}/recreate:
     post:
       operationId: invoices_recreate_create
@@ -14162,6 +14199,13 @@ components:
       - period_end
       - period_start
       - purpose
+    InvoiceCancelRequestRequest:
+      type: object
+      properties:
+        create_credit_note:
+          type: boolean
+          default: false
+          description: Create the credit note that corrects the cancelled document.
     InvoiceItem:
       type: object
       properties:
@@ -18300,11 +18344,13 @@ components:
       - product_contracts
       - association_membership
       - coop_shares
+      - credits
       type: string
       description: |-
         * `product_contracts` - Produktverträge und laufende Beiträge
         * `association_membership` - Vereinsbeiträge
         * `coop_shares` - Genossenschaftsanteile
+        * `credits` - Rechnungsgutschriften
     RecipientRequest:
       type: object
       properties:

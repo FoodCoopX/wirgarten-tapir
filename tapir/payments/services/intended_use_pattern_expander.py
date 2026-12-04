@@ -8,9 +8,11 @@ from tapir.coop.services.member_number_service import MemberNumberService
 from tapir.deliveries.models import Joker
 from tapir.deliveries.services.joker_value_service import JokerValueService
 from tapir.payments.config import IntendedUseTokens
+from tapir.payments.models import MemberCredit
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
+from tapir.payments.services.sepa_xml_base import SepaXmlGeneratorBase
 from tapir.payments.types import TokenReplacers, ExpandedIntendedUse
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -23,6 +25,7 @@ from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import Payment, Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import format_date, format_currency
+from tapir.wirgarten.templatetags.wirgarten import format_month_and_year
 
 
 class IntendedUsePatternExpander:
@@ -274,11 +277,7 @@ class IntendedUsePatternExpander:
 
     @staticmethod
     def _sanitize_as_in_export(intended_use: str) -> str:
-        from tapir.payments.services.pain_008_xml_string_generator import (
-            Pain008XmlStringGenerator,
-        )
-
-        return Pain008XmlStringGenerator.sanitize_text(intended_use)
+        return SepaXmlGeneratorBase.sanitize_text(intended_use)
 
     @classmethod
     def _apply_replacements_for_line(
@@ -330,6 +329,36 @@ class IntendedUsePatternExpander:
             ),
             IntendedUseTokens.DATES_OF_JOKERS: lambda: " - ".join(
                 [format_date(joker.date) for joker in jokers]
+            ),
+        }
+
+        return cls._fit_to_max_length(
+            cls._apply_replacements(
+                pattern, replacements, token_value_overrides=token_value_overrides
+            )
+        )
+
+    @classmethod
+    def expand_pattern_credit_payout(
+        cls,
+        pattern: str,
+        payment: Payment,
+        cache: dict,
+        token_value_overrides: dict[str, str] | None = None,
+    ) -> ExpandedIntendedUse:
+        if token_value_overrides is None:
+            token_value_overrides = {}
+
+        member = payment.mandate_ref.member
+        replacements = cls._get_common_token_replacers(member=member, cache=cache) | {
+            IntendedUseTokens.CREDIT_PAYOUT_MONTH: lambda: format_month_and_year(
+                payment.due_date
+            ),
+            IntendedUseTokens.CREDIT_PAYOUT_YEAR: lambda: str(payment.due_date.year),
+            IntendedUseTokens.CREDIT_PAYOUT_DESCRIPTION: lambda: ", ".join(
+                purpose
+                for purpose in (getattr(payment, "credit_purposes", []) or [])
+                if purpose != MemberCredit.PLACEHOLDER_PURPOSE
             ),
         }
 

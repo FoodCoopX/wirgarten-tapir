@@ -1,4 +1,4 @@
-{% load wirgarten %} Gutschrift als beglichen markiert: <br />
+{% load wirgarten %} Gutschrift ausgezahlt: <br />
 <ul>
   {% for key, value in values %} {% if key == "settled_on" %}
     <li>{{ value|format_date }}</li>

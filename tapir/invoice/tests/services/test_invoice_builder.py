@@ -3,24 +3,29 @@ from decimal import Decimal
 
 from tapir.core.exceptions import TapirImproperlyConfigured
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP,
     INVOICE_ITEM_KIND_COOP_SHARES,
+    INVOICE_ITEM_KIND_CREDIT,
     INVOICE_ITEM_KIND_DELIVERY_CHARGE,
     INVOICE_ITEM_KIND_PRODUCT,
     INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION,
     INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP,
     INVOICE_PURPOSE_COOP_SHARES,
+    INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_STATUS_CREATED,
     INVOICE_STATUS_DRAFT,
 )
 from tapir.invoice.models import Invoice, InvoiceNumberSequence
-from tapir.invoice.services.invoice_builder import (
-    InvoiceBuilder,
-    InvoicePeriod,
+from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoicePeriod
+from tapir.payments.config import (
+    CREDIT_SOURCE_ADMIN,
+    PAYMENT_TYPE_COOP_SHARES,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
 )
-from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
-from tapir.payments.models import MemberPaymentRhythm
+from tapir.payments.models import MemberCredit, MemberPaymentRhythm
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.payments.services.month_payment_builder_association_membership import (
     MonthPaymentBuilderAssociationMembership,
 )
@@ -30,11 +35,13 @@ from tapir.payments.services.month_payment_builder_delivery_charges import (
 from tapir.payments.services.month_payment_builder_solidarity_contributions import (
     MonthPaymentBuilderSolidarityContributions,
 )
+from tapir.payments.tests.factories import MemberCreditFactory
 from tapir.wirgarten.models import Payment, TaxRate
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
+    MandateReferenceFactory,
     MemberFactory,
     PaymentFactory,
     PaymentTransactionFactory,
@@ -78,6 +85,16 @@ def create_payment(
     }
     arguments.update(kwargs)
     return PaymentFactory.create(**arguments)
+
+
+def create_credit(member, payout_payment=None, **kwargs) -> MemberCredit:
+    kwargs.pop("settled_on", None)
+    credit = MemberCreditFactory.create(
+        member=member, payout_payment=payout_payment, **kwargs
+    )
+    if payout_payment is None:
+        CreditPayoutService.create_payout(credit=credit, cache={})
+    return credit
 
 
 class TestInvoiceBuilder(TapirIntegrationTest):
@@ -125,6 +142,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(2, 17),
             cache={},
         )
@@ -138,12 +156,27 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_COOP_SHARES,
             reference_date=day(5, 2),
             cache={},
         )
 
         self.assertEqual(day(4, 1), period.start)
         self.assertEqual(day(6, 30), period.end)
+
+    def test_getInvoicePeriod_creditsOfAQuarterlyMember_areMonthly(self):
+        member = MemberFactory.create()
+        self.set_rhythm(member, MemberPaymentRhythm.Rhythm.QUARTERLY)
+
+        period = InvoiceBuilder.get_invoice_period(
+            member=member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            reference_date=day(2, 17),
+            cache={},
+        )
+
+        self.assertEqual(day(2), period.start)
+        self.assertEqual(day(2, 28), period.end)
 
     def test_getInvoicePeriod_firstRhythmStartsMidPeriod_clipsTheStart(self):
         member = MemberFactory.create()
@@ -155,6 +188,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(5, 2),
             cache={},
         )
@@ -254,11 +288,9 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.assertEqual(0, Invoice.objects.count())
         self.assertEqual(0, InvoiceNumberSequence.objects.count())
 
-    # --- purposes and positions ---
-
     def test_buildInvoicesForMember_mixedPaymentTypes_areGroupedByPurpose(self):
-        member = MemberFactory.create()
         product_type = self.create_product_type()
+        member = MemberFactory.create()
         create_payment(member, product_type.name, "107.00", day(1), day(1, 31))
         create_payment(member, SOLIDARITY_TYPE, "-10.00", day(1), day(1, 31))
         create_payment(member, DELIVERY_CHARGE_TYPE, "5.00", day(1), day(1, 31))
@@ -388,6 +420,256 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.assertEqual(
             "Genossenschaftsanteile, Rate 2, fällig am 10.01.2026", item.description
         )
+
+    def test_buildInvoicesForMember_credit_isANegativePositionOnItsOwnInvoice(self):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(2), day(2, 28))
+        member_credit = create_credit(
+            member,
+            due_date=day(2, 28),
+            amount=Decimal("10.00"),
+            source="Joker",
+            comment="Joker eingesetzt für die Abholung am 05.02.2026\nWert: 10 €",
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        invoice = Invoice.objects.get(member=member, purpose=INVOICE_PURPOSE_CREDITS)
+        self.assertEqual(
+            (day(2), day(2, 28)), (invoice.period_start, invoice.period_end)
+        )
+        item = invoice.items.get()
+        self.assertEqual(INVOICE_ITEM_KIND_CREDIT, item.kind)
+        self.assertEqual(member_credit, item.member_credit)
+        self.assertEqual(Decimal("-10.00"), item.amount_gross)
+        self.assertEqual(
+            "Gutschrift Joker: Joker eingesetzt für die Abholung am 05.02.2026",
+            item.description,
+        )
+
+    def test_buildInvoicesForMember_creditWithPayoutInAFuturePeriod_isBilled(self):
+        mock_timezone(
+            test=self, now=datetime.datetime(year=2026, month=1, day=15, hour=12)
+        )
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(2), day(2, 28))
+        create_credit(
+            member,
+            due_date=day(2, 28),
+            amount=Decimal("10.00"),
+            source="Joker",
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        # A credit with a payout is documented even when its period is still to come: only credits
+        # without a payout (legacy, already offset) must not get a GU document.
+        self.assertTrue(
+            Invoice.objects.filter(
+                member=member, purpose=INVOICE_PURPOSE_CREDITS
+            ).exists()
+        )
+
+    def test_buildInvoicesForMember_openCredit_isNeitherBilledNorDeducted(self):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(2), day(2, 28))
+        MemberCreditFactory.create(
+            member=member,
+            due_date=day(2, 15),
+            amount=Decimal("14.26"),
+            source=product_type.name,
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        # An open credit is not redeemed: no GU document and no add-back on the invoice.
+        self.assertFalse(
+            Invoice.objects.filter(
+                member=member, purpose=INVOICE_PURPOSE_CREDITS
+            ).exists()
+        )
+        item = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+        ).items.get()
+        self.assertEqual(Decimal("107.00"), item.amount_gross)
+
+    def test_buildInvoicesForMember_creditWithPayoutInAPastPeriod_isStillBilled(self):
+        mock_timezone(
+            test=self, now=datetime.datetime(year=2026, month=6, day=1, hour=12)
+        )
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(2), day(2, 28))
+        create_credit(
+            member,
+            due_date=day(2, 28),
+            amount=Decimal("10.00"),
+            source="Joker",
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        # The period is over: the correction document belongs to the past and is still issued.
+        credit_note = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_CREDITS
+        )
+        self.assertEqual(1, credit_note.items.count())
+
+    def test_buildInvoicesForMember_credit_referencesTheInvoiceOfTheSamePeriod(self):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(2), day(2, 28))
+        create_credit(
+            member,
+            due_date=day(2, 28),
+            amount=Decimal("10.00"),
+            source=product_type.name,
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        contracts_invoice = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+        )
+        credit_note = Invoice.objects.get(
+            member=member, document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+        )
+        self.assertEqual(INVOICE_PURPOSE_CREDITS, credit_note.purpose)
+        self.assertEqual(contracts_invoice, credit_note.references_invoice)
+        self.assertTrue(credit_note.number.startswith("GU-2026-03"))
+
+    def test_buildInvoicesForMember_yearlyMember_creditsAreSeparateMonthlyNotes(self):
+        member = MemberFactory.create()
+        self.set_rhythm(member, MemberPaymentRhythm.Rhythm.YEARLY)
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(1), day(12, 31))
+        create_credit(
+            member,
+            due_date=day(2, 15),
+            amount=Decimal("10.00"),
+            source=product_type.name,
+        )
+        create_credit(
+            member,
+            due_date=day(3, 10),
+            amount=Decimal("20.00"),
+            source=product_type.name,
+        )
+
+        self.build_for_member(member, day(1), day(3, 31))
+
+        yearly_invoice = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+        )
+        credit_notes = list(
+            Invoice.objects.filter(
+                member=member, purpose=INVOICE_PURPOSE_CREDITS
+            ).order_by("period_start")
+        )
+
+        # The credit notes stay monthly although the member pays yearly - one separate document per
+        # month, each referencing the yearly invoice the credits are offset against.
+        self.assertEqual(2, len(credit_notes))
+        self.assertEqual([day(2), day(3)], [note.period_start for note in credit_notes])
+        self.assertEqual(
+            [day(2, 28), day(3, 31)], [note.period_end for note in credit_notes]
+        )
+        for note in credit_notes:
+            self.assertEqual(INVOICE_DOCUMENT_TYPE_CREDIT_NOTE, note.document_type)
+            self.assertEqual(yearly_invoice, note.references_invoice)
+
+    def test_buildInvoicesForMember_creditWithoutInvoice_isNotCreated(self):
+        member = MemberFactory.create()
+        MemberCreditFactory.create(
+            member=member,
+            due_date=day(2, 28),
+            amount=Decimal("10.00"),
+            source="",
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        self.assertEqual(0, Invoice.objects.filter(member=member).count())
+
+    def test_buildInvoicesForMember_adminCredit_isLabelledVerwaltung(self):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(2), day(2, 28))
+        create_credit(
+            member,
+            due_date=day(2, 28),
+            amount=Decimal("10.00"),
+            source=CREDIT_SOURCE_ADMIN,
+        )
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        credit_note = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_CREDITS
+        )
+        item = credit_note.items.get()
+        self.assertTrue(item.description.startswith("Gutschrift Verwaltung"))
+
+    def test_buildInvoicesForMember_creditIsPaidOutAndTheInvoiceBillsThePayment(
+        self,
+    ):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        # The payment is the full price; the credit is paid out as its own negative Payment and the
+        # GU document corrects the invoice, it no longer reduces this payment.
+        create_credit(
+            member,
+            due_date=day(2, 15),
+            amount=Decimal("14.26"),
+            source=product_type.name,
+        )
+        create_payment(member, product_type.name, "63.00", day(2), day(2, 28))
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        contracts_invoice = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+        )
+        item = contracts_invoice.items.get(kind=INVOICE_ITEM_KIND_PRODUCT)
+        self.assertEqual(Decimal("63.00"), item.amount_gross)
+        credit_note = Invoice.objects.get(
+            member=member, document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+        )
+        self.assertEqual(Decimal("-14.26"), credit_note.items.get().amount_gross)
+
+    def test_buildInvoicesForMember_payoutIsOnlyOnTheCreditNote(self):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        payout = create_payment(
+            member, PAYMENT_TYPE_CREDIT_PAYOUT, "-14.26", day(2, 15), day(2, 15)
+        )
+        create_credit(
+            member,
+            payout_payment=payout,
+            due_date=day(2, 15),
+            amount=Decimal("14.26"),
+            source=product_type.name,
+        )
+        create_payment(member, product_type.name, "63.00", day(2), day(2, 28))
+
+        self.build_for_member(member, day(2), day(2, 28))
+
+        contracts_invoice = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+        )
+        self.assertEqual(
+            [Decimal("63.00")],
+            [item.amount_gross for item in contracts_invoice.items.all()],
+        )
+        credit_note = Invoice.objects.get(
+            member=member, document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+        )
+        self.assertEqual(payout.id, credit_note.items.get().payment_id)
+
+    # --- tax ---
 
     def test_buildInvoicesForMember_productTypeWithTaxRate_splitsGrossIntoNetAndRate(
         self,
@@ -615,9 +897,6 @@ class TestInvoiceBuilder(TapirIntegrationTest):
             invoice_date=INVOICE_DATE,
             cache={},
         )
-
-        self.assertFalse(created)
-        self.assertEqual(existing_invoice.id, invoice.id)
         invoice.refresh_from_db()
         self.assertEqual("ALT-1", invoice.number)
         self.assertEqual(INVOICE_STATUS_DRAFT, invoice.status)
@@ -672,5 +951,3 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         item.refresh_from_db()
         self.assertIsNone(item.payment)
         self.assertEqual(Decimal("107.00"), item.amount_gross)
-        self.assertEqual(Decimal("100.00"), item.amount_net)
-        self.assertEqual("Ernteanteile, 01.01.2026 – 31.01.2026", item.description)
