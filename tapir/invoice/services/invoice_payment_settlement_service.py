@@ -93,36 +93,44 @@ class InvoicePaymentSettlementService:
             payment = payments.get(row["payment_id"])
             if payment is None:
                 continue
-            if cls._is_shared(payment=payment, invoice=invoice):
-                raise InvoiceSettlementBlocked(SETTLEMENT_BLOCK_REASON_PAYMENT_SHARED)
-
-            if cls._is_exported(payment):
-                plan.refund_total += share
-                plan.exported_payment_ids.add(payment.id)
-                plan.refunded_item_ids.update(
-                    InvoiceItem.objects.filter(
-                        invoice=invoice, payment_id=payment.id
-                    ).values_list("id", flat=True)
-                )
-                plan.settlements.append(
-                    PaymentSettlement(
-                        payment=payment, share=share, action=ACTION_REFUND
-                    )
-                )
-                continue
-
-            new_amount = payment.amount - share
-            if new_amount < 0:
-                raise InvoiceSettlementBlocked(SETTLEMENT_BLOCK_REASON_NEGATIVE_BALANCE)
-            plan.settlements.append(
-                PaymentSettlement(
-                    payment=payment,
-                    share=share,
-                    action=(ACTION_DELETE if new_amount == 0 else ACTION_REDUCE),
-                    new_amount=new_amount,
-                )
+            cls._add_settlement_for_share(
+                plan=plan, payment=payment, share=share, invoice=invoice
             )
         return plan
+
+    @classmethod
+    def _add_settlement_for_share(
+        cls,
+        plan: PaymentSettlementPlan,
+        payment: Payment,
+        share: Decimal,
+        invoice: Invoice,
+    ) -> None:
+        if cls._is_shared(payment=payment, invoice=invoice):
+            raise InvoiceSettlementBlocked(SETTLEMENT_BLOCK_REASON_PAYMENT_SHARED)
+        if cls._is_exported(payment):
+            plan.refund_total += share
+            plan.exported_payment_ids.add(payment.id)
+            plan.refunded_item_ids.update(
+                InvoiceItem.objects.filter(
+                    invoice=invoice, payment_id=payment.id
+                ).values_list("id", flat=True)
+            )
+            plan.settlements.append(
+                PaymentSettlement(payment=payment, share=share, action=ACTION_REFUND)
+            )
+            return
+        new_amount = payment.amount - share
+        if new_amount < 0:
+            raise InvoiceSettlementBlocked(SETTLEMENT_BLOCK_REASON_NEGATIVE_BALANCE)
+        plan.settlements.append(
+            PaymentSettlement(
+                payment=payment,
+                share=share,
+                action=(ACTION_DELETE if new_amount == 0 else ACTION_REDUCE),
+                new_amount=new_amount,
+            )
+        )
 
     @classmethod
     def apply(cls, plan: PaymentSettlementPlan) -> None:
