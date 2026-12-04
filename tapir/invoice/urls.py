@@ -58,4 +58,5 @@ urlpatterns = [
         name="invoice_cancel",
     ),
     path("<str:invoice_id>", views.InvoiceDeleteView.as_view(), name="invoice_delete"),
+    path("api/list", views.InvoiceListApiView.as_view(), name="invoice_api_list"),
 ]
