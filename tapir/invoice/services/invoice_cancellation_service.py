@@ -78,6 +78,8 @@ class InvoiceCancellationService:
                 cache=cache,
                 document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
             ),
+            tax_regime=invoice.tax_regime,
+            tax_note=invoice.tax_note,
             status=INVOICE_STATUS_CREATED,
         )
         InvoiceItem.objects.bulk_create(

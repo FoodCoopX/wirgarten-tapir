@@ -14,6 +14,11 @@
 
 import type { AssociationMembershipTypePrice } from "./AssociationMembershipTypePrice";
 import { AssociationMembershipTypePriceFromJSON } from "./AssociationMembershipTypePrice";
+import type { AssociationMembershipTypeTaxCategoryEnum } from "./AssociationMembershipTypeTaxCategoryEnum";
+import {
+  AssociationMembershipTypeTaxCategoryEnumFromJSON,
+  AssociationMembershipTypeTaxCategoryEnumToJSON,
+} from "./AssociationMembershipTypeTaxCategoryEnum";
 
 /**
  *
@@ -87,6 +92,12 @@ export interface AssociationMembershipType {
    * @memberof AssociationMembershipType
    */
   isSupportingMembership?: boolean;
+  /**
+   *
+   * @type {AssociationMembershipTypeTaxCategoryEnum}
+   * @memberof AssociationMembershipType
+   */
+  taxCategory?: AssociationMembershipTypeTaxCategoryEnum;
 }
 
 /**
@@ -147,6 +158,12 @@ export function AssociationMembershipTypeFromJSONTyped(
       json["is_supporting_membership"] == null
         ? undefined
         : json["is_supporting_membership"],
+    taxCategory:
+      json["tax_category"] == null
+        ? undefined
+        : AssociationMembershipTypeTaxCategoryEnumFromJSON(
+            json["tax_category"],
+          ),
   };
 }
 
@@ -175,5 +192,8 @@ export function AssociationMembershipTypeToJSONTyped(
     order_in_bestell_wizard: value["orderInBestellWizard"],
     hidden_in_bestell_wizard: value["hiddenInBestellWizard"],
     is_supporting_membership: value["isSupportingMembership"],
+    tax_category: AssociationMembershipTypeTaxCategoryEnumToJSON(
+      value["taxCategory"],
+    ),
   };
 }

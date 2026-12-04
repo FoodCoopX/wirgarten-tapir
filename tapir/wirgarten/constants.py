@@ -1,4 +1,5 @@
 import inspect
+from django.db import models
 
 from django.utils.translation import gettext_lazy as _
 
@@ -18,6 +19,12 @@ DeliveryCycle = [
 ]
 
 DeliveryCycleDict = dict(DeliveryCycle)
+
+
+class ProductTaxCategory(models.TextChoices):
+    TAX_RATE = "TAX_RATE", _("Satz aus Steuersatz")
+    OUT_OF_SCOPE = "O", _("Nicht steuerbar")
+
 
 OPTIONS_WEEKDAYS = [
     (0, _("Montag")),

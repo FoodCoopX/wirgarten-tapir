@@ -31,7 +31,7 @@ END_OF_JULY_2017 = datetime.date(year=2017, month=7, day=31)
 class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
     """
     The payment rebuild flows delete the contract payments and create them again. An invoice that
-    was created from the old payments must not change.
+    was created from the payments it was built from must not change.
     """
 
     @classmethod
@@ -85,6 +85,9 @@ class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
                     item.quantity,
                     item.unit_price_net,
                     item.tax_rate,
+                    item.tax_category,
+                    item.tax_exemption_reason,
+                    item.tax_exemption_reason_code,
                     item.amount_net,
                     item.amount_gross,
                 )
@@ -96,6 +99,11 @@ class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
         self,
     ):
         subscription = SubscriptionFactory.create(period__start_date=JANUARY_2017)
+        TaxRate.objects.create(
+            product_type=subscription.product.type,
+            tax_rate=0.07,
+            valid_from=JANUARY_2017,
+        )
         ProductPriceFactory.create(
             product=subscription.product, valid_from=subscription.start_date
         )
@@ -125,6 +133,11 @@ class TestInvoiceBuilderPaymentRebuild(TapirIntegrationTest):
         self,
     ):
         subscription = SubscriptionFactory.create(period__start_date=JANUARY_2017)
+        TaxRate.objects.create(
+            product_type=subscription.product.type,
+            tax_rate=0.07,
+            valid_from=JANUARY_2017,
+        )
         ProductPriceFactory.create(
             product=subscription.product, valid_from=subscription.start_date
         )

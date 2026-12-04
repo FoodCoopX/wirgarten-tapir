@@ -14,7 +14,7 @@ from tapir.solidarity_contribution.services.solidarity_validator import (
     SolidarityValidator,
 )
 from tapir.subscriptions.config import NOTICE_PERIOD_UNIT_OPTIONS
-from tapir.wirgarten.constants import DeliveryCycle, NO_DELIVERY
+from tapir.wirgarten.constants import DeliveryCycle, NO_DELIVERY, ProductTaxCategory
 from tapir.wirgarten.models import Product, ProductType
 from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_today
@@ -58,7 +58,10 @@ class ExtendedProductTypeSerializer(serializers.Serializer):
     notice_period_unit = serializers.ChoiceField(
         choices=NOTICE_PERIOD_UNIT_OPTIONS, required=False
     )
-    tax_rate = serializers.FloatField()
+    tax_category = serializers.ChoiceField(choices=ProductTaxCategory.choices)
+    tax_rate_percent = serializers.FloatField(
+        min_value=0, max_value=100, required=False, allow_null=True
+    )
     tax_rate_change_date = serializers.DateField()
     single_subscription_only = serializers.BooleanField()
     is_affected_by_jokers = serializers.BooleanField()
@@ -168,6 +171,7 @@ class PublicProductTypeSerializer(serializers.ModelSerializer):
             "icon_link",
             "background_image_in_bestellwizard",
             "price_per_delivery",
+            "prices_include_vat",
             "tax_rate",
         ]
 
@@ -175,7 +179,13 @@ class PublicProductTypeSerializer(serializers.ModelSerializer):
     no_delivery = SerializerMethodField()
     accordions = SerializerMethodField()
     price_per_delivery = SerializerMethodField()
+    prices_include_vat = SerializerMethodField()
     tax_rate = SerializerMethodField()
+
+    def get_prices_include_vat(self, product_type: ProductType) -> bool:
+        if product_type.tax_category == ProductTaxCategory.OUT_OF_SCOPE:
+            return False
+        return self.get_tax_rate(product_type=product_type) > 0
 
     def get_tax_rate(self, product_type: ProductType) -> float:
         cache = self.context["cache"]

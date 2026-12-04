@@ -139,7 +139,7 @@
                 </th>
                 <td>{{ delivery_cycle_names|get_value:capacity.product_type.delivery_cycle }}</td>
                 <td style="text-align: right">{{ capacity.capacity|floatformat:-2 }}</td>
-                <td style="text-align: right">{{ tax_rates|get_value:capacity.product_type.id }} %</td>
+                <td style="text-align: right">{% with tax_category=product_tax_categories|get_value:capacity.product_type.id tax_rate=tax_rates|get_value:capacity.product_type.id %}{% if tax_category == "O" %}O – nicht steuerbar{% elif tax_rate %}{{ tax_rate.rate|format_percent:1 }} (ab {{ tax_rate.valid_from }}){% else %}–{% endif %}{% endwith %}</td>
               </tr>
             {% endfor %}
           </tbody>

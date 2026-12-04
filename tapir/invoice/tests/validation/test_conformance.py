@@ -62,6 +62,7 @@ class TestInvoiceConformance(TapirIntegrationTest):
         self._set_parameter(ParameterKeys.SITE_EMAIL, "kontakt@example.com")
         self._set_parameter(ParameterKeys.SITE_ADMIN_NAME, "Erika Musterfrau")
         self._set_parameter(ParameterKeys.SITE_ADMIN_EMAIL, "erika@example.com")
+        self._set_parameter(ParameterKeys.INVOICE_TAX_NUMBER, "123/45678")
         self._set_parameter(
             ParameterKeys.PAYMENT_ORGANISATION_IBAN, "DE02120300000000202051"
         )
@@ -97,6 +98,30 @@ class TestInvoiceConformance(TapirIntegrationTest):
             gross=Decimal("-1.13"),
             tax_rate=Decimal("0.00"),
             kind="solidarity_contribution",
+        )
+
+        self.render_and_validate(invoice=invoice)
+
+    def test_renderInvoice_outOfScopeInvoice_isAcceptedByTheValidator(self):
+        invoice = build_invoice(member=build_member(), number="RE-20260003")
+        add_item(
+            invoice=invoice,
+            description="Ernteanteil",
+            net=Decimal("100.00"),
+            gross=Decimal("100.00"),
+            tax_rate=Decimal("0.00"),
+            tax_category="O",
+            tax_exemption_reason="Nicht steuerbar (ideeller Bereich)",
+        )
+        add_item(
+            invoice=invoice,
+            description="Solidarbeitrag, 01.01.2026 – 31.01.2026",
+            net=Decimal("-10.00"),
+            gross=Decimal("-10.00"),
+            tax_rate=Decimal("0.00"),
+            kind="solidarity_contribution",
+            tax_category="O",
+            tax_exemption_reason="Nicht steuerbar (Spende/echter Beitrag)",
         )
 
         self.render_and_validate(invoice=invoice)
@@ -207,6 +232,8 @@ def add_item(
     kind: str = "product",
     quantity: Decimal = Decimal("1.00"),
     unit_price_net: Decimal | None = None,
+    tax_category: str | None = None,
+    tax_exemption_reason: str = "",
 ) -> InvoiceItem:
     return InvoiceItem.objects.create(
         invoice=invoice,
@@ -215,6 +242,8 @@ def add_item(
         quantity=quantity,
         unit_price_net=net if unit_price_net is None else unit_price_net,
         tax_rate=tax_rate,
+        tax_category=tax_category or ("S" if tax_rate > 0 else "Z"),
+        tax_exemption_reason=tax_exemption_reason,
         amount_net=net,
         amount_gross=gross,
     )

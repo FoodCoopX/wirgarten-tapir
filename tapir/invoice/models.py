@@ -7,9 +7,14 @@ from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_STATUS_DRAFT,
+    INVOICE_TAX_CATEGORY_STANDARD,
+    INVOICE_TAX_CATEGORY_ZERO_RATED,
+    INVOICE_TAX_REGIME_STANDARD,
     OPTIONS_INVOICE_DOCUMENT_TYPE,
     OPTIONS_INVOICE_PURPOSE,
     OPTIONS_INVOICE_STATUS,
+    OPTIONS_INVOICE_TAX_CATEGORY,
+    OPTIONS_INVOICE_TAX_REGIME,
 )
 from tapir.payments.models import MemberCredit
 from tapir.wirgarten.models import ExportedFile, GrowingPeriod, Member, Payment
@@ -58,6 +63,13 @@ class Invoice(TapirModel):
         blank=True,
         related_name="invoice_zugferd_files",
     )
+    tax_regime = models.CharField(
+        max_length=16,
+        choices=OPTIONS_INVOICE_TAX_REGIME,
+        blank=True,
+        default=INVOICE_TAX_REGIME_STANDARD,
+    )
+    tax_note = models.CharField(max_length=256, blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
     # Only set on a credit note: the invoice whose amount it corrects (EN 16931 BT-25). SET_NULL:
     # deleting the corrected invoice must not delete the correction document.
@@ -130,11 +142,28 @@ class InvoiceItem(TapirModel):
     quantity = models.DecimalField(decimal_places=2, max_digits=10)
     unit_price_net = models.DecimalField(decimal_places=2, max_digits=10)
     tax_rate = models.DecimalField(decimal_places=2, max_digits=5)
+    tax_category = models.CharField(
+        max_length=16,
+        choices=OPTIONS_INVOICE_TAX_CATEGORY,
+        blank=True,
+        default="",
+    )
+    tax_exemption_reason = models.CharField(max_length=256, blank=True, default="")
+    tax_exemption_reason_code = models.CharField(max_length=64, blank=True, default="")
     amount_net = models.DecimalField(decimal_places=2, max_digits=10)
     amount_gross = models.DecimalField(decimal_places=2, max_digits=10)
 
     def __str__(self):
         return f"{self.description}: {self.amount_gross}"
+
+    @property
+    def effective_tax_category(self) -> str:
+        """The stored category; rows without a category derive Z/S from the rate."""
+        if self.tax_category:
+            return self.tax_category
+        if self.tax_rate == 0:
+            return INVOICE_TAX_CATEGORY_ZERO_RATED
+        return INVOICE_TAX_CATEGORY_STANDARD
 
 
 class InvoiceCreatedLogEntry(ModelLogEntry):

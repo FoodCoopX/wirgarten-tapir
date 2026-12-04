@@ -105,9 +105,11 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
     @staticmethod
     def create_product_type(
-        tax_rate: float | None = 0.07, name: str = PRODUCT_TYPE_NAME
+        tax_rate: float | None = 0.07,
+        name: str = PRODUCT_TYPE_NAME,
+        tax_category: str = "TAX_RATE",
     ):
-        product_type = ProductTypeFactory.create(name=name)
+        product_type = ProductTypeFactory.create(name=name, tax_category=tax_category)
         if tax_rate is not None:
             TaxRate.objects.create(
                 product_type=product_type,
@@ -291,9 +293,11 @@ class TestInvoiceBuilder(TapirIntegrationTest):
     def test_buildInvoicesForMember_mixedPaymentTypes_areGroupedByPurpose(self):
         product_type = self.create_product_type()
         member = MemberFactory.create()
+        SubscriptionFactory.create(
+            member=member, period=self.growing_period, product__type=product_type
+        )
         create_payment(member, product_type.name, "107.00", day(1), day(1, 31))
         create_payment(member, SOLIDARITY_TYPE, "-10.00", day(1), day(1, 31))
-        create_payment(member, DELIVERY_CHARGE_TYPE, "5.00", day(1), day(1, 31))
         create_payment(
             member,
             PAYMENT_TYPE_COOP_SHARES,
@@ -305,7 +309,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
         self.build_for_member(member, day(1), day(1, 31))
 
-        self.assertEqual(2, Invoice.objects.filter(member=member).count())
+        self.assertEqual(3, Invoice.objects.filter(member=member).count())
         contracts_invoice = Invoice.objects.get(
             member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
         )
@@ -313,8 +317,6 @@ class TestInvoiceBuilder(TapirIntegrationTest):
             {
                 INVOICE_ITEM_KIND_PRODUCT,
                 INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION,
-                INVOICE_ITEM_KIND_DELIVERY_CHARGE,
-                INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP,
             },
             set(contracts_invoice.items.values_list("kind", flat=True)),
         )
@@ -325,13 +327,17 @@ class TestInvoiceBuilder(TapirIntegrationTest):
             {INVOICE_ITEM_KIND_COOP_SHARES},
             set(coop_invoice.items.values_list("kind", flat=True)),
         )
+        association_invoice = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP
+        )
+        self.assertEqual(
+            {INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP},
+            set(association_invoice.items.values_list("kind", flat=True)),
+        )
 
     def test_buildInvoicesForMember_associationMembershipSeparate_getsItsOwnInvoice(
         self,
     ):
-        self._set_parameter(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE, True
-        )
         member = MemberFactory.create()
         self.create_product_type()
         create_payment(member, PRODUCT_TYPE_NAME, "107.00", day(1), day(1, 31))
@@ -357,6 +363,10 @@ class TestInvoiceBuilder(TapirIntegrationTest):
 
     def test_buildInvoicesForMember_negativePayment_isANegativePosition(self):
         member = MemberFactory.create()
+        product_type = self.create_product_type(tax_rate=None, tax_category="O")
+        SubscriptionFactory.create(
+            member=member, period=self.growing_period, product__type=product_type
+        )
         create_payment(member, SOLIDARITY_TYPE, "-10.00", day(1), day(1, 31))
 
         self.build_for_member(member, day(1), day(1, 31))
@@ -364,6 +374,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         item = Invoice.objects.get(member=member).items.get()
         self.assertEqual(Decimal("-10.00"), item.amount_gross)
         self.assertEqual(Decimal("-10.00"), item.amount_net)
+        self.assertEqual("O", item.tax_category)
 
     def test_buildInvoicesForMember_productPayment_describesTheTypeAndThePeriod(self):
         member = MemberFactory.create()
@@ -465,7 +476,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.build_for_member(member, day(2), day(2, 28))
 
         # A credit with a payout is documented even when its period is still to come: only credits
-        # without a payout (legacy, already offset) must not get a GU document.
+        # without a payout (already offset) must not get a GU document.
         self.assertTrue(
             Invoice.objects.filter(
                 member=member, purpose=INVOICE_PURPOSE_CREDITS
@@ -619,7 +630,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         member = MemberFactory.create()
         product_type = self.create_product_type()
         # The payment is the full price; the credit is paid out as its own negative Payment and the
-        # GU document corrects the invoice, it no longer reduces this payment.
+        # GU document corrects the invoice, it does not reduce this payment.
         create_credit(
             member,
             due_date=day(2, 15),
@@ -702,7 +713,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.assertEqual(Decimal("7.00"), item.tax_rate)
         self.assertEqual(Decimal("18.69"), item.amount_net)
 
-    def test_buildInvoicesForMember_solidarityWithDifferentTaxRates_usesTheFallback(
+    def test_buildInvoicesForMember_solidarityWithDifferentTaxRates_usesTheHighestRate(
         self,
     ):
         member = MemberFactory.create()
@@ -717,30 +728,29 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.build_for_member(member, day(1), day(1, 31))
 
         item = Invoice.objects.get(member=member).items.get()
-        self.assertEqual(Decimal("0.00"), item.tax_rate)
-        self.assertEqual(Decimal("20.00"), item.amount_net)
+        self.assertEqual(Decimal("19.00"), item.tax_rate)
+        self.assertEqual(Decimal("16.81"), item.amount_net)
 
-    def test_buildInvoicesForMember_coopSharesAndAssociation_useTheFallbackTaxRate(
-        self,
-    ):
+    def test_buildInvoicesForMember_coopSharesAndAssociation_haveNoTax(self):
         member = MemberFactory.create()
         create_payment(member, PAYMENT_TYPE_COOP_SHARES, "50.00", due_date=day(1, 10))
         create_payment(member, ASSOCIATION_TYPE, "12.00", day(1), day(1, 31))
 
         self.build_for_member(member, day(1), day(1, 31))
 
-        # Coop shares are their own invoice, the association fee is billed with the contracts;
-        # both have no product type, so both use the fallback tax rate.
-        items = Invoice.objects.get(
+        # Both are out of scope and each gets its own invoice.
+        self.assertEqual(2, Invoice.objects.filter(member=member).count())
+        coop_items = Invoice.objects.get(
             member=member, purpose=INVOICE_PURPOSE_COOP_SHARES
         ).items.all()
-        self.assertEqual(1, len(items))
-        contracts_items = Invoice.objects.get(
-            member=member, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+        association_items = Invoice.objects.get(
+            member=member, purpose=INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP
         ).items.all()
-        self.assertEqual(1, len(contracts_items))
-        for item in list(items) + list(contracts_items):
+        self.assertEqual(1, len(coop_items))
+        self.assertEqual(1, len(association_items))
+        for item in list(coop_items) + list(association_items):
             self.assertEqual(Decimal("0.00"), item.tax_rate)
+            self.assertEqual("O", item.tax_category)
             self.assertEqual(item.amount_gross, item.amount_net)
 
     def test_buildInvoice_taxRateIsNotAFraction_raisesAndConsumesNoNumber(self):

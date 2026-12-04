@@ -12,6 +12,12 @@
  * Do not edit the class manually.
  */
 
+import type { InvoiceItemTaxCategory } from "./InvoiceItemTaxCategory";
+import {
+  InvoiceItemTaxCategoryFromJSON,
+  InvoiceItemTaxCategoryToJSON,
+} from "./InvoiceItemTaxCategory";
+
 /**
  *
  * @export
@@ -54,6 +60,24 @@ export interface InvoiceItem {
    * @memberof InvoiceItem
    */
   taxRate: string;
+  /**
+   *
+   * @type {InvoiceItemTaxCategory}
+   * @memberof InvoiceItem
+   */
+  taxCategory?: InvoiceItemTaxCategory;
+  /**
+   *
+   * @type {string}
+   * @memberof InvoiceItem
+   */
+  taxExemptionReason?: string;
+  /**
+   *
+   * @type {string}
+   * @memberof InvoiceItem
+   */
+  taxExemptionReasonCode?: string;
   /**
    *
    * @type {string}
@@ -102,6 +126,18 @@ export function InvoiceItemFromJSONTyped(
     quantity: json["quantity"],
     unitPriceNet: json["unit_price_net"],
     taxRate: json["tax_rate"],
+    taxCategory:
+      json["tax_category"] == null
+        ? undefined
+        : InvoiceItemTaxCategoryFromJSON(json["tax_category"]),
+    taxExemptionReason:
+      json["tax_exemption_reason"] == null
+        ? undefined
+        : json["tax_exemption_reason"],
+    taxExemptionReasonCode:
+      json["tax_exemption_reason_code"] == null
+        ? undefined
+        : json["tax_exemption_reason_code"],
     amountNet: json["amount_net"],
     amountGross: json["amount_gross"],
   };
@@ -126,6 +162,9 @@ export function InvoiceItemToJSONTyped(
     quantity: value["quantity"],
     unit_price_net: value["unitPriceNet"],
     tax_rate: value["taxRate"],
+    tax_category: InvoiceItemTaxCategoryToJSON(value["taxCategory"]),
+    tax_exemption_reason: value["taxExemptionReason"],
+    tax_exemption_reason_code: value["taxExemptionReasonCode"],
     amount_net: value["amountNet"],
     amount_gross: value["amountGross"],
   };

@@ -57,6 +57,7 @@ from tapir.utils.services.test_data_generation.solidarity_contribution_generator
     SolidarityContributionGenerator,
 )
 from tapir.utils.services.test_data_generation.user_generator import UserGenerator
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -82,6 +83,9 @@ from tapir.wirgarten.models import (
     OrderFeedback,
     LocationRoute,
 )
+from tapir.core.exceptions import TapirImproperlyConfigured
+from tapir.wirgarten.tests.factories import GrowingPeriodFactory
+from tapir.wirgarten.utils import get_today
 
 
 class DataGenerator:
@@ -153,7 +157,7 @@ class DataGenerator:
         )
 
         print(f"Generating test data for {generate_test_data_for}...")
-        cls.generate_growing_periods()
+        cls.generate_growing_periods(generate_test_data_for)
         print("Creating products...")
         ProductGenerator.generate_product_data(generate_test_data_for)
         print("Creating pickup locations...")
@@ -197,14 +201,56 @@ class DataGenerator:
         print("Test data generation done")
 
     @classmethod
-    def generate_growing_periods(cls):
-        current_year = datetime.date.today().year
+    def generate_growing_periods(cls, generate_test_data_for: Organization):
+        today = get_today(cache={})
+        start_date_current_period = today.replace(
+            day=1,
+            month=cls.get_starting_month_for_growing_period(generate_test_data_for),
+        )
+        if start_date_current_period > today:
+            start_date_current_period = start_date_current_period.replace(
+                year=start_date_current_period.year - 1
+            )
+
+        def build_period(start_date: datetime.date) -> GrowingPeriod:
+            end_date = start_date.replace(
+                year=start_date.year + 1
+            ) - datetime.timedelta(days=1)
+            return GrowingPeriodFactory.build(start_date=start_date, end_date=end_date)
+
+        current_period = build_period(start_date_current_period)
+        previous_period = build_period(
+            start_date_current_period.replace(year=start_date_current_period.year - 1)
+        )
+        next_period = build_period(
+            start_date_current_period.replace(year=start_date_current_period.year + 1)
+        )
+
         GrowingPeriod.objects.bulk_create(
-            [
-                GrowingPeriod(
-                    start_date=datetime.date(year=year, month=1, day=1),
-                    end_date=datetime.date(year=year, month=12, day=31),
-                )
-                for year in [current_year - 1, current_year, current_year + 1]
-            ]
+            [previous_period, current_period, next_period]
+        )
+
+    @classmethod
+    def get_starting_month_for_growing_period(
+        cls, generate_test_data_for: Organization
+    ):
+        profile = SurveyProfile.get(generate_test_data_for)
+        if profile is not None:
+            generate_test_data_for = profile.base_organization
+        if generate_test_data_for in [
+            Organization.BIOTOP,
+            Organization.VEREIN,
+            Organization.BAKERY,
+        ]:
+            return 1
+        if generate_test_data_for == Organization.VIERLANDE:
+            return VierlandeGenerator.STARTING_MONTH
+        if generate_test_data_for == Organization.WIRGARTEN:
+            return 7
+        if generate_test_data_for == Organization.L2G:
+            return 5
+        if generate_test_data_for == Organization.MM:
+            return 5
+        raise TapirImproperlyConfigured(
+            f"Unknown organization for test data generation: {generate_test_data_for}"
         )
