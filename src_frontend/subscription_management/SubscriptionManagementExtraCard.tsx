@@ -17,7 +17,7 @@ const SubscriptionManagementExtraCard: React.FC<
     <Card>
       <Card.Header>
         <h5 className={"mb-0"}>
-          Zusätzliche Adresse von {extra.memberFirstName}
+          Zusätzliche E-Mail-Adresse von {extra.memberFirstName}
         </h5>
       </Card.Header>
       <Card.Body>
