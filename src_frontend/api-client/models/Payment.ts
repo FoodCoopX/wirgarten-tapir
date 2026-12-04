@@ -68,6 +68,12 @@ export interface Payment {
   status?: PaymentStatusEnum;
   /**
    *
+   * @type {string}
+   * @memberof Payment
+   */
+  paidOn?: string | null;
+  /**
+   *
    * @type {boolean}
    * @memberof Payment
    */
@@ -165,6 +171,7 @@ export function PaymentFromJSONTyped(
       json["status"] == null
         ? undefined
         : PaymentStatusEnumFromJSON(json["status"]),
+    paidOn: json["paid_on"] == null ? undefined : json["paid_on"],
     excludedFromExport:
       json["excluded_from_export"] == null
         ? undefined
@@ -212,6 +219,7 @@ export function PaymentToJSONTyped(
     amount: value["amount"],
     due_date: value["dueDate"],
     status: PaymentStatusEnumToJSON(value["status"]),
+    paid_on: value["paidOn"],
     excluded_from_export: value["excludedFromExport"],
     type: value["type"],
     subscription_payment_range_start: value["subscriptionPaymentRangeStart"],

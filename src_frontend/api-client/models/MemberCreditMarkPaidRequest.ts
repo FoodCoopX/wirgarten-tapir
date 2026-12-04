@@ -15,37 +15,37 @@
 /**
  *
  * @export
- * @interface MemberCreditSettleRequest
+ * @interface MemberCreditMarkPaidRequest
  */
-export interface MemberCreditSettleRequest {
+export interface MemberCreditMarkPaidRequest {
   /**
    *
    * @type {Array<string>}
-   * @memberof MemberCreditSettleRequest
+   * @memberof MemberCreditMarkPaidRequest
    */
   creditIds: Array<string>;
 }
 
 /**
- * Check if a given object implements the MemberCreditSettleRequest interface.
+ * Check if a given object implements the MemberCreditMarkPaidRequest interface.
  */
-export function instanceOfMemberCreditSettleRequest(
+export function instanceOfMemberCreditMarkPaidRequest(
   value: object,
-): value is MemberCreditSettleRequest {
+): value is MemberCreditMarkPaidRequest {
   if (!("creditIds" in value) || value["creditIds"] === undefined) return false;
   return true;
 }
 
-export function MemberCreditSettleRequestFromJSON(
+export function MemberCreditMarkPaidRequestFromJSON(
   json: any,
-): MemberCreditSettleRequest {
-  return MemberCreditSettleRequestFromJSONTyped(json, false);
+): MemberCreditMarkPaidRequest {
+  return MemberCreditMarkPaidRequestFromJSONTyped(json, false);
 }
 
-export function MemberCreditSettleRequestFromJSONTyped(
+export function MemberCreditMarkPaidRequestFromJSONTyped(
   json: any,
   ignoreDiscriminator: boolean,
-): MemberCreditSettleRequest {
+): MemberCreditMarkPaidRequest {
   if (json == null) {
     return json;
   }
@@ -54,14 +54,14 @@ export function MemberCreditSettleRequestFromJSONTyped(
   };
 }
 
-export function MemberCreditSettleRequestToJSON(
+export function MemberCreditMarkPaidRequestToJSON(
   json: any,
-): MemberCreditSettleRequest {
-  return MemberCreditSettleRequestToJSONTyped(json, false);
+): MemberCreditMarkPaidRequest {
+  return MemberCreditMarkPaidRequestToJSONTyped(json, false);
 }
 
-export function MemberCreditSettleRequestToJSONTyped(
-  value?: MemberCreditSettleRequest | null,
+export function MemberCreditMarkPaidRequestToJSONTyped(
+  value?: MemberCreditMarkPaidRequest | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {

@@ -63,13 +63,6 @@ class MemberCreditSerializer(serializers.ModelSerializer):
     amount = serializers.FloatField()
 
 
-class ExtendedMemberCreditSerializer(serializers.Serializer):
-    credit = MemberCreditSerializer()
-    member = MemberSerializer()
-    member_url = serializers.URLField()
-    mandate_ref = serializers.CharField()
-
-
 class FuturePaymentsResponseSerializer(serializers.Serializer):
     payments = ExtendedPaymentSerializer(many=True)
     credits = MemberCreditSerializer(many=True)
@@ -89,12 +82,45 @@ class MemberPaymentRhythmDataSerializer(serializers.Serializer):
     rhythm_history = MemberPaymentRhythmSerializer(many=True)
 
 
-class MemberCreditCreateSerializer(serializers.Serializer):
-    due_date = serializers.DateField()
-    member_id = serializers.CharField()
-    amount = serializers.FloatField()
-    purpose = serializers.CharField()
-    comment = serializers.CharField()
+class BaseMemberCreditSerializer(serializers.Serializer):
+    """Shared fields and validation for credit create and update requests."""
+
+    due_date = serializers.DateField(
+        error_messages={
+            "required": "Bitte geben Sie ein Datum an.",
+            "invalid": "Bitte geben Sie ein gültiges Datum an (JJJJ-MM-TT).",
+        }
+    )
+    amount = serializers.FloatField(
+        error_messages={
+            "required": "Bitte geben Sie einen Wert an.",
+            "invalid": "Bitte geben Sie einen gültigen Betrag an.",
+        }
+    )
+    purpose = serializers.CharField(
+        error_messages={"required": "Bitte geben Sie einen Verwendungszweck an."},
+    )
+    comment = serializers.CharField(
+        error_messages={"required": "Bitte geben Sie einen Kommentar an."},
+    )
+
+    @staticmethod
+    def validate_amount(value: float) -> float:
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Der Wert einer Gutschrift muss größer als 0 sein."
+            )
+        return value
+
+
+class MemberCreditCreateSerializer(BaseMemberCreditSerializer):
+    member_id = serializers.CharField(
+        error_messages={"required": "Bitte wählen Sie ein Mitglied aus."}
+    )
+
+
+class MemberCreditUpdateSerializer(BaseMemberCreditSerializer):
+    credit_id = serializers.CharField()
 
 
 class CabLoggedInUserChangeTargetsPaymentRhythmResponseSerializer(

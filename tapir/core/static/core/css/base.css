@@ -263,3 +263,15 @@ main {
   padding-left: 1em;
   padding-right: 1em;
 }
+
+.action-button {
+  position: relative;
+}
+
+.action-button-overlay {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: auto;
+  font-size: 0.8em;
+}

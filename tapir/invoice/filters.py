@@ -1,6 +1,6 @@
 """Filter set for the invoice admin list, modelled after the contract list.
 
-An administrator looks for an invoice by member, growing period, month, year or status; ``o`` orders
+An administrator looks for an invoice by member, growing period, month or status; ``o`` orders
 the list. The resulting URL has the same shape as a filtered contract list
 (``?member=…&period=…&o=…``), so it can be shared or linked from somewhere else.
 """
