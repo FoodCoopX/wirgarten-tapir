@@ -174,10 +174,10 @@ def _add_payments_links(group, request, cache: dict):
         material_icon="euro",
         url=reverse_lazy("payments:payment_transaction_list"),
     )
-        if not request.user.has_perm(Permission.Accounts.VIEW):
-            # A payments user who cannot see the member area finds the lists here instead of
-            # under "Zeichn. und Künd." (see add_money_links).
-            add_money_links(group=group, request=request, cache=cache)
+    if not request.user.has_perm(Permission.Accounts.VIEW):
+        # A payments user who cannot see the member area finds the lists here instead of
+        # under "Zeichn. und Künd." (see add_money_links).
+        add_money_links(group=group, request=request, cache=cache)
 
 
 def _add_export_links(group, request):

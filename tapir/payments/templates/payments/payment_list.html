@@ -42,32 +42,33 @@
 {% endblock %}
 {% block table_head %}
   <tr>
-    <th style="width: 2em">
+    <th scope="col" style="width: 2em">
       <input type="checkbox"
              id="select_all"
+             aria-label="{% translate 'Alle auswählen' %}"
              onchange="handleSelectAll(this.checked)"
              data-bs-toggle="tooltip"
              title="{% translate 'Alle auswählen' %}">
     </th>
     {% if invoices_enabled %}
-      <th class="sort-header" data-sort="invoice_number">{% translate "Rechnungsnr." %}</th>
-      <th class="sort-header" data-sort="credit_note_number">{% translate "Gutschriftsnr." %}</th>
+      <th scope="col" class="sort-header" data-sort="invoice_number">{% translate "Rechnungsnr." %}</th>
+      <th scope="col" class="sort-header" data-sort="credit_note_number">{% translate "Gutschriftsnr." %}</th>
     {% endif %}
-    <th class="sort-header" data-sort="mandate_ref__member__last_name">{% translate "Mitglied" %}</th>
-    <th class="email-column sort-header" data-sort="mandate_ref__member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
-    <th class="iban-column sort-header" data-sort="mandate_ref__member__iban" style="display: none">{% translate "IBAN" %}</th>
-    <th class="sort-header" data-sort="due_date" style="text-align: center">{% translate "Fällig am" %}</th>
-    <th class="sort-header" data-sort="transaction__month" style="text-align: center">{% translate "Export" %}</th>
-    <th class="sort-header" data-sort="subscription_payment_range_start" style="text-align: center">{% translate "Zeitraum" %}</th>
-    <th class="sort-header" data-sort="type" style="text-align: center">{% translate "Zahlungstyp" %}</th>
-    <th class="sort-header" data-sort="credit_purpose">{% translate "Verwendungszweck" %}</th>
+    <th scope="col" class="sort-header" data-sort="mandate_ref__member__last_name">{% translate "Mitglied" %}</th>
+    <th scope="col" class="email-column sort-header" data-sort="mandate_ref__member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
+    <th scope="col" class="iban-column sort-header" data-sort="mandate_ref__member__iban" style="display: none">{% translate "IBAN" %}</th>
+    <th scope="col" class="sort-header" data-sort="due_date" style="text-align: center">{% translate "Fällig am" %}</th>
+    <th scope="col" class="sort-header" data-sort="transaction__month" style="text-align: center">{% translate "Export" %}</th>
+    <th scope="col" class="sort-header" data-sort="subscription_payment_range_start" style="text-align: center">{% translate "Zeitraum" %}</th>
+    <th scope="col" class="sort-header" data-sort="type" style="text-align: center">{% translate "Zahlungstyp" %}</th>
+    <th scope="col" class="sort-header" data-sort="credit_purpose">{% translate "Verwendungszweck" %}</th>
     {% if invoices_enabled %}
-      <th class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Zahlungsbetrag" %}</th>
+      <th scope="col" class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Zahlungsbetrag" %}</th>
     {% endif %}
-    <th class="sort-header" data-sort="credit_total" style="text-align: right">{% translate "Auszahlungsbetrag" %}</th>
-    <th class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
-    <th class="sort-header" data-sort="mandate_ref__ref">{% translate "Mandatsreferenz" %}</th>
-    <th>{% translate "Verträge" %}</th>
+    <th scope="col" class="sort-header" data-sort="credit_total" style="text-align: right">{% translate "Auszahlungsbetrag" %}</th>
+    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
+    <th scope="col" class="sort-header" data-sort="mandate_ref__ref">{% translate "Mandatsreferenz" %}</th>
+    <th scope="col">{% translate "Verträge" %}</th>
   </tr>
 {% endblock %}
 {% block table_body %}
@@ -87,6 +88,7 @@
       <td>
         <input type="checkbox"
                class="payment-checkbox"
+               aria-label="{% translate 'Zahlung auswählen' %}"
                value="{{ row.payment.id }}"
                onchange="handleSelectionChanged()">
       </td>
@@ -201,7 +203,7 @@
         }
         const lines = Object.entries(data).map(
           ([field, messages]) =>
-            `${fieldLabels[field] || field}: ${[].concat(messages).join(" ")}`,
+            `${fieldLabels[field] || field}: ${[messages].flat().join(" ")}`,
         );
         return lines.length > 0 ? lines.join("\n") : `HTTP ${response.status}`;
       } catch {
