@@ -17,18 +17,18 @@ class CreditPayoutRepairService:
     def repair_missing_payouts(
         cls, dry_run: bool, cache: dict
     ) -> CreditPayoutRepairResult:
-        credits = list(
+        open_credits = list(
             MemberCredit.objects.filter(
                 payout_payment__isnull=True,
                 settled_on__isnull=True,
             ).order_by("created_at", "id")
         )
         if dry_run:
-            return CreditPayoutRepairResult(missing=len(credits), repaired=0)
+            return CreditPayoutRepairResult(missing=len(open_credits), repaired=0)
 
         repaired = 0
-        for credit in credits:
+        for credit in open_credits:
             payout = CreditPayoutService.create_payout(credit=credit, cache=cache)
             if payout is not None:
                 repaired += 1
-        return CreditPayoutRepairResult(missing=len(credits), repaired=repaired)
+        return CreditPayoutRepairResult(missing=len(open_credits), repaired=repaired)

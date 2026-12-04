@@ -151,7 +151,7 @@ class MonthPaymentBuilderUtils:
         Joker and other credits are not subtracted here; they are paid out and do not reduce a
         payment.
         """
-        credits = cls.get_credits_offsetting_payments(
+        offsetting_credits = cls.get_credits_offsetting_payments(
             range_start=range_start,
             range_end=range_end,
             member_id=mandate_ref.member_id,
@@ -159,7 +159,7 @@ class MonthPaymentBuilderUtils:
             cache=cache,
         )
         carried_over_credits = sum(
-            (credit.amount for credit in credits), start=Decimal(0)
+            (credit.amount for credit in offsetting_credits), start=Decimal(0)
         )
         return (
             cls.get_payments_total_for_period(

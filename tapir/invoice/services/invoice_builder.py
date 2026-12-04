@@ -254,6 +254,32 @@ class InvoiceBuilder:
         the start of its own period unless a concrete ``invoice_date`` is given.
         """
         created_invoices: list[Invoice] = []
+        for purpose, period in cls._iter_invoice_periods(
+            member=member,
+            period_start=period_start,
+            period_end=period_end,
+            cache=cache,
+        ):
+            created_invoices.extend(
+                cls._build_documents_for_period(
+                    member=member,
+                    purpose=purpose,
+                    period=period,
+                    invoice_date=invoice_date,
+                    cache=cache,
+                )
+            )
+        return created_invoices
+
+    @classmethod
+    def _iter_invoice_periods(
+        cls,
+        member: Member,
+        period_start: datetime.date,
+        period_end: datetime.date,
+        cache: dict,
+    ) -> list[tuple[str, InvoicePeriod]]:
+        periods = []
         handled_periods: set[tuple[str, datetime.date, datetime.date]] = set()
         purposes = cls.get_purposes(cache=cache)
         for first_of_month in cls._get_first_days_of_months(
@@ -272,31 +298,36 @@ class InvoiceBuilder:
                 if period_key in handled_periods:
                     continue
                 handled_periods.add(period_key)
+                periods.append((purpose, period))
+        return periods
 
-                if purpose == INVOICE_PURPOSE_CREDITS:
-                    built = cls._build_credit_notes_for_period(
-                        member=member,
-                        period=period,
-                        invoice_date=(
-                            invoice_date
-                            or cls.get_invoice_date(period=period, cache=cache)
-                        ),
-                        cache=cache,
-                    )
-                else:
-                    invoice = cls.build_invoice(
-                        member=member,
-                        purpose=purpose,
-                        period=period,
-                        invoice_date=(
-                            invoice_date
-                            or cls.get_invoice_date(period=period, cache=cache)
-                        ),
-                        cache=cache,
-                    )
-                    built = [invoice] if invoice is not None else []
-                created_invoices.extend(built)
-        return created_invoices
+    @classmethod
+    def _build_documents_for_period(
+        cls,
+        member: Member,
+        purpose: str,
+        period: InvoicePeriod,
+        invoice_date: datetime.date | None,
+        cache: dict,
+    ) -> list[Invoice]:
+        actual_invoice_date = invoice_date or cls.get_invoice_date(
+            period=period, cache=cache
+        )
+        if purpose == INVOICE_PURPOSE_CREDITS:
+            return cls._build_credit_notes_for_period(
+                member=member,
+                period=period,
+                invoice_date=actual_invoice_date,
+                cache=cache,
+            )
+        invoice = cls.build_invoice(
+            member=member,
+            purpose=purpose,
+            period=period,
+            invoice_date=actual_invoice_date,
+            cache=cache,
+        )
+        return [invoice] if invoice is not None else []
 
     @classmethod
     def build_invoice(
