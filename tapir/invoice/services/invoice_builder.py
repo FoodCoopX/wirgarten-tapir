@@ -34,6 +34,7 @@ from tapir.invoice.services.invoice_item_quantity import InvoiceItemQuantityServ
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
 from tapir.invoice.services.invoice_tax_service import (
     PRODUCT_CATEGORY_OUT_OF_SCOPE,
+    InvoiceTaxSegment,
     InvoiceTaxService,
 )
 from tapir.payments.config import (
@@ -344,17 +345,8 @@ class InvoiceBuilder:
             if references_invoice is not None
             else InvoiceTaxService.get_tax_regime(cache=cache)
         )
-        tax_note = (
-            references_invoice.tax_note
-            if references_invoice is not None
-            else (
-                InvoiceTaxService.get_tax_note(cache=cache)
-                if any(
-                    item.effective_tax_category != INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
-                    for item in items
-                )
-                else ""
-            )
+        tax_note = cls._resolve_tax_note(
+            references_invoice=references_invoice, items=items, cache=cache
         )
 
         with transaction.atomic():
@@ -788,6 +780,42 @@ class InvoiceBuilder:
         )
 
     @classmethod
+    def _resolve_tax_note(
+        cls, references_invoice: Invoice | None, items: list[InvoiceItem], cache: dict
+    ) -> str:
+        if references_invoice is not None:
+            return references_invoice.tax_note
+        if any(
+            item.effective_tax_category != INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+            for item in items
+        ):
+            return InvoiceTaxService.get_tax_note(cache=cache)
+        return ""
+
+    @classmethod
+    def _get_payment_label(cls, payment: Payment) -> str:
+        label = cls._get_label(source=payment.type)
+        if payment.type == PAYMENT_TYPE_DELIVERY_CHARGE and payment.pickup_location:
+            label = f"{label} {payment.pickup_location.name}"
+        if payment.instalment_number is not None:
+            label = f"{label}, Rate {payment.instalment_number}"
+        return label
+
+    @classmethod
+    def _get_position_period_text(
+        cls, payment: Payment, segment: InvoiceTaxSegment, split: bool
+    ) -> str:
+        if split:
+            return f"{format_date(segment.start)} – {format_date(segment.end)}"
+        range_start = payment.subscription_payment_range_start
+        range_end = payment.subscription_payment_range_end
+        if payment.type == PAYMENT_TYPE_COOP_SHARES:
+            range_start = range_end = None
+        if range_start is None or range_end is None:
+            return f"fällig am {format_date(payment.due_date)}"
+        return f"{format_date(range_start)} – {format_date(range_end)}"
+
+    @classmethod
     def _build_items_for_payment(
         cls,
         payment: Payment,
@@ -809,30 +837,14 @@ class InvoiceBuilder:
         if len(shares) == 0:
             return []
 
-        label = cls._get_label(source=payment.type)
-        if payment.type == PAYMENT_TYPE_DELIVERY_CHARGE and payment.pickup_location:
-            label = f"{label} {payment.pickup_location.name}"
-        if payment.instalment_number is not None:
-            label = f"{label}, Rate {payment.instalment_number}"
+        label = cls._get_payment_label(payment)
 
         split = len(shares) > 1
         items: list[InvoiceItem] = []
         for segment, amount_gross in shares:
-            if split:
-                period_text = (
-                    f"{format_date(segment.start)} – {format_date(segment.end)}"
-                )
-            else:
-                range_start = payment.subscription_payment_range_start
-                range_end = payment.subscription_payment_range_end
-                if payment.type == PAYMENT_TYPE_COOP_SHARES:
-                    range_start = range_end = None
-                if range_start is None or range_end is None:
-                    period_text = f"fällig am {format_date(payment.due_date)}"
-                else:
-                    period_text = (
-                        f"{format_date(range_start)} – {format_date(range_end)}"
-                    )
+            period_text = cls._get_position_period_text(
+                payment=payment, segment=segment, split=split
+            )
 
             item = cls._build_item(
                 source=payment.type,

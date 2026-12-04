@@ -30,6 +30,7 @@ class AssociationMembershipType(TapirModel):
                 name="unique_supporting_membership",
             )
         ]
+
     tax_category = models.CharField(
         max_length=16,
         choices=OPTIONS_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
