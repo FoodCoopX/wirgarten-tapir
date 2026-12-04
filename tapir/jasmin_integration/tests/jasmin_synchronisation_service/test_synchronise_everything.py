@@ -7,6 +7,7 @@ from apps.commissioning.models import (
     ShareImportBatch,
     ShareType,
     ShareTypeVariation,
+    ShareTypeVariationGrossPrice,
 )
 from django.db import transaction
 
@@ -25,6 +26,7 @@ from tapir.wirgarten.tests.factories import (
     MemberPickupLocationFactory,
     PickupLocationFactory,
     ProductFactory,
+    ProductPriceFactory,
     ProductTypeFactory,
     SubscriptionFactory,
 )
@@ -64,6 +66,7 @@ class TestSynchroniseEverything(TapirIntegrationTest):
             {"S-Ernteanteil", "L-Ernteanteil"},
             set(ShareTypeVariation.objects.values_list("description", flat=True)),
         )
+        self.assertEqual(2, ShareTypeVariationGrossPrice.objects.count())
         self.assertTrue(DeliveryStationDay.objects.exists())
         self.assertEqual(
             JasminSynchronisationService.NUMBER_OF_DELIVERIES_TO_SYNCHRONISE,
@@ -108,6 +111,7 @@ class TestSynchroniseEverything(TapirIntegrationTest):
         )
         for product_name in product_names:
             product = ProductFactory.create(type=product_type, name=product_name)
+            ProductPriceFactory.create(product=product, valid_from=period.start_date)
             member = MemberFactory.create()
             MemberPickupLocationFactory.create(
                 member=member,
@@ -126,6 +130,7 @@ class TestSynchroniseEverything(TapirIntegrationTest):
                 DeliveryStationDay,
                 ShareType,
                 ShareTypeVariation,
+                ShareTypeVariationGrossPrice,
                 ShareImportBatch,
             ]
         }
