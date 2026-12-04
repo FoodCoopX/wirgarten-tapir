@@ -38,7 +38,7 @@ const InvoiceTable: React.FC = () => {
   dayjs.locale("de");
 
   useEffect(() => {
-    loadInvoices();
+    void loadInvoices();
   }, []);
 
   async function loadInvoices() {
@@ -68,6 +68,63 @@ const InvoiceTable: React.FC = () => {
     return value ? dayjs(value).format("DD.MM.YYYY") : "–";
   }
 
+  function renderBody() {
+    if (loading) {
+      return <p>Lade Rechnungen …</p>;
+    }
+    if (invoices.length === 0) {
+      return <p className="text-muted">Keine Rechnungen vorhanden.</p>;
+    }
+    return (
+      <Table>
+        <thead>
+          <tr>
+            <th>Rechnungsnummer</th>
+            <th>Rechnungsdatum</th>
+            <th>Leistungszeitraum</th>
+            <th>Status</th>
+            <th className="text-end">Betrag</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {invoices.map((invoice) => (
+            <tr key={invoice.id}>
+              <td>{invoice.number ?? "–"}</td>
+              <td>{formatDate(invoice.invoiceDate)}</td>
+              <td>
+                {formatDate(invoice.periodStart)} –{" "}
+                {formatDate(invoice.periodEnd)}
+              </td>
+              <td>
+                <InvoiceStatusBadge status={invoice.status} />
+              </td>
+              <td className="text-end">
+                {formatCurrency(totalGross(invoice))}
+              </td>
+              <td className="text-end text-nowrap">
+                <a
+                  className="btn btn-link p-0"
+                  href={`/invoices/${invoice.id}/preview`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Vorschau
+                </a>
+                <a
+                  className="btn btn-link p-0 ms-2"
+                  href={`/invoices/${invoice.id}/file`}
+                >
+                  PDF
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    );
+  }
+
   return (
     <>
       <TapirToastContainer
@@ -75,58 +132,7 @@ const InvoiceTable: React.FC = () => {
         setToastDatas={setToastDatas}
       />
 
-      {loading ? (
-        <p>Lade Rechnungen …</p>
-      ) : invoices.length === 0 ? (
-        <p className="text-muted">Keine Rechnungen vorhanden.</p>
-      ) : (
-        <Table>
-          <thead>
-            <tr>
-              <th>Rechnungsnummer</th>
-              <th>Rechnungsdatum</th>
-              <th>Leistungszeitraum</th>
-              <th>Status</th>
-              <th className="text-end">Betrag</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((invoice) => (
-              <tr key={invoice.id}>
-                <td>{invoice.number ?? "–"}</td>
-                <td>{formatDate(invoice.invoiceDate)}</td>
-                <td>
-                  {formatDate(invoice.periodStart)} –{" "}
-                  {formatDate(invoice.periodEnd)}
-                </td>
-                <td>
-                  <InvoiceStatusBadge status={invoice.status} />
-                </td>
-                <td className="text-end">
-                  {formatCurrency(totalGross(invoice))}
-                </td>
-                <td className="text-end text-nowrap">
-                  <a
-                    className="btn btn-link p-0"
-                    href={`/invoices/${invoice.id}/preview`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Vorschau
-                  </a>
-                  <a
-                    className="btn btn-link p-0 ms-2"
-                    href={`/invoices/${invoice.id}/file`}
-                  >
-                    PDF
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+      {renderBody()}
     </>
   );
 };
