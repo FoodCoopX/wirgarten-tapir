@@ -68,7 +68,7 @@ class TestInvoiceDownloadViewGet(InvoiceViewsTestBase):
         self.assertStatusCode(response, 200)
 
     @patch.object(InvoicePdfRenderer, "render_invoice", autospec=True)
-    def test_get_invoiceWithoutPdf_rendersItOnFirstAccess(self, mock_render_invoice):
+    def test_get_invoiceWithoutPdf_attemptsToRenderOnce(self, mock_render_invoice):
         member = MemberFactory.create(is_superuser=False)
         invoice = self.build_invoice(member=member, with_pdf=False)
         self.client.force_login(member)

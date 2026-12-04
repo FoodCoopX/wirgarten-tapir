@@ -18,6 +18,11 @@ urlpatterns = [
         name="invoice_export_csv",
     ),
     path(
+        "admin/reconciliation/",
+        views.InvoiceReconciliationView.as_view(),
+        name="invoice_reconciliation",
+    ),
+    path(
         "t/<str:token>",
         views.InvoiceTokenDownloadView.as_view(),
         name="invoice_token_download",
