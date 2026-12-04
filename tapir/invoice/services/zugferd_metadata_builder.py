@@ -369,32 +369,7 @@ class ZugferdMetadataBuilder:
         cls._add_payment_means(settlement, context=context)
 
         for tax_group in context["tax_groups"]:
-            tax = cls._sub_element(settlement, "ram:ApplicableTradeTax")
-            cls._decimal(tax, "ram:CalculatedAmount", tax_group["tax"], required=True)
-            cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
-            category = tax_group["tax_category"]
-            if category == TAX_CATEGORY_EXEMPT:
-                if not tax_group["reason"] and not tax_group["reason_code"]:
-                    raise TapirImproperlyConfigured(
-                        "Category E needs an exemption reason (BT-120/121)."
-                    )
-                if tax_group["reason"]:
-                    cls._text(tax, "ram:ExemptionReason", tax_group["reason"])
-            elif category == TAX_CATEGORY_OUT_OF_SCOPE and tax_group["reason"]:
-                cls._text(tax, "ram:ExemptionReason", tax_group["reason"])
-            cls._decimal(tax, "ram:BasisAmount", tax_group["net"], required=True)
-            cls._text(tax, RAM_CATEGORY_CODE, category, required=True)
-            if category == TAX_CATEGORY_EXEMPT and tax_group["reason_code"]:
-                cls._text(tax, "ram:ExemptionReasonCode", tax_group["reason_code"])
-            elif category == TAX_CATEGORY_OUT_OF_SCOPE:
-                cls._text(tax, "ram:ExemptionReasonCode", VATEX_EU_O)
-            if category != TAX_CATEGORY_OUT_OF_SCOPE:
-                cls._text(
-                    tax,
-                    RAM_RATE_APPLICABLE_PERCENT,
-                    f"{tax_group['tax_rate']:.2f}",
-                    required=True,
-                )
+            cls._add_trade_tax(settlement, tax_group)
 
         cls._add_billing_period(settlement, context=context)
 
@@ -404,7 +379,44 @@ class ZugferdMetadataBuilder:
             cls._add_allowance_charge(settlement, allowance=allowance)
 
         cls._add_payment_terms(settlement, context=context)
+        cls._add_monetary_summation(
+            settlement=settlement, lines=lines, allowances=allowances, context=context
+        )
+        cls._add_reference_invoice(settlement=settlement, context=context)
 
+    @classmethod
+    def _add_trade_tax(cls, settlement, tax_group: dict) -> None:
+        tax = cls._sub_element(settlement, "ram:ApplicableTradeTax")
+        cls._decimal(tax, "ram:CalculatedAmount", tax_group["tax"], required=True)
+        cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
+        category = tax_group["tax_category"]
+        if category == TAX_CATEGORY_EXEMPT:
+            if not tax_group["reason"] and not tax_group["reason_code"]:
+                raise TapirImproperlyConfigured(
+                    "Category E needs an exemption reason (BT-120/121)."
+                )
+            if tax_group["reason"]:
+                cls._text(tax, "ram:ExemptionReason", tax_group["reason"])
+        elif category == TAX_CATEGORY_OUT_OF_SCOPE and tax_group["reason"]:
+            cls._text(tax, "ram:ExemptionReason", tax_group["reason"])
+        cls._decimal(tax, "ram:BasisAmount", tax_group["net"], required=True)
+        cls._text(tax, RAM_CATEGORY_CODE, category, required=True)
+        if category == TAX_CATEGORY_EXEMPT and tax_group["reason_code"]:
+            cls._text(tax, "ram:ExemptionReasonCode", tax_group["reason_code"])
+        elif category == TAX_CATEGORY_OUT_OF_SCOPE:
+            cls._text(tax, "ram:ExemptionReasonCode", VATEX_EU_O)
+        if category != TAX_CATEGORY_OUT_OF_SCOPE:
+            cls._text(
+                tax,
+                RAM_RATE_APPLICABLE_PERCENT,
+                f"{tax_group['tax_rate']:.2f}",
+                required=True,
+            )
+
+    @classmethod
+    def _add_monetary_summation(
+        cls, settlement, lines: list[dict], allowances: list[dict], context: dict
+    ) -> None:
         line_total = sum((item["amount_net"] for item in lines), start=Decimal(0))
         allowance_total = sum(
             (-item["amount_net"] for item in allowances), start=Decimal(0)
@@ -437,24 +449,27 @@ class ZugferdMetadataBuilder:
             summation, "ram:DuePayableAmount", context["totals"]["gross"], required=True
         )
 
+    @classmethod
+    def _add_reference_invoice(cls, settlement, context: dict) -> None:
         # BT-25 (preceding invoice): a credit note corrects the invoice it references. The CII
         # sequence puts InvoiceReferencedDocument after the monetary summation.
         reference_invoice = context.get("reference_invoice")
-        if reference_invoice is not None:
-            referenced = cls._sub_element(settlement, "ram:InvoiceReferencedDocument")
-            cls._text(
-                referenced,
-                "ram:IssuerAssignedID",
-                reference_invoice.number or "",
-                required=True,
-            )
-            # BT-25 is a FormattedDateTimeType, unlike the other date times in the document.
-            cls._add_date_time(
-                referenced,
-                "ram:FormattedIssueDateTime",
-                reference_invoice.invoice_date,
-                string_prefix="qdt",
-            )
+        if reference_invoice is None:
+            return
+        referenced = cls._sub_element(settlement, "ram:InvoiceReferencedDocument")
+        cls._text(
+            referenced,
+            "ram:IssuerAssignedID",
+            reference_invoice.number or "",
+            required=True,
+        )
+        # BT-25 is a FormattedDateTimeType, unlike the other date times in the document.
+        cls._add_date_time(
+            referenced,
+            "ram:FormattedIssueDateTime",
+            reference_invoice.invoice_date,
+            string_prefix="qdt",
+        )
 
     @classmethod
     def _split_items(

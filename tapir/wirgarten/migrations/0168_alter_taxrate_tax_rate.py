@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wirgarten", "0166_producttype_tax_category"),
+        ("wirgarten", "0167_producttype_tax_category"),
     ]
 
     operations = [
