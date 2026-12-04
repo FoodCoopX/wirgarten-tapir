@@ -1263,7 +1263,6 @@ class PaymentTransactionDetailsView(APIView):
 
         payments_by_mandate_ref = {}
         members_by_mandate_ref = {}
-        intended_use_by_mandate_ref = {}
 
         for payment in payments:
             payments_by_mandate_ref.setdefault(payment.mandate_ref.ref, []).append(
@@ -1273,55 +1272,12 @@ class PaymentTransactionDetailsView(APIView):
                 payment.mandate_ref.ref, payment.mandate_ref.member
             )
 
-        for mandate_ref in list(payments_by_mandate_ref.keys()):
-            payments = payments_by_mandate_ref[mandate_ref]
-            if (
-                transaction.type
-                == payments_config.PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT
-            ):
-                combined = PaymentExportBuilder.combine_payout_payments_by_mandate_ref(
-                    payments=payments
-                )
-                if mandate_ref not in combined:
-                    del payments_by_mandate_ref[mandate_ref]
-                    del members_by_mandate_ref[mandate_ref]
-                    continue
-                intended_use_by_mandate_ref[mandate_ref] = (
-                    PaymentExportIntendedUseBuilder.build_intended_use(
-                        payment=combined[mandate_ref],
-                        is_contracts=False,
-                        cache=cache,
-                        is_payout=True,
-                    )
-                )
-            elif transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
-                intended_use_by_mandate_ref[mandate_ref] = (
-                    PaymentExportIntendedUseBuilder.build_intended_use(
-                        payment=payments[0], is_contracts=False, cache=cache
-                    )
-                )
-            else:
-                exported_payments = [
-                    payment for payment in payments if not payment.excluded_from_export
-                ]
-                combined = (
-                    PaymentExportBuilder.combine_contract_payments_by_mandate_ref(
-                        payments=exported_payments
-                    )
-                )
-                if mandate_ref not in combined:
-                    if len(exported_payments) < len(payments):
-                        continue
-                    # this happens if the sum of payments is negative
-                    del payments_by_mandate_ref[mandate_ref]
-                    del members_by_mandate_ref[mandate_ref]
-                    continue
-                combined_payment = combined[mandate_ref]
-                intended_use_by_mandate_ref[mandate_ref] = (
-                    PaymentExportIntendedUseBuilder.build_intended_use(
-                        payment=combined_payment, is_contracts=True, cache=cache
-                    )
-                )
+        intended_use_by_mandate_ref = self._build_intended_uses(
+            transaction=transaction,
+            payments_by_mandate_ref=payments_by_mandate_ref,
+            members_by_mandate_ref=members_by_mandate_ref,
+            cache=cache,
+        )
 
         return Response(
             PaymentTransactionDetailsSerializer(
@@ -1335,6 +1291,62 @@ class PaymentTransactionDetailsView(APIView):
                 },
                 context={"cache": cache},
             ).data
+        )
+
+    @classmethod
+    def _build_intended_uses(
+        cls,
+        transaction,
+        payments_by_mandate_ref: dict,
+        members_by_mandate_ref: dict,
+        cache: dict,
+    ) -> dict:
+        intended_use_by_mandate_ref = {}
+        for mandate_ref in list(payments_by_mandate_ref.keys()):
+            keep, intended_use = cls._build_intended_use(
+                transaction=transaction,
+                mandate_ref=mandate_ref,
+                payments=payments_by_mandate_ref[mandate_ref],
+                cache=cache,
+            )
+            if not keep:
+                del payments_by_mandate_ref[mandate_ref]
+                del members_by_mandate_ref[mandate_ref]
+                continue
+            if intended_use is not None:
+                intended_use_by_mandate_ref[mandate_ref] = intended_use
+        return intended_use_by_mandate_ref
+
+    @classmethod
+    def _build_intended_use(cls, transaction, mandate_ref, payments: list, cache: dict):
+        if transaction.type == payments_config.PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT:
+            combined = PaymentExportBuilder.combine_payout_payments_by_mandate_ref(
+                payments=payments
+            )
+            if mandate_ref not in combined:
+                return False, None
+            return True, PaymentExportIntendedUseBuilder.build_intended_use(
+                payment=combined[mandate_ref],
+                is_contracts=False,
+                cache=cache,
+                is_payout=True,
+            )
+        if transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
+            return True, PaymentExportIntendedUseBuilder.build_intended_use(
+                payment=payments[0], is_contracts=False, cache=cache
+            )
+        exported_payments = [
+            payment for payment in payments if not payment.excluded_from_export
+        ]
+        combined = PaymentExportBuilder.combine_contract_payments_by_mandate_ref(
+            payments=exported_payments
+        )
+        if mandate_ref not in combined:
+            # A negative sum has no intended use and is dropped. If payments were excluded from
+            # the export, the mandate stays in the list without an intended use.
+            return len(exported_payments) != len(payments), None
+        return True, PaymentExportIntendedUseBuilder.build_intended_use(
+            payment=combined[mandate_ref], is_contracts=True, cache=cache
         )
 
 
