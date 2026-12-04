@@ -22,6 +22,7 @@ from tapir.invoice.services.invoice_payment_settlement_service import (
     SETTLEMENT_BLOCK_REASON_PAYMENT_SHARED,
     InvoicePaymentSettlementService,
     InvoiceSettlementBlocked,
+    PaymentSettlementPlan,
 )
 from tapir.wirgarten.utils import get_today
 
@@ -138,14 +139,12 @@ class InvoiceCancellationService:
         if block_reason is not None:
             raise InvoiceCannotBeCancelled(block_reason)
 
-        plan = None
-        if handle_payments:
-            try:
-                plan = InvoicePaymentSettlementService.build_plan(invoice, cache)
-            except InvoiceSettlementBlocked as error:
-                raise InvoiceCannotBeCancelled(error.code) from error
-            if plan.refund_total > 0 and not create_credit_note:
-                raise InvoiceRefundRequiresCreditNote()
+        plan = cls._build_cancellation_plan(
+            invoice=invoice,
+            cache=cache,
+            create_credit_note=create_credit_note,
+            handle_payments=handle_payments,
+        )
 
         invoice.status = INVOICE_STATUS_CANCELLED
         invoice.save(update_fields=["status", "updated_at"])
@@ -153,24 +152,13 @@ class InvoiceCancellationService:
             model=invoice, user=invoice.member, actor=actor
         ).save()
 
-        credit_note = None
-        if create_credit_note and not invoice.credit_notes.exists():
-            refund_credit = None
-            if plan is not None and plan.refund_total > 0:
-                refund_credit = InvoicePaymentSettlementService.create_refund_credit(
-                    invoice=invoice,
-                    amount=plan.refund_total,
-                    actor=actor,
-                    cache=cache,
-                )
-            credit_note = cls._create_cancellation_credit_note(
-                invoice=invoice,
-                cache=cache,
-                refund_credit=refund_credit,
-                refunded_item_ids=(
-                    plan.refunded_item_ids if plan is not None else None
-                ),
-            )
+        credit_note = cls._create_credit_note_with_refund(
+            invoice=invoice,
+            plan=plan,
+            create_credit_note=create_credit_note,
+            actor=actor,
+            cache=cache,
+        )
 
         if credit_note is not None:
             InvoiceCreatedLogEntry().populate(
@@ -179,6 +167,50 @@ class InvoiceCancellationService:
         if plan is not None:
             InvoicePaymentSettlementService.apply(plan)
         return credit_note
+
+    @classmethod
+    def _build_cancellation_plan(
+        cls,
+        invoice: Invoice,
+        cache: dict,
+        create_credit_note: bool,
+        handle_payments: bool,
+    ) -> PaymentSettlementPlan | None:
+        if not handle_payments:
+            return None
+        try:
+            plan = InvoicePaymentSettlementService.build_plan(invoice, cache)
+        except InvoiceSettlementBlocked as error:
+            raise InvoiceCannotBeCancelled(error.code) from error
+        if plan.refund_total > 0 and not create_credit_note:
+            raise InvoiceRefundRequiresCreditNote()
+        return plan
+
+    @classmethod
+    def _create_credit_note_with_refund(
+        cls,
+        invoice: Invoice,
+        plan: PaymentSettlementPlan | None,
+        create_credit_note: bool,
+        actor,
+        cache: dict,
+    ) -> Invoice | None:
+        if not create_credit_note or invoice.credit_notes.exists():
+            return None
+        refund_credit = None
+        if plan is not None and plan.refund_total > 0:
+            refund_credit = InvoicePaymentSettlementService.create_refund_credit(
+                invoice=invoice,
+                amount=plan.refund_total,
+                actor=actor,
+                cache=cache,
+            )
+        return cls._create_cancellation_credit_note(
+            invoice=invoice,
+            cache=cache,
+            refund_credit=refund_credit,
+            refunded_item_ids=(plan.refunded_item_ids if plan is not None else None),
+        )
 
     @classmethod
     def _create_cancellation_credit_note(
