@@ -5,35 +5,37 @@ from django_test_migrations.contrib.unittest_case import MigratorTestCase
 
 from tapir.wirgarten.tests.migrations.migration_test_helpers import create_mandate_ref
 
-MIGRATION_BEFORE = ("wirgarten", "0163_shorten_extra_mail_addresses_explanation_text")
-MIGRATION_AFTER = ("wirgarten", "0164_payment_status_open_exported")
+MIGRATION_BEFORE = ("wirgarten", "0164_pickuplocation_hidden_in_bestell_wizard")
+MIGRATION_AFTER = ("wirgarten", "0165_payment_status_open_exported")
 
 
 class PaymentStatusMigratorTestCase(MigratorTestCase):
     migrate_from = MIGRATION_BEFORE
     migrate_to = MIGRATION_AFTER
 
-    def _create_mandate_ref(self):
-        return create_mandate_ref(self.old_state, 1, ref="STATUS/REF/1")
 
-    def _create_payment(self, mandate_ref, status: str, day: int):
-        return self.old_state.apps.get_model("wirgarten", "Payment").objects.create(
-            due_date=datetime.date(year=2025, month=6, day=day),
-            mandate_ref_id=mandate_ref.ref,
-            amount=Decimal("10.00"),
-            status=status,
-            type="Ernteanteile",
-        )
+def create_status_mandate_ref(state):
+    return create_mandate_ref(state, 1, ref="STATUS/REF/1")
+
+
+def create_status_payment(state, mandate_ref, status: str, day: int):
+    return state.apps.get_model("wirgarten", "Payment").objects.create(
+        due_date=datetime.date(year=2025, month=6, day=day),
+        mandate_ref_id=mandate_ref.ref,
+        amount=Decimal("10.00"),
+        status=status,
+        type="Ernteanteile",
+    )
 
 
 class TestPaymentStatusForward(PaymentStatusMigratorTestCase):
     def prepare(self):
-        mandate_ref = self._create_mandate_ref()
-        self.open_payment = self._create_payment(
-            mandate_ref=mandate_ref, status="DUE", day=1
+        mandate_ref = create_status_mandate_ref(self.old_state)
+        self.open_payment = create_status_payment(
+            state=self.old_state, mandate_ref=mandate_ref, status="DUE", day=1
         )
-        self.exported_payment = self._create_payment(
-            mandate_ref=mandate_ref, status="PAID", day=2
+        self.exported_payment = create_status_payment(
+            state=self.old_state, mandate_ref=mandate_ref, status="PAID", day=2
         )
 
     def test_forward_mapsTheOldValuesToTheNewVocabulary(self):
@@ -52,12 +54,12 @@ class TestPaymentStatusBackward(PaymentStatusMigratorTestCase):
     migrate_to = MIGRATION_BEFORE
 
     def prepare(self):
-        mandate_ref = self._create_mandate_ref()
-        self.open_payment = self._create_payment(
-            mandate_ref=mandate_ref, status="OPEN", day=1
+        mandate_ref = create_status_mandate_ref(self.old_state)
+        self.open_payment = create_status_payment(
+            state=self.old_state, mandate_ref=mandate_ref, status="OPEN", day=1
         )
-        self.exported_payment = self._create_payment(
-            mandate_ref=mandate_ref, status="EXPORTED", day=2
+        self.exported_payment = create_status_payment(
+            state=self.old_state, mandate_ref=mandate_ref, status="EXPORTED", day=2
         )
 
     def test_backward_restoresTheOldValues(self):
