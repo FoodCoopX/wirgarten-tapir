@@ -16,6 +16,7 @@ from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
     ProductFactory,
+    ProductPriceFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 from tapir.wirgarten.utils import get_now
@@ -95,3 +96,27 @@ class TestAverageBidLock(TapirIntegrationTest):
             "Das durchschnittliche Gebot kann nach der Vertragserzeugung nicht mehr freigegeben werden.",
         ):
             BiddingRoundService.unlock_average_bid(bidding_round, cache={})
+
+    def test_lockAverageBid_default_freezesTheDerivedReferenceValue(self):
+        bidding_round, product = self._create_active_round()
+        bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
+        bidding_round.save()
+        ProductPriceFactory.create(
+            product=product,
+            price=Decimal("120.00"),
+            size=Decimal("1.5000"),
+            valid_from=bidding_round.growing_period.start_date,
+        )
+        price = bidding_round.prices.get(product=product)
+
+        BiddingRoundService.lock_average_bid(
+            bidding_round,
+            position=50,
+            surcharge_percent=0,
+            surcharge_on_bids=False,
+            surcharge_on_average=False,
+            cache={},
+        )
+
+        price.refresh_from_db()
+        self.assertEqual(Decimal("80.00"), price.reference_value)
