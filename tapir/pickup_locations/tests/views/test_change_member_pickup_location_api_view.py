@@ -753,3 +753,39 @@ class TestChangeMemberPickupLocationApiView(TapirIntegrationTest):
             .last()
             .pickup_location_id,
         )
+
+    def test_get_afterChangeDeadline_returnsDayAfterNextDelivery(self):
+        self.client.force_login(MemberFactory.create())
+
+        response = self.client.get(
+            reverse("pickup_locations:change_member_pickup_location")
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(
+            {"valid_from": "1998-06-18", "takes_effect_immediately": False},
+            response.json(),
+        )
+
+    def test_get_beforeChangeDeadline_returnsToday(self):
+        self._set_parameter(
+            key=ParameterKeys.MEMBER_PICKUP_LOCATION_CHANGE_UNTIL, value=1
+        )
+        self.client.force_login(MemberFactory.create())
+
+        response = self.client.get(
+            reverse("pickup_locations:change_member_pickup_location")
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(
+            {"valid_from": "1998-06-15", "takes_effect_immediately": True},
+            response.json(),
+        )
+
+    def test_get_notLoggedIn_returns401(self):
+        response = self.client.get(
+            reverse("pickup_locations:change_member_pickup_location")
+        )
+
+        self.assertStatusCode(response, status.HTTP_401_UNAUTHORIZED)
