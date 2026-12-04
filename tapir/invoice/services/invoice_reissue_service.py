@@ -66,17 +66,54 @@ class InvoiceReissueService:
 
         member = invoice.member
         period = InvoicePeriod(start=invoice.period_start, end=invoice.period_end)
-        due_date = invoice.due_date
+        payments = cls._get_linked_payments(invoice)
+        if len(payments) == 0:
+            raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_NO_PAYMENTS)
 
-        payments = list(
+        purpose, items = cls._find_replacement(
+            member=member,
+            period=period,
+            payments=payments,
+            invoice=invoice,
+            cache=cache,
+        )
+        cancelled = cls._cancel_or_delete(
+            invoice=invoice, create_credit_note=create_credit_note, cache=cache
+        )
+
+        replacement, created = InvoiceBuilder.build_invoice(
+            member=member,
+            purpose=purpose,
+            period=period,
+            invoice_date=get_today(cache=cache),
+            due_date=invoice.due_date,
+            cache=cache,
+            items=items,
+            ignore_invoice=invoice,
+        )
+        if replacement is None or not created:
+            raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_PURPOSE_CONFLICT)
+
+        return cancelled, replacement
+
+    @staticmethod
+    def _get_linked_payments(invoice: Invoice) -> list[Payment]:
+        return list(
             Payment.objects.filter(invoice_items__invoice=invoice)
             .select_related("mandate_ref", "pickup_location")
             .distinct()
             .order_by("id")
         )
-        if len(payments) == 0:
-            raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_NO_PAYMENTS)
 
+    @classmethod
+    def _find_replacement(
+        cls,
+        member,
+        period: InvoicePeriod,
+        payments: list[Payment],
+        invoice: Invoice,
+        cache: dict,
+    ) -> tuple[str, list]:
         candidates = [
             purpose
             for purpose in InvoiceBuilder.get_purposes(
@@ -119,33 +156,20 @@ class InvoiceReissueService:
             if len(conflicts) > 0:
                 raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_PURPOSE_CONFLICT)
             raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_NO_ITEMS)
+        return matches[0]
 
-        purpose, items = matches[0]
-
-        cancelled = None
+    @classmethod
+    def _cancel_or_delete(
+        cls, invoice: Invoice, create_credit_note: bool, cache: dict
+    ) -> Invoice | None:
         if InvoiceCancellationService.can_delete(invoice):
             invoice.delete()
-        else:
-            cancelled = InvoiceCancellationService.cancel(
-                invoice=invoice,
-                create_credit_note=create_credit_note,
-                cache=cache,
-            )
-
-        replacement, created = InvoiceBuilder.build_invoice(
-            member=member,
-            purpose=purpose,
-            period=period,
-            invoice_date=get_today(cache=cache),
-            due_date=due_date,
+            return None
+        return InvoiceCancellationService.cancel(
+            invoice=invoice,
+            create_credit_note=create_credit_note,
             cache=cache,
-            items=items,
-            ignore_invoice=invoice,
         )
-        if replacement is None or not created:
-            raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_PURPOSE_CONFLICT)
-
-        return cancelled, replacement
 
     @classmethod
     def _has_active_invoice(
