@@ -180,12 +180,12 @@ class InvoiceReconciliationService:
     @classmethod
     def _get_credit_totals(cls, growing_period: GrowingPeriod | None) -> dict:
         """``{member_id: total amount}`` for the member credits of the period."""
-        credits = MemberCredit.objects.all()
+        member_credits = MemberCredit.objects.all()
         if growing_period is not None:
-            credits = credits.filter(
+            member_credits = member_credits.filter(
                 due_date__range=(growing_period.start_date, growing_period.end_date)
             )
         return {
             row["member_id"]: row["total"] or Decimal(0)
-            for row in credits.values("member_id").annotate(total=Sum("amount"))
+            for row in member_credits.values("member_id").annotate(total=Sum("amount"))
         }

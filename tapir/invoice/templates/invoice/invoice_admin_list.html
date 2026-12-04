@@ -35,24 +35,25 @@
 {% endblock %}
 {% block table_head %}
   <tr>
-    <th style="width: 2em">
+    <th scope="col" style="width: 2em">
       <input type="checkbox"
              id="select_all"
+             aria-label="{% translate 'Alle auswählen' %}"
              onchange="handleSelectAll(this.checked)"
              data-bs-toggle="tooltip"
              title="{% translate 'Alle auswählen' %}">
     </th>
-    <th class="sort-header" data-sort="number">#</th>
-    <th class="sort-header" data-sort="member__last_name">{% translate "Mitglied" %}</th>
-    <th class="sort-header email-column" data-sort="member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
-    <th class="sort-header" data-sort="invoice_date" style="text-align: center">{% translate "Rechnungsdatum" %}</th>
-    <th class="sort-header" data-sort="sent_at" style="text-align: center">{% translate "Versendet am" %}</th>
-    <th class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
-    <th class="sort-header" data-sort="period_start" style="text-align: center">{% translate "Leistungszeitraum" %}</th>
-    <th class="sort-header" data-sort="item_count" style="text-align: center">{% translate "Positionen" %}</th>
-    <th class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Rechnungsbetrag" %}</th>
-    <th class="sort-header" data-sort="credit_note_total" style="text-align: right">{% translate "Gutschriftsbetrag" %}</th>
-    <th>{% translate "Verträge" %}</th>
+    <th scope="col" class="sort-header" data-sort="number">#</th>
+    <th scope="col" class="sort-header" data-sort="member__last_name">{% translate "Mitglied" %}</th>
+    <th scope="col" class="sort-header email-column" data-sort="member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
+    <th scope="col" class="sort-header" data-sort="invoice_date" style="text-align: center">{% translate "Rechnungsdatum" %}</th>
+    <th scope="col" class="sort-header" data-sort="sent_at" style="text-align: center">{% translate "Versendet am" %}</th>
+    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
+    <th scope="col" class="sort-header" data-sort="period_start" style="text-align: center">{% translate "Leistungszeitraum" %}</th>
+    <th scope="col" class="sort-header" data-sort="item_count" style="text-align: center">{% translate "Positionen" %}</th>
+    <th scope="col" class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Rechnungsbetrag" %}</th>
+    <th scope="col" class="sort-header" data-sort="credit_note_total" style="text-align: right">{% translate "Gutschriftsbetrag" %}</th>
+    <th scope="col">{% translate "Verträge" %}</th>
   </tr>
 {% endblock %}
 {% block table_body %}
@@ -62,6 +63,7 @@
         <td>
           <input type="checkbox"
                  class="invoice-checkbox"
+                 aria-label="{% translate 'Rechnung auswählen' %}"
                  value="{{ row.invoice.id }}"
                  data-mail-sendable="{{ row.invoice|invoice_mailable|yesno:'1,0' }}"
                  data-deletable="{% if row.invoice.status == 'sent' or row.invoice.status == 'cancelled' or has_credit_note %}false{% else %}true{% endif %}"
@@ -214,6 +216,8 @@
         const payload = await response.json();
         return payload.code || null;
       } catch (error) {
+        // The body is not JSON (for example a plain HTML error page); the caller falls back to
+        // the status code, so the parse error is intentionally ignored.
         return null;
       }
     };
