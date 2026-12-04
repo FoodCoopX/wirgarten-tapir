@@ -60,6 +60,12 @@ export interface MemberExtraMailData {
    * @memberof MemberExtraMailData
    */
   mailingListsEnabled: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof MemberExtraMailData
+   */
+  receivesDirectMailsByDefault: boolean;
 }
 
 /**
@@ -92,6 +98,11 @@ export function instanceOfMemberExtraMailData(
     value["mailingListsEnabled"] === undefined
   )
     return false;
+  if (
+    !("receivesDirectMailsByDefault" in value) ||
+    value["receivesDirectMailsByDefault"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -115,6 +126,7 @@ export function MemberExtraMailDataFromJSONTyped(
     managementLinkValidityHours: json["management_link_validity_hours"],
     hasMailCategories: json["has_mail_categories"],
     mailingListsEnabled: json["mailing_lists_enabled"],
+    receivesDirectMailsByDefault: json["receives_direct_mails_by_default"],
   };
 }
 
@@ -139,5 +151,6 @@ export function MemberExtraMailDataToJSONTyped(
     management_link_validity_hours: value["managementLinkValidityHours"],
     has_mail_categories: value["hasMailCategories"],
     mailing_lists_enabled: value["mailingListsEnabled"],
+    receives_direct_mails_by_default: value["receivesDirectMailsByDefault"],
   };
 }
