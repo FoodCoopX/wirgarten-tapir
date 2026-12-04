@@ -46,6 +46,8 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         ).distinct():
             ProductPriceFactory.create(
                 product_id=product_id,
+                price=Decimal("80.00"),
+                size=1,
                 valid_from=bidding_round.growing_period.start_date,
             )
 

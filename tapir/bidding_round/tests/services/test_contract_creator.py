@@ -398,9 +398,9 @@ class TestContractCreator(TapirIntegrationTest):
         link = BiddingRoundCreatedSubscription.objects.get(
             round=bidding_round, subscription=renewed_subscription
         )
-        self.assertEqual(Decimal("90.0000"), link.monthly_price_per_share)
+        self.assertEqual(Decimal("80.0000"), link.monthly_price_per_share)
         self.assertEqual(
-            Decimal("90.00"),
+            Decimal("80.00"),
             SubscriptionPriceCalculator.get_monthly_price(
                 renewed_subscription, reference_date=period.start_date, cache={}
             ),
