@@ -54,6 +54,11 @@ class TestBuildStringsObject(TapirUnitTest):
             cache=cache,
         )
         mock_parameter_value(
+            key=ParameterKeys.BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP,
+            value="test_step3_supporting_membership_help_text",
+            cache=cache,
+        )
+        mock_parameter_value(
             key=ParameterKeys.BESTELLWIZARD_STEP3B_TITLE,
             value="test_step3b_title",
             cache=cache,
@@ -307,6 +312,7 @@ class TestBuildStringsObject(TapirUnitTest):
                 "step3_title": "test_step3_title",
                 "step3_text": "test_step3_text",
                 "step3_supporting_membership_name": "test_step3_supporting_membership_name",
+                "step3_supporting_membership_help_text": "test_step3_supporting_membership_help_text",
                 "step3b_title": "test_step3b_title",
                 "step3b_text": "test_step3b_text",
                 "step4b_waiting_list_modal_title": "test_step4b_waiting_list_modal_title",

@@ -85,6 +85,7 @@ class BestellWizardStringsSerializer(serializers.Serializer):
     step3_title = serializers.CharField()
     step3_text = serializers.CharField()
     step3_supporting_membership_name = serializers.CharField()
+    step3_supporting_membership_help_text = serializers.CharField()
     step3b_title = serializers.CharField()
     step3b_text = serializers.CharField()
     step4b_waiting_list_modal_title = serializers.CharField()

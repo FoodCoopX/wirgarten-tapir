@@ -77,6 +77,12 @@ export interface BestellWizardStrings {
    * @type {string}
    * @memberof BestellWizardStrings
    */
+  step3SupportingMembershipHelpText: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BestellWizardStrings
+   */
   step3bTitle: string;
   /**
    *
@@ -387,6 +393,11 @@ export function instanceOfBestellWizardStrings(
     value["step3SupportingMembershipName"] === undefined
   )
     return false;
+  if (
+    !("step3SupportingMembershipHelpText" in value) ||
+    value["step3SupportingMembershipHelpText"] === undefined
+  )
+    return false;
   if (!("step3bTitle" in value) || value["step3bTitle"] === undefined)
     return false;
   if (!("step3bText" in value) || value["step3bText"] === undefined)
@@ -566,6 +577,8 @@ export function BestellWizardStringsFromJSONTyped(
     step3Title: json["step3_title"],
     step3Text: json["step3_text"],
     step3SupportingMembershipName: json["step3_supporting_membership_name"],
+    step3SupportingMembershipHelpText:
+      json["step3_supporting_membership_help_text"],
     step3bTitle: json["step3b_title"],
     step3bText: json["step3b_text"],
     step4bWaitingListModalTitle: json["step4b_waiting_list_modal_title"],
@@ -640,6 +653,8 @@ export function BestellWizardStringsToJSONTyped(
     step3_title: value["step3Title"],
     step3_text: value["step3Text"],
     step3_supporting_membership_name: value["step3SupportingMembershipName"],
+    step3_supporting_membership_help_text:
+      value["step3SupportingMembershipHelpText"],
     step3b_title: value["step3bTitle"],
     step3b_text: value["step3bText"],
     step4b_waiting_list_modal_title: value["step4bWaitingListModalTitle"],
