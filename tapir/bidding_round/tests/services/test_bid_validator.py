@@ -25,6 +25,8 @@ class TestBidValidator(TapirIntegrationTest):
         self,
         bid_levels=1,
         bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
+        size=Decimal("1.0"),
+        min_amount=Decimal("70.00"),
     ):
         bidding_round = BiddingRoundFactory.create(
             status=BIDDING_ROUND_STATUS_ACTIVE,
@@ -38,7 +40,8 @@ class TestBidValidator(TapirIntegrationTest):
             round=bidding_round,
             product=product,
             reference_value=Decimal("90.00"),
-            min_amount=Decimal("70.00"),
+            min_amount=min_amount,
+            size=size,
         )
         return bidding_round, product
 
@@ -61,6 +64,25 @@ class TestBidValidator(TapirIntegrationTest):
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
                 cache={},
             )
+
+    def test_validate_amountBelowMinimumWithShareSize_raisesValidationError(self):
+        bidding_round, product = self._create_active_round_with_price(
+            size=Decimal("2"), min_amount=Decimal("140.00")
+        )
+
+        with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
+            BidValidator.validate(
+                bidding_round,
+                BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
+                cache={},
+            )
+
+        bid_input = BidInput(
+            product_id=product.id, quantity=1, amount_1=Decimal("70.00")
+        )
+        self.assertEqual(
+            bid_input, BidValidator.validate(bidding_round, bid_input, cache={})
+        )
 
     def test_validate_negativeAmount_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price()
