@@ -352,6 +352,83 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
 
         self.assertEqual("75.00", evaluation["bidder_average_per_month"])
         self.assertEqual("50.00", evaluation["bidder_average_per_share_per_month"])
+
+    def test_buildPublicEvaluation_withAutoRenewed_includesSharesInUtilization(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        ProductCapacityFactory.create(
+            period=bidding_round.growing_period,
+            product_type=bidding_round.product_type,
+            capacity=4,
+        )
+        BidFactory.create(
+            round=bidding_round, product=product, amount_1=Decimal("80.00")
+        )
+        auto_renewed_subscription = SubscriptionFactory.create(
+            member=MemberFactory.create(),
+            product=product,
+            period=bidding_round.growing_period,
+            quantity=1,
+            start_date=bidding_round.growing_period.start_date,
+            end_date=bidding_round.growing_period.end_date,
+        )
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value={auto_renewed_subscription},
+        ):
+            evaluation = BiddingRoundStatsService.build_public_evaluation(
+                bidding_round, cache={}
+            )
+
+        self.assertEqual(Decimal("2"), Decimal(evaluation["current_shares"]))
+        self.assertEqual(50.0, evaluation["utilization_percent"])
+
+    def test_buildPublicEvaluation_autoRenewedDisabled_excludesSharesFromUtilization(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create(include_auto_renewed=False)
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        ProductCapacityFactory.create(
+            period=bidding_round.growing_period,
+            product_type=bidding_round.product_type,
+            capacity=4,
+        )
+        BidFactory.create(
+            round=bidding_round, product=product, amount_1=Decimal("80.00")
+        )
+        auto_renewed_subscription = SubscriptionFactory.create(
+            member=MemberFactory.create(),
+            product=product,
+            period=bidding_round.growing_period,
+            quantity=1,
+            start_date=bidding_round.growing_period.start_date,
+            end_date=bidding_round.growing_period.end_date,
+        )
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value={auto_renewed_subscription},
+        ):
+            evaluation = BiddingRoundStatsService.build_public_evaluation(
+                bidding_round, cache={}
+            )
+
+        self.assertEqual(Decimal("1"), Decimal(evaluation["current_shares"]))
+        self.assertEqual(25.0, evaluation["utilization_percent"])
+
     def test_autoRenewed_includedInCoverage(self):
         bidding_round = BiddingRoundFactory.create()
         product = ProductFactory.create(type=bidding_round.product_type)

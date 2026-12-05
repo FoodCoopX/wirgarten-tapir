@@ -584,6 +584,12 @@ class BiddingRoundStatsService:
         return total
 
     @classmethod
+    def get_auto_renewed_shares(cls, bidding_round, cache) -> Decimal:
+        if not bidding_round.include_auto_renewed:
+            return Decimal("0")
+        return cls._get_auto_renewed_shares(bidding_round, cache)
+
+    @classmethod
     def get_utilization_percent(cls, capacity: Decimal, current: Decimal) -> float:
         if capacity == 0:
             return 0.0
@@ -593,7 +599,9 @@ class BiddingRoundStatsService:
     def build_public_evaluation(cls, bidding_round: BiddingRound, cache: dict) -> dict:
         position = cls.get_default_position(bidding_round, cache)
         capacity_shares = cls.get_capacity_shares(bidding_round, cache)
-        current_shares = cls.get_current_shares(bidding_round, cache)
+        current_shares = cls.get_current_shares(
+            bidding_round, cache
+        ) + cls.get_auto_renewed_shares(bidding_round, cache)
         return {
             "bidding_procedure": bidding_round.bidding_procedure,
             "bid_levels": bidding_round.bid_levels,
