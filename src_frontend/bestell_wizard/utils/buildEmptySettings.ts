@@ -60,6 +60,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       step3bTitle: "",
       step3bText: "",
       step3SupportingMembershipName: "",
+      step3SupportingMembershipHelpText: "",
       step4bWaitingListModalTitle: "",
       step4bWaitingListModalText: "",
       step4bBasePriceLabel: "",

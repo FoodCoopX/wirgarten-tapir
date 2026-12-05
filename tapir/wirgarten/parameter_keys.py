@@ -219,6 +219,9 @@ class ParameterKeys:
     BESTELLWIZARD_STEP3_NAME_SUPPORTING_MEMBERSHIP = (
         f"{PREFIX}.bestellwizard.step3.name_supporting_membership"
     )
+    BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP = (
+        f"{PREFIX}.bestellwizard.step3.help_text_supporting_membership"
+    )
     BESTELLWIZARD_STEP3_BACKGROUND_IMAGE = (
         f"{PREFIX}.bestellwizard.step3.background_image"
     )

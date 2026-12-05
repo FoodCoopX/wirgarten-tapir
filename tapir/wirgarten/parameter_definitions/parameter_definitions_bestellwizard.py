@@ -242,6 +242,20 @@ class ParameterDefinitionsBestellwizard:
         bestellwizard_parameter_order -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP,
+            label="Seite 3: Produktauswahl - Hilfetext für Fördermitgliedschaften",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Du unterstützt uns ohne Ernteanteil",
+            description="Wird angezeigt, wenn man auf Seite 3 auf das Fragezeichen neben der "
+            "Fördermitgliedschaft klickt. Ist das Feld leer, wird kein Fragezeichen angezeigt. "
+            + HTML_ALLOWED_TEXT,
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+            meta=ParameterMeta(textarea=True),
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.BESTELLWIZARD_STEP3_BACKGROUND_IMAGE,
             label="Seite 3: Produktauswahl - Hintergrundbild",
             datatype=TapirParameterDatatype.STRING,
