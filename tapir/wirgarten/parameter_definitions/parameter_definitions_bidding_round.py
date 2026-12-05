@@ -373,14 +373,14 @@ class ParameterDefinitionsBiddingRound:
             key=ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_HINT,
             label=gettext_noop("Beitragsrunde: Hinweis Mindestbeitrag"),
             description=gettext_noop(
-                "Hinweis auf den Mindestbeitrag im Gebotsformular. Die Variablen {min_amount} und {min_total} werden beim Rendern ersetzt."
+                "Hinweis auf den Mindestbeitrag im Gebotsformular. Die Variablen {min_amount}, {min_amount_per_size} und {min_total} werden beim Rendern ersetzt."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Der Mindestbeitrag liegt bei {min_amount} pro Anteil und Monat. Bei deiner Anteilszahl sind das mindestens {min_total} pro Monat. Darunter kann kein Gebot abgegeben werden; beim Gebot mit Gebotsspanne gilt er für Wunsch und Schmerzgrenze.",
+            initial_value="Der Mindestbeitrag für diese Anteilsgröße liegt bei {min_amount_per_size} pro Monat, also {min_amount} pro Anteil und Monat. Bei deiner Anteilszahl sind das mindestens {min_total} pro Monat. Darunter kann kein Gebot abgegeben werden; beim Gebot mit Gebotsspanne gilt er für Wunsch und Schmerzgrenze.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=71,
             meta=ParameterMeta(
-                vars_hint=["min_amount", "min_total"],
+                vars_hint=["min_amount", "min_amount_per_size", "min_total"],
                 textarea=True,
                 show_only_when=cls._show_only_when_enabled,
             ),
