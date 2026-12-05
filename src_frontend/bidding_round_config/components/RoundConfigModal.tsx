@@ -66,6 +66,8 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               />
             </Form.Group>
           </Col>
+        </Row>
+        <Row className={"g-3"}>
           <Col md={6}>
             <Form.Group>
               <Form.Label>Vertragsperiode</Form.Label>
@@ -86,9 +88,11 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               </Form.Select>
             </Form.Group>
           </Col>
-          <Col md={3}>
+        </Row>
+        <Row className={"g-3"}>
+          <Col md={5}>
             <Form.Group>
-              <Form.Label>Start</Form.Label>
+              <Form.Label>Rundenstart</Form.Label>
               <Form.Control
                 type={"datetime-local"}
                 value={form.startAt}
@@ -98,9 +102,9 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               />
             </Form.Group>
           </Col>
-          <Col md={3}>
+          <Col md={5}>
             <Form.Group>
-              <Form.Label>Ende</Form.Label>
+              <Form.Label>Rundenende</Form.Label>
               <Form.Control
                 type={"datetime-local"}
                 value={form.endAt}
@@ -108,9 +112,11 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               />
             </Form.Group>
           </Col>
-          <Col md={3}>
+        </Row>
+        <Row className={"g-3"}>
+          <Col md={4}>
             <Form.Group>
-              <Form.Label>Zielbetrag pro Jahr (€)</Form.Label>
+              <Form.Label>zu deckendes Jahresbudget (€)</Form.Label>
               <Form.Control
                 value={form.targetAmountPerYear}
                 onChange={(event) =>
@@ -119,6 +125,8 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               />
             </Form.Group>
           </Col>
+        </Row>
+        <Row className={"g-3"}>
           <Col md={3}>
             <Form.Group>
               <Form.Label>Produktanteil</Form.Label>
@@ -138,7 +146,9 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               </Form.Select>
             </Form.Group>
           </Col>
-          <Col md={3}>
+        </Row>
+        <Row className={"g-3"}>
+          <Col md={4}>
             <Form.Group>
               <Form.Label>Verfahren</Form.Label>
               <Form.Select
@@ -168,7 +178,9 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               </Form.Select>
             </Form.Group>
           </Col>
-          <Col md={3}>
+        </Row>
+        <Row className={"g-3"}>
+          <Col md={4}>
             <Form.Group>
               <Form.Check
                 type={"checkbox"}
