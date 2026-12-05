@@ -358,15 +358,17 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     }
 
     const providedAmounts = getProvidedAmounts(requiredAmountLevels);
-    const minAmount = Number(variant.minAmount ?? 0);
-    if (providedAmounts.some((amount) => amount < minAmount)) {
+    const minAmountPerSize = Number(variant.minAmount ?? 0);
+    const size = Number(variant.size ?? 1);
+    const minAmountPerShare = size > 0 ? minAmountPerSize / size : 0;
+    if (providedAmounts.some((amount) => amount < minAmountPerShare)) {
       addToast(
         {
           title: "Bitte prüfe dein Gebot.",
           message: interpolate(
             texts.bid.minAmountError ||
               "Der Mindestbeitrag liegt bei {min_amount} pro Anteil und Monat. Bitte erhöhe dein Gebot.",
-            { min_amount: formatCurrency(minAmount) },
+            { min_amount: formatCurrency(minAmountPerShare) },
           ),
           variant: "danger",
           id: crypto.randomUUID(),

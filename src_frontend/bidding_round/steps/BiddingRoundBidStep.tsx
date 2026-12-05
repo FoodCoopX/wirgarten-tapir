@@ -162,8 +162,10 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
     ? getBidRangeLabels(texts)
     : getAmountLevelLabels(texts, requiredAmountLevels);
 
-  const minAmount = Number(selectedVariant?.minAmount ?? 0);
-  const minTotal = minAmount * quantity;
+  const size = Number(selectedVariant?.size ?? 1);
+  const minAmountPerSize = Number(selectedVariant?.minAmount ?? 0);
+  const minAmountPerShare = size > 0 ? minAmountPerSize / size : 0;
+  const minTotal = minAmountPerShare * quantity;
 
   return (
     <>
@@ -316,10 +318,11 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
           </p>
         )}
 
-        {minAmount > 0 && texts.bid.minAmountHint && (
+        {minAmountPerSize > 0 && texts.bid.minAmountHint && (
           <p className={"text-muted small mb-0"}>
             {interpolate(texts.bid.minAmountHint, {
-              min_amount: formatCurrency(minAmount),
+              min_amount: formatCurrency(minAmountPerShare),
+              min_amount_per_size: formatCurrency(minAmountPerSize),
               min_total: formatCurrency(minTotal),
             })}
           </p>

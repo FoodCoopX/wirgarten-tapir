@@ -20,6 +20,7 @@ class TestBuildTexts(TapirIntegrationTest):
 
     def test_buildTexts_default_containsPlaceholderTexts(self):
         self.assertIn("{min_amount}", self.texts["bid"]["min_amount_hint"])
+        self.assertIn("{min_amount_per_size}", self.texts["bid"]["min_amount_hint"])
         self.assertIn("{min_total}", self.texts["bid"]["min_amount_hint"])
         self.assertIn("{min_amount}", self.texts["bid"]["min_amount_error"])
         self.assertIn("{reference_value}", self.texts["bid"]["reference_value_hint"])
