@@ -307,17 +307,18 @@ class BiddingRoundGenerator:
             product, growing_period, cache
         )
         if reference is None:
-            reference = (REFERENCE_VALUE_PER_SIZE * size).quantize(Decimal("0.01"))
+            reference = REFERENCE_VALUE_PER_SIZE.quantize(Decimal("0.01"))
+        reference_price = (reference * size).quantize(Decimal("0.01"))
+        min_amount = max(
+            Decimal("0.00"),
+            (reference_price - MIN_AMOUNT_BELOW_REFERENCE_PRICE).quantize(
+                Decimal("0.01")
+            ),
+        )
         return RoundPriceInput(
             product_id=product.id,
             reference_value=reference,
-            min_amount=max(
-                Decimal("0.00"),
-                (
-                    (reference * size).quantize(Decimal("0.01"))
-                    - MIN_AMOUNT_BELOW_REFERENCE_PRICE
-                ).quantize(Decimal("0.01")),
-            ),
+            min_amount=min_amount,
             size=size,
         )
 
