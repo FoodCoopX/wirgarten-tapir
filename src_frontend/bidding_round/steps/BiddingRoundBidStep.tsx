@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Alert, Carousel, Form } from "react-bootstrap";
+import { Carousel, Form } from "react-bootstrap";
 import { CarouselRef } from "react-bootstrap/Carousel";
 
 import {
@@ -247,16 +247,6 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
           texts={texts}
           variant={"stacked"}
         />
-
-        {texts.bid.changeBeforeBidHint && (
-          <Alert variant={"info"} className={"mb-0"}>
-            <div
-              dangerouslySetInnerHTML={{
-                __html: texts.bid.changeBeforeBidHint,
-              }}
-            />
-          </Alert>
-        )}
 
         {isBidRange && texts.bid.bidRangeExplanation && (
           <p

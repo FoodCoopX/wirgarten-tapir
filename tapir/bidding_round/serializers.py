@@ -124,10 +124,15 @@ class CreateContractsSerializer(serializers.Serializer):
     auto_renewed_member_ids = serializers.ListField(
         child=serializers.CharField(), required=False
     )
+    round_prices_to_half_euro = serializers.BooleanField(required=False, default=True)
 
 
 class CheckContractsSerializer(serializers.Serializer):
     bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
+
+
+class StandardPriceAlignSerializer(serializers.Serializer):
+    round_prices_to_half_euro = serializers.BooleanField(required=False, default=True)
 
 
 class StandardPriceAlignResultSerializer(serializers.Serializer):
@@ -425,7 +430,6 @@ class BidTextsSerializer(serializers.Serializer):
     reference_value_hint = serializers.CharField()
     min_amount_hint = serializers.CharField(allow_blank=True)
     min_amount_error = serializers.CharField(allow_blank=True)
-    change_before_bid_hint = serializers.CharField(allow_blank=True)
     simple_explanation = serializers.CharField()
     bid_range_explanation = serializers.CharField()
     green_label = serializers.CharField()

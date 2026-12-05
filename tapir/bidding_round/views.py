@@ -52,6 +52,7 @@ from tapir.bidding_round.serializers import (
     RoundResultsResponseSerializer,
     RoundSerializer,
     StandardPriceAlignResponseSerializer,
+    StandardPriceAlignSerializer,
 )
 from tapir.bidding_round.services.amount_parser import AmountParser
 from tapir.bidding_round.services.bid_input import BidInput
@@ -859,6 +860,9 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
                 auto_renewed_member_ids=serializer.validated_data.get(
                     "auto_renewed_member_ids"
                 ),
+                round_prices_to_half_euro=serializer.validated_data.get(
+                    "round_prices_to_half_euro", True
+                ),
                 actor=request.user,
                 cache=cache,
             )
@@ -931,15 +935,21 @@ class StandardPriceView(BiddingRoundFeatureFlagMixin, APIView):
     permission_classes = [BiddingRoundManagePermission]
 
     @extend_schema(
-        request=None,
+        request=StandardPriceAlignSerializer(),
         responses={200: StandardPriceAlignResponseSerializer},
     )
     def post(self, request, round_id):
         cache = {}
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = StandardPriceAlignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         try:
             results = BiddingRoundStandardPriceService.align_standard_prices(
-                bidding_round, cache=cache
+                bidding_round,
+                cache=cache,
+                round_prices_to_half_euro=serializer.validated_data.get(
+                    "round_prices_to_half_euro", True
+                ),
             )
         except ValidationError as error:
             return Response(

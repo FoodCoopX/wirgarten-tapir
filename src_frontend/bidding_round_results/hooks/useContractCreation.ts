@@ -38,6 +38,7 @@ export function useContractCreation({
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [checkErrors, setCheckErrors] = useState<CreateContractsError[]>([]);
   const [standardPriceSaving, setStandardPriceSaving] = useState(false);
+  const [roundPricesToHalfEuro, setRoundPricesToHalfEuro] = useState(true);
 
   const runCheckContracts = async () => {
     setCheckLoading(true);
@@ -77,6 +78,7 @@ export function useContractCreation({
           bidIds: selectedBidIds,
           autoRenewedMemberIds: selectedAutoRenewedMemberIds,
           createAutoRenewedContracts: createAutoRenewed,
+          roundPricesToHalfEuro,
         },
       });
       const errors = response.errors ?? [];
@@ -102,7 +104,8 @@ export function useContractCreation({
   };
 
   const openContractsModal = () => {
-    setCreateAutoRenewed(selectedAutoRenewedMemberIds.length > 0);
+    setCreateAutoRenewed(true);
+    setRoundPricesToHalfEuro(true);
     setCheckMessage(null);
     setCheckErrors([]);
     setShowContractsModal(true);
@@ -114,6 +117,7 @@ export function useContractCreation({
     try {
       const response = await api.biddingRoundsApiAlignStandardPricesCreate({
         roundId,
+        standardPriceAlignRequest: { roundPricesToHalfEuro },
       });
       const results = response.results ?? [];
       setResultMessage(
@@ -147,5 +151,7 @@ export function useContractCreation({
     openContractsModal,
     standardPriceSaving,
     alignStandardPrices,
+    roundPricesToHalfEuro,
+    setRoundPricesToHalfEuro,
   };
 }

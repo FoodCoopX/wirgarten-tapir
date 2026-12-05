@@ -34,6 +34,7 @@ import type {
   Round,
   RoundCreateRequest,
   RoundResultsResponse,
+  StandardPriceAlignRequest,
   StandardPriceAlignResponse,
 } from "../models/index";
 import {
@@ -58,12 +59,14 @@ import {
   RoundCreateRequestToJSON,
   RoundFromJSON,
   RoundResultsResponseFromJSON,
+  StandardPriceAlignRequestToJSON,
   StandardPriceAlignResponseFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
 
 export interface BiddingRoundsApiAlignStandardPricesCreateRequest {
   roundId: string;
+  standardPriceAlignRequest?: StandardPriceAlignRequest;
 }
 
 export interface BiddingRoundsApiAvailableProductTypesListRequest {
@@ -196,6 +199,8 @@ export class BiddingRoundsApi extends runtime.BaseAPI {
 
     const headerParameters: runtime.HTTPHeaders = {};
 
+    headerParameters["Content-Type"] = "application/json";
+
     if (this.configuration && this.configuration.apiKey) {
       headerParameters["Authorization"] =
         await this.configuration.apiKey("Authorization"); // tokenAuth authentication
@@ -219,6 +224,9 @@ export class BiddingRoundsApi extends runtime.BaseAPI {
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
+        body: StandardPriceAlignRequestToJSON(
+          requestParameters["standardPriceAlignRequest"],
+        ),
       },
       initOverrides,
     );

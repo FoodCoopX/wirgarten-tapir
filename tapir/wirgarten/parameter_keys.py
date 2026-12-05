@@ -227,9 +227,6 @@ class ParameterKeys:
     )
     BIDDING_ROUND_BID_MIN_AMOUNT_HINT = f"{PREFIX}.bidding_round.bid.min_amount_hint"
     BIDDING_ROUND_BID_MIN_AMOUNT_ERROR = f"{PREFIX}.bidding_round.bid.min_amount_error"
-    BIDDING_ROUND_BID_CHANGE_BEFORE_BID_HINT = (
-        f"{PREFIX}.bidding_round.bid.change_before_bid_hint"
-    )
     BIDDING_ROUND_BID_SIMPLE_EXPLANATION = (
         f"{PREFIX}.bidding_round.bid.simple_explanation"
     )

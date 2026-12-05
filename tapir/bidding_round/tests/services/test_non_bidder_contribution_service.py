@@ -92,6 +92,27 @@ class TestNonBidderContributionService(TapirIntegrationTest):
             ).amount,
         )
 
+    def test_applyFloorToMember_roundingEnabled_roundsContributionUp(self):
+        bidding_round, period, _product, bid, member = self._create_round_with_bidder()
+        bid.amount_1 = Decimal("80.20")
+        bid.save()
+
+        applied = NonBidderContributionService.apply_floor_to_member(
+            member=member,
+            bidding_round=bidding_round,
+            actor=bid.member,
+            cache={},
+            round_prices_to_half_euro=True,
+        )
+
+        self.assertTrue(applied)
+        self.assertEqual(
+            Decimal("30.50"),
+            SolidarityContribution.objects.get(
+                member=member, start_date=period.start_date
+            ).amount,
+        )
+
     def test_applyLatecomerFloor_closedRound_setsContribution(self):
         _bidding_round, period, _product, bid, member = self._create_round_with_bidder(
             status=BIDDING_ROUND_STATUS_CLOSED,

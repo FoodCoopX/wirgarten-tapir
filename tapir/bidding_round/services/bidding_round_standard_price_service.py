@@ -8,6 +8,7 @@ from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.wirgarten.models import GrowingPeriod, Product, ProductPrice
 from tapir.wirgarten.service.products import (
     get_next_product_price_change_date,
@@ -19,7 +20,10 @@ from tapir.wirgarten.utils import get_today
 class BiddingRoundStandardPriceService:
     @classmethod
     def align_standard_prices(
-        cls, bidding_round: BiddingRound, cache: dict
+        cls,
+        bidding_round: BiddingRound,
+        cache: dict,
+        round_prices_to_half_euro: bool = True,
     ) -> list[dict]:
         period = bidding_round.growing_period
         if period.end_date < get_today(cache=cache):
@@ -51,6 +55,8 @@ class BiddingRoundStandardPriceService:
                     product, bidding_round, cache
                 )
                 price = (target * round_size).quantize(Decimal("0.01"))
+                if round_prices_to_half_euro:
+                    price = PriceRoundingService.round_up_to_half_euro(price)
                 ProductPrice.objects.update_or_create(
                     product=product,
                     valid_from=valid_from,

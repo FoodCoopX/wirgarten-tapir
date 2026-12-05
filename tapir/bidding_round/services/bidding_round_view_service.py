@@ -318,9 +318,6 @@ class BiddingRoundViewService:
             "reference_value_hint": ParameterKeys.BIDDING_ROUND_BID_REFERENCE_VALUE_HINT,
             "min_amount_hint": ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_HINT,
             "min_amount_error": ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_ERROR,
-            "change_before_bid_hint": (
-                ParameterKeys.BIDDING_ROUND_BID_CHANGE_BEFORE_BID_HINT
-            ),
             "simple_explanation": ParameterKeys.BIDDING_ROUND_BID_SIMPLE_EXPLANATION,
             "bid_range_explanation": (
                 ParameterKeys.BIDDING_ROUND_BID_RANGE_EXPLANATION

@@ -24,17 +24,12 @@ class TestBuildTexts(TapirIntegrationTest):
         self.assertIn("{min_amount}", self.texts["bid"]["min_amount_error"])
         self.assertIn("{reference_value}", self.texts["bid"]["reference_value_hint"])
 
-    def test_buildTexts_default_containsOrganizationLabels(self):
+    def test_buildTexts_default_containsOrganizationLabelsAndPickupHint(self):
         self.assertIn("Endbeträge", self.texts["price_note"])
+        self.assertIn("Gebotsabgabe", self.texts["pickup_location_hint"])
         self.assertIn("Abholort", self.texts["pickup_location_hint"])
+        self.assertIn("Anteilsgröße", self.texts["pickup_location_hint"])
         self.assertEqual("Gebot anpassen", self.texts["edit_bid_label"])
         self.assertEqual("Lieferzuschlag", self.texts["delivery_charge_label"])
         self.assertEqual("Vereinsmitgliedschaft", self.texts["membership_label"])
         self.assertEqual("Richtwert", self.texts["bid"]["reference_value_label"])
-
-    def test_buildTexts_default_containsChangeBeforeBidHint(self):
-        hint = self.texts["bid"]["change_before_bid_hint"]
-
-        self.assertIn("Gebotsabgabe", hint)
-        self.assertIn("Abholort", hint)
-        self.assertIn("Anteilsgröße", hint)
