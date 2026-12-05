@@ -133,9 +133,8 @@ class BidValidator:
                 )
                 raise ValidationError(
                     _(
-                        "Der Betrag für %(product)s muss mindestens %(min_amount)s € pro Monat "
-                        "für die Anteilsgröße betragen (entspricht %(min_amount_per_share)s € "
-                        "pro Anteil und Monat)."
+                        "Der Mindestbeitrag für %(product)s beträgt %(min_amount)s € pro Monat "
+                        "für die Anteilsgröße (entspricht %(min_amount_per_share)s € pro Anteil und Monat)."
                     )
                     % {
                         "product": product.name,

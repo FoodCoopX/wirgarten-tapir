@@ -70,7 +70,7 @@ class TestBidValidator(TapirIntegrationTest):
             size=Decimal("2"), min_amount=Decimal("140.00")
         )
 
-        with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
+        with self.assertRaisesMessage(ValidationError, "Der Mindestbeitrag für"):
             BidValidator.validate(
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
