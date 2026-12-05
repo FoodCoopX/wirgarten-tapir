@@ -2,7 +2,22 @@ import React from "react";
 import { Form, Table } from "react-bootstrap";
 
 import { ProductTypeOption } from "../../api-client/models/ProductTypeOption.ts";
+import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { PriceDraft, RoundFormState } from "../types.ts";
+
+function referencePrice(price: PriceDraft): string {
+  const reference = Number(price.referenceValue);
+  const size = Number(price.size);
+  if (
+    !price.referenceValue ||
+    !price.size ||
+    !Number.isFinite(reference) ||
+    !Number.isFinite(size)
+  ) {
+    return "–";
+  }
+  return formatCurrency(reference * size);
+}
 
 interface RoundPricesTableProps {
   productType: ProductTypeOption;
@@ -28,7 +43,6 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
             <th>Produkt</th>
             <th>Richtwert (€/Monat)</th>
             <th>Mindestbetrag (€/Monat)</th>
-            <th>Produktgröße</th>
           </tr>
         </thead>
         <tbody>
@@ -37,14 +51,7 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
             .map((product) => (
               <tr key={product.id}>
                 <td>{product.name}</td>
-                <td>
-                  <Form.Control
-                    size={"sm"}
-                    plaintext
-                    readOnly
-                    value={form.prices[product.id].referenceValue || "–"}
-                  />
-                </td>
+                <td>{referencePrice(form.prices[product.id])}</td>
                 <td>
                   <Form.Control
                     size={"sm"}
@@ -54,32 +61,20 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
                     }
                   />
                 </td>
-                <td>
-                  <Form.Control
-                    size={"sm"}
-                    value={form.prices[product.id].size}
-                    onChange={(event) =>
-                      onPriceChange(product.id, "size", event.target.value)
-                    }
-                  />
-                </td>
               </tr>
             ))}
         </tbody>
       </Table>
       <Form.Text className={"d-block mt-2"}>
-        Der <strong>Richtwert</strong> wird aus dem Feld „Preis (monatlich, €)“
-        der Anteilsgröße in der gewählten Vertragsperiode übernommen und auf den
-        Basisanteil umgerechnet (Produktpreis ÷ Produktgröße). Er gilt je Anteil
-        und Monat, ist hier nicht änderbar und wird beim Sperren des
-        Durchschnittsgebots festgeschrieben.
+        Der angezeigte <strong>Richtwert</strong> ist der monatliche Preis
+        dieser Anteilsgröße in der gewählten Vertragsperiode (Richtwert je
+        Anteil × Anteilsgröße). Er ist hier nicht änderbar und wird beim Sperren
+        des Durchschnittsgebots festgeschrieben.
       </Form.Text>
       <Form.Text className={"d-block"}>
-        Die <strong>Produktgröße</strong> ist der Faktor zur Basis-Anteilsgröße.
-        Der Monatspreis dieser Anteilsgröße ergibt sich aus Gebot bzw.
-        Durchschnittsgebot je Anteil × Produktgröße. Der Standardwert wird aus
-        der Produktkonfiguration der gewählten Vertragsperiode übernommen und
-        kann hier angepasst werden.
+        Die <strong>Anteilsgröße</strong> wird aus der Produktkonfiguration der
+        Vertragsperiode übernommen. Fehlt sie dort, lässt sich die Beitragsrunde
+        nicht speichern.
       </Form.Text>
     </>
   );
