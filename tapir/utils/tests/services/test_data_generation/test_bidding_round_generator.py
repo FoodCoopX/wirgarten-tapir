@@ -32,6 +32,7 @@ from tapir.wirgarten.models import GrowingPeriod, ProductType, Subscription
 from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.factories import ProductFactory
 from tapir.wirgarten.utils import get_today
 
 VIERLANDE_SMALL_VARIANTS = [
@@ -227,12 +228,21 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
         self.assertEqual(levels_bid.amount_2, active_bid.amount_1)
 
     def test_calibrateAmounts_fallsBackWhenTheTargetIsUnreachable(self, _count):
-        assignments = [{"size": Decimal("1"), "quantity": 1, "factor": Decimal("1")}]
+        product = ProductFactory.create()
+        assignments = [
+            {
+                "product": product,
+                "size": Decimal("1"),
+                "quantity": 1,
+                "factor": Decimal("1"),
+            }
+        ]
         amounts = bidding_round_generator.BiddingRoundGenerator._calibrate_amounts(
             assignments,
             fixed_per_year=Decimal("100.00"),
             target_amount_per_year=Decimal("1.00"),
             ratios=bidding_round_generator.SIMPLE_LEVEL_TARGET_RATIOS,
+            reference_by_product_id={product.id: Decimal("80.00")},
         )
 
         self.assertGreater(amounts[0][0], Decimal("0"))
