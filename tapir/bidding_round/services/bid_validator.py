@@ -110,12 +110,25 @@ class BidValidator:
                 continue
             if not amount.is_finite() or amount <= 0:
                 raise ValidationError(_("Der Betrag muss größer als 0 sein."))
-            if price.min_amount is not None and amount < price.min_amount:
+            if (
+                price.min_amount is not None
+                and price.size
+                and amount * price.size < price.min_amount
+            ):
+                min_amount_per_share = (price.min_amount / price.size).quantize(
+                    Decimal("0.01")
+                )
                 raise ValidationError(
                     _(
-                        "Der Betrag für %(product)s muss mindestens %(min_amount)s € betragen."
+                        "Der Betrag für %(product)s muss mindestens %(min_amount)s € pro Monat "
+                        "für die Anteilsgröße betragen (entspricht %(min_amount_per_share)s € "
+                        "pro Anteil und Monat)."
                     )
-                    % {"product": product.name, "min_amount": price.min_amount}
+                    % {
+                        "product": product.name,
+                        "min_amount": price.min_amount,
+                        "min_amount_per_share": min_amount_per_share,
+                    }
                 )
         return amounts
 
