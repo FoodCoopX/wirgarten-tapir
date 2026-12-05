@@ -71,12 +71,6 @@ export interface BidTexts {
    * @type {string}
    * @memberof BidTexts
    */
-  changeBeforeBidHint: string;
-  /**
-   *
-   * @type {string}
-   * @memberof BidTexts
-   */
   simpleExplanation: string;
   /**
    *
@@ -173,11 +167,6 @@ export function instanceOfBidTexts(value: object): value is BidTexts {
   if (!("minAmountError" in value) || value["minAmountError"] === undefined)
     return false;
   if (
-    !("changeBeforeBidHint" in value) ||
-    value["changeBeforeBidHint"] === undefined
-  )
-    return false;
-  if (
     !("simpleExplanation" in value) ||
     value["simpleExplanation"] === undefined
   )
@@ -228,7 +217,6 @@ export function BidTextsFromJSONTyped(
     referenceValueHint: json["reference_value_hint"],
     minAmountHint: json["min_amount_hint"],
     minAmountError: json["min_amount_error"],
-    changeBeforeBidHint: json["change_before_bid_hint"],
     simpleExplanation: json["simple_explanation"],
     bidRangeExplanation: json["bid_range_explanation"],
     greenLabel: json["green_label"],
@@ -265,7 +253,6 @@ export function BidTextsToJSONTyped(
     reference_value_hint: value["referenceValueHint"],
     min_amount_hint: value["minAmountHint"],
     min_amount_error: value["minAmountError"],
-    change_before_bid_hint: value["changeBeforeBidHint"],
     simple_explanation: value["simpleExplanation"],
     bid_range_explanation: value["bidRangeExplanation"],
     green_label: value["greenLabel"],

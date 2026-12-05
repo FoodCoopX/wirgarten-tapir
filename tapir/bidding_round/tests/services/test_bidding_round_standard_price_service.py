@@ -83,6 +83,42 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
             self.assertEqual(expected_prices[product.id], price.price)
             self.assertEqual(Decimal("1.5000"), price.size)
 
+    def test_alignStandardPrices_default_roundsPricesUpToHalfEuro(self):
+        bidding_round, products, _period = self._create_round(
+            locked_average=Decimal("85.10")
+        )
+
+        results = BiddingRoundStandardPriceService.align_standard_prices(
+            bidding_round, cache={}
+        )
+
+        expected_prices = {
+            products[0].id: Decimal("85.50"),
+            products[1].id: Decimal("145.00"),
+        }
+        for result in results:
+            self.assertEqual(
+                str(expected_prices[result["product_id"]]), result["price"]
+            )
+
+    def test_alignStandardPrices_roundingDisabled_keepsExactPrices(self):
+        bidding_round, products, _period = self._create_round(
+            locked_average=Decimal("85.10")
+        )
+
+        results = BiddingRoundStandardPriceService.align_standard_prices(
+            bidding_round, cache={}, round_prices_to_half_euro=False
+        )
+
+        expected_prices = {
+            products[0].id: Decimal("85.10"),
+            products[1].id: Decimal("144.67"),
+        }
+        for result in results:
+            self.assertEqual(
+                str(expected_prices[result["product_id"]]), result["price"]
+            )
+
     def test_alignStandardPrices_afterReferenceWasFrozen_keepsTheFrozenValue(self):
         bidding_round, products, _period = self._create_round()
         BiddingRoundReferenceValueService.freeze_reference_values(

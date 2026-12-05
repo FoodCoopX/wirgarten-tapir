@@ -11,6 +11,7 @@ from tapir.bidding_round.services.bidding_round_stats_service import (
 from tapir.bidding_round.services.bidding_round_subscription_price_service import (
     BiddingRoundSubscriptionPriceService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -79,6 +80,7 @@ class NonBidderContributionService:
         actor: TapirUser | None,
         cache: dict,
         exclude_member_ids: list[str] | None = None,
+        round_prices_to_half_euro: bool = False,
     ) -> list[str]:
         from tapir.bidding_round.services.contract_creator import ContractCreator
 
@@ -115,7 +117,11 @@ class NonBidderContributionService:
         applied = []
         for member_id, member in members.items():
             if ContractCreator.apply_non_bidder_floor(
-                bidding_round, member, actor, cache
+                bidding_round,
+                member,
+                actor,
+                cache,
+                round_prices_to_half_euro=round_prices_to_half_euro,
             ):
                 applied.append(member_id)
         return applied
@@ -131,6 +137,7 @@ class NonBidderContributionService:
         bid_member_ids: set[str],
         rate: Decimal | None = None,
         contribution_start_date: date | None = None,
+        round_prices_to_half_euro: bool = False,
         change: SolidarityContributionChange | None = None,
     ) -> SolidarityContribution | None:
         if rate is None:
@@ -197,10 +204,13 @@ class NonBidderContributionService:
         if contract_monthly_total + current_contribution >= target_monthly_total:
             return None
 
+        contribution = target_monthly_total - contract_monthly_total
+        if round_prices_to_half_euro and contribution > 0:
+            contribution = PriceRoundingService.round_up_to_half_euro(contribution)
         return MemberSolidarityContributionService.assign_contribution_to_member(
             member=member,
             change_date=reference_date,
-            amount=target_monthly_total - contract_monthly_total,
+            amount=contribution,
             admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,

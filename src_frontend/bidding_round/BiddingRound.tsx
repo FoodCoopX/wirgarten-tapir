@@ -70,7 +70,6 @@ const EMPTY_TEXTS: RoundTexts = {
     referenceValueHint: "",
     minAmountHint: "",
     minAmountError: "",
-    changeBeforeBidHint: "",
     simpleExplanation: "",
     bidRangeExplanation: "",
     level1Label: "",
