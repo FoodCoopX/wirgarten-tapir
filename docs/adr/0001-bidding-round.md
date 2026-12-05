@@ -2,6 +2,7 @@
 
 - **Status:** angenommen, umgesetzt
 - **Datum:** 2026-11-06
+- **Revision:** E16 (2026-12-04) revidiert E5 und ergänzt E4/E6/E11.
 - **Kontext:** Tapir (`FoodCoopX/wirgarten-tapir`), Zielinstanz Solawi Vierlande
 - **Quellen:** [Issue #1311](https://github.com/FoodCoopX/wirgarten-tapir/issues/1311),
   [Anforderungsdokument „Beitragsrunde (Bietrunde) in Tapir"](https://gist.github.com/yeoldegrove/f9dcf17110ec57ed31d68e4286d84904)
@@ -78,25 +79,39 @@ Vertrags ein:
 
 Der Monatspreis ist dieser eingefrorene Anteilspreis mal Menge. Er ändert sich auch dann nicht,
 wenn die Runde oder `ProductPrice` später angepasst werden. `ProductPrice` bleibt eine Projektion;
-„Standardpreis angleichen" schreibt den fixierten Durchschnitt × Rundengröße in den Katalog, damit
-alle Pfade, die `ProductPrice` lesen, wieder übereinstimmen. Queryset-Annotationen für
+„Preise der Anteilsgrößen aus der Vertragsperiode angleichen" schreibt den fixierten Durchschnitt
+× Rundengröße in den Katalog, damit alle Pfade, die `ProductPrice` lesen, wieder übereinstimmen. Mit
+aktiver Rundung wird dabei und beim Vertragserzeugen auf den nächsten 0,50 € aufgerundet.
+Queryset-Annotationen für
 Mitglieder- und Vertragslisten lesen denselben eingefrorenen Wert (siehe
 `BiddingRoundSubscriptionPriceService`), damit Listen den Rundenpreis auch vor dem Angleichen
 zeigen.
 
-Die Finanzierungsprojektion der Auswertungsseite ist ein Was-wäre-wenn mit zielgedecktem
-Durchschnitt und ändert keine Vertragspreise.
+Der Richtwert der laufenden Runde wird bis zum Lock aus `ProductPrice` gelesen (E16); die
+Preis-Herkunft bereits erzeugter Verträge bleibt davon unberührt.
+
+Die Finanzierungsprojektion der Auswertungsseite ist ein Was-wäre-wenn mit
+jahresbudgetgedecktem Durchschnitt und ändert keine Vertragspreise.
 
 ### E5 — Bietrunden-Werte je Runde und Anteilsgröße
 
-`BiddingRoundProductPrice` hält `reference_value` und `min_amount` je Produkt (Anteilsgröße), der
-Zielbetrag pro Jahr liegt direkt an `BiddingRound`. `reference_value` und `min_amount` gelten 1:1 je
-Anteil; der Vertragspreis multipliziert den Anteilspreis mit `BiddingRoundProductPrice.size`.
+> **Teilweise revidiert durch E16:** Der Richtwert wird nicht mehr manuell gepflegt, sondern aus
+> `ProductPrice.price ÷ ProductPrice.size` der Vertragsperiode abgeleitet. Die Anteilsgröße wird
+> mit `ProductPrice.size` vorbelegt und ist in der Runde nicht mehr editierbar. Die Begründung unten
+> gilt nur noch für die Trennung mehrerer Runden; die manuelle Richtwert-Pflege, die editierbare
+> Runden-Größe und die bewusst katalogunabhängige Größe entfallen.
+
+`BiddingRoundProductPrice` hält `reference_value` (Richtwert) je Basisanteil und `min_amount`
+(Mindestbeitrag) je Anteil der Anteilsgröße; das **zu deckende Jahresbudget**
+(`target_amount_per_year`) liegt direkt an `BiddingRound`. Der Vertragspreis multipliziert den
+Anteilspreis mit `BiddingRoundProductPrice.size` (Anteilsgröße als Äquivalentfaktor).
 `ProductCapacity` bleibt unverändert.
 
-*Begründung:* Théo und Marcus wollten die Werte pro Anteilsgröße manuell pflegen und nicht linear
-skalieren. Werte an der Runde statt am Produkt halten zwei Runden pro Periode auseinander und lassen
-die Auswertung der ersten Runde stabil.
+*Begründung:* Der Richtwert wird aus dem Produktpreis der Vertragsperiode abgeleitet; der
+Mindestbeitrag bleibt pro Anteilsgröße pflegbar. Die Anteilsgröße selbst wird aus
+`ProductPrice.size` der Vertragsperiode übernommen und ist in der Runde nicht editierbar. Preis und
+Größe sind in der Produktkonfiguration gesperrt, solange eine Runde aktiv ist. Die Trennung
+mehrerer Runden bleibt erhalten.
 
 ### E6 — Durchschnittsgebot sperren
 
@@ -106,6 +121,10 @@ Auswertung, Mails und Verträge; ein explizit angeforderter `bid_range_position`
 die angezeigten effektiven Beträge. Nach dem Fixieren sind sowohl Admin- als auch Mitgliedsgebote
 gesperrt; Freigeben ist nach der Vertragserzeugung nicht mehr erlaubt, solange die erzeugten
 Verträge existieren.
+
+Mit demselben Lock wird der aus `ProductPrice` abgeleitete Richtwert in
+`BiddingRoundProductPrice.reference_value` eingefroren (E16). Damit bleiben Non-Bidder-Floor und
+Auto-Verlängerer-Prognose ab dem Lock stabil.
 
 Gespeichert wird nur der Monatswert je Anteil; der Jahreswert wird beim Lesen als `× 12` abgeleitet.
 
@@ -146,9 +165,10 @@ erlaubt ihn zusätzlich anonym. Beide Gates schützen nur den Status-Endpunkt, n
 ### E11 — Nicht-Bietende einbeziehen, mit Floor
 
 Automatisch verlängerte Mitglieder fließen mit ihrem Richtwert in die Auswertung ein
-(`include_auto_renewed`). Nicht-Bietende zahlen mindestens den Bietenden-Durchschnitt
-pro Anteil; bestehende höhere Beiträge werden nie gesenkt. Nachzügler über den Bestell-Wizard
-bekommen denselben Floor. Der Floor ist immer aktiv; es gibt keinen Parameter mehr.
+(`include_auto_renewed`). Der Richtwert kommt aus dem Produktpreis der Vertragsperiode (E16), nicht
+aus einer manuellen Eingabe. Nicht-Bietende zahlen mindestens den Bietenden-Durchschnitt pro Anteil;
+bestehende höhere Beiträge werden nie gesenkt. Nachzügler über den Bestell-Wizard bekommen denselben
+Floor. Der Floor ist immer aktiv; es gibt keinen Parameter mehr.
 
 ### E12 — Anteile pro Gebot
 
@@ -164,7 +184,8 @@ bleiben zusätzlich sichtbar; Gebote erfasst man über `Gebot erfassen` in der T
 pro Tabellenzeile (dort mit vorausgewähltem Mitglied). Die Gebote-Tabelle zeigt keine
 E-Mail-Spalte.
 
-`BiddingRoundCreatedSubscription.is_bidder_contract` trennt Bieter- von Auto-Verlängerer-Verträgen.
+`BiddingRoundCreatedSubscription.is_bidder_contract` trennt Bieter- von automatisch verlängerten
+Verträgen.
 Jeder Schreibvorgang einer Runde läuft zusätzlich in einem `BiddingRoundMemberEffect`: Er hält den
 serialisierten Vorzustand der Subscriptions und Solidaritätsbeiträge des Mitglieds, den
 Nachzustand, die Beitrags-Log-Verknüpfungen und die Mandatsreferenzen fest. `rollback_members`
@@ -225,6 +246,34 @@ Waiver eine Zahlungsregel und keine Preisänderung ist.
 Mitgliedsbeitrag für Produkthalter wäre eine Doppelbelastung. Die Bietrunden-Summary zeigt die
 tatsächlichen Zahlungen und darf deshalb keine Mitgliedschaftskosten suggerieren.
 
+### E16 — Richtwert aus dem Produktpreis der Vertragsperiode
+
+Der **Richtwert** (`BiddingRoundProductPrice.reference_value`) wird nicht mehr je Runde manuell
+gepflegt, sondern aus dem Produktpreis der gewählten Vertragsperiode abgeleitet. Gelesen wird
+`get_product_price(product, reference_date=growing_period.start_date)`. Weil die Runde den
+Richtwert je Basisanteil führt und den Vertragspreis als `Durchschnittsgebot je Anteil ×
+BiddingRoundProductPrice.size` bildet, wird der Produktpreis auf den Basisanteil normiert:
+
+> reference_value = ProductPrice.price ÷ ProductPrice.size
+
+Ein 1:1-Übernehmen des Produktpreises würde Auto-Verlängerer und den Non-Bidder-Floor doppelt
+skalieren. Der Richtwert ist im Admin-Dialog read-only und wird live aus `ProductPrice` gelesen,
+solange das Durchschnittsgebot nicht gesperrt ist. Mit dem Lock (E6) wird er in
+`BiddingRoundProductPrice.reference_value` eingefroren; „Preise der Anteilsgrößen aus der
+Vertragsperiode angleichen“ kann ihn danach
+nicht mehr verschieben.
+
+`BiddingRoundProductPrice.size` wird mit `ProductPrice.size` der Vertragsperiode übernommen und ist
+in der Runde nicht editierbar. Der Richtwert nutzt die Kataloggröße zur Normierung; die
+Runden-Größe skaliert weiterhin den Vertragspreis. Produktanteile mit benutzerdefiniertem
+Lieferzyklus (`SubscriptionPricingStrategyDecider.is_price_by_delivery`) werden abgelehnt, weil
+`ProductPrice.price` dort pro Lieferung und nicht monatlich gilt.
+
+*Begründung:* Die manuelle Doppelpflege entfällt, der Non-Bidder-Floor und die
+Auto-Verlängerer-Prognose hängen am tatsächlichen Katalogpreis der Periode, und die Auswertung
+bleibt ab dem Lock stabil. Das revidiert E5 (Richtwert und Größe) und ergänzt E6 (Freeze) sowie
+E11 (Richtwert-Herkunft).
+
 ## Konsequenzen
 
 - Die Runde ist vollständig in Tapir abbildbar, ohne externe Tabellen oder manuelle Vertragserzeugung.
@@ -237,4 +286,6 @@ tatsächlichen Zahlungen und darf deshalb keine Mitgliedschaftskosten suggeriere
 - Ein fehlerhafter Vertragslauf lässt sich über `rollback_members` pro Mitglied oder für die ganze
   Runde zurücknehmen; der aufgezeichnete Vorzustand der Verträge und Beitragsanpassungen wird
   wiederhergestellt.
+- Der Richtwert der Runde kommt aus dem Produktpreis der Vertragsperiode und ist ab dem Sperren
+  des Durchschnittsgebots eingefroren; die manuelle Richtwert-Pflege entfällt.
 - Offen für spätere Schichten: ein Abholort-Wechsel mit Kapazitätsprüfung, weitere Verfahren.
