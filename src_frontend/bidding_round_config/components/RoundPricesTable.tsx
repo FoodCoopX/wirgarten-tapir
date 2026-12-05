@@ -66,15 +66,17 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
         </tbody>
       </Table>
       <Form.Text className={"d-block mt-2"}>
-        Der angezeigte <strong>Richtwert</strong> ist der monatliche Preis
-        dieser Anteilsgröße in der gewählten Vertragsperiode (Richtwert je
-        Anteil × Anteilsgröße). Er ist hier nicht änderbar und wird beim Sperren
-        des Durchschnittsgebots festgeschrieben.
+        Der <strong>Richtwert</strong> ist der Preis der Anteilsgröße aus der
+        gewählten Vertragsperiode. Er wird aus der Produktkonfiguration
+        übernommen, ist hier nicht änderbar und wird beim Sperren des
+        Durchschnittsgebots festgeschrieben.
       </Form.Text>
       <Form.Text className={"d-block"}>
-        Die <strong>Anteilsgröße</strong> wird aus der Produktkonfiguration der
-        Vertragsperiode übernommen. Fehlt sie dort, lässt sich die Beitragsrunde
-        nicht speichern.
+        Der <strong>Mindestbetrag</strong> ist die frei setzbare Untergrenze für
+        ein Gebot je Anteil dieser Anteilsgröße und Monat. Er darf den Richtwert
+        der Anteilsgröße nicht übersteigen. Die <strong>Anteilsgröße</strong>{" "}
+        wird aus der Produktkonfiguration der Vertragsperiode übernommen; fehlt
+        sie dort, lässt sich die Beitragsrunde nicht speichern.
       </Form.Text>
     </>
   );
