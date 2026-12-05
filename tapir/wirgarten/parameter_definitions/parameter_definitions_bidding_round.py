@@ -221,21 +221,6 @@ class ParameterDefinitionsBiddingRound:
         )
 
         importer.parameter_definition(
-            key=ParameterKeys.BIDDING_ROUND_BID_CHANGE_BEFORE_BID_HINT,
-            label=gettext_noop("Beitragsrunde: Hinweis Abholort und Anteilsgröße"),
-            description=gettext_noop(
-                "Hinweis im Gebotsformular, dass Abholort und Anteilsgröße vor der Gebotsabgabe geändert werden müssen. HTML erlaubt."
-            ),
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="Wenn du deinen Abholort oder deine Anteilsgröße zur neuen Saison ändern möchtest, mach das bitte <strong>vor</strong> der Gebotsabgabe. Den Abholort kannst du im Mitgliederbereich ändern; eine andere Anteilsgröße muss je nach Situation über die Organisation angepasst werden. In der Beitragsrunde selbst sind beide nicht einstellbar.",
-            category=ParameterCategory.BIDDING_ROUND,
-            order_priority=83,
-            meta=ParameterMeta(
-                textarea=True, show_only_when=cls._show_only_when_enabled
-            ),
-        )
-
-        importer.parameter_definition(
             key=ParameterKeys.BIDDING_ROUND_PUBLIC_SUMMARY_TITLE,
             label=gettext_noop("Beitragsrunden-Seite: Titel Gebotsübersicht"),
             description=gettext_noop(
@@ -289,10 +274,10 @@ class ParameterDefinitionsBiddingRound:
             key=ParameterKeys.BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_HINT,
             label=gettext_noop("Beitragsrunden-Seite: Hinweis Abholort"),
             description=gettext_noop(
-                "Tooltip am Abholort im Gebotsablauf. Erklärt, wo der Abholort geändert werden kann."
+                "Tooltip am Abholort im Gebotsablauf. Erklärt, dass Abholort und Anteilsgröße vor der Gebotsabgabe geändert werden müssen."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Du kannst deinen Abholort im Mitgliederbereich ändern.",
+            initial_value="Wenn du deinen Abholort oder deine Anteilsgröße zur neuen Saison ändern möchtest, mach das bitte vor der Gebotsabgabe. Den Abholort kannst du im Mitgliederbereich ändern; eine andere Anteilsgröße muss je nach Situation über die Organisation angepasst werden. In der Beitragsrunde selbst sind beide nicht einstellbar.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=77,
             meta=ParameterMeta(

@@ -36,6 +36,12 @@ export interface CreateContractsRequest {
    * @memberof CreateContractsRequest
    */
   autoRenewedMemberIds?: Array<string>;
+  /**
+   *
+   * @type {boolean}
+   * @memberof CreateContractsRequest
+   */
+  roundPricesToHalfEuro?: boolean;
 }
 
 /**
@@ -70,6 +76,10 @@ export function CreateContractsRequestFromJSONTyped(
       json["auto_renewed_member_ids"] == null
         ? undefined
         : json["auto_renewed_member_ids"],
+    roundPricesToHalfEuro:
+      json["round_prices_to_half_euro"] == null
+        ? undefined
+        : json["round_prices_to_half_euro"],
   };
 }
 
@@ -91,5 +101,6 @@ export function CreateContractsRequestToJSONTyped(
     bid_ids: value["bidIds"],
     create_auto_renewed_contracts: value["createAutoRenewedContracts"],
     auto_renewed_member_ids: value["autoRenewedMemberIds"],
+    round_prices_to_half_euro: value["roundPricesToHalfEuro"],
   };
 }

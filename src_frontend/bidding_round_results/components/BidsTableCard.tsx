@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, Form, Table } from "react-bootstrap";
+import { Form, Table } from "react-bootstrap";
 
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
@@ -391,9 +391,9 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         disabled={!canOpenContractsModal}
         tooltip={
           !averageBidLocked
-            ? "Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
+            ? "Sperre das Durchschnittsgebot, bevor du Verträge erzeugst."
             : !hasContractSelection
-              ? "Wählen Sie zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
+              ? "Wähle zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
               : undefined
         }
       />{" "}
@@ -404,13 +404,13 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
             size="sm"
             className="p-0 align-baseline"
             icon="lock"
-            text="Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
+            text="Sperre das Durchschnittsgebot, bevor du Verträge erzeugst."
             onClick={onLockAverageBid}
           />
         ) : (
           <span className="text-danger small">
             {
-              "Wählen Sie zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
+              "Wähle zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
             }
           </span>
         ))}

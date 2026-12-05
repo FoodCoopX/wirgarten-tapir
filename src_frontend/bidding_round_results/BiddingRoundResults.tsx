@@ -190,6 +190,8 @@ const BiddingRoundResults: React.FC = () => {
         selectedBidsConfirmed={results.selectedBidsConfirmed}
         createAutoRenewed={results.createAutoRenewed}
         onCreateAutoRenewedChange={results.setCreateAutoRenewed}
+        roundPricesToHalfEuro={results.roundPricesToHalfEuro}
+        onRoundPricesChange={results.setRoundPricesToHalfEuro}
         createLoading={results.createLoading}
         onRunCheck={results.runCheckContracts}
         onCreateContracts={results.createContracts}

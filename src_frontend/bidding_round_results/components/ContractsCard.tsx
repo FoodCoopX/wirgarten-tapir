@@ -3,7 +3,8 @@ import { Alert, Form, Modal, Spinner, Table } from "react-bootstrap";
 
 import type { BiddableProduct } from "../../api-client/models/BiddableProduct.ts";
 import TapirButton from "../../components/TapirButton.tsx";
-import { formatEuro, formatNumber } from "../../utils/resultsFormat.ts";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
+import { formatEuro } from "../../utils/resultsFormat.ts";
 import type {
   BiddingRoundContractRow,
   ContractCreationError,
@@ -24,6 +25,11 @@ interface ContractsCardProps {
 }
 
 const isSolidarityRound = true;
+
+const ALIGN_STANDARD_PRICES_HELP =
+  "Setzt den Preis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf das gesperrte Durchschnittsgebot je Anteil × Anteilsgröße. Der Preis gilt ab dem nächsten Preisänderungsdatum; bereits erzeugte Verträge behalten ihren festgeschriebenen Preis. Mit aktivierter Rundung wird der Preis auf den nächsten 0,50 € aufgerundet.";
+const AUTO_RENEWED_HELP =
+  "Existierende Verträge bekommen das Durchschnittsgebot im Preis der Anteilsgröße aus der Vertragsperiode gesetzt. Außerdem werden noch nicht existierende automatisch verlängerte Verträge angelegt, auch wenn die Kündigungsfrist der Verträge noch nicht abgelaufen ist.";
 
 const ContractsCard: React.FC<ContractsCardProps> = ({
   open,
@@ -194,6 +200,8 @@ interface CreateContractsModalProps {
   selectedBidsConfirmed: boolean;
   createAutoRenewed: boolean;
   onCreateAutoRenewedChange: (value: boolean) => void;
+  roundPricesToHalfEuro: boolean;
+  onRoundPricesChange: (value: boolean) => void;
   createLoading: boolean;
   onRunCheck: () => void;
   onCreateContracts: () => void;
@@ -213,6 +221,8 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
   selectedBidsConfirmed,
   createAutoRenewed,
   onCreateAutoRenewedChange,
+  roundPricesToHalfEuro,
+  onRoundPricesChange,
   createLoading,
   onRunCheck,
   onCreateContracts,
@@ -228,43 +238,49 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
         {(biddableProduct?.products?.length ?? 0) > 0 &&
           biddersAveragePerMonth != null && (
             <Alert variant="info" className="border border-info">
-              <div className="fw-bold mb-1">
-                {"Hinweis: Preis der Vertragsperiode und Durchschnittsgebot"}
-              </div>
-              <ul className="mb-0">
-                {biddableProduct?.products.map((product) => {
-                  const size = Number(product.size ?? 1);
-                  return (
-                    <li key={product.id}>
-                      <strong>{product.name}</strong>:{" "}
-                      <strong>Preis der Vertragsperiode</strong>{" "}
-                      <strong>
-                        {formatEuro(Number(product.standardPrice ?? 0))} / Monat
-                      </strong>{" "}
-                      (= <strong>Richtwert je Anteil</strong>{" "}
-                      <strong>
-                        {formatEuro(Number(product.referenceValue ?? 0))}
-                      </strong>{" "}
-                      × <strong>Produktgröße</strong>{" "}
-                      <strong>{formatNumber(product.size)}</strong>),{" "}
-                      <strong>Durchschnittsgebot</strong>{" "}
-                      <strong>
-                        {formatEuro(biddersAveragePerMonth * size)} / Monat
-                      </strong>
-                      .
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+              <div className="fw-bold mb-1">{"Preise je Anteilsgröße"}</div>
+              <Table size="sm" className="mb-2">
+                <thead>
+                  <tr>
+                    <th>{"Anteilsgröße"}</th>
+                    <th className="text-end">
+                      {"Preis der Vertragsperiode (€/Monat)"}
+                    </th>
+                    <th className="text-end">
+                      {"Durchschnittsgebot (€/Monat)"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {biddableProduct?.products.map((product) => {
+                    const size = Number(product.size ?? 1);
+                    return (
+                      <tr key={product.id}>
+                        <td>{product.name}</td>
+                        <td className="text-end">
+                          {formatEuro(Number(product.standardPrice ?? 0))}
+                        </td>
+                        <td className="text-end">
+                          {formatEuro(biddersAveragePerMonth * size)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+              <div className="d-flex flex-wrap align-items-center gap-2">
                 <TapirButton
                   variant="primary"
                   size="sm"
                   icon="price_change"
-                  text="Standardpreis angleichen"
+                  text="Preise der Anteilsgrößen aus der Vertragsperiode angleichen"
                   loading={standardPriceSaving}
                   onClick={onAlignStandardPrices}
                   disabled={standardPriceSaving}
+                />
+                <TapirHelpButton
+                  buttonSize="sm"
+                  text={ALIGN_STANDARD_PRICES_HELP}
                 />
                 {growingPeriodId && (
                   <a
@@ -288,7 +304,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
             {!selectedBidsConfirmed && (
               <p className="text-danger small mb-2">
                 {
-                  "Alle ausgewählten Gebote müssen bestätigt sein, bevor Verträge erzeugt werden. Prüfen Sie die Liste unten."
+                  "Alle ausgewählten Gebote müssen bestätigt sein, bevor Verträge erzeugt werden. Prüfe die Liste unten."
                 }
               </p>
             )}
@@ -314,23 +330,33 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
               </Table>
             )}
             <hr />
-            <Form.Check
-              type="switch"
-              id="create-auto-renewed-switch"
-              label={
-                <>
-                  Auch automatisch verlängerte Verträge vor Ablauf der
-                  Kündigungsfrist anlegen{" "}
-                  <strong>(überschreibt bereits vorhandene Verträge)</strong>
-                </>
-              }
-              checked={createAutoRenewed}
-              onChange={(event) =>
-                onCreateAutoRenewedChange(event.target.checked)
-              }
-            />
+            <div className="d-flex align-items-start gap-2">
+              <Form.Check
+                type="switch"
+                id="create-auto-renewed-switch"
+                label="Existierende Verträge für Vertragsperiode auf Durchschnittsgebot aktualisieren"
+                checked={createAutoRenewed}
+                onChange={(event) =>
+                  onCreateAutoRenewedChange(event.target.checked)
+                }
+              />
+              <TapirHelpButton buttonSize="sm" text={AUTO_RENEWED_HELP} />
+            </div>
             <Form.Text className={"text-danger"}>
-              Bitte prüfen Sie vorher, ob die Vertragsbedingungen das erlauben.
+              Bitte prüfe vorher, ob die Vertragsbedingungen das erlauben.
+            </Form.Text>
+            <div className="d-flex align-items-start gap-2 mt-2">
+              <Form.Check
+                type="switch"
+                id="round-prices-to-half-euro-switch"
+                label="Preise auf 0,50 € aufrunden"
+                checked={roundPricesToHalfEuro}
+                onChange={(event) => onRoundPricesChange(event.target.checked)}
+              />
+            </div>
+            <Form.Text>
+              Rundet alle Preise und Beiträge, die beim Erzeugen der Verträge
+              gesetzt werden, auf den nächsten 0,50 € auf.
             </Form.Text>
           </>
         )}
