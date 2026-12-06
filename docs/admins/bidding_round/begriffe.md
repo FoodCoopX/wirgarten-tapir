@@ -117,7 +117,7 @@ In der Mitglieder-Statuskarte heißt dieser Wert „Aktuelle Deckung des Jahresb
 ## Auslastung
 
 Die **Auslastung** beschreibt, wie viele der verfügbaren Ernteanteile schon vergeben wurden.
-Automatisch verlängerte Verträge zählen mit, wenn die Runde sie einbezieht.
+Automatisch verlängerte Verträge zählen mit.
 
 > Auslastung = (gebotene + automatisch verlängerte Anteile) ÷ verfügbare Anteile
 
@@ -129,7 +129,13 @@ In der Mitglieder-Statuskarte heißt dieser Wert „Aktuelle Auslastung Ernteant
 ## Durchschnittsgebot der Bietenden
 
 Das **Durchschnittsgebot der Bietenden** ist der gewichtete Durchschnitt aller abgegebenen Gebote je
-Anteil und Monat. Es ist die Grundlage für:
+Äquivalenzanteil und Monat:
+
+> Durchschnittsgebot = Σ(Mittelpunkt × Anteile) ÷ Σ(Anteilsgröße × Anteile)
+
+Dabei ist der Mittelpunkt `(niedrigstes Gebot + höchstes Gebot) ÷ 2`. Die Anteilsgröße ist der
+Äquivalenzfaktor aus der Produktkonfiguration; sie rechnet die Gebote auf den einfachen Anteil um.
+Das Durchschnittsgebot ist die Grundlage für:
 
 - die Vertragspreise der Bietenden,
 - den Nicht-Bietenden-Satz zusammen mit dem Richtwert (der höhere Wert gilt).
