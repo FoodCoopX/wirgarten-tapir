@@ -146,8 +146,8 @@ The round has these text groups:
 - bid labels, reference value label/hint, minimum contribution hint/error, level labels, units;
 - summary title, privacy title, submit and edit labels, confirmation, success and error texts.
 
-`BIDDING_ROUND_BID_MIN_AMOUNT_HINT` supports `{min_amount}` (per share),
-`{min_amount_per_size}` (per share size) and `{min_total}`, and
+`BIDDING_ROUND_BID_MIN_AMOUNT_HINT` and `BIDDING_ROUND_BID_REFERENCE_VALUE_HINT` are short
+explanatory texts below the values; the bid form renders the amounts separately.
 `BIDDING_ROUND_BID_MIN_AMOUNT_ERROR` supports `{min_amount}`.
 
 ## Data model
