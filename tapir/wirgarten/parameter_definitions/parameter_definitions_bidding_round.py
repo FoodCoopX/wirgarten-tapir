@@ -209,10 +209,10 @@ class ParameterDefinitionsBiddingRound:
             key=ParameterKeys.BIDDING_ROUND_PUBLIC_STATUS_EXPLANATION,
             label=gettext_noop("Beitragsrunden-Seite: Erklärung Zwischenstand"),
             description=gettext_noop(
-                "Erklärung der Kennzahlen Jahresbudget, Ernteanteile und Durchschnittsgebot. HTML erlaubt."
+                "Erklärung der Kennzahlen Deckung, Auslastung und Durchschnittsgebot. HTML erlaubt."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="<strong>Jahresbudget gedeckt</strong>: Wie viel des zu deckenden Jahresbudgets die bisherigen Gebote bereits erreichen. <strong>Ernteanteile vergeben</strong>: Wie viele der verfügbaren Ernteanteile schon geboten wurden. <strong>Durchschnittsgebot</strong>: Der durchschnittliche Beitrag je Anteil und Monat über alle bisherigen Gebote. Der Richtwert deines Anteils steht im nächsten Schritt unter dem Betragsfeld.",
+            initial_value="<strong>Aktuelle Deckung des Jahresbudgets</strong>: Wie viel des zu deckenden Jahresbudgets die bisherigen Gebote, automatisch verlängerten Verträge, Mitgliedsbeiträge und Lieferzuschläge bereits erreichen. <strong>Aktuelle Auslastung Ernteanteile</strong>: Wie viele der verfügbaren Ernteanteile schon vergeben wurden; automatisch verlängerte Verträge zählen mit, wenn die Runde sie einbezieht. <strong>Durchschnittsgebot</strong>: Der durchschnittliche Beitrag je Anteil und Monat über alle bisherigen Gebote. Der Richtwert deines Anteils steht im nächsten Schritt unter dem Betragsfeld.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=84,
             meta=ParameterMeta(
@@ -320,7 +320,7 @@ class ParameterDefinitionsBiddingRound:
                 "Hinweis, ob die angezeigten Beträge brutto oder netto sind. Wird im Gebotsformular und in der Zusammenfassung angezeigt."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Alle Beträge sind Endbeträge; eine anfallende Umsatzsteuer ist enthalten.",
+            initial_value="Inkl. USt. (Endbeträge).",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=76,
             meta=ParameterMeta(
@@ -373,14 +373,13 @@ class ParameterDefinitionsBiddingRound:
             key=ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_HINT,
             label=gettext_noop("Beitragsrunde: Hinweis Mindestbeitrag"),
             description=gettext_noop(
-                "Hinweis auf den Mindestbeitrag im Gebotsformular. Die Variablen {min_amount}, {min_amount_per_size} und {min_total} werden beim Rendern ersetzt."
+                "Erklärungstext unter dem Mindestbeitrag im Gebotsformular."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Mindestbeitrag: {min_amount_per_size} pro Monat für diese Anteilsgröße ({min_amount} pro Anteil, mindestens {min_total} für deine Anteile). Darunter ist kein Gebot möglich; bei der Gebotsspanne gilt er für Wunsch- und Schmerzgrenze.",
+            initial_value="gilt auch für Wunsch- und Schmerzgrenze",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=71,
             meta=ParameterMeta(
-                vars_hint=["min_amount", "min_amount_per_size", "min_total"],
                 textarea=True,
                 show_only_when=cls._show_only_when_enabled,
             ),
@@ -420,16 +419,13 @@ class ParameterDefinitionsBiddingRound:
             key=ParameterKeys.BIDDING_ROUND_BID_REFERENCE_VALUE_HINT,
             label=gettext_noop("Beitragsrunde: Hinweis Richtwert"),
             description=gettext_noop(
-                "Hinweis auf den Richtwert im Gebotsformular. Die Variable {reference_value} wird beim Rendern ersetzt."
+                "Erklärungstext unter dem Richtwert im Gebotsformular."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Richtwert: {reference_value} pro Anteil und Monat. Orientierung aus dem Jahresbudget, kein Festpreis.",
+            initial_value="Orientierung, kein Festpreis",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=68,
-            meta=ParameterMeta(
-                vars_hint=["reference_value"],
-                show_only_when=cls._show_only_when_enabled,
-            ),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -560,7 +556,7 @@ class ParameterDefinitionsBiddingRound:
                 "Hinweis, dass alle eingegebenen Beträge Monatsbeträge sind."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Alle Beträge sind Monatsbeträge (€/Monat).",
+            initial_value="Alle Beträge: €/Monat.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=58,
             meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),

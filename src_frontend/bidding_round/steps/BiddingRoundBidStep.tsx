@@ -11,10 +11,8 @@ import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
-import { interpolate } from "../../utils/interpolate.ts";
 import PickupLocationRow from "../components/PickupLocationRow.tsx";
 import {
-  formatAmountNumber,
   getMonthlyTotal,
   getYearlyAmount,
   parseEuroAmount,
@@ -99,15 +97,8 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
       <div className={"d-flex flex-row gap-2 justify-content-center"}>
         <strong>{variant.name}</strong>
       </div>
-      {variant.referenceValue && (
-        <div className={"text-center text-muted small"}>
-          {texts.bid.referenceValueLabel || "Richtwert"}{" "}
-          {formatCurrency(Number(variant.referenceValue))}
-        </div>
-      )}
     </div>
   );
-
   function buildImageAtIndex(index: number, isBeforeButton: boolean) {
     const variant = biddableProduct.products[index];
     if (!variant) {
@@ -302,31 +293,38 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
             </div>
           );
         })}
-
-        <Form.Text className={"text-muted"}>{texts.bid.monthlyHint}</Form.Text>
-
-        {texts.priceNote && (
-          <p className={"text-muted small mb-0"}>{texts.priceNote}</p>
-        )}
-
-        {selectedVariant?.referenceValue && (
-          <p className={"text-muted mb-0"}>
-            {texts.bid.referenceValueHint.replace(
-              "{reference_value}",
-              formatAmountNumber(Number(selectedVariant.referenceValue)),
+        {selectedVariant && (
+          <div className="small text-muted">
+            <strong className="text-body">
+              {texts.bid.referenceValueLabel || "Richtwert"}
+            </strong>{" "}
+            {selectedVariant.referenceValue
+              ? formatCurrency(Number(selectedVariant.referenceValue))
+              : "–"}{" "}
+            / Anteil
+            <span className="mx-2">·</span>
+            <strong className="text-body">Mindestbeitrag</strong>{" "}
+            {minAmountPerSize > 0 ? formatCurrency(minAmountPerSize) : "–"} /
+            Monat
+            {minAmountPerSize > 0 && (
+              <>
+                {" ("}
+                {formatCurrency(minAmountPerShare)} / Anteil
+                {quantity > 1 &&
+                  ` · mind. ${formatCurrency(minTotal)} für ${quantity} Anteile`}
+                {")"}
+              </>
             )}
-          </p>
+          </div>
         )}
-
-        {minAmountPerSize > 0 && texts.bid.minAmountHint && (
-          <p className={"text-muted small mb-0"}>
-            {interpolate(texts.bid.minAmountHint, {
-              min_amount: formatCurrency(minAmountPerShare),
-              min_amount_per_size: formatCurrency(minAmountPerSize),
-              min_total: formatCurrency(minTotal),
-            })}
-          </p>
-        )}
+        <div className="small text-muted">
+          {[texts.bid.referenceValueHint, texts.bid.minAmountHint]
+            .filter(Boolean)
+            .join(" · ")}
+        </div>
+        <div className="small text-muted">
+          {[texts.bid.monthlyHint, texts.priceNote].filter(Boolean).join(" ")}
+        </div>
       </div>
 
       <NextStepButton onClick={goToNextStep} stepActive={stepActive} />

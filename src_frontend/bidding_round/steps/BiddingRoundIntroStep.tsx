@@ -41,9 +41,7 @@ const LiveEvaluationCard: React.FC<{
   const [showExplanation, setShowExplanation] = useState(false);
   const coverageStatusVariant =
     COVERAGE_STATUS_VARIANT[liveEvaluation.coverageStatus] ?? "secondary";
-  const bidderAverage = Number(
-    liveEvaluation.bidderAveragePerSharePerMonth,
-  );
+  const bidderAverage = Number(liveEvaluation.bidderAveragePerSharePerMonth);
   const averageToReferencePercent =
     referenceValue && referenceValue > 0
       ? (bidderAverage / referenceValue) * 100
@@ -62,7 +60,7 @@ const LiveEvaluationCard: React.FC<{
       </Card.Header>
       <Card.Body>
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Jahresbudget gedeckt</span>
+          <span>Aktuelle Deckung des Jahresbudgets</span>
           <strong>{formatPercent(liveEvaluation.coveragePercent)}</strong>
         </div>
         <ProgressBar
@@ -71,7 +69,7 @@ const LiveEvaluationCard: React.FC<{
           className={"mb-3"}
         />
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Ernteanteile vergeben</span>
+          <span>Aktuelle Auslastung Ernteanteile</span>
           <strong>{formatPercent(liveEvaluation.utilizationPercent)}</strong>
         </div>
         <ProgressBar
@@ -89,7 +87,7 @@ const LiveEvaluationCard: React.FC<{
           <strong>{formatCurrency(bidderAverage)} / Monat</strong>
         </div>
         <div className={"text-muted small"}>
-          je Anteil, über alle bisherigen Gebote
+          je Anteil und Monat, über alle bisherigen Gebote
         </div>
         {referenceValue && referenceValue > 0 && (
           <>
