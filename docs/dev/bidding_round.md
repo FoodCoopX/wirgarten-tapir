@@ -346,8 +346,8 @@ feedback, the final "Dein Gebot" summary and the confirmation.
 `feedback_enabled` in addition to the SEPA fields; `RoundTexts` exposes `final_submit_label`, and
 `BidSubmitSerializer` accepts the optional `feedback`, `cancellation_policy_read` and
 `contract_accepted`. The defaults live in `parameter_definitions_bidding_round.py`. The parameter
-import leaves stored values untouched, so an existing installation that imported the old default
-keeps it; the feature is unreleased, so there is no data migration.
+import leaves stored values untouched. The feature is unreleased; existing dev/test databases
+should be rebuilt to pick up the changed default.
 
 ## Evaluation
 
@@ -357,13 +357,16 @@ keeps it; the feature is unreleased, so there is no data migration.
 `PublicResultsView` (`GET /bidding_rounds/api/<round_id>/public_results`) exposes only the
 aggregates for the live card.
 
-The public aggregates mirror the admin financing card: `coverage_percent` uses the same
-`build_financing_projection` data (bids at the effective position, membership, delivery charge,
-and auto-renewed shares at the dynamic non-bidder average), and the effective position is the
-locked position or the first position whose coverage reaches 100 % (the admin's target position).
-`bidder_average_per_share_per_month` uses the same position. `utilization_percent` counts bids
-plus auto-renewed shares when the round includes them; the admin payload keeps
-`bidder_average_per_month` as the unweighted mean per bidder.
+The public aggregates are a live, honest snapshot rather than a target-covered projection. For an
+unlocked round the coverage uses the midpoint of each bidder's lowest and highest amount (each bid
+contributes `(min + max) / 2 × quantity × 12`), plus membership, delivery charge and auto-renewed
+shares at the dynamic non-bidder average. There is no auto-jump to 100 %.
+`bidder_average_per_share_per_month` is the weighted mean per equivalence share:
+`Σ(midpoint × quantity) / Σ(size × quantity)`. `size` comes from the round product price, with
+`ProductPrice.size` as fallback. A locked average bid uses the locked position and the locked
+bidder average.
+`utilization_percent` counts bids plus auto-renewed shares when the round includes them; the admin
+payload keeps `bidder_average_per_month` as the unweighted mean per bidder.
 
 - **Position** on the 0/100 axis: the bid range maps level 1 → 0 (green) and level 2 → 100 (red);
   simple rounds keep level 1/2/3 → 0/50/100. Amounts are interpolated linearly between the anchors.
@@ -387,9 +390,13 @@ plus auto-renewed shares when the round includes them; the admin payload keeps
   (membership, delivery charge, auto-renewed reference amount) and the green/red anchor levels for
   the bid range (green/yellow/red for simple rounds) for the client-side solidarity slider.
 - **Auto-jump and both coverage metrics**: the admin slider starts at the smallest position whose
-  current coverage reaches 100 % (a manual movement stays; "Ziel decken" resets it). The page shows
-  "Aktuelle Deckung" and "Deckung bei voller Auslastung". If the target is not covered even at red,
-  the slider stays at 100 with a warning.
+  current coverage reaches 100 % (a manual movement stays; "Ziel decken" resets it). The public
+  live card does not auto-jump; it stays at position 50 and uses the bidder midpoints. The admin
+  page shows "Aktuelle Deckung" and "Deckung bei voller Auslastung". If the target is not covered
+  even at red, the slider stays at 100 with a warning.
+  The live card uses fixed German help texts from
+  `src_frontend/bidding_round/utils/statusHelpTexts.ts`; `status_explanation` remains in the API
+  but is no longer rendered.
 - `results_table.members` lists the members selected by `filter` (default
   `active_in_contract_period`) with member, e-mail, `has_bid`, the serialized bid
   (`pickup_location_name` derived from the member's location at the contract start date,
