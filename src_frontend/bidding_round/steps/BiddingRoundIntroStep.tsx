@@ -104,18 +104,14 @@ const LiveEvaluationCard: React.FC<{
         />
         <div className={"d-flex justify-content-between mb-1"}>
           <span className={"d-inline-flex align-items-center gap-1"}>
-            Durchschnittsgebot
+            momentanes Durchschnittsgebot
             <TapirHelpButton
               buttonSize={"sm"}
-              title={"Durchschnittsgebot"}
+              title={"momentanes Durchschnittsgebot"}
               text={PUBLIC_AVERAGE_BID_HELP_TEXT}
             />
           </span>
           <strong>{formatCurrency(bidderAverage)} / Monat</strong>
-        </div>
-        <div className={"text-muted small"}>
-          je Anteil und Monat, Mittelwert aus niedrigstem und höchstem Gebot je
-          Mitglied
         </div>
         {referenceValue && referenceValue > 0 && (
           <>
