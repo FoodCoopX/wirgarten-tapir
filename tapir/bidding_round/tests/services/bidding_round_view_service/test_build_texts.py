@@ -11,16 +11,12 @@ class TestBuildTexts(TapirIntegrationTest):
         ParameterDefinitions().import_definitions(bulk_create=True)
         cls.texts = BiddingRoundViewService.build_texts(cache={})
 
-    def test_buildTexts_default_statusExplanationUsesNewLabels(self):
+    def test_buildTexts_default_removedUnusedTextsAreAbsent(self):
         self.assertEqual("Zwischenstand", self.texts["status_title"])
-        self.assertIn(
-            "Aktuelle Deckung des Jahresbudgets", self.texts["status_explanation"]
-        )
-        self.assertIn(
-            "Aktuelle Auslastung Ernteanteile", self.texts["status_explanation"]
-        )
-        self.assertNotIn("Jahresbudget gedeckt", self.texts["status_explanation"])
-        self.assertNotIn("Ernteanteile vergeben", self.texts["status_explanation"])
+        self.assertNotIn("status_explanation", self.texts)
+        self.assertNotIn("submit_label", self.texts)
+        self.assertNotIn("simple_explanation", self.texts["bid"])
+        self.assertNotIn("yellow_label", self.texts["bid"])
 
     def test_buildTexts_default_containsShortHintTextsAndPlaceholders(self):
         self.assertIn("Wunsch", self.texts["bid"]["min_amount_hint"])

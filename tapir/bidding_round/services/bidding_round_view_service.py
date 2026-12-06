@@ -288,9 +288,6 @@ class BiddingRoundViewService:
             "login_title": ParameterKeys.BIDDING_ROUND_PUBLIC_LOGIN_TITLE,
             "login_text": ParameterKeys.BIDDING_ROUND_PUBLIC_LOGIN_TEXT,
             "status_title": ParameterKeys.BIDDING_ROUND_PUBLIC_STATUS_TITLE,
-            "status_explanation": (
-                ParameterKeys.BIDDING_ROUND_PUBLIC_STATUS_EXPLANATION
-            ),
             "summary_title": ParameterKeys.BIDDING_ROUND_PUBLIC_SUMMARY_TITLE,
             "privacy_title": ParameterKeys.BIDDING_ROUND_PUBLIC_PRIVACY_TITLE,
             "pickup_location_title": (
@@ -300,7 +297,6 @@ class BiddingRoundViewService:
                 ParameterKeys.BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_HINT
             ),
             "price_note": ParameterKeys.BIDDING_ROUND_PUBLIC_PRICE_NOTE,
-            "submit_label": ParameterKeys.BIDDING_ROUND_PUBLIC_SUBMIT_LABEL,
             "final_submit_label": (
                 ParameterKeys.BIDDING_ROUND_PUBLIC_FINAL_SUBMIT_LABEL
             ),
@@ -318,7 +314,6 @@ class BiddingRoundViewService:
             "reference_value_hint": ParameterKeys.BIDDING_ROUND_BID_REFERENCE_VALUE_HINT,
             "min_amount_hint": ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_HINT,
             "min_amount_error": ParameterKeys.BIDDING_ROUND_BID_MIN_AMOUNT_ERROR,
-            "simple_explanation": ParameterKeys.BIDDING_ROUND_BID_SIMPLE_EXPLANATION,
             "bid_range_explanation": (
                 ParameterKeys.BIDDING_ROUND_BID_RANGE_EXPLANATION
             ),
@@ -326,7 +321,6 @@ class BiddingRoundViewService:
             "level_2_label": ParameterKeys.BIDDING_ROUND_BID_LEVEL_2_LABEL,
             "level_3_label": ParameterKeys.BIDDING_ROUND_BID_LEVEL_3_LABEL,
             "green_label": ParameterKeys.BIDDING_ROUND_BID_GREEN_LABEL,
-            "yellow_label": ParameterKeys.BIDDING_ROUND_BID_YELLOW_LABEL,
             "red_label": ParameterKeys.BIDDING_ROUND_BID_RED_LABEL,
             "live_yearly_label": ParameterKeys.BIDDING_ROUND_BID_LIVE_YEARLY_LABEL,
             "monthly_hint": ParameterKeys.BIDDING_ROUND_BID_MONTHLY_HINT,

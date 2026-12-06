@@ -62,12 +62,6 @@ export interface RoundTexts {
    * @type {string}
    * @memberof RoundTexts
    */
-  statusExplanation: string;
-  /**
-   *
-   * @type {string}
-   * @memberof RoundTexts
-   */
   summaryTitle: string;
   /**
    *
@@ -93,12 +87,6 @@ export interface RoundTexts {
    * @memberof RoundTexts
    */
   priceNote: string;
-  /**
-   *
-   * @type {string}
-   * @memberof RoundTexts
-   */
-  submitLabel: string;
   /**
    *
    * @type {string}
@@ -144,11 +132,6 @@ export function instanceOfRoundTexts(value: object): value is RoundTexts {
   if (!("loginText" in value) || value["loginText"] === undefined) return false;
   if (!("statusTitle" in value) || value["statusTitle"] === undefined)
     return false;
-  if (
-    !("statusExplanation" in value) ||
-    value["statusExplanation"] === undefined
-  )
-    return false;
   if (!("summaryTitle" in value) || value["summaryTitle"] === undefined)
     return false;
   if (!("privacyTitle" in value) || value["privacyTitle"] === undefined)
@@ -164,8 +147,6 @@ export function instanceOfRoundTexts(value: object): value is RoundTexts {
   )
     return false;
   if (!("priceNote" in value) || value["priceNote"] === undefined) return false;
-  if (!("submitLabel" in value) || value["submitLabel"] === undefined)
-    return false;
   if (!("finalSubmitLabel" in value) || value["finalSubmitLabel"] === undefined)
     return false;
   if (!("editBidLabel" in value) || value["editBidLabel"] === undefined)
@@ -199,13 +180,11 @@ export function RoundTextsFromJSONTyped(
     loginTitle: json["login_title"],
     loginText: json["login_text"],
     statusTitle: json["status_title"],
-    statusExplanation: json["status_explanation"],
     summaryTitle: json["summary_title"],
     privacyTitle: json["privacy_title"],
     pickupLocationTitle: json["pickup_location_title"],
     pickupLocationHint: json["pickup_location_hint"],
     priceNote: json["price_note"],
-    submitLabel: json["submit_label"],
     finalSubmitLabel: json["final_submit_label"],
     editBidLabel: json["edit_bid_label"],
     deliveryChargeLabel: json["delivery_charge_label"],
@@ -233,13 +212,11 @@ export function RoundTextsToJSONTyped(
     login_title: value["loginTitle"],
     login_text: value["loginText"],
     status_title: value["statusTitle"],
-    status_explanation: value["statusExplanation"],
     summary_title: value["summaryTitle"],
     privacy_title: value["privacyTitle"],
     pickup_location_title: value["pickupLocationTitle"],
     pickup_location_hint: value["pickupLocationHint"],
     price_note: value["priceNote"],
-    submit_label: value["submitLabel"],
     final_submit_label: value["finalSubmitLabel"],
     edit_bid_label: value["editBidLabel"],
     delivery_charge_label: value["deliveryChargeLabel"],

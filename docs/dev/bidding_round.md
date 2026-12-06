@@ -347,7 +347,8 @@ feedback, the final "Dein Gebot" summary and the confirmation.
 `BidSubmitSerializer` accepts the optional `feedback`, `cancellation_policy_read` and
 `contract_accepted`. The defaults live in `parameter_definitions_bidding_round.py`. The parameter
 import leaves stored values untouched. The feature is unreleased; existing dev/test databases
-should be rebuilt to pick up the changed default.
+should be rebuilt (`make reset` or `pytest --create-db`) to pick up changed defaults and removed
+parameters.
 
 ## Evaluation
 
@@ -395,8 +396,7 @@ payload keeps `bidder_average_per_month` as the unweighted mean per bidder.
   page shows "Aktuelle Deckung" and "Deckung bei voller Auslastung". If the target is not covered
   even at red, the slider stays at 100 with a warning.
   The live card uses fixed German help texts from
-  `src_frontend/bidding_round/utils/statusHelpTexts.ts`; `status_explanation` remains in the API
-  but is no longer rendered.
+  `src_frontend/bidding_round/utils/statusHelpTexts.ts`.
 - `results_table.members` lists the members selected by `filter` (default
   `active_in_contract_period`) with member, e-mail, `has_bid`, the serialized bid
   (`pickup_location_name` derived from the member's location at the contract start date,
