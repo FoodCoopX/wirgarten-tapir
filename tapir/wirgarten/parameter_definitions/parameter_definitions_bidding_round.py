@@ -450,7 +450,7 @@ class ParameterDefinitionsBiddingRound:
                 "Erklärungstext für das Gebot mit Gebotsspanne (zwei Beträge)."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Du gibst zwei Beträge an: Grün ist dein Wunsch, Rot ist deine Schmerzgrenze. Der tatsächliche Betrag wird gleichmäßig zwischen beiden ermittelt. Je höher die Deckung, desto näher liegt er an Rot.",
+            initial_value="Du gibst zwei Beträge an: Grün ist dein Wunsch, Rot ist deine Schmerzgrenze. Der tatsächliche Betrag wird nach der Bietrunde festgesetzt – je nach Auslastung der Ernteanteile und Deckung des Jahresbudgets. Je höher die Deckung, desto näher liegt er an Rot.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=66,
             meta=ParameterMeta(
