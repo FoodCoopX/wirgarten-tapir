@@ -324,7 +324,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual(Decimal("2"), Decimal(evaluation["current_shares"]))
         self.assertEqual(50.0, evaluation["utilization_percent"])
 
-    def test_buildPublicEvaluation_severalShareSizes_usesShareWeightedAverage(
+    def test_buildPublicEvaluation_severalShareSizes_usesEquivalenceShareWeightedAverage(
         self,
     ):
         bidding_round = BiddingRoundFactory.create()
@@ -355,6 +355,75 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
 
         self.assertEqual("75.00", evaluation["bidder_average_per_month"])
         self.assertEqual("50.00", evaluation["bidder_average_per_share_per_month"])
+
+    def test_buildPublicEvaluation_severalShareSizes_weightsByQuantity(self):
+        bidding_round = BiddingRoundFactory.create()
+        small_product = ProductFactory.create(type=bidding_round.product_type)
+        large_product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=small_product, size=1
+        )
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=large_product, size=2
+        )
+        ProductPriceFactory.create(product=small_product, size=1)
+        ProductPriceFactory.create(product=large_product, size=2)
+        BidFactory.create(
+            round=bidding_round,
+            product=small_product,
+            quantity=2,
+            amount_1=Decimal("100.00"),
+        )
+        BidFactory.create(
+            round=bidding_round,
+            product=large_product,
+            quantity=1,
+            amount_1=Decimal("50.00"),
+        )
+
+        evaluation = BiddingRoundStatsService.build_public_evaluation(
+            bidding_round, cache={}
+        )
+
+        # (100 × 2 + 50 × 1) / (1 × 2 + 2 × 1) = 250 / 4 = 62.50.
+        self.assertEqual("62.50", evaluation["bidder_average_per_share_per_month"])
+
+    def test_buildPublicEvaluation_simpleRound_usesLowestAndHighestAmountMidpoint(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create(
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
+            bid_levels=3,
+            target_amount_per_year=Decimal("1000.00"),
+        )
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round, product=product, size=1
+        )
+        ProductPriceFactory.create(product=product, size=1)
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            amount_1=Decimal("60.00"),
+            amount_2=Decimal("80.00"),
+            amount_3=Decimal("120.00"),
+        )
+
+        evaluation = BiddingRoundStatsService.build_public_evaluation(
+            bidding_round, cache={}
+        )
+
+        self.assertEqual("90.00", evaluation["bidder_average_per_share_per_month"])
+
+    def test_getPublicBidderAveragePerSharePerMonth_withoutBids_returnsZero(self):
+        bidding_round = BiddingRoundFactory.create()
+
+        self.assertEqual(
+            Decimal("0"),
+            BiddingRoundStatsService.get_public_bidder_average_per_share_per_month(
+                bidding_round, cache={}
+            ),
+        )
 
     def test_buildPublicEvaluation_withAutoRenewed_includesSharesInUtilization(
         self,
@@ -483,11 +552,11 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertAlmostEqual(103.2, evaluation["coverage_percent"])
         self.assertEqual("green", evaluation["coverage_status"])
 
-    def test_buildPublicEvaluation_unlockedRound_usesTargetCoveragePosition(
+    def test_buildPublicEvaluation_unlockedRound_usesMidpointWithoutAutoJump(
         self,
     ):
         bidding_round = BiddingRoundFactory.create(
-            target_amount_per_year=Decimal("900.00"),
+            target_amount_per_year=Decimal("1000.00"),
             bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
             bid_levels=2,
         )
@@ -507,9 +576,9 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             bidding_round, cache={}
         )
 
-        # 50 = first position where 600 + 600 * position / 100 reaches 900.
+        # Midpoint 75 * 12 = 900 / 1000 = 90 %; no jump to position 67.
         self.assertEqual(50.0, evaluation["bid_range_position"])
-        self.assertAlmostEqual(100.0, evaluation["coverage_percent"])
+        self.assertAlmostEqual(90.0, evaluation["coverage_percent"])
         self.assertEqual("75.00", evaluation["bidder_average_per_share_per_month"])
 
     def test_buildPublicEvaluation_lockedRound_usesLockedPosition(self):
