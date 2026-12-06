@@ -71,12 +71,6 @@ export interface BidTexts {
    * @type {string}
    * @memberof BidTexts
    */
-  simpleExplanation: string;
-  /**
-   *
-   * @type {string}
-   * @memberof BidTexts
-   */
   bidRangeExplanation: string;
   /**
    *
@@ -84,12 +78,6 @@ export interface BidTexts {
    * @memberof BidTexts
    */
   greenLabel: string;
-  /**
-   *
-   * @type {string}
-   * @memberof BidTexts
-   */
-  yellowLabel: string;
   /**
    *
    * @type {string}
@@ -167,18 +155,11 @@ export function instanceOfBidTexts(value: object): value is BidTexts {
   if (!("minAmountError" in value) || value["minAmountError"] === undefined)
     return false;
   if (
-    !("simpleExplanation" in value) ||
-    value["simpleExplanation"] === undefined
-  )
-    return false;
-  if (
     !("bidRangeExplanation" in value) ||
     value["bidRangeExplanation"] === undefined
   )
     return false;
   if (!("greenLabel" in value) || value["greenLabel"] === undefined)
-    return false;
-  if (!("yellowLabel" in value) || value["yellowLabel"] === undefined)
     return false;
   if (!("redLabel" in value) || value["redLabel"] === undefined) return false;
   if (!("liveYearlyLabel" in value) || value["liveYearlyLabel"] === undefined)
@@ -217,10 +198,8 @@ export function BidTextsFromJSONTyped(
     referenceValueHint: json["reference_value_hint"],
     minAmountHint: json["min_amount_hint"],
     minAmountError: json["min_amount_error"],
-    simpleExplanation: json["simple_explanation"],
     bidRangeExplanation: json["bid_range_explanation"],
     greenLabel: json["green_label"],
-    yellowLabel: json["yellow_label"],
     redLabel: json["red_label"],
     liveYearlyLabel: json["live_yearly_label"],
     monthlyHint: json["monthly_hint"],
@@ -253,10 +232,8 @@ export function BidTextsToJSONTyped(
     reference_value_hint: value["referenceValueHint"],
     min_amount_hint: value["minAmountHint"],
     min_amount_error: value["minAmountError"],
-    simple_explanation: value["simpleExplanation"],
     bid_range_explanation: value["bidRangeExplanation"],
     green_label: value["greenLabel"],
-    yellow_label: value["yellowLabel"],
     red_label: value["redLabel"],
     live_yearly_label: value["liveYearlyLabel"],
     monthly_hint: value["monthlyHint"],
