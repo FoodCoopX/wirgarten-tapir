@@ -2,6 +2,7 @@ import React from "react";
 import { Form, Table } from "react-bootstrap";
 
 import { ProductTypeOption } from "../../api-client/models/ProductTypeOption.ts";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { PriceDraft, RoundFormState } from "../types.ts";
 
@@ -18,6 +19,25 @@ function referencePrice(price: PriceDraft): string {
   }
   return formatCurrency(reference * size);
 }
+
+const REFERENCE_VALUE_TABLE_HELP_TEXT = (
+  <p className={"mb-0"}>
+    Der <strong>Richtwert</strong> ist der Preis der Anteilsgröße aus der
+    gewählten Vertragsperiode. Er wird aus der Produktkonfiguration übernommen,
+    ist hier nicht änderbar und wird beim Sperren des Durchschnittsgebots
+    festgeschrieben.
+  </p>
+);
+
+const MINIMUM_AMOUNT_TABLE_HELP_TEXT = (
+  <p className={"mb-0"}>
+    Der <strong>Mindestbetrag</strong> ist die frei setzbare Untergrenze für ein
+    Gebot je Anteil dieser Anteilsgröße und Monat. Er darf den Richtwert der
+    Anteilsgröße nicht übersteigen. Die <strong>Anteilsgröße</strong> wird aus
+    der Produktkonfiguration der Vertragsperiode übernommen; fehlt sie dort,
+    lässt sich die Beitragsrunde nicht speichern.
+  </p>
+);
 
 interface RoundPricesTableProps {
   productType: ProductTypeOption;
@@ -41,8 +61,26 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
         <thead>
           <tr>
             <th>Produkt</th>
-            <th>Richtwert (€/Monat)</th>
-            <th>Mindestbetrag (€/Monat)</th>
+            <th>
+              <span className={"d-inline-flex align-items-center gap-1"}>
+                Richtwert (€/Monat)
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  title={"Richtwert"}
+                  text={REFERENCE_VALUE_TABLE_HELP_TEXT}
+                />
+              </span>
+            </th>
+            <th>
+              <span className={"d-inline-flex align-items-center gap-1"}>
+                Mindestbetrag (€/Monat)
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  title={"Mindestbetrag"}
+                  text={MINIMUM_AMOUNT_TABLE_HELP_TEXT}
+                />
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -65,19 +103,6 @@ const RoundPricesTable: React.FC<RoundPricesTableProps> = ({
             ))}
         </tbody>
       </Table>
-      <Form.Text className={"d-block mt-2"}>
-        Der <strong>Richtwert</strong> ist der Preis der Anteilsgröße aus der
-        gewählten Vertragsperiode. Er wird aus der Produktkonfiguration
-        übernommen, ist hier nicht änderbar und wird beim Sperren des
-        Durchschnittsgebots festgeschrieben.
-      </Form.Text>
-      <Form.Text className={"d-block"}>
-        Der <strong>Mindestbetrag</strong> ist die frei setzbare Untergrenze für
-        ein Gebot je Anteil dieser Anteilsgröße und Monat. Er darf den Richtwert
-        der Anteilsgröße nicht übersteigen. Die <strong>Anteilsgröße</strong>{" "}
-        wird aus der Produktkonfiguration der Vertragsperiode übernommen; fehlt
-        sie dort, lässt sich die Beitragsrunde nicht speichern.
-      </Form.Text>
     </>
   );
 };
