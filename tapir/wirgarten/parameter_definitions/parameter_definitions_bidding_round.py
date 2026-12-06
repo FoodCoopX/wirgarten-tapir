@@ -376,7 +376,7 @@ class ParameterDefinitionsBiddingRound:
                 "Hinweis auf den Mindestbeitrag im Gebotsformular. Die Variablen {min_amount}, {min_amount_per_size} und {min_total} werden beim Rendern ersetzt."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Der Mindestbeitrag für diese Anteilsgröße liegt bei {min_amount_per_size} pro Monat, also {min_amount} pro Anteil und Monat. Bei deiner Anteilszahl sind das mindestens {min_total} pro Monat. Darunter kann kein Gebot abgegeben werden; beim Gebot mit Gebotsspanne gilt er für Wunsch und Schmerzgrenze.",
+            initial_value="Mindestbeitrag: {min_amount_per_size} pro Monat für diese Anteilsgröße ({min_amount} pro Anteil, mindestens {min_total} für deine Anteile). Darunter ist kein Gebot möglich; bei der Gebotsspanne gilt er für Wunsch- und Schmerzgrenze.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=71,
             meta=ParameterMeta(
@@ -423,7 +423,7 @@ class ParameterDefinitionsBiddingRound:
                 "Hinweis auf den Richtwert im Gebotsformular. Die Variable {reference_value} wird beim Rendern ersetzt."
             ),
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Der Richtwert liegt bei {reference_value} pro Anteil und Monat. Er ist eine Orientierung aus dem Jahresbudget, kein Festpreis.",
+            initial_value="Richtwert: {reference_value} pro Anteil und Monat. Orientierung aus dem Jahresbudget, kein Festpreis.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=68,
             meta=ParameterMeta(
