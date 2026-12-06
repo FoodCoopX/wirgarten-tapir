@@ -4,7 +4,10 @@ import { Alert, Badge, Card, Form } from "react-bootstrap";
 import type { FinancingProjection } from "../../api-client/models/FinancingProjection.ts";
 import type { RoundResultsResponse } from "../../api-client/models/RoundResultsResponse.ts";
 import { applyDisplayName } from "../../bidding_round/utils/applyDisplayName.ts";
-import { ADMIN_AVERAGE_BID_HELP_TEXT } from "../../bidding_round/utils/statusHelpTexts.ts";
+import {
+  ADMIN_AVERAGE_BID_HELP_TEXT,
+  NON_BIDDER_CONTRIBUTION_HELP_TEXT,
+} from "../../bidding_round/utils/statusHelpTexts.ts";
 import DeckungAuslastungBars from "../../components/DeckungAuslastungBars.tsx";
 import { Fraction, MathText } from "../../components/Formula.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
@@ -378,8 +381,15 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               <span className="text-muted small">
                 {"/ Anteil / Monat für"}{" "}
               </span>
-              <span className="fw-bold fs-5">
-                {"Beitrag der Nicht-Bietenden"}
+              <span className="d-inline-flex align-items-center gap-1">
+                <span className="fw-bold fs-5">
+                  {"Beitrag der Nicht-Bietenden"}
+                </span>
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  title={"Beitrag der Nicht-Bietenden"}
+                  text={NON_BIDDER_CONTRIBUTION_HELP_TEXT}
+                />
               </span>
             </div>
             <div className="text-muted small">
