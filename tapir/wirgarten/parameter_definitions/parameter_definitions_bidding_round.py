@@ -206,21 +206,6 @@ class ParameterDefinitionsBiddingRound:
         )
 
         importer.parameter_definition(
-            key=ParameterKeys.BIDDING_ROUND_PUBLIC_STATUS_EXPLANATION,
-            label=gettext_noop("Beitragsrunden-Seite: Erklärung Zwischenstand"),
-            description=gettext_noop(
-                "Erklärung der Kennzahlen Deckung, Auslastung und Durchschnittsgebot. HTML erlaubt."
-            ),
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="<strong>Aktuelle Deckung des Jahresbudgets</strong>: Wie viel des zu deckenden Jahresbudgets die bisherigen Gebote, automatisch verlängerten Verträge, Mitgliedsbeiträge und Lieferzuschläge bereits erreichen. <strong>Aktuelle Auslastung Ernteanteile</strong>: Wie viele der verfügbaren Ernteanteile schon vergeben wurden; automatisch verlängerte Verträge zählen mit, wenn die Runde sie einbezieht. <strong>Durchschnittsgebot</strong>: Der durchschnittliche Beitrag je Anteil und Monat über alle bisherigen Gebote. Der Richtwert deines Anteils steht im nächsten Schritt unter dem Betragsfeld.",
-            category=ParameterCategory.BIDDING_ROUND,
-            order_priority=84,
-            meta=ParameterMeta(
-                textarea=True, show_only_when=cls._show_only_when_enabled
-            ),
-        )
-
-        importer.parameter_definition(
             key=ParameterKeys.BIDDING_ROUND_PUBLIC_SUMMARY_TITLE,
             label=gettext_noop("Beitragsrunden-Seite: Titel Gebotsübersicht"),
             description=gettext_noop(
@@ -283,19 +268,6 @@ class ParameterDefinitionsBiddingRound:
             meta=ParameterMeta(
                 textarea=True, show_only_when=cls._show_only_when_enabled
             ),
-        )
-
-        importer.parameter_definition(
-            key=ParameterKeys.BIDDING_ROUND_PUBLIC_SUBMIT_LABEL,
-            label=gettext_noop("Beitragsrunden-Seite: Beschriftung Gebot abgeben"),
-            description=gettext_noop(
-                "Beschriftung der Schaltfläche zum Absenden des Gebots."
-            ),
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="Gebot abgeben",
-            category=ParameterCategory.BIDDING_ROUND,
-            order_priority=75,
-            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -429,21 +401,6 @@ class ParameterDefinitionsBiddingRound:
         )
 
         importer.parameter_definition(
-            key=ParameterKeys.BIDDING_ROUND_BID_SIMPLE_EXPLANATION,
-            label=gettext_noop("Beitragsrunde: Erklärung einfaches Gebot"),
-            description=gettext_noop(
-                "Erklärungstext für das einfache Gebot (ein Betrag)."
-            ),
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="Du gibst einen Betrag an: So viel möchtest du pro Monat für deinen Ernteanteil zahlen. Der Betrag gilt für die ganze Saison.",
-            category=ParameterCategory.BIDDING_ROUND,
-            order_priority=67,
-            meta=ParameterMeta(
-                textarea=True, show_only_when=cls._show_only_when_enabled
-            ),
-        )
-
-        importer.parameter_definition(
             key=ParameterKeys.BIDDING_ROUND_BID_RANGE_EXPLANATION,
             label=gettext_noop("Beitragsrunde: Erklärung Gebotsspanne"),
             description=gettext_noop(
@@ -468,19 +425,6 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Gebot Grün (Wunsch)",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=65,
-            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
-        )
-
-        importer.parameter_definition(
-            key=ParameterKeys.BIDDING_ROUND_BID_YELLOW_LABEL,
-            label=gettext_noop("Beitragsrunde: Beschriftung Gelb"),
-            description=gettext_noop(
-                "Beschriftung des gelben Betrags (Zufrieden); nur für einfache Runden mit drei Stufen."
-            ),
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="Gelb (Zufrieden)",
-            category=ParameterCategory.BIDDING_ROUND,
-            order_priority=64,
             meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 

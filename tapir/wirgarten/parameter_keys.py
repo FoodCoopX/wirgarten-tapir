@@ -193,9 +193,6 @@ class ParameterKeys:
     BIDDING_ROUND_PUBLIC_LOGIN_TITLE = f"{PREFIX}.bidding_round.public.login_title"
     BIDDING_ROUND_PUBLIC_LOGIN_TEXT = f"{PREFIX}.bidding_round.public.login_text"
     BIDDING_ROUND_PUBLIC_STATUS_TITLE = f"{PREFIX}.bidding_round.public.status_title"
-    BIDDING_ROUND_PUBLIC_STATUS_EXPLANATION = (
-        f"{PREFIX}.bidding_round.public.status_explanation"
-    )
     BIDDING_ROUND_PUBLIC_SUMMARY_TITLE = f"{PREFIX}.bidding_round.public.summary_title"
     BIDDING_ROUND_PUBLIC_PRIVACY_TITLE = f"{PREFIX}.bidding_round.public.privacy_title"
     BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_TITLE = (
@@ -205,7 +202,6 @@ class ParameterKeys:
         f"{PREFIX}.bidding_round.public.pickup_location_hint"
     )
     BIDDING_ROUND_PUBLIC_PRICE_NOTE = f"{PREFIX}.bidding_round.public.price_note"
-    BIDDING_ROUND_PUBLIC_SUBMIT_LABEL = f"{PREFIX}.bidding_round.public.submit_label"
     BIDDING_ROUND_PUBLIC_FINAL_SUBMIT_LABEL = (
         f"{PREFIX}.bidding_round.public.final_submit_label"
     )
@@ -227,9 +223,6 @@ class ParameterKeys:
     )
     BIDDING_ROUND_BID_MIN_AMOUNT_HINT = f"{PREFIX}.bidding_round.bid.min_amount_hint"
     BIDDING_ROUND_BID_MIN_AMOUNT_ERROR = f"{PREFIX}.bidding_round.bid.min_amount_error"
-    BIDDING_ROUND_BID_SIMPLE_EXPLANATION = (
-        f"{PREFIX}.bidding_round.bid.simple_explanation"
-    )
     BIDDING_ROUND_BID_RANGE_EXPLANATION = (
         f"{PREFIX}.bidding_round.bid.bid_range_explanation"
     )
@@ -237,7 +230,6 @@ class ParameterKeys:
     BIDDING_ROUND_BID_LEVEL_2_LABEL = f"{PREFIX}.bidding_round.bid.level_2_label"
     BIDDING_ROUND_BID_LEVEL_3_LABEL = f"{PREFIX}.bidding_round.bid.level_3_label"
     BIDDING_ROUND_BID_GREEN_LABEL = f"{PREFIX}.bidding_round.bid.green_label"
-    BIDDING_ROUND_BID_YELLOW_LABEL = f"{PREFIX}.bidding_round.bid.yellow_label"
     BIDDING_ROUND_BID_RED_LABEL = f"{PREFIX}.bidding_round.bid.red_label"
     BIDDING_ROUND_BID_LIVE_YEARLY_LABEL = (
         f"{PREFIX}.bidding_round.bid.live_yearly_label"

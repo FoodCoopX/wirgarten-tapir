@@ -11801,13 +11801,9 @@ components:
           type: string
         min_amount_error:
           type: string
-        simple_explanation:
-          type: string
         bid_range_explanation:
           type: string
         green_label:
-          type: string
-        yellow_label:
           type: string
         red_label:
           type: string
@@ -11842,10 +11838,8 @@ components:
       - red_label
       - reference_value_hint
       - reference_value_label
-      - simple_explanation
       - success_text
       - yearly_unit
-      - yellow_label
     BiddableProduct:
       type: object
       properties:
@@ -21282,8 +21276,6 @@ components:
           type: string
         status_title:
           type: string
-        status_explanation:
-          type: string
         summary_title:
           type: string
         privacy_title:
@@ -21293,8 +21285,6 @@ components:
         pickup_location_hint:
           type: string
         price_note:
-          type: string
-        submit_label:
           type: string
         final_submit_label:
           type: string
@@ -21321,9 +21311,7 @@ components:
       - pickup_location_title
       - price_note
       - privacy_title
-      - status_explanation
       - status_title
-      - submit_label
       - summary_title
     SaveExtendedProductTypeRequest:
       type: object
