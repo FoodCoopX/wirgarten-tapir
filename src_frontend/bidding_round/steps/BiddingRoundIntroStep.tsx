@@ -1,13 +1,20 @@
-import React, { useState } from "react";
-import { Badge, Card, Collapse, ProgressBar } from "react-bootstrap";
+import React from "react";
+import { Badge, Card, ProgressBar } from "react-bootstrap";
 
 import { PublicEvaluationResponse, RoundTexts } from "../../api-client";
 import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { formatAmountNumber } from "../../utils/formatAmountNumber.ts";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatPercent } from "../../utils/formatPercent.ts";
 import { getBiddingRoundLoginUrl } from "../utils/getBiddingRoundLoginUrl.ts";
+import {
+  COVERAGE_HELP_TEXT,
+  PUBLIC_AVERAGE_BID_HELP_TEXT,
+  REFERENCE_VALUE_HELP_TEXT,
+  UTILIZATION_HELP_TEXT,
+} from "../utils/statusHelpTexts.ts";
 
 const COVERAGE_STATUS_VARIANT: Record<string, string> = {
   green: "success",
@@ -38,7 +45,6 @@ const LiveEvaluationCard: React.FC<{
   referenceValue?: number | null;
   quantity?: number;
 }> = ({ texts, liveEvaluation, referenceValue, quantity = 1 }) => {
-  const [showExplanation, setShowExplanation] = useState(false);
   const coverageStatusVariant =
     COVERAGE_STATUS_VARIANT[liveEvaluation.coverageStatus] ?? "secondary";
   const bidderAverage = Number(liveEvaluation.bidderAveragePerSharePerMonth);
@@ -60,7 +66,14 @@ const LiveEvaluationCard: React.FC<{
       </Card.Header>
       <Card.Body>
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Aktuelle Deckung des Jahresbudgets</span>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            Aktuelle Deckung des Jahresbudgets
+            <TapirHelpButton
+              buttonSize={"sm"}
+              title={"Deckung des Jahresbudgets"}
+              text={COVERAGE_HELP_TEXT}
+            />
+          </span>
           <strong>{formatPercent(liveEvaluation.coveragePercent)}</strong>
         </div>
         <ProgressBar
@@ -69,7 +82,14 @@ const LiveEvaluationCard: React.FC<{
           className={"mb-3"}
         />
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Aktuelle Auslastung Ernteanteile</span>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            Aktuelle Auslastung Ernteanteile
+            <TapirHelpButton
+              buttonSize={"sm"}
+              title={"Auslastung Ernteanteile"}
+              text={UTILIZATION_HELP_TEXT}
+            />
+          </span>
           <strong>{formatPercent(liveEvaluation.utilizationPercent)}</strong>
         </div>
         <ProgressBar
@@ -83,17 +103,32 @@ const LiveEvaluationCard: React.FC<{
           )} Anteile`}
         />
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Durchschnittsgebot</span>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            Durchschnittsgebot
+            <TapirHelpButton
+              buttonSize={"sm"}
+              title={"Durchschnittsgebot"}
+              text={PUBLIC_AVERAGE_BID_HELP_TEXT}
+            />
+          </span>
           <strong>{formatCurrency(bidderAverage)} / Monat</strong>
         </div>
         <div className={"text-muted small"}>
-          je Anteil und Monat, über alle bisherigen Gebote
+          je Anteil und Monat, Mittelwert aus niedrigstem und höchstem Gebot je
+          Mitglied
         </div>
         {referenceValue && referenceValue > 0 && (
           <>
             <hr />
             <div className={"d-flex justify-content-between mb-1"}>
-              <span>Richtwert je Anteil</span>
+              <span className={"d-inline-flex align-items-center gap-1"}>
+                Richtwert je Anteil
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  title={"Richtwert"}
+                  text={REFERENCE_VALUE_HELP_TEXT}
+                />
+              </span>
               <strong>{formatCurrency(referenceValue)} / Monat</strong>
             </div>
             {quantity > 1 && totalReference !== null && (
@@ -108,28 +143,6 @@ const LiveEvaluationCard: React.FC<{
                 <strong>{formatPercent(averageToReferencePercent)}</strong>
               </div>
             )}
-          </>
-        )}
-        {texts.statusExplanation && (
-          <>
-            <TapirButton
-              variant="link"
-              size="sm"
-              className="p-0 small mt-2"
-              icon={showExplanation ? "expand_less" : "expand_more"}
-              text={
-                showExplanation
-                  ? "Was bedeuten diese Zahlen? ausblenden"
-                  : "Was bedeuten diese Zahlen?"
-              }
-              onClick={() => setShowExplanation(!showExplanation)}
-            />
-            <Collapse in={showExplanation}>
-              <div
-                className={"text-muted small mt-1"}
-                dangerouslySetInnerHTML={{ __html: texts.statusExplanation }}
-              />
-            </Collapse>
           </>
         )}
       </Card.Body>

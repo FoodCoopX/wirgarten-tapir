@@ -10,6 +10,7 @@ import {
 import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import PickupLocationRow from "../components/PickupLocationRow.tsx";
 import {
@@ -22,6 +23,10 @@ import {
   getAmountLevelLabels,
   getBidRangeLabels,
 } from "../utils/getLevelLabels.ts";
+import {
+  MINIMUM_CONTRIBUTION_HELP_TEXT,
+  REFERENCE_VALUE_HELP_TEXT,
+} from "../utils/statusHelpTexts.ts";
 
 interface BiddingRoundBidStepProps {
   biddableProduct: BiddableProduct;
@@ -295,15 +300,29 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
         })}
         {selectedVariant && (
           <div className="small text-muted">
-            <strong className="text-body">
-              {texts.bid.referenceValueLabel || "Richtwert"}
-            </strong>{" "}
+            <span className="d-inline-flex align-items-center gap-1">
+              <strong className="text-body">
+                {texts.bid.referenceValueLabel || "Richtwert"}
+              </strong>
+              <TapirHelpButton
+                buttonSize={"sm"}
+                title={"Richtwert"}
+                text={REFERENCE_VALUE_HELP_TEXT}
+              />
+            </span>{" "}
             {selectedVariant.referenceValue
               ? formatCurrency(Number(selectedVariant.referenceValue))
               : "–"}{" "}
             / Anteil
             <span className="mx-2">·</span>
-            <strong className="text-body">Mindestbeitrag</strong>{" "}
+            <span className="d-inline-flex align-items-center gap-1">
+              <strong className="text-body">Mindestbeitrag</strong>
+              <TapirHelpButton
+                buttonSize={"sm"}
+                title={"Mindestbeitrag"}
+                text={MINIMUM_CONTRIBUTION_HELP_TEXT}
+              />
+            </span>{" "}
             {minAmountPerSize > 0 ? formatCurrency(minAmountPerSize) : "–"} /
             Monat
             {minAmountPerSize > 0 && (
