@@ -13,17 +13,19 @@ class TestBuildTexts(TapirIntegrationTest):
 
     def test_buildTexts_default_statusExplanationUsesNewLabels(self):
         self.assertEqual("Zwischenstand", self.texts["status_title"])
-        self.assertIn("Jahresbudget gedeckt", self.texts["status_explanation"])
-        self.assertIn("Ernteanteile vergeben", self.texts["status_explanation"])
-        self.assertNotIn("Deckung", self.texts["status_explanation"])
-        self.assertNotIn("Auslastung", self.texts["status_explanation"])
+        self.assertIn(
+            "Aktuelle Deckung des Jahresbudgets", self.texts["status_explanation"]
+        )
+        self.assertIn(
+            "Aktuelle Auslastung Ernteanteile", self.texts["status_explanation"]
+        )
+        self.assertNotIn("Jahresbudget gedeckt", self.texts["status_explanation"])
+        self.assertNotIn("Ernteanteile vergeben", self.texts["status_explanation"])
 
-    def test_buildTexts_default_containsPlaceholderTexts(self):
-        self.assertIn("{min_amount}", self.texts["bid"]["min_amount_hint"])
-        self.assertIn("{min_amount_per_size}", self.texts["bid"]["min_amount_hint"])
-        self.assertIn("{min_total}", self.texts["bid"]["min_amount_hint"])
+    def test_buildTexts_default_containsShortHintTextsAndPlaceholders(self):
+        self.assertIn("Wunsch", self.texts["bid"]["min_amount_hint"])
         self.assertIn("{min_amount}", self.texts["bid"]["min_amount_error"])
-        self.assertIn("{reference_value}", self.texts["bid"]["reference_value_hint"])
+        self.assertIn("Orientierung", self.texts["bid"]["reference_value_hint"])
 
     def test_buildTexts_default_containsOrganizationLabelsAndPickupHint(self):
         self.assertIn("Endbeträge", self.texts["price_note"])
