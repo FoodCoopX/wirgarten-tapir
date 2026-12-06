@@ -4,9 +4,11 @@ import { Alert, Badge, Card, Form } from "react-bootstrap";
 import type { FinancingProjection } from "../../api-client/models/FinancingProjection.ts";
 import type { RoundResultsResponse } from "../../api-client/models/RoundResultsResponse.ts";
 import { applyDisplayName } from "../../bidding_round/utils/applyDisplayName.ts";
+import { ADMIN_AVERAGE_BID_HELP_TEXT } from "../../bidding_round/utils/statusHelpTexts.ts";
 import DeckungAuslastungBars from "../../components/DeckungAuslastungBars.tsx";
 import { Fraction, MathText } from "../../components/Formula.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import {
   formatEuro,
@@ -188,25 +190,25 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
                   { count: bidLevels },
                 )}{" "}
                 {
-                  "Gebot 1 ist der Wunschbetrag; reicht er nicht, gilt automatisch die nächste Stufe. Die Bietenden zahlen den Betrag der gültigen Stufe; alle, die nicht geboten haben — automatisch verlängerte Verträge und Mitglieder, die nach der"
+                  "Gebot 1 ist der Wunschbetrag; reicht er nicht, gilt automatisch die nächste Stufe. Bietende zahlen den Betrag der gültigen Stufe. Alle, die nicht geboten haben – automatisch verlängerte Verträge und Mitglieder, die erst nach der"
                 }{" "}
                 {applyDisplayName("Beitragsrunde", displayName)}{" "}
-                {"— zahlen dasselbe"}{" "}
+                {" dazukommen – zahlen das"}{" "}
                 <strong>{"dynamische Durchschnittsgebot"}</strong>
                 {
-                  ". Es ist so berechnet, dass bei voller Auslastung das zu deckende Jahresbudget gedeckt ist."
+                  ". Es ist so berechnet, dass bei voller Auslastung das zu deckende Jahresbudget erreicht wird."
                 }
               </>
             ) : (
               <>
                 {
-                  "Jedes Gebot hat genau einen Betrag. Die Bietenden zahlen diesen Betrag; alle, die nicht geboten haben — automatisch verlängerte Verträge und Mitglieder, die nach der"
+                  "Jedes Gebot hat genau einen Betrag. Bietende zahlen diesen Betrag. Alle, die nicht geboten haben – automatisch verlängerte Verträge und Mitglieder, die erst nach der"
                 }{" "}
                 {applyDisplayName("Beitragsrunde", displayName)}{" "}
-                {"— zahlen dasselbe"}{" "}
+                {" dazukommen – zahlen das"}{" "}
                 <strong>{"dynamische Durchschnittsgebot"}</strong>
                 {
-                  ". Es ist so berechnet, dass bei voller Auslastung das zu deckende Jahresbudget gedeckt ist."
+                  ". Es ist so berechnet, dass bei voller Auslastung das zu deckende Jahresbudget erreicht wird."
                 }
               </>
             )}
@@ -354,8 +356,15 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               <span className="text-muted small">
                 {"/ Anteil / Monat für"}{" "}
               </span>
-              <span className="fw-bold fs-5">
-                {"Durchschnittsgebot der Bietenden"}
+              <span className="d-inline-flex align-items-center gap-1">
+                <span className="fw-bold fs-5">
+                  {"Durchschnittsgebot der Bietenden"}
+                </span>
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  title={"Durchschnittsgebot"}
+                  text={ADMIN_AVERAGE_BID_HELP_TEXT}
+                />
               </span>
             </div>
             <div className="text-muted small mb-2">
