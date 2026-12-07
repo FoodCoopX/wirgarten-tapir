@@ -4,6 +4,10 @@ import { Alert, Form, Modal, Spinner, Table } from "react-bootstrap";
 import type { BiddableProduct } from "../../api-client/models/BiddableProduct.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
+import {
+  ADMIN_AVERAGE_BID_HELP_TEXT,
+  REFERENCE_VALUE_TABLE_HELP_TEXT,
+} from "../../bidding_round/utils/statusHelpTexts.ts";
 import { formatEuro } from "../../utils/resultsFormat.ts";
 import type {
   BiddingRoundContractRow,
@@ -27,7 +31,7 @@ interface ContractsCardProps {
 const isSolidarityRound = true;
 
 const ALIGN_STANDARD_PRICES_HELP =
-  "Setzt den Preis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf das gesperrte Durchschnittsgebot je Anteil × Anteilsgröße. Der Preis gilt ab dem nächsten Preisänderungsdatum; bereits erzeugte Verträge behalten ihren festgeschriebenen Preis. Mit aktivierter Rundung wird der Preis auf den nächsten 0,50 € aufgerundet.";
+  "Setzt den Preis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf das gesperrte Durchschnittsgebot je Anteil × Anteilsgröße. Der Preis gilt ab dem nächsten Preisänderungsdatum; bereits erzeugte Verträge behalten ihren festgeschriebenen Preis.";
 const AUTO_RENEWED_HELP =
   "Existierende Verträge bekommen das Durchschnittsgebot im Preis der Anteilsgröße aus der Vertragsperiode gesetzt. Außerdem werden noch nicht existierende automatisch verlängerte Verträge angelegt, auch wenn die Kündigungsfrist der Verträge noch nicht abgelaufen ist.";
 
@@ -197,11 +201,11 @@ interface CreateContractsModalProps {
   checkLoading: boolean;
   checkMessage: string | null;
   checkErrors: ContractCreationError[];
+  selectedCount: number;
   selectedBidsConfirmed: boolean;
   createAutoRenewed: boolean;
   onCreateAutoRenewedChange: (value: boolean) => void;
-  roundPricesToHalfEuro: boolean;
-  onRoundPricesChange: (value: boolean) => void;
+  standardPricesAligned: boolean;
   createLoading: boolean;
   onRunCheck: () => void;
   onCreateContracts: () => void;
@@ -218,17 +222,30 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
   checkLoading,
   checkMessage,
   checkErrors,
+  selectedCount,
   selectedBidsConfirmed,
   createAutoRenewed,
   onCreateAutoRenewedChange,
-  roundPricesToHalfEuro,
-  onRoundPricesChange,
+  standardPricesAligned,
   createLoading,
   onRunCheck,
   onCreateContracts,
   standardPriceSaving,
   onAlignStandardPrices,
 }) => {
+  const checkVariant =
+    checkErrors.length === 0
+      ? "success"
+      : selectedCount > 0 && checkErrors.length >= selectedCount
+        ? "danger"
+        : "warning";
+  const createDisabled =
+    checkLoading ||
+    createLoading ||
+    !selectedBidsConfirmed ||
+    !standardPricesAligned ||
+    !createAutoRenewed;
+
   return (
     <Modal show={show} onHide={onHide} centered={true} size="lg">
       <Modal.Header closeButton>
@@ -237,51 +254,62 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
       <Modal.Body>
         {(biddableProduct?.products?.length ?? 0) > 0 &&
           biddersAveragePerMonth != null && (
-            <Alert variant="info" className="border border-info">
-              <div className="fw-bold mb-1">{"Preise je Anteilsgröße"}</div>
-              <Table size="sm" className="mb-2">
-                <thead>
-                  <tr>
-                    <th>{"Anteilsgröße"}</th>
-                    <th className="text-end">
-                      {"Preis der Vertragsperiode (€/Monat)"}
-                    </th>
-                    <th className="text-end">
-                      {"Durchschnittsgebot (€/Monat)"}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {biddableProduct?.products.map((product) => {
-                    const size = Number(product.size ?? 1);
-                    return (
-                      <tr key={product.id}>
-                        <td>{product.name}</td>
-                        <td className="text-end">
-                          {formatEuro(Number(product.standardPrice ?? 0))}
-                        </td>
-                        <td className="text-end">
-                          {formatEuro(biddersAveragePerMonth * size)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <TapirButton
-                  variant="primary"
-                  size="sm"
-                  icon="price_change"
-                  text="Preise der Anteilsgrößen aus der Vertragsperiode angleichen"
-                  loading={standardPriceSaving}
-                  onClick={onAlignStandardPrices}
-                  disabled={standardPriceSaving}
-                />
-                <TapirHelpButton
-                  buttonSize="sm"
-                  text={ALIGN_STANDARD_PRICES_HELP}
-                />
+            <>
+              <Alert
+                variant={standardPricesAligned ? "success" : "warning"}
+                className="border"
+              >
+                <div className="fw-bold mb-1">
+                  {"Richtwerte je Anteilsgröße"}
+                </div>
+                <Table size="sm" className="mb-2">
+                  <thead>
+                    <tr>
+                      <th>{"Anteilsgröße"}</th>
+                      <th className="text-end">
+                        <span className="d-inline-flex align-items-center gap-1">
+                          {"Richtwert (€/Monat)"}
+                          <TapirHelpButton
+                            buttonSize="sm"
+                            title={"Richtwert"}
+                            text={REFERENCE_VALUE_TABLE_HELP_TEXT}
+                          />
+                        </span>
+                      </th>
+                      <th className="text-end">
+                        <span className="d-inline-flex align-items-center gap-1">
+                          {"Durchschnittsgebot (€/Monat)"}
+                          <TapirHelpButton
+                            buttonSize="sm"
+                            title={"Durchschnittsgebot"}
+                            text={ADMIN_AVERAGE_BID_HELP_TEXT}
+                          />
+                        </span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {biddableProduct?.products.map((product) => {
+                      const size = Number(product.size ?? 1);
+                      return (
+                        <tr key={product.id}>
+                          <td>{product.name}</td>
+                          <td className="text-end">
+                            {formatEuro(Number(product.standardPrice ?? 0))}
+                          </td>
+                          <td className="text-end">
+                            {formatEuro(biddersAveragePerMonth * size)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+                <div className="mb-2">
+                  {standardPricesAligned
+                    ? "Die Preise der Anteilsgrößen sind an das gesperrte Durchschnittsgebot angeglichen."
+                    : "Die Preise der Anteilsgrößen müssen vor dem Erzeugen an das gesperrte Durchschnittsgebot angeglichen werden."}
+                </div>
                 {growingPeriodId && (
                   <a
                     href={`/tapir/product?periodId=${growingPeriodId}`}
@@ -291,8 +319,29 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                     {"Vertragsperiode öffnen"}
                   </a>
                 )}
+              </Alert>
+              <div className="d-flex align-items-start gap-2 mb-2">
+                <Form.Check
+                  type="switch"
+                  id="align-standard-prices-switch"
+                  label="Preise der Anteilsgrößen aus der Vertragsperiode angleichen (Pflicht)"
+                  checked={standardPricesAligned}
+                  onChange={() => {
+                    if (!standardPricesAligned && !standardPriceSaving) {
+                      onAlignStandardPrices();
+                    }
+                  }}
+                  disabled={standardPricesAligned || standardPriceSaving}
+                />
+                <TapirHelpButton
+                  buttonSize="sm"
+                  text={ALIGN_STANDARD_PRICES_HELP}
+                />
+                {standardPriceSaving && (
+                  <Spinner animation="border" size="sm" />
+                )}
               </div>
-            </Alert>
+            </>
           )}
         {checkLoading ? (
           <div className="d-flex align-items-center gap-2">
@@ -308,7 +357,11 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                 }
               </p>
             )}
-            {checkMessage && <p className="mb-2">{checkMessage}</p>}
+            {checkMessage && (
+              <Alert variant={checkVariant} className="mb-2">
+                {checkMessage}
+              </Alert>
+            )}
             {checkErrors.length > 0 && (
               <Table size="sm" responsive>
                 <thead>
@@ -330,34 +383,31 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
               </Table>
             )}
             <hr />
-            <div className="d-flex align-items-start gap-2">
-              <Form.Check
-                type="switch"
-                id="create-auto-renewed-switch"
-                label="Existierende Verträge für Vertragsperiode auf Durchschnittsgebot aktualisieren"
-                checked={createAutoRenewed}
-                onChange={(event) =>
-                  onCreateAutoRenewedChange(event.target.checked)
+            <Alert variant="warning" className="mb-2">
+              <div className="fw-bold mb-1">
+                {"Existierende Verträge aktualisieren"}
+              </div>
+              <div className="mb-2">
+                {
+                  "Diese Option ist Pflicht: Existierende Verträge werden auf das Durchschnittsgebot gesetzt, und noch nicht existierende automatisch verlängerte Verträge werden angelegt."
                 }
-              />
-              <TapirHelpButton buttonSize="sm" text={AUTO_RENEWED_HELP} />
-            </div>
-            <Form.Text className={"text-danger"}>
-              Bitte prüfe vorher, ob die Vertragsbedingungen das erlauben.
-            </Form.Text>
-            <div className="d-flex align-items-start gap-2 mt-2">
-              <Form.Check
-                type="switch"
-                id="round-prices-to-half-euro-switch"
-                label="Preise auf 0,50 € aufrunden"
-                checked={roundPricesToHalfEuro}
-                onChange={(event) => onRoundPricesChange(event.target.checked)}
-              />
-            </div>
-            <Form.Text>
-              Rundet alle Preise und Beiträge, die beim Erzeugen der Verträge
-              gesetzt werden, auf den nächsten 0,50 € auf.
-            </Form.Text>
+              </div>
+              <div className="d-flex align-items-start gap-2">
+                <Form.Check
+                  type="switch"
+                  id="create-auto-renewed-switch"
+                  label="Existierende Verträge für Vertragsperiode auf Durchschnittsgebot aktualisieren"
+                  checked={createAutoRenewed}
+                  onChange={(event) =>
+                    onCreateAutoRenewedChange(event.target.checked)
+                  }
+                />
+                <TapirHelpButton buttonSize="sm" text={AUTO_RENEWED_HELP} />
+              </div>
+              <Form.Text className="text-danger">
+                Bitte prüfe vorher, ob die Vertragsbedingungen das erlauben.
+              </Form.Text>
+            </Alert>
           </>
         )}
       </Modal.Body>
@@ -376,7 +426,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
           text="Verträge erzeugen"
           loading={createLoading}
           onClick={onCreateContracts}
-          disabled={checkLoading || createLoading || !selectedBidsConfirmed}
+          disabled={createDisabled}
         />
         <TapirButton
           variant="outline-secondary"
