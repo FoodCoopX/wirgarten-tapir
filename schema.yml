@@ -20833,6 +20833,10 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
+        locked_average_bid_offset:
+          type: string
+        standard_prices_aligned:
+          type: boolean
         locked_surcharge_percent:
           type: string
         locked_surcharge_on_bids:
@@ -20867,6 +20871,7 @@ components:
       - growing_period_id
       - include_auto_renewed
       - levels
+      - locked_average_bid_offset
       - locked_bid_range_position
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
@@ -20877,6 +20882,7 @@ components:
       - recommended_level
       - results_table
       - round_product_type_id
+      - standard_prices_aligned
       - stats
       - target_per_year
       - totals

@@ -70,6 +70,44 @@ class BiddingRoundStandardPriceService:
         return results
 
     @classmethod
+    def are_standard_prices_aligned(
+        cls, bidding_round: BiddingRound, cache: dict
+    ) -> bool:
+        if (
+            bidding_round.average_bid_locked_at is None
+            or bidding_round.locked_bidder_average_per_share_per_month is None
+        ):
+            return False
+
+        target = bidding_round.locked_bidder_average_per_share_per_month.quantize(
+            Decimal("0.01")
+        )
+        if target <= 0:
+            return False
+
+        valid_from = get_next_product_price_change_date(bidding_round.growing_period_id)
+        products = list(
+            Product.objects.filter(
+                type_id=bidding_round.product_type_id,
+                deleted=False,
+            )
+        )
+        if not products:
+            return False
+
+        for product in products:
+            round_size = BiddingRoundStatsService.get_product_size(
+                product, bidding_round, cache
+            )
+            expected = (target * round_size).quantize(Decimal("0.01"))
+            price = ProductPrice.objects.filter(
+                product=product, valid_from=valid_from
+            ).first()
+            if price is None or price.price.quantize(Decimal("0.01")) != expected:
+                return False
+        return True
+
+    @classmethod
     def _get_size(cls, product: Product, period: GrowingPeriod, cache: dict) -> Decimal:
         product_price = get_product_price(
             product, reference_date=period.start_date, cache=cache
