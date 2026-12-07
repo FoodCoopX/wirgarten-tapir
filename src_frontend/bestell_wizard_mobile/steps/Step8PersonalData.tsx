@@ -294,7 +294,7 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
       <TapirCheckbox
         onChange={setIsOver18}
         checked={isOver18}
-        label={"Ich bin über 18 Jahre alt"}
+        label={"Ich bin mindestens 18 Jahre alt"}
         controlId={"over18"}
         showError={showValidation && !isOver18}
         disabled={changesDisabled}
