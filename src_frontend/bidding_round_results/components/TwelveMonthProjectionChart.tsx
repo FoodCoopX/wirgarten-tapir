@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, Collapse, Form } from "react-bootstrap";
+import { Alert, Badge, Collapse, Form } from "react-bootstrap";
 import { Bar } from "react-chartjs-2";
 
 import TapirButton from "../../components/TapirButton.tsx";
@@ -38,9 +38,47 @@ const TwelveMonthProjectionChart: React.FC<TwelveMonthProjectionChartProps> = ({
       <Collapse in={show} mountOnEnter unmountOnExit>
         <div className="mt-2 p-3 bg-light rounded">
           <h6 className="mb-1">{"12-Monats-Prognose"}</h6>
+          <Alert variant="warning" className="small mb-2">
+            <div className="fw-bold mb-1">
+              {"Wofür ist die Prognose da?"}
+            </div>
+            <p className="mb-2">
+              {
+                "Sie hilft einzuschätzen, ob der Start der Vertragsperiode wirtschaftlich vertretbar ist, auch wenn noch nicht alle Anteile vergeben sind oder das zu deckende Jahresbudget noch nicht erreicht wird."
+              }
+            </p>
+            <div className="fw-bold mb-1">{"Annahmen"}</div>
+            <ul className="mb-1">
+              <li>
+                {
+                  "Neue Mitglieder pro Monat laut Regler; jedes neue Mitglied zahlt das dynamische Durchschnittsgebot."
+                }
+              </li>
+              <li>
+                {
+                  "Den tatsächlichen Solidarbeitrag der Mitglieder kennen wir nicht; die Prognose rechnet mit dem Durchschnittsgebot."
+                }
+              </li>
+              <li>
+                {
+                  "Die Kosten entsprechen dem zu deckenden Jahresbudget geteilt durch 12 und werden gleichmäßig verteilt."
+                }
+              </li>
+              <li>
+                {
+                  "Keine Kündigungen, keine Preisänderungen und keine Einmaleffekte."
+                }
+              </li>
+            </ul>
+            <div>
+              {
+                "Das ist eine Schätzung, keine Garantie. Die tatsächlichen Beiträge können abweichen."
+              }
+            </div>
+          </Alert>
           <p className="text-muted small mb-2">
             {
-              "Geschätzte Anzahl neuer Mitglieder (je 1 Anteil) pro Monat. Der Graph zeigt den kumulierten Saldo (Beiträge − anteilige Kosten) über 12 Monate: unter der 0-Linie = Verlust, Erreichen der 0-Linie = Break-even."
+              "Der Graph zeigt den kumulierten Saldo (Beiträge − anteilige Kosten) über 12 Monate: unter der 0-Linie = Verlust, Erreichen der 0-Linie = Break-even."
             }
           </p>
           <Form.Group className="mb-2">
