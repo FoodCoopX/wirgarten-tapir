@@ -279,6 +279,7 @@ class ContractCreator:
             member=bid.member,
             change_date=period.start_date,
             amount=bid_monthly_total - contract_monthly_total,
+            admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,
         )
