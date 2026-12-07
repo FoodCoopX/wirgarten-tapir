@@ -72,17 +72,17 @@ Anteilsgröße“ zeigt deshalb den tatsächlichen Monatspreis dieser Anteilsgr�
 
 > Preis der Anteilsgröße = Richtwert je Anteil × Anteilsgröße
 
-## Preisrundung beim Vertragserzeugen
+## Durchschnittsgebot anpassen
 
-Im Modal „Verträge erzeugen“ ist der Schalter **Preise auf 0,50 € aufrunden** standardmäßig aktiv.
-Er rundet alle Preise und Beiträge, die das Vertragserzeugen setzt, auf den nächsten 0,50 € auf:
+Oben auf der Auswertungsseite steht neben dem Schalter für automatisch verlängerte Verträge ein
+Regler für das **Durchschnittsgebot**. Er verschiebt das Durchschnittsgebot additiv in
+0,25-€-Schritten von −0,75 € bis +1,00 €; der Standardwert ist **+1,00 €**. Es wird nicht zusätzlich
+auf 0,50 € gerundet.
 
-- die eingefrorenen Vertragspreise der Bietenden und der automatisch verlängerten Verträge,
-- die Katalogpreise, die „Preise der Anteilsgrößen aus der Vertragsperiode angleichen“ schreibt,
-- positive abgeleitete Beiträge (Nicht-Bietenden- und Solidaritätsbeiträge).
-
-Negative Beiträge bleiben unverändert. Wird der Schalter ausgeschaltet, gelten wieder die exakten
-Beträge.
+Der Wert wirkt sofort auf alle daraus abgeleiteten Beträge: Vertragspreise, Nicht-Bieter-Satz,
+Deckung, Finanzierungstabelle und 12-Monats-Prognose. Beim Sperren des Durchschnittsgebots wird der
+Wert festgeschrieben; danach ist der Regler deaktiviert. Der Ablauf und die Pflichten beim
+Vertragserzeugen stehen in [ablauf.md](ablauf.md).
 
 ## Abholort und Anteilsgröße ändern
 
