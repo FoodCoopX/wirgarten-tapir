@@ -387,18 +387,8 @@ class BidSerializer(serializers.ModelSerializer):
 
     def get_amount_per_year(self, bid: Bid) -> str:
         return str(Decimal(self.get_effective_amount(bid)) * 12)
-        from tapir.bidding_round.services.bidding_round_stats_service import (
-            BiddingRoundStatsService,
-        )
-
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
-            )
-        )
 
     def get_total_per_year(self, bid: Bid) -> str:
-        return self.get_amount_per_year(bid)
         return self.get_amount_per_year(bid)
 
 
@@ -615,15 +605,6 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
         return self.get_amount_per_month(bid)
 
     def get_amount_per_month(self, bid: Bid) -> str:
-        from tapir.bidding_round.services.bidding_round_stats_service import (
-            BiddingRoundStatsService,
-        )
-
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
-            )
-        )
         from tapir.bidding_round.services.bidding_round_stats_service import (
             BiddingRoundStatsService,
         )
