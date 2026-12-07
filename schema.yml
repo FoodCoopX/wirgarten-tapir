@@ -15140,6 +15140,8 @@ components:
           type: boolean
         mailing_lists_enabled:
           type: boolean
+        receives_direct_mails_by_default:
+          type: boolean
       required:
       - confirmation_link_validity_days
       - explanation_text
@@ -15147,6 +15149,7 @@ components:
       - has_mail_categories
       - mailing_lists_enabled
       - management_link_validity_hours
+      - receives_direct_mails_by_default
     MemberJokerInformation:
       type: object
       properties:

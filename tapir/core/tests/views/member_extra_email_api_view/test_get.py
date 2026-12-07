@@ -103,6 +103,7 @@ class TestMemberExtraEmailApiViewGet(TapirIntegrationTest):
                 "management_link_validity_hours": 72,
                 "has_mail_categories": False,
                 "mailing_lists_enabled": False,
+                "receives_direct_mails_by_default": True,
             },
             response_content,
         )
@@ -154,3 +155,18 @@ class TestMemberExtraEmailApiViewGet(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertTrue(response.json()["mailing_lists_enabled"])
+
+    def test_get_directMailsNotPreselected_returnsReceivesDirectMailsByDefaultFalse(
+        self,
+    ):
+        member = MemberFactory.create()
+        self.client.force_login(member)
+        TapirParameter.objects.filter(
+            key=ParameterKeys.EXTRA_MAIL_ADDRESSES_RECEIVE_DIRECT_MAILS_BY_DEFAULT
+        ).update(value=False)
+
+        url = reverse("core:member_extra_emails")
+        response = self.client.get(f"{url}?member_id={member.id}")
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(response.json()["receives_direct_mails_by_default"])
