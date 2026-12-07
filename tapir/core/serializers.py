@@ -89,6 +89,12 @@ class MailingListModerateHeldMessageRequestSerializer(serializers.Serializer):
 
 class MailingListSubscribeExternalRecipientRequestSerializer(serializers.Serializer):
     address = serializers.EmailField()
+    first_name = serializers.CharField(max_length=100)
+    list_name = serializers.CharField()
+
+
+class MailingListUnsubscribeRecipientRequestSerializer(serializers.Serializer):
+    address = serializers.EmailField()
     list_name = serializers.CharField()
 
 

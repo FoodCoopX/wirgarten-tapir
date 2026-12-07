@@ -4,6 +4,7 @@ import { Step } from "../types/Step.ts";
 export function getStepTitle(
   step: Step,
   settings: BestellWizardSettings,
+  isWaitingListOnly: boolean,
 ): string | undefined {
   switch (step) {
     case "1a_welcome":
@@ -44,7 +45,9 @@ export function getStepTitle(
     case "9_banking_data":
       return settings.strings.step9Title;
     case "10_summary":
-      return settings.strings.step10Title;
+      return isWaitingListOnly
+        ? settings.strings.step10TitleWaitingList
+        : settings.strings.step10Title;
     case "11_legal":
       return settings.strings.step11Title;
     case "12_channel":
