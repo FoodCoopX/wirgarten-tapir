@@ -22,6 +22,7 @@ import type {
   MailingListSubscribeInternalRecipientRequestRequest,
   MailingListTemplate,
   MailingListTemplateUpdateRequestRequest,
+  MailingListUnsubscribeRecipientRequestRequest,
   MemberDataDisclosure,
   MemberExtraEmailCreateRequestRequest,
   MemberExtraEmailSendManagementLinkRequestRequest,
@@ -45,6 +46,7 @@ import {
   MailingListSubscribeInternalRecipientRequestRequestToJSON,
   MailingListTemplateFromJSON,
   MailingListTemplateUpdateRequestRequestToJSON,
+  MailingListUnsubscribeRecipientRequestRequestToJSON,
   MemberDataDisclosureFromJSON,
   MemberExtraEmailCreateRequestRequestToJSON,
   MemberExtraEmailSendManagementLinkRequestRequestToJSON,
@@ -106,7 +108,7 @@ export interface CoreApiMailingListTemplatesListRequest {
 }
 
 export interface CoreApiMailingListUnsubscribeCreateRequest {
-  mailingListSubscribeExternalRecipientRequestRequest: MailingListSubscribeExternalRecipientRequestRequest;
+  mailingListUnsubscribeRecipientRequestRequest: MailingListUnsubscribeRecipientRequestRequest;
 }
 
 export interface CoreApiMemberDataDisclosurePdfRetrieveRequest {
@@ -977,13 +979,11 @@ export class CoreApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
     if (
-      requestParameters[
-        "mailingListSubscribeExternalRecipientRequestRequest"
-      ] == null
+      requestParameters["mailingListUnsubscribeRecipientRequestRequest"] == null
     ) {
       throw new runtime.RequiredError(
-        "mailingListSubscribeExternalRecipientRequestRequest",
-        'Required parameter "mailingListSubscribeExternalRecipientRequestRequest" was null or undefined when calling coreApiMailingListUnsubscribeCreate().',
+        "mailingListUnsubscribeRecipientRequestRequest",
+        'Required parameter "mailingListUnsubscribeRecipientRequestRequest" was null or undefined when calling coreApiMailingListUnsubscribeCreate().',
       );
     }
 
@@ -1013,10 +1013,8 @@ export class CoreApi extends runtime.BaseAPI {
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: MailingListSubscribeExternalRecipientRequestRequestToJSON(
-          requestParameters[
-            "mailingListSubscribeExternalRecipientRequestRequest"
-          ],
+        body: MailingListUnsubscribeRecipientRequestRequestToJSON(
+          requestParameters["mailingListUnsubscribeRecipientRequestRequest"],
         ),
       },
       initOverrides,

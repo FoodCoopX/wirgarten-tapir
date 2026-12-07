@@ -87,6 +87,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       step9Title: "",
       step9PaymentRhythmModalText: "",
       step10Title: "",
+      step10TitleWaitingList: "",
       step10FlagStudent: "",
       step10TextStudent: "",
       step10SingleProductTypeHint: "",
