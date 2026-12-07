@@ -298,6 +298,11 @@ class TestBuildStringsObject(TapirUnitTest):
             value="test_step10_text_student",
             cache=cache,
         )
+        mock_parameter_value(
+            key=ParameterKeys.MEMBER_DASHBOARD_PICKUP_LOCATION_LABEL,
+            value="test_pickup_location_label",
+            cache=cache,
+        )
 
         result = BestellWizardBaseDataApiView.build_strings_object(cache=cache)
 
@@ -361,6 +366,7 @@ class TestBuildStringsObject(TapirUnitTest):
                 "student_checkbox_explanation_text": "test_student_checkbox_explanation_text",
                 "step10_flag_student": "test_step10_flag_student",
                 "step10_text_student": "test_step10_text_student",
+                "pickup_location_label": "test_pickup_location_label",
             },
             result,
         )

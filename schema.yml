@@ -10400,9 +10400,12 @@ components:
           type: string
         student_checkbox_explanation_text:
           type: string
+        pickup_location_label:
+          type: string
       required:
       - home_delivery_choice_text
       - label_student_checkbox
+      - pickup_location_label
       - privacy_policy_url
       - step10_flag_student
       - step10_text_student

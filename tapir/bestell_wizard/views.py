@@ -678,6 +678,7 @@ class BestellWizardBaseDataApiView(APIView):
             "student_checkbox_explanation_text": ParameterKeys.STUDENT_CHECKBOX_EXPLANATION_TEXT,
             "step10_flag_student": ParameterKeys.BESTELLWIZARD_STEP10_FLAG_STUDENT,
             "step10_text_student": ParameterKeys.BESTELLWIZARD_STEP10_TEXT_STUDENT,
+            "pickup_location_label": ParameterKeys.MEMBER_DASHBOARD_PICKUP_LOCATION_LABEL,
         }
         return cls.build_dictionary_from_config_parameters(
             string_id_to_parameter_key_map, cache

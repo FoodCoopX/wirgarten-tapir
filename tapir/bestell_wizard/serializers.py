@@ -134,6 +134,7 @@ class BestellWizardStringsSerializer(serializers.Serializer):
     privacy_policy_url = serializers.URLField()
     label_student_checkbox = serializers.CharField()
     student_checkbox_explanation_text = serializers.CharField()
+    pickup_location_label = serializers.CharField()
 
 
 class BestellWizardImagesSerializer(serializers.Serializer):

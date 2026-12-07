@@ -107,6 +107,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       privacyPolicyUrl: "",
       labelStudentCheckbox: "",
       studentCheckboxExplanationText: "",
+      pickupLocationLabel: "",
     },
     images: {
       step1BackgroundImage: "",

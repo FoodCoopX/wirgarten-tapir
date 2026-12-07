@@ -366,6 +366,12 @@ export interface BestellWizardStrings {
    * @memberof BestellWizardStrings
    */
   studentCheckboxExplanationText: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BestellWizardStrings
+   */
+  pickupLocationLabel: string;
 }
 
 /**
@@ -553,6 +559,11 @@ export function instanceOfBestellWizardStrings(
     value["studentCheckboxExplanationText"] === undefined
   )
     return false;
+  if (
+    !("pickupLocationLabel" in value) ||
+    value["pickupLocationLabel"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -627,6 +638,7 @@ export function BestellWizardStringsFromJSONTyped(
     privacyPolicyUrl: json["privacy_policy_url"],
     labelStudentCheckbox: json["label_student_checkbox"],
     studentCheckboxExplanationText: json["student_checkbox_explanation_text"],
+    pickupLocationLabel: json["pickup_location_label"],
   };
 }
 
@@ -702,5 +714,6 @@ export function BestellWizardStringsToJSONTyped(
     privacy_policy_url: value["privacyPolicyUrl"],
     label_student_checkbox: value["labelStudentCheckbox"],
     student_checkbox_explanation_text: value["studentCheckboxExplanationText"],
+    pickup_location_label: value["pickupLocationLabel"],
   };
 }
