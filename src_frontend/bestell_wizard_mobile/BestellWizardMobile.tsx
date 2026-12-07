@@ -560,6 +560,13 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
     return solidarityContribution;
   }
 
+  const isWaitingListOnly = isOrderWaitingListOnly(
+    settings,
+    shoppingCart,
+    productTypesInWaitingList,
+    becomeMemberNow,
+  );
+
   function onConfirmOrder() {
     setConfirmOrderLoading(true);
 
@@ -676,14 +683,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       return;
     }
 
-    if (
-      isOrderWaitingListOnly(
-        settings,
-        shoppingCart,
-        productTypesInWaitingList,
-        becomeMemberNow,
-      )
-    ) {
+    if (isWaitingListOnly) {
       setCurrentStep("14b_confirmation_waiting_list");
     } else {
       setCurrentStep("14_confirmation");
@@ -1042,6 +1042,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             confirmOrderLoading={
               settings.feedbackStepEnabled ? false : confirmOrderLoading
             }
+            isWaitingListOnly={isWaitingListOnly}
             stepActive={step === currentStep}
           />
         );
@@ -1054,6 +1055,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             confirmOrderLoading={confirmOrderLoading}
             feedback={feedback}
             setFeedback={setFeedback}
+            isWaitingListOnly={isWaitingListOnly}
             stepActive={step === currentStep}
           />
         );
@@ -1148,6 +1150,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       contractStartDate={contractStartDate}
       selectedGrowingPeriod={selectedGrowingPeriod}
       investingMembership={investingMembership}
+      isWaitingListOnly={isWaitingListOnly}
     />
   );
 };
