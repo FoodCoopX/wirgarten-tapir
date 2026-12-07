@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
   Card,
   Col,
   Form,
@@ -59,6 +60,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
   const [priceIsPerDelivery, setPriceIsPerDelivery] = useState(false);
   const [hiddenInBestellWizard, setHiddenInBestellWizard] = useState(false);
   const [solidarityChoices, setSolidarityChoices] = useState("");
+  const [priceLocked, setPriceLocked] = useState(false);
 
   useEffect(() => {
     if (!show) return;
@@ -70,6 +72,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
     api
       .subscriptionsApiExtendedProductRetrieve({
         productId: getProductIdFromUrl(),
+        growingPeriodId: getPeriodIdFromUrl(),
       })
       .then((extendedProduct) => {
         setProductName(extendedProduct.name);
@@ -89,6 +92,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
         setPriceIsPerDelivery(extendedProduct.pricePerDelivery);
         setHiddenInBestellWizard(extendedProduct.hiddenInBestellWizard);
         setSolidarityChoices(extendedProduct.solidarityChoices);
+        setPriceLocked(extendedProduct.priceLocked);
       })
       .catch((error) =>
         handleRequestError(
@@ -150,6 +154,16 @@ const ProductModal: React.FC<ProductModalProps> = ({
     return (
       <ListGroup variant={"flush"}>
         <Form id={"productForm"}>
+          {priceLocked && (
+            <ListGroup.Item>
+              <Alert variant={"warning"}>
+                Für diese Vertragsperiode läuft eine Beitragsrunde. Preis und
+                Produktgröße sind gesperrt, weil sie den Richtwert der Runde
+                bilden. Änderungen sind erst nach dem Ende der Bietrunde wieder
+                möglich.
+              </Alert>
+            </ListGroup.Item>
+          )}
           <ListGroup.Item>
             <Row>
               <Col>
@@ -197,6 +211,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
                     type={"number"}
                     min={0}
                     step={0.01}
+                    disabled={priceLocked}
                     onChange={(e) =>
                       setPrice(Number.parseFloat(e.target.value))
                     }
@@ -325,6 +340,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
                     type={"number"}
                     step={"any"}
                     min={0}
+                    disabled={priceLocked}
                     onChange={(e) => setSize(Number.parseFloat(e.target.value))}
                   />
                 </Form.Group>
