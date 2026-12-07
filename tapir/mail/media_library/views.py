@@ -36,7 +36,6 @@ from rest_framework.pagination import LimitOffsetPagination
 from tapir.mail.permissions import HasEmailManagePermission
 from tapir.wirgarten.constants import Permission
 from tapir.mail.media_library.serializers import (
-    TemporaryUploadSerializer,
     StoredUploadSerializer,
 )
 
@@ -117,21 +116,6 @@ def delete_abandoned_temporary_uploads():
     TemporaryUpload.objects.filter(
         uploaded__lt=timezone.now() - TEMPORARY_UPLOAD_MAX_AGE
     ).delete()
-
-
-@extend_schema_view(
-    create=extend_schema(operation_id="temporaryuploads_create"),
-    list=extend_schema(operation_id="temporaryuploads_list"),
-    retrieve=extend_schema(operation_id="temporaryuploads_retrieve"),
-    update=extend_schema(operation_id="temporaryuploads_update"),
-    partial_update=extend_schema(operation_id="temporaryuploads_partial_update"),
-    destroy=extend_schema(operation_id="temporaryuploads_destroy"),
-)
-class TemporaryUploadViewSet(viewsets.ModelViewSet):
-    permission_classes = [permissions.IsAuthenticated, HasEmailManagePermission]
-    serializer_class = TemporaryUploadSerializer
-    queryset = TemporaryUpload.objects.order_by("-uploaded")
-    pagination_class = LimitOffsetPagination
 
 
 @extend_schema_view(

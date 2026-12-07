@@ -30,9 +30,6 @@ from tapir.pickup_locations.models import PickupLocationDeliveryCharge
 from tapir.pickup_locations.models import ProductBasketSizeEquivalence
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.subscriptions.models import NoticePeriod
-from tapir.subscriptions.services.unconfirmed_changes_provider import (
-    UnconfirmedChangesProvider,
-)
 from tapir.utils.services.tapir_cache_manager import TapirCacheManager
 from tapir.utils.shortcuts import get_from_cache_or_compute, get_monday
 from tapir.wirgarten.models import (
@@ -540,29 +537,6 @@ class TapirCache:
 
         return get_from_cache_or_compute(
             cache, "delivery_day_by_pickup_location_id", compute
-        )
-
-    @classmethod
-    def get_unconfirmed_coop_share_purchases_by_member_id(cls, cache: dict):
-        def compute():
-            transactions = cls.get_unconfirmed_coop_share_purchases(cache=cache)
-            transactions_by_member_id = {}
-            for transaction in transactions:
-                if transaction.member_id not in transactions_by_member_id:
-                    transactions_by_member_id[transaction.member_id] = []
-                transactions_by_member_id[transaction.member_id].append(transaction)
-            return transactions_by_member_id
-
-        return get_from_cache_or_compute(
-            cache, "unconfirmed_coop_share_transactions_by_member_id", compute
-        )
-
-    @classmethod
-    def get_unconfirmed_coop_share_purchases(cls, cache: dict):
-        return get_from_cache_or_compute(
-            cache,
-            "unconfirmed_coop_share_purchases",
-            lambda: list(UnconfirmedChangesProvider.get_unconfirmed_share_purchases()),
         )
 
     @classmethod

@@ -1,5 +1,4 @@
 import uuid
-from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
@@ -39,9 +38,6 @@ from tapir.pickup_locations.services.member_delivery_address_setter import (
 )
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
-)
-from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
-    MemberSolidarityContributionService,
 )
 from tapir.subscriptions.serializers import OrderConfirmationResponseSerializer
 from tapir.subscriptions.services.growing_period_choice_provider import (
@@ -817,7 +813,6 @@ class PublicGetWaitingListEntryDetailsApiView(APIView):
         iban = None
         payment_rhythm = None
         current_pickup_location = None
-        should_show_solidarity_step = True
         if entry.member is not None:
             WaitingListApiView.fill_entry_with_personal_data(entry)
 
@@ -834,12 +829,6 @@ class PublicGetWaitingListEntryDetailsApiView(APIView):
                     reference_date=today,
                     cache=cache,
                 )
-            )
-            should_show_solidarity_step = (
-                MemberSolidarityContributionService.get_member_contribution(
-                    member_id=str(entry.member_id), reference_date=today, cache=cache
-                )
-                == Decimal(0)
             )
 
         return {
@@ -871,7 +860,9 @@ class PublicGetWaitingListEntryDetailsApiView(APIView):
             "iban": iban,
             "payment_rhythm": payment_rhythm,
             "current_pickup_location": current_pickup_location,
-            "should_show_solidarity_step": should_show_solidarity_step,
+            "should_show_solidarity_step": WaitingListEntryConfirmationApplier.should_ask_for_solidarity_contribution(
+                waiting_list_entry=entry, cache=cache
+            ),
         }
 
 

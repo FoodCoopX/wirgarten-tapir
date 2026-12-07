@@ -723,7 +723,7 @@ class MemberImporter:
             end_date=target_end_date,
         )
         SolidarityContribution.objects.filter(id=contribution.id).update(
-            created_at=F("start_date")
+            admin_confirmed=F("created_at"), created_at=F("start_date")
         )
 
     @classmethod

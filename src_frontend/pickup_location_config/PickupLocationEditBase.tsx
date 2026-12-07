@@ -66,7 +66,7 @@ const PickupLocationEditBase: React.FC = () => {
     setDeleteLoading(true);
 
     api
-      .pickupLocationsPickupLocationsDestroy({ id: locationIdToDelete })
+      .pickupLocationsAdminPickupLocationsDestroy({ id: locationIdToDelete })
       .then(() => reloadWithSelectedLocation(null))
       .catch(async (error) => {
         setLocationIdToDelete(null);

@@ -2,7 +2,7 @@ import json
 
 from core.errors import JasminError
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError, RestrictedError
 from rest_framework.test import APIRequestFactory, force_authenticate
 
@@ -42,6 +42,8 @@ class JasminApiClient:
     ) -> dict:
         request = getattr(self.request_factory, method)("/", data=data, format="json")
         force_authenticate(request, user=self.user)
+        # Set by JasminTenantMiddleware on real requests
+        request.tenant = connection.tenant
         view = viewset_class.as_view({method: action})
         description = f"{viewset_class.__name__}.{action}"
 

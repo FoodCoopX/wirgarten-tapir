@@ -2,7 +2,6 @@ from datetime import datetime
 
 from dateutil.relativedelta import relativedelta
 from django.core.exceptions import ValidationError
-from django.core.validators import EmailValidator
 from django.db import transaction
 from django.db.models import F, Sum, Q
 from django.forms import (
@@ -394,34 +393,6 @@ class CoopShareCancelForm(Form):
                 ).format(min_shares=min_shares),
             )
         return len(self.errors) == 0
-
-
-class WaitingListForm(Form):
-    n_columns = 2
-    colspans = {"email": 2, "privacy_consent": 2}
-
-    def __init__(self, *args, **kwargs):
-        super(WaitingListForm, self).__init__(*args, **kwargs)
-        self.fields["first_name"] = CharField(label=_("Vorname"))
-        self.fields["last_name"] = CharField(label=_("Nachname"))
-        self.fields["email"] = CharField(
-            label=_("E-Mail-Adresse"), validators=[EmailValidator()]
-        )
-        self.fields["phone_number"] = TapirPhoneNumberField(label=_("Telefon-Nr"))
-        self.fields["street"] = CharField(label=_("Adresse"))
-        self.fields["street_2"] = CharField(label=_("Adresszusatz"))
-        self.fields["postcode"] = CharField(label=_("Postleitzahl"))
-        self.fields["city"] = CharField(label=_("Stadt"))
-        self.fields["privacy_consent"] = BooleanField(
-            label=_("Ja, ich habe die Datenschutzerklärung zur Kenntnis genommen."),
-            required=True,
-            help_text=_(
-                'Wir behandeln deine Daten vertraulich, verwenden diese nur im Rahmen der Mitgliederverwaltung und geben sie nicht an Dritte weiter. Unsere Datenschutzerklärung kannst du hier einsehen: <a target="_blank" href="{privacy_link}">Datenschutzerklärung - {site_name}</a>'
-            ).format(
-                site_name=get_parameter_value(ParameterKeys.SITE_NAME),
-                privacy_link=get_parameter_value(ParameterKeys.SITE_PRIVACY_LINK),
-            ),
-        )
 
 
 class SubscriptionRenewalForm(Form):

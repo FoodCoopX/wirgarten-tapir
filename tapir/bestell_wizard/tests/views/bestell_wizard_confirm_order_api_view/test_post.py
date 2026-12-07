@@ -36,6 +36,7 @@ from tapir.pickup_locations.services.member_pickup_location_getter import (
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.subscriptions.config import (
     SOLIDARITY_MODE_NEGATIVE_ALLOWED_IF_ENOUGH_POSITIVE,
+    SOLIDARITY_MODE_NEGATIVE_ALWAYS_ALLOWED,
 )
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.wirgarten.constants import WEEKLY
@@ -857,6 +858,38 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
         TapirParameter.objects.filter(
             key=ParameterKeys.HARVEST_NEGATIVE_SOLIPRICE_ENABLED
         ).update(value=SOLIDARITY_MODE_NEGATIVE_ALLOWED_IF_ENOUGH_POSITIVE)
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(post_data),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, 200)
+        response_content = response.json()
+        self.assertFalse(response_content["order_confirmed"])
+        self.assertIn(
+            "Solidarbeitrag zu niedrig",
+            response_content["error"],
+        )
+        self.assertFalse(Member.objects.exists())
+        self.assertFalse(WaitingListEntry.objects.exists())
+        self.assertFalse(SolidarityContribution.objects.exists())
+
+    def test_post_allProductsWaitlistedAndJoiningNowWithNegativeSolidarityContribution_returnOrderNotConfirmedAndDontCreateMember(
+        self,
+    ):
+        post_data = self.build_valid_post_data_for_an_order_without_waiting_list()
+        post_data["shopping_cart_waiting_list"] = post_data["shopping_cart_order"]
+        post_data["shopping_cart_order"] = {}
+        post_data["become_member_now"] = True
+        post_data["solidarity_contribution"] = -5
+        TapirParameter.objects.filter(
+            key=ParameterKeys.HARVEST_NEGATIVE_SOLIPRICE_ENABLED
+        ).update(value=SOLIDARITY_MODE_NEGATIVE_ALWAYS_ALLOWED)
+        TapirParameter.objects.filter(key=ParameterKeys.SOLIDARITY_MINIMUM).update(
+            value="-15"
+        )
 
         response = self.client.post(
             reverse("bestell_wizard:bestell_wizard_confirm_order"),
@@ -1861,3 +1894,24 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
                 deposit_agreement_requested_at__isnull=False
             ).exists()
         )
+
+    def test_post_pickupLocationHiddenInBestellWizard_returnOrderNotConfirmedAndDontCreateMember(
+        self,
+    ):
+        PickupLocation.objects.filter(id=self.pickup_location_1.id).update(
+            hidden_in_bestell_wizard=True
+        )
+        data = self.build_valid_post_data_for_an_order_without_waiting_list()
+
+        response = self.client.post(
+            reverse("bestell_wizard:bestell_wizard_confirm_order"),
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assert_order_not_confirmed(
+            response.json(),
+            "Dieser Abholort kann im BestellWizard nicht ausgewählt werden.",
+        )
+        self.assertFalse(Member.objects.exists())

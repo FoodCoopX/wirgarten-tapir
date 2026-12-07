@@ -10,9 +10,11 @@
 
 ifeq (,$(wildcard /.dockerenv))
   IN_WEB := docker compose exec web
+  IN_WEB_JASMIN := docker compose exec -e ENABLE_JASMIN=1 web
   IN_VITE := docker compose exec vite
 else
   IN_WEB :=
+  IN_WEB_JASMIN :=
   IN_VITE :=
 endif
 
@@ -21,7 +23,7 @@ ARGS ?=
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down reset lint test-lint test test-fast test-app \
+.PHONY: help up down reset reset-jasmin lint test-lint test test-fast test-app test-jasmin \
 	manage migrate parameters populate populate-bakery schema frontend-build \
 	publish-docker-image
 
@@ -41,6 +43,10 @@ down: ## Stop all containers
 reset: ## Full rebuild: containers, migrations, parameters and test data
 	./scripts/reset_all_containers.sh
 
+reset-jasmin: ## Same as reset, with Jasmin enabled and synchronised as populate's admin
+	ENABLE_JASMIN=1 ./scripts/reset_all_containers.sh
+	$(IN_WEB) poetry run python manage.py synchronise_jasmin --username roberto.cortes@example.com
+
 ## --- Tests ----------------------------------------------------------------
 
 test-fast: ## Whole suite, no coverage, reusing the test database
@@ -48,6 +54,9 @@ test-fast: ## Whole suite, no coverage, reusing the test database
 
 test-migrations: ## Migration tests, excluded from the default run because they are slow
 	$(IN_WEB) poetry run pytest -m migration_test --reuse-db -n auto
+
+test-jasmin: ## Tests of the Jasmin integration, with Jasmin enabled
+	$(IN_WEB_JASMIN) poetry run pytest tapir/jasmin_integration --reuse-db
 
 test-app: ## Tests of one app, e.g. make test-app APP=subscriptions
 	@test -n "$(APP)" || { echo 'usage: make test-app APP=<django app>'; exit 1; }

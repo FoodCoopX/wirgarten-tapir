@@ -1,13 +1,20 @@
 import datetime
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 
 from tapir.mail.models import StaticSegmentRecipient
 
+from tapir.bakery.models import Bread
 from tapir.bakery.services.bread_mail_token_service import BreadMailTokenService
 from tapir.bakery.tests.factories import (
     AvailableBreadsForDeliveryDayFactory,
     BreadContentFactory,
     BreadDeliveryFactory,
     BreadFactory,
+    BreadSpecificsPerDeliveryDayFactory,
     BreadSubscriptionFactory,
     IngredientFactory,
 )
@@ -67,7 +74,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         ingredients: tuple[str, ...] = (),
         week: int = THIS_WEEK,
         is_active: bool = True,
-    ):
+    ) -> Bread:
         bread = BreadFactory.create(
             name=name, description=description, is_active=is_active
         )
@@ -80,6 +87,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         AvailableBreadsForDeliveryDayFactory.create(
             year=YEAR, delivery_week=week, delivery_day=delivery_day, bread=bread
         )
+        return bread
 
     def test_breadsThisWeek_default_returnsDayAndBreadsSortedByName(self):
         pickup_location = self._create_pickup_location(delivery_day=1)
@@ -140,6 +148,51 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         )
         self._bake(name="Roggenbrot", delivery_day=1)
         self._bake(name="Dinkelkruste", delivery_day=1, is_active=False)
+
+        self.assertEqual(
+            "Dienstag, 10.03.2026<br>Roggenbrot",
+            BreadMailTokenService.breads_this_week(recipient=member, cache={}),
+        )
+
+    @override_settings(SITE_URL="https://tapir.example.org")
+    def test_breadsThisWeek_breadWithPicture_showsThePictureBelowTheName(self):
+        media_root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media_root, ignore_errors=True)
+        pictures_override = override_settings(MEDIA_ROOT=media_root)
+        pictures_override.enable()
+        self.addCleanup(pictures_override.disable)
+        pickup_location = self._create_pickup_location(delivery_day=1)
+        member = self._create_member_with_bread_delivery(
+            pickup_location=pickup_location
+        )
+        bread = self._bake(name="Roggenbrot", delivery_day=1, description="Kräftig")
+        bread.picture = SimpleUploadedFile("roggen.png", b"fake-image-bytes")
+        bread.save()
+
+        file_name = bread.picture.name.rsplit("/", 1)[-1]
+        self.assertEqual(
+            "Dienstag, 10.03.2026<br>Roggenbrot<br>"
+            f'<img src="https://tapir.example.org/bakery/breads/{bread.id}/picture/?v={file_name}" '
+            'alt="Roggenbrot" width="240" style="width:240px;max-width:100%;height:auto;">'
+            "<br>Kräftig",
+            BreadMailTokenService.breads_this_week(recipient=member, cache={}),
+        )
+
+    def test_breadsThisWeek_breadNotOfferedToMembers_isNotListed(self):
+        pickup_location = self._create_pickup_location(delivery_day=1)
+        member = self._create_member_with_bread_delivery(
+            pickup_location=pickup_location
+        )
+        self._bake(name="Roggenbrot", delivery_day=1)
+        held_back = self._bake(name="Dinkelkruste", delivery_day=1)
+        BreadSpecificsPerDeliveryDayFactory.create(
+            year=YEAR,
+            delivery_week=THIS_WEEK,
+            delivery_day=1,
+            bread=held_back,
+            fixed_pieces=10,
+            min_remaining_pieces=10,
+        )
 
         self.assertEqual(
             "Dienstag, 10.03.2026<br>Roggenbrot",

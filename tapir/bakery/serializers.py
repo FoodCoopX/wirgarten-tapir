@@ -1,7 +1,6 @@
 import datetime
 
 from django.db import models
-from django.urls import reverse
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -27,6 +26,7 @@ from tapir.bakery.services.bread_choice_deadline_service import (
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
+from tapir.bakery.services.bread_picture_url_service import BreadPictureUrlService
 from tapir.bakery.services.direct_order_limit_service import (
     CAPACITY_SOURCE_BREAD_MAX,
     CAPACITY_SOURCE_DAY_MAX,
@@ -124,9 +124,7 @@ class BreadPictureField(serializers.ImageField):
     def to_representation(self, value):
         if not value:
             return None
-        url = reverse("bakery:bread-picture", args=[value.instance.id])
-        # The stored name changes on every upload, which busts browser caches.
-        url = f"{url}?v={value.name.rsplit('/', 1)[-1]}"
+        url = BreadPictureUrlService.get_url(value.instance)
         request = self.context.get("request")
         return request.build_absolute_uri(url) if request else url
 

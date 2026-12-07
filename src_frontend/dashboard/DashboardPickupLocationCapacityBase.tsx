@@ -34,7 +34,7 @@ const DashboardPickupLocationCapacityBase: React.FC = () => {
   useEffect(() => {
     setBaseLoading(true);
     api
-      .pickupLocationsPickupLocationsList()
+      .pickupLocationsAdminPickupLocationsList()
       .then((data) => {
         setPickupLocations(data);
         if (data.length > 0) {

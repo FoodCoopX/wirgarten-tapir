@@ -53,6 +53,24 @@ class ParameterDefinitionsEmails:
         order_priority -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.EXTRA_MAIL_ADDRESSES_RECEIVE_DIRECT_MAILS_BY_DEFAULT,
+            label="Zusätzliche Adressen: „Erhält auch persönliche Mails“ vorausgewählt",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=True,
+            description="Ob beim Hinzufügen einer zusätzlichen Adresse der Haken „Erhält auch persönliche Mails“ schon gesetzt ist. "
+            "Das Mitglied kann ihn vor dem Hinzufügen trotzdem setzen oder entfernen. "
+            "Der Haken erscheint nur, wenn es Mail-Kategorien oder Mailinglisten gibt; sonst erhält eine zusätzliche Adresse immer persönliche Mails.",
+            category=ParameterCategory.MAIL,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                show_only_when=lambda cache: get_parameter_value(
+                    ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
+                ),
+            ),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.ENABLE_BCC_FOR_MAIL_MODULE,
             label="BCC-Kopien von Mails aus Tapir erhalten",
             datatype=TapirParameterDatatype.BOOLEAN,

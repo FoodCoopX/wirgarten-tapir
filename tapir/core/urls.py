@@ -16,11 +16,6 @@ urlpatterns = [
         name="mailman_template",
     ),
     path(
-        "api/get_theme",
-        general.GetThemeView.as_view(),
-        name="get_theme",
-    ),
-    path(
         "api/member_mail_category_data",
         general.MemberMailCategoryDataApiView.as_view(),
         name="member_mail_category_data",

@@ -53,7 +53,7 @@ class TestMemberImportPreviewView(TapirIntegrationTest):
         data = response.json()
         self.assertFalse(data["can_apply"])
         self.assertEqual(2, data["rows"][0]["line"])
-        self.assertIn("invalid", data["rows"][0]["error"])
+        self.assertEqual("Invalid member number: 'invalid'", data["rows"][0]["error"])
         self.assertEqual("invalid", data["rows"][0]["member_number"])
         self.assertEqual("Mika Beispiel", data["rows"][0]["full_name"])
         self.assertEqual(member_count, Member.objects.count())

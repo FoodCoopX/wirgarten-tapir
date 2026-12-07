@@ -199,6 +199,11 @@ class TestBuildStringsObject(TapirUnitTest):
             cache=cache,
         )
         mock_parameter_value(
+            key=ParameterKeys.BESTELLWIZARD_STEP10_TITLE_WAITING_LIST,
+            value="test_step10_title_waiting_list",
+            cache=cache,
+        )
+        mock_parameter_value(
             key=ParameterKeys.BESTELLWIZARD_STEP10_SINGLE_PRODUCT_TYPE_HINT,
             value="test_step_10_single_product_type_hint",
             cache=cache,
@@ -336,6 +341,7 @@ class TestBuildStringsObject(TapirUnitTest):
                 "step9_title": "test_step9_title",
                 "step9_payment_rhythm_modal_text": "test_step9_payment_rhythm_modal_text",
                 "step10_title": "test_step10_title",
+                "step10_title_waiting_list": "test_step10_title_waiting_list",
                 "step_10_single_product_type_hint": "test_step_10_single_product_type_hint",
                 "step11_title": "test_step11_title",
                 "step11_privacy_policy_label": "test_step11_privacy_policy_label",

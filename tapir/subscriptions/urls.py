@@ -25,9 +25,9 @@ urlpatterns = [
         name="extended_product",
     ),
     path(
-        "api/confirm_subscription_changes",
-        confirmations.ConfirmSubscriptionChangesView.as_view(),
-        name="confirm_subscription_changes",
+        "api/confirm_member_changes",
+        confirmations.ConfirmMemberChangesApiView.as_view(),
+        name="confirm_member_changes",
     ),
     path(
         "api/member_data_to_confirm",
@@ -45,14 +45,9 @@ urlpatterns = [
         name="update_subscription",
     ),
     path(
-        "api/member_profile_capacity_check",
-        member_profile.MemberProfileCapacityCheckApiView.as_view(),
-        name="member_profile_capacity_check",
-    ),
-    path(
-        "api/revoke_changes",
-        confirmations.RevokeChangesApiView.as_view(),
-        name="revoke_changes",
+        "api/revoke_member_changes",
+        confirmations.RevokeMemberChangesApiView.as_view(),
+        name="revoke_member_changes",
     ),
     path(
         "api/dates_change",
@@ -121,11 +116,6 @@ router.register(
     r"products",
     other.ProductViewSet,
     basename="products",
-)
-router.register(
-    r"public_product_types",
-    other.PublicProductTypeViewSet,
-    basename="public_product_types",
 )
 router.register(
     r"subscriptions",

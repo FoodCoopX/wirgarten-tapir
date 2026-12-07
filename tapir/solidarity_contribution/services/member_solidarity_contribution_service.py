@@ -36,6 +36,7 @@ class MemberSolidarityContributionService:
         member: Member,
         change_date: datetime.date,
         amount: Decimal,
+        admin_confirmed: datetime.datetime | None,
         cache: dict,
         actor: TapirUser,
     ):
@@ -96,6 +97,7 @@ class MemberSolidarityContributionService:
             end_date=end_date,
             trial_disabled=trial_disabled,
             trial_end_date_override=trial_end_date_override,
+            admin_confirmed=admin_confirmed,
         )
 
         cls.create_log_entry_if_necessary(

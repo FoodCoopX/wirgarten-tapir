@@ -75,13 +75,6 @@ class BestellWizardConfirmOrderRequestSerializer(serializers.Serializer):
     delivery_address = DeliveryAddressSerializer(required=False)
 
 
-class BestellWizardCapacityCheckResponseSerializer(serializers.Serializer):
-    ids_of_products_over_capacity = serializers.ListField(child=serializers.CharField())
-    ids_of_product_types_over_capacity = serializers.ListField(
-        child=serializers.CharField()
-    )
-
-
 class BestellWizardStringsSerializer(serializers.Serializer):
     step1a_title = serializers.CharField()
     step1a_text = serializers.CharField()
@@ -121,6 +114,7 @@ class BestellWizardStringsSerializer(serializers.Serializer):
     step9_title = serializers.CharField()
     step9_payment_rhythm_modal_text = serializers.CharField()
     step10_title = serializers.CharField()
+    step10_title_waiting_list = serializers.CharField()
     step10_flag_student = serializers.CharField()
     step10_text_student = serializers.CharField()
     step_10_single_product_type_hint = serializers.CharField()

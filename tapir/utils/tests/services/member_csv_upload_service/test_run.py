@@ -133,7 +133,7 @@ class TestRun(TapirIntegrationTest):
 
         self.assertFalse(result.applied)
         self.assertEqual(3, result.rows[1].line)
-        self.assertTrue(result.rows[1].error)
+        self.assertEqual("Invalid member number: 'invalid'", result.rows[1].error)
         self.assertFalse(Member.objects.exists())
         self.assertFalse(LogEntry.objects.exists())
 
@@ -205,7 +205,7 @@ class TestRun(TapirIntegrationTest):
         )
 
         self.assertFalse(result.can_apply)
-        self.assertIn("Unbekannte Spalten", result.errors[0])
+        self.assertEqual("Unbekannte Spalten: Typo", result.errors[0])
         self.assertFalse(Member.objects.exists())
 
     def test_run_filledTemplate_importsDeliveryAddressAndBreadPreferences(self):

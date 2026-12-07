@@ -44,12 +44,14 @@ urlpatterns = [
 
 router = DefaultRouter()
 router.register(
-    r"pickup_locations", views.PickupLocationViewSet, basename="pickup_locations"
+    r"admin_pickup_locations",
+    views.PickupLocationAdminViewSet,
+    basename="admin_pickup_locations",
 )
 router.register(
-    r"public_pickup_locations",
-    views.PublicPickupLocationViewSet,
-    basename="public_pickup_locations",
+    r"member_pickup_locations",
+    views.PickupLocationMemberViewSet,
+    basename="member_pickup_locations",
 )
 router.register(
     r"location_routes",
