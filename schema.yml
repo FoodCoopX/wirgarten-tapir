@@ -15894,6 +15894,11 @@ components:
         surcharge_on_average:
           type: boolean
           default: false
+        average_bid_offset:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '0.00'
       required:
       - position
     MailCategory:
@@ -20366,6 +20371,8 @@ components:
         locked_bidder_average_per_share_per_month:
           type: string
           nullable: true
+        locked_average_bid_offset:
+          type: string
         locked_surcharge_percent:
           type: string
         locked_surcharge_on_bids:
@@ -20402,6 +20409,7 @@ components:
       - has_bids
       - id
       - include_auto_renewed
+      - locked_average_bid_offset
       - locked_bid_range_position
       - locked_bidder_average_per_share_per_month
       - locked_surcharge_on_average
