@@ -21,3 +21,6 @@ export const REFERENCE_VALUE_HELP_TEXT =
 
 export const MINIMUM_CONTRIBUTION_HELP_TEXT =
   "Der Mindestbeitrag ist die Untergrenze für dein Gebot je Anteil und Monat. Darunter kann kein Gebot abgegeben werden; bei der Gebotsspanne gilt er für Wunsch- und Schmerzgrenze.";
+
+export const REFERENCE_VALUE_TABLE_HELP_TEXT =
+  "Der Richtwert ist der Preis der Anteilsgröße aus der gewählten Vertragsperiode. Er wird aus der Produktkonfiguration übernommen, ist hier nicht änderbar und wird beim Sperren des Durchschnittsgebots festgeschrieben.";
