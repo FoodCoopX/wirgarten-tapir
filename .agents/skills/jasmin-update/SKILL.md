@@ -22,14 +22,16 @@ and Tapir. Run every step; stop only where a step says so. Never merge the fork'
 The fork's dev stack binds the same ports as Tapir's (5432, 6379, 8000, 1025): stop Tapir's
 containers first (`docker compose stop`).
 
-1. Merge upstream on a new branch:
+1. Merge upstream's latest release tag (`vYYYY.MM.DD`) on a new branch:
    ```bash
-   git -C $J fetch --multiple origin upstream
-   git -C $J switch -c sync-upstream-$(date +%F) origin/main
-   git -C $J merge upstream/main
+   git -C $J fetch --multiple --tags origin upstream
+   TAG=$(git -C $J describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-fcx*' upstream/main)
+   git -C $J merge-base --is-ancestor $TAG origin/main && echo "nothing to update"
+   git -C $J switch -c sync-$TAG origin/main
+   git -C $J merge $TAG
    ```
-   "Already up to date": stop and report that there's nothing to update. Conflicts: stop and
-   list them.
+   "nothing to update": stop and report that there's no new release. Conflicts: stop and list
+   them.
 2. Start the dev stack on the merged code, sync both venvs, run the checks; stop on failure:
    ```bash
    make -C $J dev-up
@@ -40,13 +42,16 @@ containers first (`docker compose stop`).
    mypy is left out on purpose: the fork's baseline doesn't match its locked mypy. If tests fail
    with `Permission denied` under `$J/jasmin-core/django-core/media`, a container created it as
    root: `chown` it back through the backend image (`docker run --rm --user 0 --entrypoint chown`).
-3. `VIRTUAL_ENV=$FV make -C $J poetry-build`. It replaces the wheel at the fork's root. Commit only the wheel:
+3. `VIRTUAL_ENV=$FV make -C $J poetry-build`. It replaces the wheel at the fork's root, versioned
+   `0.1.0+<tag without v>.<sha>`. Commit only the wheel, tag the commit as `$TAG-fcx` and push:
    ```bash
    git -C $J add -A -- 'jasmin_django_core-*.whl'
-   git -C $J commit -m "new build"
-   git -C $J push -u origin HEAD
-   gh pr create --repo FoodCoopX/jasmin --base main --head <branch> --title "Sync upstream <date>" --body ""
+   git -C $J commit -m "new build of $TAG"
+   git -C $J tag $TAG-fcx
+   git -C $J push -u origin HEAD $TAG-fcx
+   gh pr create --repo FoodCoopX/jasmin --base main --head sync-$TAG --title "Sync upstream $TAG" --body ""
    ```
+   Never push upstream's own tags to the fork, and never use upstream's `make release`.
    Leave any other file the build changed uncommitted and mention it in the report.
 
 ## Tapir half
@@ -55,7 +60,8 @@ containers first (`docker compose stop`).
 (`docker compose exec -T web printenv ENABLE_JASMIN` must print `0`).
 
 1. In `pyproject.toml`, point `jasmin-django-core` at
-   `https://github.com/FoodCoopX/jasmin/raw/<sha of the "new build" commit>/<wheel file name>`.
+   `https://github.com/FoodCoopX/jasmin/raw/$TAG-fcx/<wheel file name>`. `poetry.lock` pins the
+   wheel's hash, so the tag can't silently change the build.
    Then `docker compose exec -T web poetry lock` and `git add poetry.lock`.
 2. Dependencies: `git diff --cached poetry.lock | grep -E '^[-+]name = '`. For each dropped
    package, grep `tapir/` for direct imports and check whether `pyproject.toml` declares it; an
@@ -77,5 +83,9 @@ containers first (`docker compose stop`).
    ```
    `make reset-jasmin` wipes the local DB and ends with `synchronise_jasmin`; any warning it prints
    is a failure. Containers stay in Jasmin mode afterwards: say so.
-5. Report only: failures, dependencies added or dropped, changes made in step 3, the fork PR link.
+5. Report only: failures, dependencies added or dropped, changes made in step 3, the fork PR link,
+   and the "Before or after deploying" subsections of `git -C $J show $TAG:CHANGELOG.md`, quoted
+   for every release newer than the previously pinned one
+   (`git -C $J describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-fcx*' <old ref from the
+   old URL>`; no such tag: every release up to `$TAG`).
    Tapir's changes stay uncommitted.

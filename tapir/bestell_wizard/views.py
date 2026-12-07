@@ -376,6 +376,7 @@ class BestellWizardConfirmOrderApiView(APIView):
             number_of_coop_shares=validated_serializer_data["number_of_coop_shares"],
             personal_data=validated_serializer_data["personal_data"],
             delivery_address_input=delivery_address_input,
+            growing_period_id=validated_serializer_data["growing_period_id"],
             cache=cache,
         )
         WaitingListEntryConfirmationEmailSender.send_confirmation_mail(

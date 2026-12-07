@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
   ButtonGroup,
   Form,
   Modal,
@@ -9,6 +10,7 @@ import {
 import { v4 as uuidv4 } from "uuid";
 import {
   DeliveryAddressRequest,
+  MemberPickupLocationChangeDate,
   PickupLocationsApi,
   PublicPickupLocation,
   type PublicSubscription,
@@ -30,6 +32,7 @@ import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { addToast } from "../../utils/addToast.ts";
+import { formatDateText } from "../../utils/formatDateText.ts";
 import { getUniqueDeliveryDays } from "../../utils/getUniqueDeliveryDays.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 
@@ -83,6 +86,8 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("pickup");
   const [deliveryAddress, setDeliveryAddress] =
     useState<DeliveryAddressRequest>({ sameAsBillingAddress: true });
+  const [changeDate, setChangeDate] =
+    useState<MemberPickupLocationChangeDate>();
 
   const homeDeliveryAvailable = pickupLocations.some(
     (pickupLocation) => pickupLocation.isHomeDelivery,
@@ -193,6 +198,23 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
         ),
       );
   }, []);
+
+  useEffect(() => {
+    if (!show) {
+      return;
+    }
+
+    pickupLocationsApi
+      .pickupLocationsApiChangeMemberPickupLocationRetrieve()
+      .then(setChangeDate)
+      .catch((error) =>
+        handleRequestError(
+          error,
+          "Fehler beim Laden des Wechseldatums",
+          setToastDatas,
+        ),
+      );
+  }, [show]);
 
   useEffect(() => {
     if (filteredPickupLocations.length === 0 || !show) {
@@ -332,6 +354,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
                 id: uuidv4(),
                 variant: "success",
                 title: "Verteilstation-Wechsel bestätigt",
+                message: getChangeDateText(),
               },
               setToastDatas,
             );
@@ -359,6 +382,16 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
           reloadDeliveries();
         });
     }
+  }
+
+  function getChangeDateText() {
+    if (!changeDate) {
+      return undefined;
+    }
+    if (changeDate.takesEffectImmediately) {
+      return "Der Wechsel gilt ab sofort.";
+    }
+    return "Der Wechsel gilt ab " + formatDateText(changeDate.validFrom) + ".";
   }
 
   return (
@@ -390,6 +423,15 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
           </div>
         </Modal.Header>
         <Modal.Body>
+          {changeDate &&
+            !changeDate.takesEffectImmediately &&
+            !waitingListModeEnabled && (
+              <Alert variant={"warning"}>
+                Die Kommissionierlisten für diese Woche sind schon erstellt.
+                Dein Wechsel gilt deshalb erst ab{" "}
+                {formatDateText(changeDate.validFrom)}.
+              </Alert>
+            )}
           {homeDeliveryAvailable && (
             <ButtonGroup className={"mb-3 w-100"}>
               {(["pickup", "home_delivery"] as DeliveryMode[]).map((mode) => (
