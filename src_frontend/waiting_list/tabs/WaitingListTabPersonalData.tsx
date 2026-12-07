@@ -68,7 +68,7 @@ const WaitingListTabPersonalData: React.FC<WaitingListTabPersonalDataProps> = ({
       <Row className={"mt-2"}>
         <Col>
           <Form.Group controlId={"form.first_name"}>
-            <Form.Label>First Name</Form.Label>
+            <Form.Label>Vorname</Form.Label>
             <Form.Control
               type={"text"}
               placeholder={"Vorname"}
@@ -81,7 +81,7 @@ const WaitingListTabPersonalData: React.FC<WaitingListTabPersonalDataProps> = ({
         </Col>
         <Col>
           <Form.Group controlId={"form.last_name"}>
-            <Form.Label>Last Name</Form.Label>
+            <Form.Label>Nachname</Form.Label>
             <Form.Control
               type={"text"}
               placeholder={"Nachname"}
@@ -96,7 +96,7 @@ const WaitingListTabPersonalData: React.FC<WaitingListTabPersonalDataProps> = ({
       <Row className={"mt-2"}>
         <Col>
           <Form.Group controlId={"form.email"}>
-            <Form.Label>Email</Form.Label>
+            <Form.Label>E-Mail</Form.Label>
             <Form.Control
               type={"email"}
               placeholder={"E-Mail"}
@@ -165,10 +165,10 @@ const WaitingListTabPersonalData: React.FC<WaitingListTabPersonalDataProps> = ({
         </Col>
         <Col>
           <Form.Group controlId={"form.city"}>
-            <Form.Label>Stadt</Form.Label>
+            <Form.Label>Ort</Form.Label>
             <Form.Control
               type={"text"}
-              placeholder={"Stadt"}
+              placeholder={"Ort"}
               onChange={(event) => setCity(event.target.value)}
               required={true}
               value={city}

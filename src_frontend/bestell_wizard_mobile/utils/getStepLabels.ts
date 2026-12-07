@@ -13,7 +13,7 @@ export function getPhaseLabel(
       if (settings.legalStatus === "coop") return "Genossenschaft";
       else return "Verein";
     case "pickup_location":
-      return "Verteilstation";
+      return settings.strings.pickupLocationLabel;
     case "solidarity":
       return "Solibeitrag";
     case "personal_data":

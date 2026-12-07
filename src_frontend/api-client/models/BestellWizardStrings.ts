@@ -257,6 +257,12 @@ export interface BestellWizardStrings {
    * @type {string}
    * @memberof BestellWizardStrings
    */
+  step10TitleWaitingList: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BestellWizardStrings
+   */
   step10FlagStudent: string;
   /**
    *
@@ -366,6 +372,12 @@ export interface BestellWizardStrings {
    * @memberof BestellWizardStrings
    */
   studentCheckboxExplanationText: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BestellWizardStrings
+   */
+  pickupLocationLabel: string;
 }
 
 /**
@@ -486,6 +498,11 @@ export function instanceOfBestellWizardStrings(
   if (!("step10Title" in value) || value["step10Title"] === undefined)
     return false;
   if (
+    !("step10TitleWaitingList" in value) ||
+    value["step10TitleWaitingList"] === undefined
+  )
+    return false;
+  if (
     !("step10FlagStudent" in value) ||
     value["step10FlagStudent"] === undefined
   )
@@ -553,6 +570,11 @@ export function instanceOfBestellWizardStrings(
     value["studentCheckboxExplanationText"] === undefined
   )
     return false;
+  if (
+    !("pickupLocationLabel" in value) ||
+    value["pickupLocationLabel"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -609,6 +631,7 @@ export function BestellWizardStringsFromJSONTyped(
     step9Title: json["step9_title"],
     step9PaymentRhythmModalText: json["step9_payment_rhythm_modal_text"],
     step10Title: json["step10_title"],
+    step10TitleWaitingList: json["step10_title_waiting_list"],
     step10FlagStudent: json["step10_flag_student"],
     step10TextStudent: json["step10_text_student"],
     step10SingleProductTypeHint: json["step_10_single_product_type_hint"],
@@ -628,6 +651,7 @@ export function BestellWizardStringsFromJSONTyped(
     privacyPolicyUrl: json["privacy_policy_url"],
     labelStudentCheckbox: json["label_student_checkbox"],
     studentCheckboxExplanationText: json["student_checkbox_explanation_text"],
+    pickupLocationLabel: json["pickup_location_label"],
   };
 }
 
@@ -685,6 +709,7 @@ export function BestellWizardStringsToJSONTyped(
     step9_title: value["step9Title"],
     step9_payment_rhythm_modal_text: value["step9PaymentRhythmModalText"],
     step10_title: value["step10Title"],
+    step10_title_waiting_list: value["step10TitleWaitingList"],
     step10_flag_student: value["step10FlagStudent"],
     step10_text_student: value["step10TextStudent"],
     step_10_single_product_type_hint: value["step10SingleProductTypeHint"],
@@ -704,5 +729,6 @@ export function BestellWizardStringsToJSONTyped(
     privacy_policy_url: value["privacyPolicyUrl"],
     label_student_checkbox: value["labelStudentCheckbox"],
     student_checkbox_explanation_text: value["studentCheckboxExplanationText"],
+    pickup_location_label: value["pickupLocationLabel"],
   };
 }

@@ -16,6 +16,7 @@ class MemberExtraMailDataSerializer(serializers.Serializer):
     management_link_validity_hours = serializers.IntegerField()
     has_mail_categories = serializers.BooleanField()
     mailing_lists_enabled = serializers.BooleanField()
+    receives_direct_mails_by_default = serializers.BooleanField()
 
 
 class MemberExtraEmailCreateRequest(serializers.Serializer):
@@ -87,6 +88,12 @@ class MailingListModerateHeldMessageRequestSerializer(serializers.Serializer):
 
 
 class MailingListSubscribeExternalRecipientRequestSerializer(serializers.Serializer):
+    address = serializers.EmailField()
+    first_name = serializers.CharField(max_length=100)
+    list_name = serializers.CharField()
+
+
+class MailingListUnsubscribeRecipientRequestSerializer(serializers.Serializer):
     address = serializers.EmailField()
     list_name = serializers.CharField()
 

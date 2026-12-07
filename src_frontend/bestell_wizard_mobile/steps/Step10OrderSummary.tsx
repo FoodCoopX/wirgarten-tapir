@@ -274,7 +274,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
     if (!pickupLocation.isHomeDelivery) {
       return (
         <li>
-          Aktive Verteilstation:{" "}
+          {settings.strings.pickupLocationLabel}:{" "}
           {pickupLocation.name +
             " (" +
             formatAddress(
@@ -310,14 +310,14 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
 
   function getPickupLocationWishHeading() {
     if (activePickupLocation) {
-      return "Weitere Verteilstation-Wünsche auf Warteliste:";
+      return `Weitere ${settings.strings.pickupLocationLabel}-Wünsche auf Warteliste:`;
     }
 
     if (getLocationsNotActive().length === 1) {
-      return "Verteilstation auf der Warteliste:";
+      return `${settings.strings.pickupLocationLabel} auf der Warteliste:`;
     }
 
-    return "Verteilstationen auf der Warteliste:";
+    return `${settings.strings.pickupLocationLabel}-Wünsche auf der Warteliste:`;
   }
 
   function getEndOfTrialPeriod(productTypeId: string) {
@@ -567,7 +567,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                                   activePickupLocation,
                                 )
                               ) : (
-                                <li>Aktive Verteilstation:</li>
+                                <li>{settings.strings.pickupLocationLabel}:</li>
                               )}
                               {!hideTrialPeriod &&
                                 settings.trialPeriodLengthInWeeks > 0 && (

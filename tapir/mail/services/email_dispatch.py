@@ -198,9 +198,11 @@ class SendEmailBatch:
                 .order_by("created_at")
                 .prefetch_related("email_configuration_dispatch")
                 .prefetch_related(
-                    "email_configuration_dispatch__email_configuration_version"
+                    "email_configuration_dispatch__email_configuration_version__email_configuration"
                 )
-                .prefetch_related("email_configuration_version")[:batch_size]
+                .prefetch_related("email_configuration_version__email_configuration")[
+                    :batch_size
+                ]
             )
             cls._send_batch(batch)
         finally:
@@ -316,9 +318,10 @@ class SendEmailBatch:
                     )
 
                 html = replace_tokens(
-                    html_by_version_id[version.id],
-                    email_dispatch.recipient_tokens,
-                    email_dispatch.additional_tokens,
+                    mjml=html_by_version_id[version.id],
+                    source=f"email configuration '{version.email_configuration.name}' version {version.id}, email dispatch {email_dispatch.id}",
+                    recipient_tokens=email_dispatch.recipient_tokens,
+                    transactional_tokens=email_dispatch.additional_tokens,
                     cache=cache,
                 )
 

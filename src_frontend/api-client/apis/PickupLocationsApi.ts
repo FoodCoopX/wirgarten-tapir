@@ -18,6 +18,7 @@ import type {
   LocationRoute,
   LocationRouteRequest,
   MemberDeliveryAddress,
+  MemberPickupLocationChangeDate,
   Mpl,
   OrderConfirmationResponse,
   PatchedLocationRouteRequest,
@@ -38,6 +39,7 @@ import {
   LocationRouteFromJSON,
   LocationRouteRequestToJSON,
   MemberDeliveryAddressFromJSON,
+  MemberPickupLocationChangeDateFromJSON,
   MplFromJSON,
   OrderConfirmationResponseFromJSON,
   PatchedLocationRouteRequestToJSON,
@@ -514,6 +516,56 @@ export class PickupLocationsApi extends runtime.BaseAPI {
     const response =
       await this.pickupLocationsApiChangeMemberPickupLocationCreateRaw(
         requestParameters,
+        initOverrides,
+      );
+    return await response.value();
+  }
+
+  /**
+   */
+  async pickupLocationsApiChangeMemberPickupLocationRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MemberPickupLocationChangeDate>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/api/change_member_pickup_location`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MemberPickupLocationChangeDateFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsApiChangeMemberPickupLocationRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MemberPickupLocationChangeDate> {
+    const response =
+      await this.pickupLocationsApiChangeMemberPickupLocationRetrieveRaw(
         initOverrides,
       );
     return await response.value();

@@ -64,7 +64,7 @@ const Step5CPickupLocationList: React.FC<Step5CPickupLocationListProps> = ({
     }
 
     if (pickupLocationsWithCapacityFull.has(pickupLocation)) {
-      return <span className={"text-danger"}>Ausgelastet</span>;
+      return <span className={"text-danger"}>Voll - nur Warteliste</span>;
     }
 
     let freeCapacityText;

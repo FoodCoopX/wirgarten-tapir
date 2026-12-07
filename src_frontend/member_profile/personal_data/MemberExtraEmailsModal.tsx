@@ -43,7 +43,10 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
   const [newAddress, setNewAddress] = useState("");
   const [newFirstName, setNewFirstName] = useState("");
   const [newLastName, setNewLastName] = useState("");
-  const [newReceivesDirectMails, setNewReceivesDirectMails] = useState(true);
+  const [receivesDirectMailsByDefault, setReceivesDirectMailsByDefault] =
+    useState(true);
+  const [newReceivesDirectMails, setNewReceivesDirectMails] =
+    useState<boolean>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -57,6 +60,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
     if (!show) return;
 
     setNewAddress("");
+    setNewReceivesDirectMails(undefined);
     loadData();
   }, [show]);
 
@@ -72,6 +76,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
         setManagementLinkValidityHours(response.managementLinkValidityHours);
         setHasMailCategories(response.hasMailCategories);
         setMailingListsEnabled(response.mailingListsEnabled);
+        setReceivesDirectMailsByDefault(response.receivesDirectMailsByDefault);
       })
       .catch((error) =>
         handleRequestError(
@@ -93,7 +98,9 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
           extraEmail: newAddress,
           firstName: newFirstName,
           lastName: newLastName,
-          receivesDirectMails: newReceivesDirectMails,
+          receivesDirectMails:
+            !offersDirectMailsChoice ||
+            (newReceivesDirectMails ?? receivesDirectMailsByDefault),
         },
       })
       .then(() => setNewAddress(""))
@@ -431,7 +438,7 @@ const MemberExtraEmailsModal: React.FC<MemberExtraEmailsModalProps> = ({
                 </Form.Group>
                 {buildDirectMailsCheckbox(
                   "new_extra_receives_direct_mails",
-                  newReceivesDirectMails,
+                  newReceivesDirectMails ?? receivesDirectMailsByDefault,
                   setNewReceivesDirectMails,
                 )}
                 <TapirButton

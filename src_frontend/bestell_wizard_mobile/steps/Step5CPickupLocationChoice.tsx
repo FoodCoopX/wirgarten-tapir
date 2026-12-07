@@ -148,7 +148,7 @@ const Step5CPickupLocationChoice: React.FC<Step5CPickupLocationChoiceProps> = ({
 
   function getNextButtonText() {
     if (showValidation && selectedPickupLocations.length === 0) {
-      return "Noch kein Verteilstation ausgewählt";
+      return `${settings.strings.pickupLocationLabel} noch nicht ausgewählt`;
     }
 
     if (nextButtonTextOverride) {

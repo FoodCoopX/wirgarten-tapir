@@ -115,6 +115,7 @@ class BestellWizardStringsSerializer(serializers.Serializer):
     step9_title = serializers.CharField()
     step9_payment_rhythm_modal_text = serializers.CharField()
     step10_title = serializers.CharField()
+    step10_title_waiting_list = serializers.CharField()
     step10_flag_student = serializers.CharField()
     step10_text_student = serializers.CharField()
     step_10_single_product_type_hint = serializers.CharField()
@@ -134,6 +135,7 @@ class BestellWizardStringsSerializer(serializers.Serializer):
     privacy_policy_url = serializers.URLField()
     label_student_checkbox = serializers.CharField()
     student_checkbox_explanation_text = serializers.CharField()
+    pickup_location_label = serializers.CharField()
 
 
 class BestellWizardImagesSerializer(serializers.Serializer):

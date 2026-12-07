@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Card, Col, Form, ListGroup, Row } from "react-bootstrap";
 import { ExtendedMemberCredit, PaymentsApi } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
+import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
@@ -98,7 +99,59 @@ const CreditList: React.FC = () => {
                   "d-flex justify-content-between align-items-center mb-0"
                 }
               >
-                <h5 className={"mb-0"}>Gutschriften</h5>
+                <div className={"d-flex gap-2 align-items-center"}>
+                  <h5 className={"mb-0"}>Gutschriften</h5>
+                  <TapirHelpButton
+                    title={"Gutschriften"}
+                    width={"600px"}
+                    text={
+                      <>
+                        <p>
+                          <strong>Wie entstehen Gutschriften?</strong> Tapir
+                          erzeugt Gutschriften automatisch, wenn ein Mitglied
+                          durch eine Änderung zu viel im Voraus bezahlt hat. Das
+                          passiert zum Beispiel, wenn ein Vertrag reduziert oder
+                          vorzeitig beendet wird, wenn der Solidarbeitrag sinkt
+                          oder wenn bei einem Wechsel der Verteilstation ein
+                          schon bezahlter Lieferzuschlag wegfällt. Für Joker
+                          entsteht eine Gutschrift, sobald der Joker nicht mehr
+                          zurückgenommen werden kann. Das gilt nur, wenn in der
+                          Konfiguration „Gutschriften für Joker erzeugen“
+                          eingeschaltet ist. Über „Gutschrift erzeugen“ kannst
+                          du auch selbst eine Gutschrift anlegen, etwa wenn ein
+                          Anteil gefehlt hat. Als Datum steht immer der letzte
+                          Tag des Monats.
+                        </p>
+                        <p>
+                          <strong>Auszahlen:</strong> Tapir zahlt Gutschriften
+                          nicht selbst aus. Überweise den Betrag an die
+                          angezeigte IBAN und nutze den Verwendungszweck aus der
+                          Liste. Danach hakst du die Gutschriften an und klickst
+                          auf „als beglichen markieren“. Beglichene Gutschriften
+                          verschwinden aus der Liste. Mit „Bereits beglichene
+                          Gutschriften anzeigen“ siehst du sie wieder.
+                        </p>
+                        <p>
+                          <strong>Keine Verrechnung mit Lastschriften:</strong>{" "}
+                          Gutschriften werden nicht mit den nächsten
+                          Lastschriften verrechnet und dürfen auch nicht damit
+                          verrechnet werden. Die Lastschriften laufen
+                          unverändert weiter, die Gutschrift wird immer separat
+                          überwiesen.
+                        </p>
+                        <p className={"mb-0"}>
+                          <strong>Export:</strong> Die Gutschriften-Liste kann
+                          derzeit nicht als CSV exportiert werden.
+                          Perspektivisch wird es mit dem Rechnungsstellungs-Tool
+                          eine XML-Datei für Gutschriften geben. Diese kann ins
+                          Online-Banking eingespielt werden, das daraus
+                          automatisch die Überweisungen für die Gutschriften
+                          anlegt.
+                        </p>
+                      </>
+                    }
+                  />
+                </div>
                 <div className="d-flex gap-2">
                   {selectedIds.size > 0 && (
                     <TapirButton

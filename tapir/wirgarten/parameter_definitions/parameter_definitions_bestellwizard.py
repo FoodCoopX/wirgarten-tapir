@@ -723,6 +723,18 @@ class ParameterDefinitionsBestellwizard:
         bestellwizard_parameter_order -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP10_TITLE_WAITING_LIST,
+            label="Seite 10: Zusammenfassung - Titel bei Wartelisteneintrag",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="{vorname}, hier nochmal dein Eintrag auf der Warteliste auf einen Blick",
+            description="Wird statt des normalen Titels angezeigt, wenn nur ein Wartelisteneintrag erzeugt wird.",
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+            meta=ParameterMeta(vars_hint=["vorname"]),
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.BESTELLWIZARD_STEP10_BACKGROUND_IMAGE,
             label="Seite 10: Zusammenfassung - Hintergrundbild",
             datatype=TapirParameterDatatype.STRING,
