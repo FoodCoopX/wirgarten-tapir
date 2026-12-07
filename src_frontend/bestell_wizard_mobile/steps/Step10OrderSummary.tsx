@@ -11,25 +11,26 @@ import {
   PublicWaitingListEntryDetails,
 } from "../../api-client";
 import { getAssociationMembershipTypeCurrentPrice } from "../../association_memberships_config/getAssociationMembershipTypeCurrentPrice.ts";
+import { buildDeliveryChargeBadge } from "../utils/buildDeliveryChargeBadge.tsx";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { PersonalData } from "../../bestell_wizard/types/PersonalData.ts";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { doesProductBelongsToProductType } from "../../bestell_wizard/utils/doesProductBelongToProductType.ts";
 import { isAtLeastOneProductOrdered } from "../../bestell_wizard/utils/isAtLeastOneProductOrdered.ts";
 import { isProductTypeOrdered } from "../../bestell_wizard/utils/isProductTypeOrdered.ts";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
+import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { toApiDate } from "../../utils/apiDate.ts";
 import formatAddress from "../../utils/formatAddress.ts";
 import { formatCoopShareLabel } from "../../utils/formatCoopShareLabel.ts";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
 import { Step } from "../types/Step.ts";
 import { atLeastOneMonthlyPayment } from "../utils/atLeastOneMonthlyPayment.ts";
-import { buildDeliveryChargeBadge } from "../utils/buildDeliveryChargeBadge.tsx";
-import { BUTTON_VARIANT } from "../utils/BUTTON_VARIANT.ts";
 import { doesWaitingListHaveProductType } from "../utils/doesWaitingListHaveProductType.ts";
 import { getAssociationMembershipTypeMonthlyPriceFormatted } from "../utils/getAssociationMembershipTypeMonthlyPriceFormatted.ts";
+import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
 import { getFirstPickupLocationWithCapacity } from "../utils/getFirstPickupLocationWithCapacity.ts";
 import { getNumberOfCoopShareInstalments } from "../utils/getNumberOfCoopShareInstalments.ts";
 import {
@@ -38,7 +39,6 @@ import {
 } from "../utils/getProductByIdGlobal.ts";
 import { getProductTypeByProductId } from "../utils/getProductTypeByProductId.ts";
 import { getTotalPriceForProductType } from "../utils/getTotalPriceForProductType.ts";
-import { getVisibleAssociationMembershipTypes } from "../utils/getVisibleAssociationMembershipTypes.ts";
 import { scrollIntoView } from "../utils/scrollIntoView.ts";
 import { willBecomeMemberNow } from "../utils/willBecomeMemberNow.ts";
 
@@ -73,6 +73,7 @@ interface Step10OrderSummaryProps {
   stepActive: boolean;
   setCurrentStep: (step: Step) => void;
   deliveryAddress?: DeliveryAddressRequest;
+  investingMembership?: boolean;
 }
 
 const PaymentRow: React.FC<{
@@ -118,6 +119,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   stepActive,
   setCurrentStep,
   deliveryAddress,
+  investingMembership = false,
 }) => {
   let depositSummary = "Keine Einlage";
   if (
@@ -272,7 +274,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
     if (!pickupLocation.isHomeDelivery) {
       return (
         <li>
-          Aktive Verteilstation:{" "}
+          {settings.strings.pickupLocationLabel}:{" "}
           {pickupLocation.name +
             " (" +
             formatAddress(
@@ -308,14 +310,14 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
 
   function getPickupLocationWishHeading() {
     if (activePickupLocation) {
-      return "Weitere Verteilstation-Wünsche auf Warteliste:";
+      return `Weitere ${settings.strings.pickupLocationLabel}-Wünsche auf Warteliste:`;
     }
 
     if (getLocationsNotActive().length === 1) {
-      return "Verteilstation auf der Warteliste:";
+      return `${settings.strings.pickupLocationLabel} auf der Warteliste:`;
     }
 
-    return "Verteilstationen auf der Warteliste:";
+    return `${settings.strings.pickupLocationLabel}-Wünsche auf der Warteliste:`;
   }
 
   function getEndOfTrialPeriod(productTypeId: string) {
@@ -565,7 +567,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                                   activePickupLocation,
                                 )
                               ) : (
-                                <li>Aktive Verteilstation:</li>
+                                <li>{settings.strings.pickupLocationLabel}:</li>
                               )}
                               {!hideTrialPeriod &&
                                 settings.trialPeriodLengthInWeeks > 0 && (
@@ -650,7 +652,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                     <TapirButton
                       variant={BUTTON_VARIANT}
                       size={"sm"}
-                      text={"Anteile anpassen"}
+                      text={"Mitgliedschaft anpassen"}
                       icon={"edit"}
                       onClick={() => {
                         setCurrentStep("6b_coop_shares");
@@ -696,8 +698,9 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                       />
                     </li>
                   )}
-                  {getVisibleAssociationMembershipTypes(
+                  {getDisplayedAssociationMembershipTypes(
                     settings.associationMembershipTypes,
+                    investingMembership,
                   ).length > 1 && (
                     <li>
                       <TapirButton

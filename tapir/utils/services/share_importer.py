@@ -5,6 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_share_purchase_handler import CoopSharePurchaseHandler
+from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
 from tapir.payments.services.payment_due_date_calculator import PaymentDueDateCalculator
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
 from tapir.utils.config import (
@@ -19,12 +20,27 @@ from tapir.utils.models import (
     CoopSharesImportUpdatedLogEntry,
 )
 from tapir.utils.services.data_import_utils import DataImportUtils
-from tapir.wirgarten.models import Member, CoopShareTransaction
+from tapir.wirgarten.models import (
+    Member,
+    CoopShareTransaction,
+    Payment,
+    PaymentTransaction,
+    TransferCoopSharesLogEntry,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_today
 
 
 class ShareImporter:
+    @classmethod
+    def delete_all(cls) -> None:
+        Payment.objects.filter(type=PAYMENT_TYPE_COOP_SHARES).delete()
+        PaymentTransaction.objects.filter(type=PAYMENT_TYPE_COOP_SHARES).delete()
+        TransferCoopSharesLogEntry.objects.all().delete()
+        CoopSharesImportedLogEntry.objects.all().delete()
+        CoopSharesImportUpdatedLogEntry.objects.all().delete()
+        CoopShareTransaction.objects.all().delete()
+
     @classmethod
     def import_shares_single_member(cls, row: dict[str, str], update_existing: bool):
         if DataImportUtils.is_row_empty(row):

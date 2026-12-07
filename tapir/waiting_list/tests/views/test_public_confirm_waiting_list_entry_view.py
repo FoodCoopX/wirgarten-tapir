@@ -27,6 +27,9 @@ from tapir.core.config import (
 from tapir.core.services.member_extra_email_address_releaser import (
     MemberExtraEmailAddressReleaser,
 )
+from tapir.solidarity_contribution.models import SolidarityContribution
+from tapir.solidarity_contribution.tests.factories import SolidarityContributionFactory
+from tapir.subscriptions.config import SOLIDARITY_MODE_ONLY_POSITIVE
 from tapir.waiting_list.tests.factories import WaitingListEntryFactory
 from tapir.wirgarten.constants import WEEKLY, NO_DELIVERY
 from tapir.wirgarten.mail_events import Events
@@ -666,6 +669,139 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.assertEqual("Lieferdorf", member.delivery_city)
         self.assertEqual(
             home_delivery_location, MemberPickupLocation.objects.get().pickup_location
+        )
+
+    def test_post_existingMemberWithoutSolidarityContribution_contributionCreated(
+        self,
+    ):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+        confirm_data = self._build_confirm_data(entry=entry)
+        confirm_data["solidarity_contribution"] = 12
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(confirm_data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        contribution = SolidarityContribution.objects.get()
+        self.assertEqual(member.id, contribution.member_id)
+        self.assertEqual(Decimal("12"), contribution.amount)
+        self.assertEqual(
+            datetime.date(year=1997, month=3, day=31), contribution.start_date
+        )
+
+    def test_post_existingMemberWithSolidarityContribution_contributionUnchanged(
+        self,
+    ):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+        existing_contribution = SolidarityContributionFactory.create(
+            member=member,
+            amount=Decimal("5"),
+            start_date=datetime.date(year=1997, month=1, day=1),
+            end_date=datetime.date(year=1997, month=12, day=31),
+        )
+        confirm_data = self._build_confirm_data(entry=entry)
+        confirm_data["solidarity_contribution"] = 12
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(confirm_data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertEqual(
+            [existing_contribution.id],
+            list(SolidarityContribution.objects.values_list("id", flat=True)),
+        )
+        existing_contribution.refresh_from_db()
+        self.assertEqual(Decimal("5"), existing_contribution.amount)
+        self.assertEqual(
+            datetime.date(year=1997, month=12, day=31), existing_contribution.end_date
+        )
+
+    def test_post_existingMemberWithFutureSolidarityContribution_contributionUnchanged(
+        self,
+    ):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+        future_contribution = SolidarityContributionFactory.create(
+            member=member,
+            amount=Decimal("5"),
+            start_date=datetime.date(year=1997, month=6, day=1),
+            end_date=datetime.date(year=1997, month=12, day=31),
+        )
+        confirm_data = self._build_confirm_data(entry=entry)
+        confirm_data["solidarity_contribution"] = 12
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(confirm_data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertEqual(
+            [future_contribution.id],
+            list(SolidarityContribution.objects.values_list("id", flat=True)),
+        )
+        future_contribution.refresh_from_db()
+        self.assertEqual(Decimal("5"), future_contribution.amount)
+        self.assertEqual(
+            datetime.date(year=1997, month=6, day=1), future_contribution.start_date
+        )
+        self.assertEqual(
+            datetime.date(year=1997, month=12, day=31), future_contribution.end_date
+        )
+
+    def test_post_existingMemberNotAskedForSolidarityContributionSendsTooLowAmount_orderConfirmed(
+        self,
+    ):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+        existing_contribution = SolidarityContributionFactory.create(
+            member=member,
+            amount=Decimal("5"),
+            start_date=datetime.date(year=1997, month=1, day=1),
+            end_date=datetime.date(year=1997, month=12, day=31),
+        )
+        self._set_parameter(
+            key=ParameterKeys.HARVEST_NEGATIVE_SOLIPRICE_ENABLED,
+            value=SOLIDARITY_MODE_ONLY_POSITIVE,
+        )
+        confirm_data = self._build_confirm_data(entry=entry)
+        confirm_data["solidarity_contribution"] = -16
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(confirm_data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertEqual(
+            [existing_contribution.id],
+            list(SolidarityContribution.objects.values_list("id", flat=True)),
         )
 
     def test_post_homeDeliveryWishWithoutAddress_returnsErrorAndCreatesNoMember(

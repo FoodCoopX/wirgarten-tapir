@@ -42,7 +42,6 @@ models/AutomatedExportCycleEnum.ts
 models/AvailableBreadsForDeliveryListResponse.ts
 models/AvailableSegmentsResponse.ts
 models/BestellWizardBaseDataResponse.ts
-models/BestellWizardCapacityCheckResponse.ts
 models/BestellWizardConfirmOrderRequestRequest.ts
 models/BestellWizardGrowingPeriodChoice.ts
 models/BestellWizardImages.ts
@@ -79,7 +78,7 @@ models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
 models/CollectAssociationDepositRequestRequest.ts
-models/ConfirmSubscriptionChangesRequestRequest.ts
+models/ConfirmMemberChangesRequestRequest.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
 models/CopyWeekSettingsRequestRequest.ts
@@ -161,10 +160,12 @@ models/MailingListSubscribeExternalRecipientRequestRequest.ts
 models/MailingListSubscribeInternalRecipientRequestRequest.ts
 models/MailingListTemplate.ts
 models/MailingListTemplateUpdateRequestRequest.ts
+models/MailingListUnsubscribeRecipientRequestRequest.ts
 models/MandateReferencePreviewResponse.ts
 models/Member.ts
 models/MemberAssociationMembershipDetails.ts
 models/MemberBankDataResponse.ts
+models/MemberChangesSelectionRequest.ts
 models/MemberCredit.ts
 models/MemberCreditCreateRequest.ts
 models/MemberCreditSettleRequest.ts
@@ -190,7 +191,7 @@ models/MemberMailingListDataResponse.ts
 models/MemberNeedingBankingData.ts
 models/MemberPaymentRhythm.ts
 models/MemberPaymentRhythmData.ts
-models/MemberProfileCapacityCheckRequestRequest.ts
+models/MemberPickupLocationChangeDate.ts
 models/MemberProfilePersonalDataResponse.ts
 models/MemberSolidarityContributionsResponse.ts
 models/MemberSubscriptionData.ts
@@ -213,7 +214,6 @@ models/PaginatedGroupedEmailDispatchList.ts
 models/PaginatedPaymentExportExclusionPeriodOverviewList.ts
 models/PaginatedPaymentTransactionList.ts
 models/PaginatedStoredUploadList.ts
-models/PaginatedTemporaryUploadList.ts
 models/PaginatedWaitingListEntryDetailsList.ts
 models/PatchedAssociationMembershipTypePriceRequest.ts
 models/PatchedAssociationMembershipTypeRequest.ts
@@ -242,7 +242,6 @@ models/PatchedSaveExtendedProductTypeRequest.ts
 models/PatchedStaticSegmentRecipientRequest.ts
 models/PatchedStaticSegmentRequest.ts
 models/PatchedStoredUploadRequest.ts
-models/PatchedTemporaryUploadRequest.ts
 models/PatchedUpdateMemberBankDataRequestRequest.ts
 models/PatchedWaitingListEntryRequest.ts
 models/Payment.ts
@@ -309,6 +308,7 @@ models/PublicWaitingListEntryExistingMemberCreateRequest.ts
 models/PublicWaitingListProductWish.ts
 models/RecipientRequest.ts
 models/RenewalCancellationStatusEnum.ts
+models/RevokeMemberChangesRequestRequest.ts
 models/RhythmEnum.ts
 models/SaveExtendedProductTypeRequest.ts
 models/SegmentData.ts
@@ -358,8 +358,6 @@ models/SubscriptionTrialChangeRequestRequest.ts
 models/TapirmailApiSegmentCombineCreate200Response.ts
 models/TapirmailApiSegmentCombineCreate200ResponseRecipientsInner.ts
 models/TemplateTypeEnum.ts
-models/TemporaryUpload.ts
-models/TemporaryUploadRequest.ts
 models/ToggleBreadRequestRequest.ts
 models/ToggleBreadResponse.ts
 models/TotalCapacitySourceEnum.ts
@@ -374,12 +372,12 @@ models/UnverifiedMembersResponse.ts
 models/UpdateMemberSolidarityContributionRequestRequest.ts
 models/UpdateMemberSolidarityContributionResponse.ts
 models/UpdateSubscriptionsRequestRequest.ts
-models/UploadTypeEnum.ts
 models/UsedJokerInGrowingPeriod.ts
 models/WaitingListEntry.ts
 models/WaitingListEntryDetails.ts
 models/WaitingListEntryRequest.ts
 models/WaitingListEntryUpdateRequest.ts
+models/WaitingListLegalStatus.ts
 models/WaitingListPickupLocationWish.ts
 models/WaitingListProductWish.ts
 models/WeekSettingsSource.ts

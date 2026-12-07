@@ -675,7 +675,7 @@ class PickupLocationsByDeliveryDayView(APIView):
         )
         pickup_locations = (
             PublicPickupLocationProvider.get_pickup_locations_available_for_members(
-                cache=cache
+                cache=cache, include_hidden_in_bestell_wizard=True
             ).filter(id__in=pickup_location_ids)
         )
 

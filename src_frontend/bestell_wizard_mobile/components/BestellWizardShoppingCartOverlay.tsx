@@ -1,6 +1,4 @@
 import React, { useEffect } from "react";
-import "../../../tapir/core/static/core/bootstrap/5.3.8/css/bootstrap.min.css";
-import "../../../tapir/core/static/core/css/base.css";
 import {
   AssociationMembershipType,
   BestellWizardGrowingPeriodChoice,
@@ -12,13 +10,14 @@ import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardS
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { doesProductBelongsToProductType } from "../../bestell_wizard/utils/doesProductBelongToProductType.ts";
 import { isProductTypeOrdered } from "../../bestell_wizard/utils/isProductTypeOrdered.ts";
+import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { Step } from "../types/Step.ts";
-import { BUTTON_VARIANT } from "../utils/BUTTON_VARIANT.ts";
 import { getAssociationMembershipTypeMonthlyPriceFormatted } from "../utils/getAssociationMembershipTypeMonthlyPriceFormatted.ts";
+import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
+import { getPhase } from "../utils/getPhase.ts";
 import { getTotalPriceForProductType } from "../utils/getTotalPriceForProductType.ts";
-import { getVisibleAssociationMembershipTypes } from "../utils/getVisibleAssociationMembershipTypes.ts";
 
 interface BestellWizardShoppingCartOverlayProps {
   settings: BestellWizardSettings;
@@ -37,6 +36,7 @@ interface BestellWizardShoppingCartOverlayProps {
   contractStartDate: Date | undefined;
   selectedGrowingPeriod: BestellWizardGrowingPeriodChoice | undefined;
   setCurrentStep: (step: Step) => void;
+  investingMembership?: boolean;
 }
 
 const BestellWizardShoppingCartOverlay: React.FC<
@@ -58,6 +58,7 @@ const BestellWizardShoppingCartOverlay: React.FC<
   contractStartDate,
   selectedGrowingPeriod,
   setCurrentStep,
+  investingMembership = false,
 }) => {
   useEffect(() => {
     if (!showOverlay) return;
@@ -68,20 +69,31 @@ const BestellWizardShoppingCartOverlay: React.FC<
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [showOverlay, onHide]);
 
+  const isOrderSent = getPhase(currentStep) === "confirmation";
+
   function canEditProductTypeOrder(productType: PublicProductType) {
     return (
+      !isOrderSent &&
       steps.indexOf(`${productType.id!}_intro`) < steps.indexOf(currentStep)
     );
   }
 
   function canEditCoopShares() {
-    return steps.indexOf("6b_coop_shares") < steps.indexOf(currentStep);
+    return (
+      !isOrderSent &&
+      steps.indexOf("6b_coop_shares") < steps.indexOf(currentStep)
+    );
   }
 
   function canEditAssociationMembership() {
+    if (isOrderSent) {
+      return false;
+    }
     if (
-      getVisibleAssociationMembershipTypes(settings.associationMembershipTypes)
-        .length <= 1
+      getDisplayedAssociationMembershipTypes(
+        settings.associationMembershipTypes,
+        investingMembership,
+      ).length <= 1
     ) {
       return false;
     }
@@ -247,7 +259,7 @@ const BestellWizardShoppingCartOverlay: React.FC<
           )}
           {showPickupLocations && (
             <li>
-              <span>Verteilstation</span>
+              <span>{settings.strings.pickupLocationLabel}</span>
               {selectedPickupLocations.length === 0 ? (
                 <ul>
                   <li>Nicht ausgewählt</li>
@@ -282,7 +294,7 @@ const BestellWizardShoppingCartOverlay: React.FC<
                     <TapirButton
                       variant={BUTTON_VARIANT}
                       size={"sm"}
-                      text={"Anteile anpassen"}
+                      text={"Mitgliedschaft anpassen"}
                       icon={"edit"}
                       onClick={() => {
                         setCurrentStep("6b_coop_shares");

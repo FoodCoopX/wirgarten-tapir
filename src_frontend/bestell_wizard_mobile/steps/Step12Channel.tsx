@@ -1,6 +1,6 @@
 import React from "react";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import TapirCheckbox from "../components/TapirCheckbox.tsx";
 
 interface Step12ChannelProps {
@@ -10,6 +10,7 @@ interface Step12ChannelProps {
   setSelectedDistributionChannels: (set: Set<string>) => void;
   confirmOrder: (() => void) | undefined;
   confirmOrderLoading: boolean;
+  isWaitingListOnly: boolean;
   stepActive: boolean;
 }
 
@@ -20,6 +21,7 @@ const Step12Channel: React.FC<Step12ChannelProps> = ({
   setSelectedDistributionChannels,
   confirmOrder,
   confirmOrderLoading,
+  isWaitingListOnly,
   stepActive,
 }) => {
   function updateSelection(channel: string, selected: boolean) {
@@ -51,6 +53,7 @@ const Step12Channel: React.FC<Step12ChannelProps> = ({
       <NextStepButton
         onClick={confirmOrder ?? goToNextStep}
         isOrderStep={!settings.feedbackStepEnabled}
+        isWaitingListOnly={isWaitingListOnly}
         loading={confirmOrderLoading}
         stepActive={stepActive}
       />

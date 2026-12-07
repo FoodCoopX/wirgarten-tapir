@@ -20,7 +20,6 @@ from tapir.wirgarten.views.member.details.actions import (
 from tapir.wirgarten.views.member.details.member_details import MemberDetailView
 from tapir.wirgarten.views.member.details.modals import (
     get_cancellation_reason_form,
-    get_coop_shares_waiting_list_form,
     get_renew_contracts_form,
 )
 from tapir.wirgarten.views.member.list.actions import (
@@ -102,11 +101,6 @@ urlpatterns = [
         "admin/contract_updates",
         ContractUpdatesView.as_view(),
         name="contract_updates",
-    ),
-    path(
-        "register/waitlist/cs",
-        get_coop_shares_waiting_list_form,
-        name="waitlist_coopshares",
     ),
     path("members", MemberListView.as_view(), name="member_list"),
     path("members/create", get_member_personal_data_create_form, name="member_create"),

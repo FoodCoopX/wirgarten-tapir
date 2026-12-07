@@ -5,6 +5,7 @@ import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import AssociationMembershipTypeSupportingMembershipField from "./AssociationMembershipTypeSupportingMembershipField.tsx";
 
 interface AssociationMembershipTypeEditModalProps {
   show: boolean;
@@ -12,17 +13,26 @@ interface AssociationMembershipTypeEditModalProps {
   onEdited: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   membershipType: AssociationMembershipType;
+  otherSupportingMembershipTypeName?: string;
 }
 
 const AssociationMembershipTypeEditModal: React.FC<
   AssociationMembershipTypeEditModalProps
-> = ({ onEdited, onHide, show, setToastDatas, membershipType }) => {
+> = ({
+  onEdited,
+  onHide,
+  show,
+  setToastDatas,
+  membershipType,
+  otherSupportingMembershipTypeName,
+}) => {
   const api = useApi(AssociationsApi);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [order, setOrder] = useState(1);
   const [hiddenInBestellWizard, setHiddenInBestellWizard] = useState(false);
+  const [isSupportingMembership, setIsSupportingMembership] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -30,6 +40,7 @@ const AssociationMembershipTypeEditModal: React.FC<
     setOrder(membershipType.orderInBestellWizard);
     setDescription(membershipType.descriptionInBestellWizard);
     setHiddenInBestellWizard(membershipType.hiddenInBestellWizard!);
+    setIsSupportingMembership(membershipType.isSupportingMembership ?? false);
   }, [membershipType]);
 
   function onSave() {
@@ -51,6 +62,7 @@ const AssociationMembershipTypeEditModal: React.FC<
           descriptionInBestellWizard: description,
           orderInBestellWizard: order,
           hiddenInBestellWizard: hiddenInBestellWizard,
+          isSupportingMembership: isSupportingMembership,
         },
       })
       .then(onEdited)
@@ -128,6 +140,13 @@ const AssociationMembershipTypeEditModal: React.FC<
               Mitgliederliste verteilt werden .
             </Form.Text>
           </Form.Group>
+          <AssociationMembershipTypeSupportingMembershipField
+            checked={isSupportingMembership}
+            onChange={setIsSupportingMembership}
+            otherSupportingMembershipTypeName={
+              otherSupportingMembershipTypeName
+            }
+          />
         </Form>
       </Modal.Body>
       <Modal.Footer>

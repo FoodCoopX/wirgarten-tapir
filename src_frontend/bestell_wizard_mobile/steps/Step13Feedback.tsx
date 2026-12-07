@@ -1,8 +1,8 @@
 import React from "react";
 import { Form } from "react-bootstrap";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import { getHtmlDescription } from "../../utils/getHtmlDescription.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
 
 interface Step13FeedbackProps {
   settings: BestellWizardSettings;
@@ -11,6 +11,7 @@ interface Step13FeedbackProps {
   confirmOrderLoading: boolean;
   feedback: string;
   setFeedback: (value: string) => void;
+  isWaitingListOnly: boolean;
   stepActive: boolean;
 }
 
@@ -21,6 +22,7 @@ const Step13Feedback: React.FC<Step13FeedbackProps> = ({
   confirmOrderLoading,
   feedback,
   setFeedback,
+  isWaitingListOnly,
   stepActive,
 }) => {
   return (
@@ -42,6 +44,7 @@ const Step13Feedback: React.FC<Step13FeedbackProps> = ({
       <NextStepButton
         onClick={confirmOrder ?? goToNextStep}
         isOrderStep={true}
+        isWaitingListOnly={isWaitingListOnly}
         loading={confirmOrderLoading}
         stepActive={stepActive}
       />

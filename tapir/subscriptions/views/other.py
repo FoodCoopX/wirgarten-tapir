@@ -15,12 +15,11 @@ from tapir.log.util import freeze_for_log
 from tapir.pickup_locations.services.basket_size_capacities_service import (
     BasketSizeCapacitiesService,
 )
-from tapir.products.services.product_name_validator import ProductNameValidator
 from tapir.products.serializers import (
     ExtendedProductSerializer,
-    PublicProductTypeSerializer,
     ProductSerializer,
 )
+from tapir.products.services.product_name_validator import ProductNameValidator
 from tapir.solidarity_contribution.services.solidarity_validator import (
     SolidarityValidator,
 )
@@ -47,7 +46,6 @@ from tapir.subscriptions.services.subscription_date_change_applier import (
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
     Product,
-    ProductType,
     Subscription,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -155,12 +153,6 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
     queryset = Product.objects.select_related("type")
     serializer_class = ProductSerializer
-
-
-class PublicProductTypeViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = []
-    queryset = ProductType.objects.all()
-    serializer_class = PublicProductTypeSerializer
 
 
 class SubscriptionViewSet(viewsets.ReadOnlyModelViewSet):

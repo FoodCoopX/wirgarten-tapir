@@ -9,6 +9,7 @@ import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import SubscriptionManagementExternalCard from "./SubscriptionManagementExternalCard.tsx";
 import SubscriptionManagementExtraCard from "./SubscriptionManagementExtraCard.tsx";
+import SubscriptionManagementMailCategoriesCard from "./SubscriptionManagementMailCategoriesCard.tsx";
 
 type Removal = "extra" | "external";
 
@@ -83,7 +84,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
     if (pendingRemoval === "extra") {
       runAndReload(
         api.coreApiSubscriptionManagementExtraDestroy({ token: token }),
-        "Fehler beim Entfernen der zusätzlichen Adresse",
+        "Fehler beim Entfernen der zusätzlichen E-Mail-Adresse",
       );
     } else {
       runAndReload(
@@ -173,12 +174,11 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
         {hasNothingToManage && (
           <p>Für diese Adresse gibt es nichts zu verwalten.</p>
         )}
+
         {data.extra && (
           <SubscriptionManagementExtraCard
             extra={data.extra}
-            saving={saving}
             alsoExternal={data.external !== null}
-            onSave={onSaveExtraCategories}
             onRemove={() => setPendingRemoval("extra")}
           />
         )}
@@ -186,8 +186,16 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
           <SubscriptionManagementExternalCard
             external={data.external}
             saving={saving}
+            extraMemberFirstName={data.extra?.memberFirstName}
             onSave={onSaveExternal}
             onRemove={() => setPendingRemoval("external")}
+          />
+        )}
+        {data.extra && (data.extra.categories ?? []).length > 0 && (
+          <SubscriptionManagementMailCategoriesCard
+            extra={data.extra}
+            saving={false}
+            onSave={onSaveExtraCategories}
           />
         )}
         {buildMailingListsCard()}

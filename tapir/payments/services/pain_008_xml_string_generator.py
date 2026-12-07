@@ -1,5 +1,6 @@
 import datetime
 import functools
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -13,7 +14,13 @@ from unidecode import unidecode
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.models import ID_LENGTH
 from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.payments.services.month_payment_builder_utils import MonthPaymentBuilderUtils
+from tapir.payments.services.payment_parameter_validator import (
+    PaymentParameterValidator,
+)
 from tapir.payments.services.payment_export_intended_use_builder import (
     PaymentExportIntendedUseBuilder,
 )
@@ -45,6 +52,12 @@ class Pain008XmlStringGenerator:
 
     namespace = "urn:iso:std:iso:20022:tech:xsd:pain.008.001.08"
     NOT_PROVIDED = "NOTPROVIDED"
+    # EPC character set for SEPA texts (EPC131-08 Implementation Guidelines, section 1.4)
+    FORBIDDEN_TEXT_CHARACTERS = re.compile(r"[^A-Za-z0-9/\-?:().,'+ ]")
+    MAX_NAME_LENGTH = 70
+    # EPC131-08 Implementation Guidelines, section 1.5.3
+    MANDATE_REFERENCE_PATTERN = re.compile(r"[A-Za-z0-9+?/\-:().,' ]{1,35}")
+    MIN_AMOUNT = Decimal("0.01")
 
     @classmethod
     def build_xml_string(
@@ -85,36 +98,33 @@ class Pain008XmlStringGenerator:
         if len(errors) > 0:
             raise Pain008XmlGlobalException(", ".join(errors))
 
-        document_as_bytes = etree.tostring(
+        return etree.tostring(
             document, pretty_print=True, xml_declaration=True, encoding="UTF-8"
         )
-        document_as_string = document_as_bytes.decode()
-        document_as_string = cls.replace_special_characters(document_as_string)
-        return document_as_string.encode()
 
     @classmethod
-    def replace_special_characters(cls, document_as_string: str):
+    def sanitize_text(cls, text: str) -> str:
         # Unidecode converts ö to o, not oe, so we convert german characters first.
         replacements = {
             "Ö": "Oe",
             "ö": "oe",
-            "Ä": "ae",
+            "Ä": "Ae",
             "ä": "ae",
-            "Ü": "ue",
+            "Ü": "Ue",
             "ü": "ue",
-            "&amp;": "und",
             "&": "und",
         }
-        updated_string = document_as_string
+        updated_string = text
         for before, after in replacements.items():
             updated_string = updated_string.replace(before, after)
 
         updated_string = unidecode(updated_string)
-        updated_string = " ".join(
-            updated_string.split()
-        )  # Replaces all whitespaces with spaces
+        updated_string = cls.FORBIDDEN_TEXT_CHARACTERS.sub(" ", updated_string)
+        return " ".join(updated_string.split())
 
-        return updated_string
+    @classmethod
+    def sanitize_name(cls, name: str) -> str:
+        return cls.sanitize_text(name)[: cls.MAX_NAME_LENGTH].rstrip()
 
     @classmethod
     def validate_single_payment(
@@ -129,7 +139,7 @@ class Pain008XmlStringGenerator:
                 f"Mitglied {member_display_name} hat kein IBAN"
             )
         try:
-            IBANValidator()(member.iban)
+            IBANValidator()(AccountIdentifierNormalizer.normalize(member.iban))
         except ValidationError as error:
             error_message = " ".join(error.messages)
             raise Pain008XmlSinglePaymentException(
@@ -145,9 +155,16 @@ class Pain008XmlStringGenerator:
                 f"Mitglied {member_display_name} hat das SEPA-Verfahren nicht zugestimmt"
             )
 
-        if payment.amount < Decimal(0):
+        if payment.amount < cls.MIN_AMOUNT:
             raise Pain008XmlSinglePaymentException(
-                f"Die Zahlung für {member_display_name} beträgt weniger als 0€"
+                f"Die Zahlung für {member_display_name} beträgt weniger als 0,01€"
+            )
+
+        if not cls.is_mandate_reference_valid(payment.mandate_ref.ref):
+            raise Pain008XmlSinglePaymentException(
+                f"Mitglied {member_display_name}: Die Mandatsreferenz '{payment.mandate_ref.ref}' ist ungültig. "
+                f"Erlaubt sind bis zu 35 Zeichen aus a-z, A-Z, 0-9, Leerzeichen und / - ? : ( ) . , ' +, "
+                f"ohne / am Anfang oder Ende und ohne //."
             )
 
         try:
@@ -162,6 +179,15 @@ class Pain008XmlStringGenerator:
             raise Pain008XmlSinglePaymentException(
                 f"Error when building XML for payment: {payment}: {error}"
             )
+
+    @classmethod
+    def is_mandate_reference_valid(cls, mandate_reference: str) -> bool:
+        return (
+            cls.MANDATE_REFERENCE_PATTERN.fullmatch(mandate_reference) is not None
+            and not mandate_reference.startswith("/")
+            and not mandate_reference.endswith("/")
+            and "//" not in mandate_reference
+        )
 
     @classmethod
     def _build_payments(
@@ -230,21 +256,25 @@ class Pain008XmlStringGenerator:
 
         debitor = cls._append_element(direct_debit_transaction_info, "Dbtr")
         debitor_name = cls._append_element(debitor, "Nm")
-        debitor_name.text = f"{payment.mandate_ref.member.first_name} {payment.mandate_ref.member.last_name}"
+        debitor_name.text = cls.sanitize_name(payment.mandate_ref.member.account_owner)
 
         debitor_account = cls._append_element(direct_debit_transaction_info, "DbtrAcct")
         debitor_account_id = cls._append_element(debitor_account, "Id")
         debitor_iban = cls._append_element(debitor_account_id, "IBAN")
-        debitor_iban.text = payment.mandate_ref.member.iban
+        debitor_iban.text = AccountIdentifierNormalizer.normalize(
+            payment.mandate_ref.member.iban
+        )
 
         remittance_information = cls._append_element(
             direct_debit_transaction_info, "RmtInf"
         )
         unstructured = cls._append_element(remittance_information, "Ustrd")
-        unstructured.text = PaymentExportIntendedUseBuilder.build_intended_use(
-            payment=payment,
-            is_contracts=payment.type != PAYMENT_TYPE_COOP_SHARES,
-            cache=cache,
+        unstructured.text = cls.sanitize_text(
+            PaymentExportIntendedUseBuilder.build_intended_use(
+                payment=payment,
+                is_contracts=payment.type != PAYMENT_TYPE_COOP_SHARES,
+                cache=cache,
+            )
         )
 
     @classmethod
@@ -289,18 +319,20 @@ class Pain008XmlStringGenerator:
 
         creditor = cls._append_element(payments_container, "Cdtr")
         creditor_name = cls._append_element(creditor, "Nm")
-        creditor_name.text = get_parameter_value(
-            key=ParameterKeys.SITE_NAME, cache=cache
+        creditor_name.text = cls.sanitize_name(
+            get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
         )
 
         creditor_account = cls._append_element(payments_container, "CdtrAcct")
         creditor_id = cls._append_element(creditor_account, "Id")
         creditor_iban = cls._append_element(creditor_id, "IBAN")
-        creditor_iban.text = get_parameter_value(
-            key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, cache=cache
-        ).replace(" ", "")
+        creditor_iban.text = AccountIdentifierNormalizer.normalize(
+            get_parameter_value(
+                key=ParameterKeys.PAYMENT_ORGANISATION_IBAN, cache=cache
+            )
+        )
 
-        if len(creditor_iban.text.strip()) == 0:
+        if len(creditor_iban.text) == 0:
             raise Pain008XmlGlobalException(
                 "Der Parameter 'IBAN der Organisation' muss in der Konfig gesetzt werden"
             )
@@ -309,10 +341,9 @@ class Pain008XmlStringGenerator:
         financial_institution_id_container = cls._append_element(
             creditor_agent, "FinInstnId"
         )
-        bic = get_parameter_value(
-            key=ParameterKeys.PAYMENT_ORGANISATION_BIC, cache=cache
+        bic = AccountIdentifierNormalizer.normalize(
+            get_parameter_value(key=ParameterKeys.PAYMENT_ORGANISATION_BIC, cache=cache)
         )
-        bic = bic.strip()
         if bic == "":
             financial_institution_other = cls._append_element(
                 financial_institution_id_container, "Othr"
@@ -346,6 +377,11 @@ class Pain008XmlStringGenerator:
             raise Pain008XmlGlobalException(
                 "Der Parameter 'Gläubiger-Identifikationsnummer' muss in der Konfig gesetzt werden"
             )
+        if not PaymentParameterValidator.is_creditor_identifier_valid(creditor_id.text):
+            raise Pain008XmlGlobalException(
+                f"Der Parameter 'Gläubiger-Identifikationsnummer' in der Konfig ist ungültig: '{creditor_id.text}'. "
+                f"Erwartet wird z.B. 'DE98ZZZ09999999999', ohne Leerzeichen."
+            )
         creditor_scheme_name = cls._append_element(creditor_other, "SchmeNm")
         creditor_scheme_proprietary = cls._append_element(creditor_scheme_name, "Prtry")
         creditor_scheme_proprietary.text = "SEPA"
@@ -370,14 +406,20 @@ class Pain008XmlStringGenerator:
 
         initiator = cls._append_element(header, "InitgPty")
         name = cls._append_element(initiator, "Nm")
-        name.text = get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
+        name.text = cls.sanitize_name(
+            get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)
+        )
 
         return header
 
     @classmethod
     @functools.cache
     def _get_schema(cls) -> etree.XMLSchema:
-        path = Path(__file__).with_name("pain.008.001.08.xsd")
+        # pain.008.001.08.xsd and pain.008.001.12.xsd are the generic ISO 20022 schemas.
+        # pain.008.001.08_GBIC_5.xsd is the Deutsche Kreditwirtschaft subset of pain.008.001.08 implementing
+        # the EPC rules (https://www.ebics.de/de/datenformate/ergaenzende-dokumente). It is used because
+        # banks check these rules, and every file valid against it is also valid against the ISO schema.
+        path = Path(__file__).with_name("pain.008.001.08_GBIC_5.xsd")
         with path.open("rb") as file:
             schema_root = etree.XML(file.read())
 

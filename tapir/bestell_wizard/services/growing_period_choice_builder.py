@@ -60,7 +60,9 @@ class GrowingPeriodChoiceBuilder:
             product_ids_that_are_already_at_capacity=product_ids_without_free_capacity,
             pickup_locations=list(
                 PublicPickupLocationProvider.get_pickup_locations_available_for_members(
-                    cache=cache, reference_date=contract_start_date
+                    cache=cache,
+                    include_hidden_in_bestell_wizard=False,
+                    reference_date=contract_start_date,
                 )
             ),
             solidarity_contribution_minimum=SolidarityValidator.get_solidarity_contribution_minimum(

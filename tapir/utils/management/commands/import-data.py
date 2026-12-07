@@ -18,6 +18,9 @@ from tapir.utils.services.association_deposit_importer import (
     AssociationDepositImporter,
 )
 from tapir.deliveries.models import Joker
+from tapir.mail.services.media_library_uploader_releaser import (
+    MediaLibraryUploaderReleaser,
+)
 from tapir.payments.config import ONE_OFF_TRANSACTION_TYPES
 from tapir.payments.models import MemberCredit
 from tapir.solidarity_contribution.models import SolidarityContribution
@@ -28,8 +31,6 @@ from tapir.utils.config import (
 )
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.models import (
-    CoopSharesImportedLogEntry,
-    CoopSharesImportUpdatedLogEntry,
     SubscriptionImportedLogEntry,
     SubscriptionImportUpdatedLogEntry,
 )
@@ -98,7 +99,7 @@ class Command(BaseCommand):
             "related data, then exits without importing anything. "
             "The deletion is not done in a transaction and can't be undone.\n"
             "--delete-all on the other hand only deletes the data related to the given --type "
-            "(members: same as --reset-all, shares: share transactions, subscriptions: subscriptions and "
+            "(members: same as --reset-all, shares: share transactions and share payments, subscriptions: subscriptions and "
             "non-share payments), inside the same transaction as the import, then runs the import. "
             "It can be combined with --dry-run."
         )
@@ -134,6 +135,7 @@ class Command(BaseCommand):
             Joker.objects.all().delete()
             for member in Member.objects.all():
                 KeycloakUserDeleteService.delete_user_if_exists(user=member)
+                MediaLibraryUploaderReleaser.release_uploads_of_user(user=member)
                 member.delete()
             return
 
@@ -209,13 +211,13 @@ class Command(BaseCommand):
                                 KeycloakUserDeleteService.delete_user_if_exists(
                                     user=member
                                 )
+                            MediaLibraryUploaderReleaser.release_uploads_of_user(
+                                user=member
+                            )
                             member.delete()
 
                     if import_type == "shares":
-                        TransferCoopSharesLogEntry.objects.all().delete()
-                        CoopSharesImportedLogEntry.objects.all().delete()
-                        CoopSharesImportUpdatedLogEntry.objects.all().delete()
-                        CoopShareTransaction.objects.all().delete()
+                        ShareImporter.delete_all()
 
                     if import_type == "subscriptions":
                         SubscriptionChangeLogEntry.objects.all().delete()

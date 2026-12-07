@@ -16,6 +16,7 @@ from tapir.products.serializers import (
     ProductTypeSerializer,
     ProductSerializer,
 )
+from tapir.solidarity_contribution.serializers import SolidarityContributionSerializer
 from tapir.subscriptions.config import NOTICE_PERIOD_UNIT_OPTIONS
 from tapir.subscriptions.services.renewal_cancellation_status_provider import (
     RenewalCancellationStatusProvider,
@@ -116,10 +117,12 @@ class MemberDataToConfirmSerializer(serializers.Serializer):
     subscription_cancellations = SubscriptionSerializer(many=True)
     subscription_creations = SubscriptionSerializer(many=True)
     subscription_changes = SubscriptionChangeSerializer(many=True)
-    subscriptions_deleted = SubscriptionChangeLogEntrySerializer(many=True)
+    subscription_deletions = SubscriptionChangeLogEntrySerializer(many=True)
     show_warning = serializers.BooleanField()
     cancellation_types = serializers.ListField(child=serializers.CharField())
     share_purchases = CoopShareTransactionSerializer(many=True)
+    solidarity_contributions = SolidarityContributionSerializer(many=True)
+    fingerprint = serializers.CharField()
 
 
 class OrderConfirmationResponseSerializer(serializers.Serializer):
@@ -186,11 +189,6 @@ class UpdateSubscriptionsRequestSerializer(serializers.Serializer):
     delivery_address = DeliveryAddressSerializer(required=False)
 
 
-class MemberProfileCapacityCheckRequestSerializer(serializers.Serializer):
-    member_id = serializers.CharField()
-    shopping_cart = serializers.DictField(child=serializers.IntegerField())
-
-
 class CancelSubscriptionsRequestSerializer(serializers.Serializer):
     member_id = serializers.CharField()
     product_ids = serializers.ListField(child=serializers.CharField(), required=False)
@@ -207,6 +205,9 @@ class MemberSubscriptionDataSerializer(serializers.Serializer):
     product_types = PublicProductTypeSerializer(many=True)
     subscriptions = PublicSubscriptionSerializer(many=True)
     bestell_wizard_url_template = serializers.URLField()
+    is_supporting_member_at_next_contract_start = serializers.BooleanField()
+    next_contract_start_date = serializers.DateField(allow_null=True)
+    next_non_supporting_membership_start_date = serializers.DateField(allow_null=True)
 
 
 class SubscriptionDateChangeRequestSerializer(serializers.Serializer):
@@ -229,11 +230,18 @@ class ConvertWeekToDateForSubscriptionChangeResponseSerializer(serializers.Seria
     error = serializers.CharField(allow_null=True)
 
 
-class ConfirmSubscriptionChangesRequestSerializer(serializers.Serializer):
-    confirm_cancellation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_creation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_purchase_ids = serializers.ListField(child=serializers.CharField())
-    confirm_deletion_ids = serializers.ListField(child=serializers.IntegerField())
+class MemberChangesSelectionSerializer(serializers.Serializer):
+    member_id = serializers.CharField()
+    fingerprint = serializers.CharField()
+
+
+class ConfirmMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+
+
+class RevokeMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+    put_on_waiting_list = serializers.BooleanField()
 
 
 class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):

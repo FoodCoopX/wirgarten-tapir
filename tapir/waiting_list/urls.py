@@ -26,9 +26,9 @@ urlpatterns = [
         name="categories",
     ),
     path(
-        "api/show_coop_content",
-        views.WaitingListShowsCoopContentView.as_view(),
-        name="show_coop_content",
+        "api/legal_status",
+        views.WaitingListLegalStatusView.as_view(),
+        name="legal_status",
     ),
     path(
         "api/waiting_list_create_entry_existing_member",

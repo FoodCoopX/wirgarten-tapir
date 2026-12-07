@@ -2,6 +2,9 @@ import datetime
 from decimal import Decimal
 
 from keycloak import KeycloakPutError
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.mail.models import MailCategory, MailCategoryMode
 from tapir.mail.services.external_recipient_manager import ExternalRecipientManager
 
@@ -243,6 +246,7 @@ class BestellWizardOrderFulfiller:
             is_student=is_student,
             username=personal_data["email"]
         )
+        member.iban = AccountIdentifierNormalizer.normalize(member.iban)
         MemberDeliveryAddressSetter.apply_delivery_address_input(
             target=member, delivery_address_input=delivery_address_input
         )
@@ -336,6 +340,7 @@ class BestellWizardOrderFulfiller:
             change_date=contract_start_date,
             cache=cache,
             amount=Decimal(str(contribution)),
+            admin_confirmed=None,
             actor=actor,
         )
 

@@ -6,6 +6,7 @@ from tapir.mail.models import (
     ReleaseStatus,
 )
 from tapir.mail.triggers.transactional_trigger import TransactionalTrigger
+from tapir.wirgarten.tapirmail import Segments
 
 EMPTY_MJML = "<mjml><mj-head></mj-head><mj-body></mj-body></mjml>"
 
@@ -44,4 +45,5 @@ class MailTriggerGenerator:
                 }
             ],
             layout_enabled=layout_enabled,
+            dynamic_segments_additive=[Segments.ALL_USERS],
         )

@@ -1,7 +1,16 @@
+from tapir.subscriptions.services.unconfirmed_changes_provider import (
+    MemberPendingChanges,
+)
+from tapir.subscriptions.views.confirmations import (
+    MemberDataToConfirmApiView,
+    ProductTypeSubscriptionChange,
+)
+from tapir.wirgarten.tests.factories import (
+    ProductTypeFactory,
+    SubscriptionFactory,
+    MemberFactory,
+)
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
-
-from tapir.subscriptions.views.confirmations import MemberDataToConfirmApiView
-from tapir.wirgarten.tests.factories import ProductTypeFactory, SubscriptionFactory
 
 
 class TestClassifyChanges(TapirUnitTest):
@@ -9,60 +18,54 @@ class TestClassifyChanges(TapirUnitTest):
         self,
     ):
         subscription = SubscriptionFactory.build()
-        changes_by_product_type = {
-            ProductTypeFactory.build(): {
-                "creations": [subscription],
-                "cancellations": [],
-            }
-        }
+        pending_changes = MemberPendingChanges(
+            member=MemberFactory.build(), subscription_creations=[subscription]
+        )
 
-        result = MemberDataToConfirmApiView.classify_changes(changes_by_product_type)
+        result = MemberDataToConfirmApiView._classify_changes(pending_changes)
 
-        self.assertEqual([], result["cancellations"])
-        self.assertEqual([], result["changes"])
-        self.assertEqual([subscription], result["creations"])
+        self.assertEqual([], result.cancellations)
+        self.assertEqual([], result.changes)
+        self.assertEqual([subscription], result.creations)
 
-    def test_classifyChanges_productTypeSameOnlyCancellations_allChangesAddedToCancellations(
+    def test_classifyChanges_productTypeHasOnlyCancellations_allChangesAddedToCancellations(
         self,
     ):
         subscription = SubscriptionFactory.build()
-        changes_by_product_type = {
-            ProductTypeFactory.build(): {
-                "creations": [],
-                "cancellations": [subscription],
-            }
-        }
+        pending_changes = MemberPendingChanges(
+            member=MemberFactory.build(), subscription_cancellations=[subscription]
+        )
 
-        result = MemberDataToConfirmApiView.classify_changes(changes_by_product_type)
+        result = MemberDataToConfirmApiView._classify_changes(pending_changes)
 
-        self.assertEqual([subscription], result["cancellations"])
-        self.assertEqual([], result["changes"])
-        self.assertEqual([], result["creations"])
+        self.assertEqual([subscription], result.cancellations)
+        self.assertEqual([], result.changes)
+        self.assertEqual([], result.creations)
 
     def test_classifyChanges_productTypeHasBothCreationsAndCancellations_allChangesAddedToChanges(
         self,
     ):
-        subscription_1 = SubscriptionFactory.build()
-        subscription_2 = SubscriptionFactory.build()
         product_type = ProductTypeFactory.build()
-        changes_by_product_type = {
-            product_type: {
-                "creations": [subscription_1],
-                "cancellations": [subscription_2],
-            }
-        }
+        creation = SubscriptionFactory.build(product__type=product_type)
+        cancellation = SubscriptionFactory.build(product__type=product_type)
+        other_type_creation = SubscriptionFactory.build()
+        pending_changes = MemberPendingChanges(
+            member=MemberFactory.build(),
+            subscription_creations=[creation, other_type_creation],
+            subscription_cancellations=[cancellation],
+        )
 
-        result = MemberDataToConfirmApiView.classify_changes(changes_by_product_type)
+        result = MemberDataToConfirmApiView._classify_changes(pending_changes)
 
-        self.assertEqual([], result["cancellations"])
+        self.assertEqual([], result.cancellations)
         self.assertEqual(
             [
-                {
-                    "product_type": product_type,
-                    "subscription_cancellations": [subscription_2],
-                    "subscription_creations": [subscription_1],
-                }
+                ProductTypeSubscriptionChange(
+                    product_type=product_type,
+                    subscription_cancellations=[cancellation],
+                    subscription_creations=[creation],
+                )
             ],
-            result["changes"],
+            result.changes,
         )
-        self.assertEqual([], result["creations"])
+        self.assertEqual([other_type_creation], result.creations)

@@ -31,6 +31,9 @@ DATABASES = {
         engine="tapir.jasmin_integration.db_backend" if ENABLE_JASMIN else None,
     ),
 }
+if ENABLE_JASMIN:
+    # The schema differs with Jasmin, --reuse-db must not share the test DB.
+    DATABASES["default"]["TEST"] = {"NAME": "test_tapir_jasmin"}
 
 
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default="redis://redis:6379")
@@ -89,7 +92,7 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": celery.schedules.crontab(hour="2", minute="10"),
     },
     "automatic_confirmation": {
-        "task": "tapir.subscriptions.tasks.automatic_confirmation_subscriptions_and_share_purchases",
+        "task": "tapir.subscriptions.tasks.automatic_confirmation",
         "schedule": celery.schedules.crontab(hour="9", minute="30"),
     },
     "create_payments_for_this_month": {

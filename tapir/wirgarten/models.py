@@ -102,6 +102,9 @@ class PickupLocation(TapirModel):
         default=False,
     )
     is_home_delivery = models.BooleanField(_("Hauslieferung"), default=False)
+    hidden_in_bestell_wizard = models.BooleanField(
+        _("Im BestellWizard verstecken"), default=False
+    )
 
     class Meta:
         constraints = [

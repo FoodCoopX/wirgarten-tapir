@@ -18,20 +18,18 @@ import type {
   AdminSubscriptionAdditionRequest,
   AdminSubscriptionChangeMemberData,
   AdminSubscriptionChangeMemberSummary,
-  BestellWizardCapacityCheckResponse,
   CancelSubscriptionsRequestRequest,
   CancelSubscriptionsViewResponse,
   CancellationData,
-  ConfirmSubscriptionChangesRequestRequest,
+  ConfirmMemberChangesRequestRequest,
   ConvertWeekToDateForSubscriptionChangeResponse,
   ExtendedProduct,
   MemberDataToConfirm,
-  MemberProfileCapacityCheckRequestRequest,
   MemberSubscriptionData,
   OrderConfirmationResponse,
   PatchedExtendedProductRequest,
   Product,
-  PublicProductType,
+  RevokeMemberChangesRequestRequest,
   SubscriptionDateChangeRequestRequest,
   SubscriptionDetails,
   SubscriptionPriceOverrideChangeRequestRequest,
@@ -44,20 +42,18 @@ import {
   AdminSubscriptionAdditionRequestToJSON,
   AdminSubscriptionChangeMemberDataFromJSON,
   AdminSubscriptionChangeMemberSummaryFromJSON,
-  BestellWizardCapacityCheckResponseFromJSON,
   CancelSubscriptionsRequestRequestToJSON,
   CancelSubscriptionsViewResponseFromJSON,
   CancellationDataFromJSON,
-  ConfirmSubscriptionChangesRequestRequestToJSON,
+  ConfirmMemberChangesRequestRequestToJSON,
   ConvertWeekToDateForSubscriptionChangeResponseFromJSON,
   ExtendedProductFromJSON,
   MemberDataToConfirmFromJSON,
-  MemberProfileCapacityCheckRequestRequestToJSON,
   MemberSubscriptionDataFromJSON,
   OrderConfirmationResponseFromJSON,
   PatchedExtendedProductRequestToJSON,
   ProductFromJSON,
-  PublicProductTypeFromJSON,
+  RevokeMemberChangesRequestRequestToJSON,
   SubscriptionDateChangeRequestRequestToJSON,
   SubscriptionDetailsFromJSON,
   SubscriptionPriceOverrideChangeRequestRequestToJSON,
@@ -98,8 +94,8 @@ export interface SubscriptionsApiAdminSubscriptionChangeMemberSearchListRequest 
   search?: string;
 }
 
-export interface SubscriptionsApiConfirmSubscriptionChangesCreateRequest {
-  confirmSubscriptionChangesRequestRequest: ConfirmSubscriptionChangesRequestRequest;
+export interface SubscriptionsApiConfirmMemberChangesCreateRequest {
+  confirmMemberChangesRequestRequest: ConfirmMemberChangesRequestRequest;
 }
 
 export interface SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveRequest {
@@ -120,18 +116,12 @@ export interface SubscriptionsApiExtendedProductRetrieveRequest {
   productId?: string;
 }
 
-export interface SubscriptionsApiMemberProfileCapacityCheckCreateRequest {
-  memberProfileCapacityCheckRequestRequest: MemberProfileCapacityCheckRequestRequest;
-}
-
 export interface SubscriptionsApiMemberSubscriptionDataRetrieveRequest {
   memberId?: string;
 }
 
-export interface SubscriptionsApiRevokeChangesCreateRequest {
-  coopSharePurchaseIds: Array<string>;
-  putOnWaitingList: boolean;
-  subscriptionCreationIds: Array<string>;
+export interface SubscriptionsApiRevokeMemberChangesCreateRequest {
+  revokeMemberChangesRequestRequest: RevokeMemberChangesRequestRequest;
 }
 
 export interface SubscriptionsApiSubscriptionPriceOverrideCreateRequest {
@@ -155,10 +145,6 @@ export interface SubscriptionsCancellationDataRetrieveRequest {
 }
 
 export interface SubscriptionsProductsRetrieveRequest {
-  id: string;
-}
-
-export interface SubscriptionsPublicProductTypesRetrieveRequest {
   id: string;
 }
 
@@ -658,14 +644,14 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiConfirmSubscriptionChangesCreateRaw(
-    requestParameters: SubscriptionsApiConfirmSubscriptionChangesCreateRequest,
+  async subscriptionsApiConfirmMemberChangesCreateRaw(
+    requestParameters: SubscriptionsApiConfirmMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["confirmSubscriptionChangesRequestRequest"] == null) {
+    if (requestParameters["confirmMemberChangesRequestRequest"] == null) {
       throw new runtime.RequiredError(
-        "confirmSubscriptionChangesRequestRequest",
-        'Required parameter "confirmSubscriptionChangesRequestRequest" was null or undefined when calling subscriptionsApiConfirmSubscriptionChangesCreate().',
+        "confirmMemberChangesRequestRequest",
+        'Required parameter "confirmMemberChangesRequestRequest" was null or undefined when calling subscriptionsApiConfirmMemberChangesCreate().',
       );
     }
 
@@ -691,12 +677,12 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/subscriptions/api/confirm_subscription_changes`,
+        path: `/subscriptions/api/confirm_member_changes`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: ConfirmSubscriptionChangesRequestRequestToJSON(
-          requestParameters["confirmSubscriptionChangesRequestRequest"],
+        body: ConfirmMemberChangesRequestRequestToJSON(
+          requestParameters["confirmMemberChangesRequestRequest"],
         ),
       },
       initOverrides,
@@ -711,15 +697,14 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiConfirmSubscriptionChangesCreate(
-    requestParameters: SubscriptionsApiConfirmSubscriptionChangesCreateRequest,
+  async subscriptionsApiConfirmMemberChangesCreate(
+    requestParameters: SubscriptionsApiConfirmMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
-    const response =
-      await this.subscriptionsApiConfirmSubscriptionChangesCreateRaw(
-        requestParameters,
-        initOverrides,
-      );
+    const response = await this.subscriptionsApiConfirmMemberChangesCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
     return await response.value();
   }
 
@@ -1040,71 +1025,6 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiMemberProfileCapacityCheckCreateRaw(
-    requestParameters: SubscriptionsApiMemberProfileCapacityCheckCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<BestellWizardCapacityCheckResponse>> {
-    if (requestParameters["memberProfileCapacityCheckRequestRequest"] == null) {
-      throw new runtime.RequiredError(
-        "memberProfileCapacityCheckRequestRequest",
-        'Required parameter "memberProfileCapacityCheckRequestRequest" was null or undefined when calling subscriptionsApiMemberProfileCapacityCheckCreate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/subscriptions/api/member_profile_capacity_check`,
-        method: "POST",
-        headers: headerParameters,
-        query: queryParameters,
-        body: MemberProfileCapacityCheckRequestRequestToJSON(
-          requestParameters["memberProfileCapacityCheckRequestRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      BestellWizardCapacityCheckResponseFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async subscriptionsApiMemberProfileCapacityCheckCreate(
-    requestParameters: SubscriptionsApiMemberProfileCapacityCheckCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<BestellWizardCapacityCheckResponse> {
-    const response =
-      await this.subscriptionsApiMemberProfileCapacityCheckCreateRaw(
-        requestParameters,
-        initOverrides,
-      );
-    return await response.value();
-  }
-
-  /**
-   */
   async subscriptionsApiMemberSubscriptionDataRetrieveRaw(
     requestParameters: SubscriptionsApiMemberSubscriptionDataRetrieveRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
@@ -1162,49 +1082,22 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiRevokeChangesCreateRaw(
-    requestParameters: SubscriptionsApiRevokeChangesCreateRequest,
+  async subscriptionsApiRevokeMemberChangesCreateRaw(
+    requestParameters: SubscriptionsApiRevokeMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["coopSharePurchaseIds"] == null) {
+    if (requestParameters["revokeMemberChangesRequestRequest"] == null) {
       throw new runtime.RequiredError(
-        "coopSharePurchaseIds",
-        'Required parameter "coopSharePurchaseIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["putOnWaitingList"] == null) {
-      throw new runtime.RequiredError(
-        "putOnWaitingList",
-        'Required parameter "putOnWaitingList" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
-      );
-    }
-
-    if (requestParameters["subscriptionCreationIds"] == null) {
-      throw new runtime.RequiredError(
-        "subscriptionCreationIds",
-        'Required parameter "subscriptionCreationIds" was null or undefined when calling subscriptionsApiRevokeChangesCreate().',
+        "revokeMemberChangesRequestRequest",
+        'Required parameter "revokeMemberChangesRequestRequest" was null or undefined when calling subscriptionsApiRevokeMemberChangesCreate().',
       );
     }
 
     const queryParameters: any = {};
 
-    if (requestParameters["coopSharePurchaseIds"] != null) {
-      queryParameters["coop_share_purchase_ids"] =
-        requestParameters["coopSharePurchaseIds"];
-    }
-
-    if (requestParameters["putOnWaitingList"] != null) {
-      queryParameters["put_on_waiting_list"] =
-        requestParameters["putOnWaitingList"];
-    }
-
-    if (requestParameters["subscriptionCreationIds"] != null) {
-      queryParameters["subscription_creation_ids"] =
-        requestParameters["subscriptionCreationIds"];
-    }
-
     const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
 
     if (this.configuration && this.configuration.apiKey) {
       headerParameters["Authorization"] =
@@ -1222,10 +1115,13 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/subscriptions/api/revoke_changes`,
+        path: `/subscriptions/api/revoke_member_changes`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
+        body: RevokeMemberChangesRequestRequestToJSON(
+          requestParameters["revokeMemberChangesRequestRequest"],
+        ),
       },
       initOverrides,
     );
@@ -1239,11 +1135,11 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
-  async subscriptionsApiRevokeChangesCreate(
-    requestParameters: SubscriptionsApiRevokeChangesCreateRequest,
+  async subscriptionsApiRevokeMemberChangesCreate(
+    requestParameters: SubscriptionsApiRevokeMemberChangesCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
-    const response = await this.subscriptionsApiRevokeChangesCreateRaw(
+    const response = await this.subscriptionsApiRevokeMemberChangesCreateRaw(
       requestParameters,
       initOverrides,
     );
@@ -1669,116 +1565,6 @@ export class SubscriptionsApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<Product> {
     const response = await this.subscriptionsProductsRetrieveRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async subscriptionsPublicProductTypesListRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<Array<PublicProductType>>> {
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/subscriptions/public_product_types/`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      jsonValue.map(PublicProductTypeFromJSON),
-    );
-  }
-
-  /**
-   */
-  async subscriptionsPublicProductTypesList(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<Array<PublicProductType>> {
-    const response =
-      await this.subscriptionsPublicProductTypesListRaw(initOverrides);
-    return await response.value();
-  }
-
-  /**
-   */
-  async subscriptionsPublicProductTypesRetrieveRaw(
-    requestParameters: SubscriptionsPublicProductTypesRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<PublicProductType>> {
-    if (requestParameters["id"] == null) {
-      throw new runtime.RequiredError(
-        "id",
-        'Required parameter "id" was null or undefined when calling subscriptionsPublicProductTypesRetrieve().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/subscriptions/public_product_types/{id}/`.replace(
-          `{${"id"}}`,
-          encodeURIComponent(String(requestParameters["id"])),
-        ),
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      PublicProductTypeFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async subscriptionsPublicProductTypesRetrieve(
-    requestParameters: SubscriptionsPublicProductTypesRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<PublicProductType> {
-    const response = await this.subscriptionsPublicProductTypesRetrieveRaw(
       requestParameters,
       initOverrides,
     );

@@ -219,6 +219,9 @@ class ParameterKeys:
     BESTELLWIZARD_STEP3_NAME_SUPPORTING_MEMBERSHIP = (
         f"{PREFIX}.bestellwizard.step3.name_supporting_membership"
     )
+    BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP = (
+        f"{PREFIX}.bestellwizard.step3.help_text_supporting_membership"
+    )
     BESTELLWIZARD_STEP3_BACKGROUND_IMAGE = (
         f"{PREFIX}.bestellwizard.step3.background_image"
     )
@@ -289,6 +292,9 @@ class ParameterKeys:
         f"{PREFIX}.bestellwizard.step9.payment_rhythm_modal_text"
     )
     BESTELLWIZARD_STEP10_TITLE = f"{PREFIX}.bestellwizard.step10.title"
+    BESTELLWIZARD_STEP10_TITLE_WAITING_LIST = (
+        f"{PREFIX}.bestellwizard.step10.title_waiting_list"
+    )
     BESTELLWIZARD_STEP10_BACKGROUND_IMAGE = (
         f"{PREFIX}.bestellwizard.step10.background_image"
     )
@@ -331,6 +337,9 @@ class ParameterKeys:
     ENABLE_EXTRA_MAIL_ADDRESSES = f"{PREFIX}.emails.enable_extra_mail_addresses"
     EXPLANATION_TEXT_EXTRA_MAIL_ADDRESSES = (
         f"{PREFIX}.emails.explanation_text_extra_mail_addresses"
+    )
+    EXTRA_MAIL_ADDRESSES_RECEIVE_DIRECT_MAILS_BY_DEFAULT = (
+        f"{PREFIX}.emails.extra_mail_addresses_receive_direct_mails_by_default"
     )
     ENABLE_BCC_FOR_MAIL_MODULE = f"{PREFIX}.emails.enable_bcc_for_mail_module"
     BCC_MAIL_MODULE_MASS_MAILS = f"{PREFIX}.emails.bcc_mail_module_mass_mails"

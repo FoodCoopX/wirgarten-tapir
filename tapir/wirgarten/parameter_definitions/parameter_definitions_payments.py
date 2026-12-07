@@ -9,6 +9,9 @@ from tapir.payments.config import IntendedUseTokens
 from tapir.payments.services.mandate_reference_pattern_validator import (
     MandateReferencePatternValidator,
 )
+from tapir.payments.services.payment_parameter_validator import (
+    PaymentParameterValidator,
+)
 from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import legal_status_is_cooperative
@@ -116,6 +119,7 @@ class ParameterDefinitionsPayments:
             initial_value="",
             description=DESCRIPTION_REQUIRED_FOR_PAYMENT_XML,
             category=ParameterCategory.PAYMENT,
+            meta=ParameterMeta(validators=[PaymentParameterValidator.validate_iban]),
             order_priority=order_priority,
         )
         order_priority -= 1
@@ -127,6 +131,7 @@ class ParameterDefinitionsPayments:
             initial_value="",
             description=DESCRIPTION_REQUIRED_FOR_PAYMENT_XML,
             category=ParameterCategory.PAYMENT,
+            meta=ParameterMeta(validators=[PaymentParameterValidator.validate_bic]),
             order_priority=order_priority,
         )
         order_priority -= 1
@@ -138,6 +143,9 @@ class ParameterDefinitionsPayments:
             initial_value="",
             description=DESCRIPTION_REQUIRED_FOR_PAYMENT_XML,
             category=ParameterCategory.PAYMENT,
+            meta=ParameterMeta(
+                validators=[PaymentParameterValidator.validate_creditor_identifier]
+            ),
             order_priority=order_priority,
         )
         order_priority -= 1

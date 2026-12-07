@@ -29,6 +29,8 @@ const MailingListManageRecipientsModal: React.FC<
     useState<MailingListRecipient>();
   const [changesApplied, setChangesApplied] = useState(false);
   const [externalRecipientAddress, setExternalRecipientAddress] = useState("");
+  const [externalRecipientFirstName, setExternalRecipientFirstName] =
+    useState("");
   const [externalRecipientAddLoading, setExternalRecipientAddLoading] =
     useState(false);
   const externalRecipientFormRef = useRef<HTMLFormElement>(null);
@@ -44,6 +46,7 @@ const MailingListManageRecipientsModal: React.FC<
       return;
     }
     setExternalRecipientAddress("");
+    setExternalRecipientFirstName("");
 
     loadRecipients();
 
@@ -86,7 +89,7 @@ const MailingListManageRecipientsModal: React.FC<
 
     coreApi
       .coreApiMailingListUnsubscribeCreate({
-        mailingListSubscribeExternalRecipientRequestRequest: {
+        mailingListUnsubscribeRecipientRequestRequest: {
           address: recipientSelectedForUnsubscribe.address,
           listName: listName,
         },
@@ -136,6 +139,7 @@ const MailingListManageRecipientsModal: React.FC<
         mailingListSubscribeExternalRecipientRequestRequest: {
           listName: listName,
           address: externalRecipientAddress,
+          firstName: externalRecipientFirstName,
         },
       })
       .then(loadRecipients)
@@ -274,6 +278,17 @@ const MailingListManageRecipientsModal: React.FC<
               ref={externalRecipientFormRef}
             >
               <span className={"d-flex flex-row gap-2"}>
+                <Form.Group>
+                  <Form.Control
+                    value={externalRecipientFirstName}
+                    onChange={(event) =>
+                      setExternalRecipientFirstName(event.target.value)
+                    }
+                    placeholder={"Vorname"}
+                    maxLength={100}
+                    required={true}
+                  />
+                </Form.Group>
                 <Form.Group>
                   <Form.Control
                     value={externalRecipientAddress}

@@ -20,7 +20,8 @@ const ConfirmRevokeModal: React.FC<ConfirmRevokeModalProps> = ({
   loading,
   selectedChanges,
 }) => {
-  const revokedItems = "Die ausgewählten Änderungen werden rückgängig gemacht.";
+  const revokedItems =
+    "Die neuen Verträge, Geschäftsanteile und Solidarbeiträge dieser Mitglieder werden gelöscht.";
 
   function buildRevokeConfirmationModalText() {
     return (
@@ -70,8 +71,10 @@ const ConfirmRevokeModal: React.FC<ConfirmRevokeModalProps> = ({
             <Col>
               <h4 className={"card-subtitle"}>Auf Warteliste verschieben</h4>
               <p>
-                {revokedItems} Tapir legt einen Wartelisteneintrag an und sendet
-                keine automatische E-Mail.
+                {revokedItems} Für jedes Mitglied mit Verträgen oder
+                Geschäftsanteilen legt Tapir einen Wartelisteneintrag an.
+                Solidarbeiträge werden nicht übernommen. Es wird keine E-Mail
+                gesendet.
               </p>
               <div className={"d-flex justify-content-end"}>
                 <TapirButton

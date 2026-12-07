@@ -18,6 +18,7 @@ import type {
   LocationRoute,
   LocationRouteRequest,
   MemberDeliveryAddress,
+  MemberPickupLocationChangeDate,
   Mpl,
   OrderConfirmationResponse,
   PatchedLocationRouteRequest,
@@ -38,6 +39,7 @@ import {
   LocationRouteFromJSON,
   LocationRouteRequestToJSON,
   MemberDeliveryAddressFromJSON,
+  MemberPickupLocationChangeDateFromJSON,
   MplFromJSON,
   OrderConfirmationResponseFromJSON,
   PatchedLocationRouteRequestToJSON,
@@ -53,6 +55,23 @@ import {
   PublicPickupLocationFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
+
+export interface PickupLocationsAdminPickupLocationsCreateRequest {
+  pickupLocationSaveRequestRequest: PickupLocationSaveRequestRequest;
+}
+
+export interface PickupLocationsAdminPickupLocationsDestroyRequest {
+  id: string;
+}
+
+export interface PickupLocationsAdminPickupLocationsRetrieveRequest {
+  id: string;
+}
+
+export interface PickupLocationsAdminPickupLocationsUpdateRequest {
+  id: string;
+  pickupLocationSaveRequestRequest: PickupLocationSaveRequestRequest;
+}
 
 export interface PickupLocationsApiChangeMemberPickupLocationCreateRequest {
   changeMemberPickupLocationRequestRequest: ChangeMemberPickupLocationRequestRequest;
@@ -122,24 +141,7 @@ export interface PickupLocationsLocationRoutesUpdateRequest {
   locationRouteRequest: LocationRouteRequest;
 }
 
-export interface PickupLocationsPickupLocationsCreateRequest {
-  pickupLocationSaveRequestRequest: PickupLocationSaveRequestRequest;
-}
-
-export interface PickupLocationsPickupLocationsDestroyRequest {
-  id: string;
-}
-
-export interface PickupLocationsPickupLocationsRetrieveRequest {
-  id: string;
-}
-
-export interface PickupLocationsPickupLocationsUpdateRequest {
-  id: string;
-  pickupLocationSaveRequestRequest: PickupLocationSaveRequestRequest;
-}
-
-export interface PickupLocationsPublicPickupLocationsRetrieveRequest {
+export interface PickupLocationsMemberPickupLocationsRetrieveRequest {
   id: string;
 }
 
@@ -147,6 +149,313 @@ export interface PickupLocationsPublicPickupLocationsRetrieveRequest {
  *
  */
 export class PickupLocationsApi extends runtime.BaseAPI {
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsCreateRaw(
+    requestParameters: PickupLocationsAdminPickupLocationsCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PickupLocation>> {
+    if (requestParameters["pickupLocationSaveRequestRequest"] == null) {
+      throw new runtime.RequiredError(
+        "pickupLocationSaveRequestRequest",
+        'Required parameter "pickupLocationSaveRequestRequest" was null or undefined when calling pickupLocationsAdminPickupLocationsCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/admin_pickup_locations/`,
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: PickupLocationSaveRequestRequestToJSON(
+          requestParameters["pickupLocationSaveRequestRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PickupLocationFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsCreate(
+    requestParameters: PickupLocationsAdminPickupLocationsCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PickupLocation> {
+    const response = await this.pickupLocationsAdminPickupLocationsCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsDestroyRaw(
+    requestParameters: PickupLocationsAdminPickupLocationsDestroyRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<void>> {
+    if (requestParameters["id"] == null) {
+      throw new runtime.RequiredError(
+        "id",
+        'Required parameter "id" was null or undefined when calling pickupLocationsAdminPickupLocationsDestroy().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/admin_pickup_locations/{id}/`.replace(
+          `{${"id"}}`,
+          encodeURIComponent(String(requestParameters["id"])),
+        ),
+        method: "DELETE",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.VoidApiResponse(response);
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsDestroy(
+    requestParameters: PickupLocationsAdminPickupLocationsDestroyRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<void> {
+    await this.pickupLocationsAdminPickupLocationsDestroyRaw(
+      requestParameters,
+      initOverrides,
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsListRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<Array<PickupLocation>>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/admin_pickup_locations/`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      jsonValue.map(PickupLocationFromJSON),
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsList(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<Array<PickupLocation>> {
+    const response =
+      await this.pickupLocationsAdminPickupLocationsListRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsRetrieveRaw(
+    requestParameters: PickupLocationsAdminPickupLocationsRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PickupLocation>> {
+    if (requestParameters["id"] == null) {
+      throw new runtime.RequiredError(
+        "id",
+        'Required parameter "id" was null or undefined when calling pickupLocationsAdminPickupLocationsRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/admin_pickup_locations/{id}/`.replace(
+          `{${"id"}}`,
+          encodeURIComponent(String(requestParameters["id"])),
+        ),
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PickupLocationFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsRetrieve(
+    requestParameters: PickupLocationsAdminPickupLocationsRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PickupLocation> {
+    const response = await this.pickupLocationsAdminPickupLocationsRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsUpdateRaw(
+    requestParameters: PickupLocationsAdminPickupLocationsUpdateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PickupLocation>> {
+    if (requestParameters["id"] == null) {
+      throw new runtime.RequiredError(
+        "id",
+        'Required parameter "id" was null or undefined when calling pickupLocationsAdminPickupLocationsUpdate().',
+      );
+    }
+
+    if (requestParameters["pickupLocationSaveRequestRequest"] == null) {
+      throw new runtime.RequiredError(
+        "pickupLocationSaveRequestRequest",
+        'Required parameter "pickupLocationSaveRequestRequest" was null or undefined when calling pickupLocationsAdminPickupLocationsUpdate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/admin_pickup_locations/{id}/`.replace(
+          `{${"id"}}`,
+          encodeURIComponent(String(requestParameters["id"])),
+        ),
+        method: "PUT",
+        headers: headerParameters,
+        query: queryParameters,
+        body: PickupLocationSaveRequestRequestToJSON(
+          requestParameters["pickupLocationSaveRequestRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PickupLocationFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsAdminPickupLocationsUpdate(
+    requestParameters: PickupLocationsAdminPickupLocationsUpdateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PickupLocation> {
+    const response = await this.pickupLocationsAdminPickupLocationsUpdateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
   /**
    */
   async pickupLocationsApiChangeMemberPickupLocationCreateRaw(
@@ -207,6 +516,56 @@ export class PickupLocationsApi extends runtime.BaseAPI {
     const response =
       await this.pickupLocationsApiChangeMemberPickupLocationCreateRaw(
         requestParameters,
+        initOverrides,
+      );
+    return await response.value();
+  }
+
+  /**
+   */
+  async pickupLocationsApiChangeMemberPickupLocationRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MemberPickupLocationChangeDate>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/pickup_locations/api/change_member_pickup_location`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MemberPickupLocationChangeDateFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async pickupLocationsApiChangeMemberPickupLocationRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MemberPickupLocationChangeDate> {
+    const response =
+      await this.pickupLocationsApiChangeMemberPickupLocationRetrieveRaw(
         initOverrides,
       );
     return await response.value();
@@ -1206,314 +1565,7 @@ export class PickupLocationsApi extends runtime.BaseAPI {
 
   /**
    */
-  async pickupLocationsPickupLocationsCreateRaw(
-    requestParameters: PickupLocationsPickupLocationsCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<PickupLocation>> {
-    if (requestParameters["pickupLocationSaveRequestRequest"] == null) {
-      throw new runtime.RequiredError(
-        "pickupLocationSaveRequestRequest",
-        'Required parameter "pickupLocationSaveRequestRequest" was null or undefined when calling pickupLocationsPickupLocationsCreate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/pickup_locations/pickup_locations/`,
-        method: "POST",
-        headers: headerParameters,
-        query: queryParameters,
-        body: PickupLocationSaveRequestRequestToJSON(
-          requestParameters["pickupLocationSaveRequestRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      PickupLocationFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsCreate(
-    requestParameters: PickupLocationsPickupLocationsCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<PickupLocation> {
-    const response = await this.pickupLocationsPickupLocationsCreateRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsDestroyRaw(
-    requestParameters: PickupLocationsPickupLocationsDestroyRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<void>> {
-    if (requestParameters["id"] == null) {
-      throw new runtime.RequiredError(
-        "id",
-        'Required parameter "id" was null or undefined when calling pickupLocationsPickupLocationsDestroy().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/pickup_locations/pickup_locations/{id}/`.replace(
-          `{${"id"}}`,
-          encodeURIComponent(String(requestParameters["id"])),
-        ),
-        method: "DELETE",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.VoidApiResponse(response);
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsDestroy(
-    requestParameters: PickupLocationsPickupLocationsDestroyRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<void> {
-    await this.pickupLocationsPickupLocationsDestroyRaw(
-      requestParameters,
-      initOverrides,
-    );
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsListRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<Array<PickupLocation>>> {
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/pickup_locations/pickup_locations/`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      jsonValue.map(PickupLocationFromJSON),
-    );
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsList(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<Array<PickupLocation>> {
-    const response =
-      await this.pickupLocationsPickupLocationsListRaw(initOverrides);
-    return await response.value();
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsRetrieveRaw(
-    requestParameters: PickupLocationsPickupLocationsRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<PickupLocation>> {
-    if (requestParameters["id"] == null) {
-      throw new runtime.RequiredError(
-        "id",
-        'Required parameter "id" was null or undefined when calling pickupLocationsPickupLocationsRetrieve().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/pickup_locations/pickup_locations/{id}/`.replace(
-          `{${"id"}}`,
-          encodeURIComponent(String(requestParameters["id"])),
-        ),
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      PickupLocationFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsRetrieve(
-    requestParameters: PickupLocationsPickupLocationsRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<PickupLocation> {
-    const response = await this.pickupLocationsPickupLocationsRetrieveRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsUpdateRaw(
-    requestParameters: PickupLocationsPickupLocationsUpdateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<PickupLocation>> {
-    if (requestParameters["id"] == null) {
-      throw new runtime.RequiredError(
-        "id",
-        'Required parameter "id" was null or undefined when calling pickupLocationsPickupLocationsUpdate().',
-      );
-    }
-
-    if (requestParameters["pickupLocationSaveRequestRequest"] == null) {
-      throw new runtime.RequiredError(
-        "pickupLocationSaveRequestRequest",
-        'Required parameter "pickupLocationSaveRequestRequest" was null or undefined when calling pickupLocationsPickupLocationsUpdate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/pickup_locations/pickup_locations/{id}/`.replace(
-          `{${"id"}}`,
-          encodeURIComponent(String(requestParameters["id"])),
-        ),
-        method: "PUT",
-        headers: headerParameters,
-        query: queryParameters,
-        body: PickupLocationSaveRequestRequestToJSON(
-          requestParameters["pickupLocationSaveRequestRequest"],
-        ),
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      PickupLocationFromJSON(jsonValue),
-    );
-  }
-
-  /**
-   */
-  async pickupLocationsPickupLocationsUpdate(
-    requestParameters: PickupLocationsPickupLocationsUpdateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<PickupLocation> {
-    const response = await this.pickupLocationsPickupLocationsUpdateRaw(
-      requestParameters,
-      initOverrides,
-    );
-    return await response.value();
-  }
-
-  /**
-   */
-  async pickupLocationsPublicPickupLocationsListRaw(
+  async pickupLocationsMemberPickupLocationsListRaw(
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<Array<PublicPickupLocation>>> {
     const queryParameters: any = {};
@@ -1536,7 +1588,7 @@ export class PickupLocationsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/pickup_locations/public_pickup_locations/`,
+        path: `/pickup_locations/member_pickup_locations/`,
         method: "GET",
         headers: headerParameters,
         query: queryParameters,
@@ -1551,24 +1603,24 @@ export class PickupLocationsApi extends runtime.BaseAPI {
 
   /**
    */
-  async pickupLocationsPublicPickupLocationsList(
+  async pickupLocationsMemberPickupLocationsList(
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<Array<PublicPickupLocation>> {
     const response =
-      await this.pickupLocationsPublicPickupLocationsListRaw(initOverrides);
+      await this.pickupLocationsMemberPickupLocationsListRaw(initOverrides);
     return await response.value();
   }
 
   /**
    */
-  async pickupLocationsPublicPickupLocationsRetrieveRaw(
-    requestParameters: PickupLocationsPublicPickupLocationsRetrieveRequest,
+  async pickupLocationsMemberPickupLocationsRetrieveRaw(
+    requestParameters: PickupLocationsMemberPickupLocationsRetrieveRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<PublicPickupLocation>> {
     if (requestParameters["id"] == null) {
       throw new runtime.RequiredError(
         "id",
-        'Required parameter "id" was null or undefined when calling pickupLocationsPublicPickupLocationsRetrieve().',
+        'Required parameter "id" was null or undefined when calling pickupLocationsMemberPickupLocationsRetrieve().',
       );
     }
 
@@ -1592,7 +1644,7 @@ export class PickupLocationsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/pickup_locations/public_pickup_locations/{id}/`.replace(
+        path: `/pickup_locations/member_pickup_locations/{id}/`.replace(
           `{${"id"}}`,
           encodeURIComponent(String(requestParameters["id"])),
         ),
@@ -1610,11 +1662,11 @@ export class PickupLocationsApi extends runtime.BaseAPI {
 
   /**
    */
-  async pickupLocationsPublicPickupLocationsRetrieve(
-    requestParameters: PickupLocationsPublicPickupLocationsRetrieveRequest,
+  async pickupLocationsMemberPickupLocationsRetrieve(
+    requestParameters: PickupLocationsMemberPickupLocationsRetrieveRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<PublicPickupLocation> {
-    const response = await this.pickupLocationsPublicPickupLocationsRetrieveRaw(
+    const response = await this.pickupLocationsMemberPickupLocationsRetrieveRaw(
       requestParameters,
       initOverrides,
     );

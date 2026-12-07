@@ -1,5 +1,8 @@
 import datetime
 
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.accounts.models import TapirUser
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
@@ -83,7 +86,7 @@ class SubscriptionPrerequisitesApplier:
         cache: dict,
     ):
         if iban.strip() != "":
-            member.iban = iban
+            member.iban = AccountIdentifierNormalizer.normalize(iban)
 
         if account_owner.strip() != "":
             member.account_owner = account_owner

@@ -31,6 +31,7 @@ class MailCategoryViewSet(viewsets.ModelViewSet):
             mode=data["mode"],
             available_for_external_recipients=data["available_for_external_recipients"],
             static_segment=static_segment,
+            dynamic_segment_name=data.get("dynamic_segment_name", ""),
         )
 
         return Response(
