@@ -67,6 +67,7 @@ class MemberImporter:
         stdout: OutputWrapper,
         allow_account_reuse: bool = True,
         cache: dict | None = None,
+        actor: TapirUser | None = None,
     ):
         if cache is None:
             cache = {}
@@ -86,7 +87,7 @@ class MemberImporter:
 
             try:
                 return cls.update_existing_member_if_necessary(
-                    member=member, row=row, dry_run=dry_run
+                    member=member, row=row, dry_run=dry_run, actor=actor
                 )
             except Exception as e:
                 raise TapirDataImportException(
@@ -100,6 +101,7 @@ class MemberImporter:
                 dry_run=dry_run,
                 stdout=stdout,
                 allow_account_reuse=allow_account_reuse,
+                actor=actor,
             )
         except Exception as e:
             raise TapirDataImportException(f"Error creating member {member_no}: {e}")
@@ -117,7 +119,11 @@ class MemberImporter:
 
     @classmethod
     def update_existing_member_if_necessary(
-        cls, member: Member, row: dict[str, str], dry_run: bool
+        cls,
+        member: Member,
+        row: dict[str, str],
+        dry_run: bool,
+        actor: TapirUser | None = None,
     ):
         member_before = freeze_for_log(member)
         member_attributes_updated = cls.update_member_attributes_and_save_member(
@@ -125,7 +131,7 @@ class MemberImporter:
         )
         if member_attributes_updated:
             MemberImportUpdatedLogEntry().populate(
-                old_frozen=member_before, new_model=member, actor=None, user=member
+                old_frozen=member_before, new_model=member, actor=actor, user=member
             ).save()
         pickup_location_updated = cls.update_member_pickup_location(
             member=member, row=row
@@ -136,10 +142,11 @@ class MemberImporter:
             member=member,
             reference_date=cls.get_payment_rhythm_reference_date(member=member),
             rhythm_from_import=row.get(MemberImportColumn.PAYMENT_RHYTHM, None),
+            actor=actor,
         )
 
         association_membership_updated = cls.update_association_membership_if_necessary(
-            member=member, row=row
+            member=member, row=row, actor=actor
         )
 
         preferred_breads_updated = cls.update_preferred_breads(member=member, row=row)
@@ -157,7 +164,11 @@ class MemberImporter:
 
     @classmethod
     def update_payment_rhythm_if_necessary(
-        cls, member, rhythm_from_import: str | None, reference_date: datetime.date
+        cls,
+        member,
+        rhythm_from_import: str | None,
+        reference_date: datetime.date,
+        actor: TapirUser | None = None,
     ):
         current_payment_rhythm = MemberPaymentRhythmService.get_member_payment_rhythm(
             member=member, cache={}, reference_date=reference_date
@@ -181,7 +192,7 @@ class MemberImporter:
             member=member,
             rhythm=target_payment_rhythm,
             valid_from=reference_date,
-            actor=None,
+            actor=actor,
             cache={},
         )
         return True
@@ -492,12 +503,14 @@ class MemberImporter:
         dry_run: bool,
         stdout: OutputWrapper,
         allow_account_reuse: bool,
+        actor: TapirUser | None,
     ):
         member = cls.build_new_member(
             member_no=member_no,
             row=row,
             stdout=stdout,
             allow_account_reuse=allow_account_reuse,
+            actor=actor,
         )
         cls.update_member_attributes_and_save_member(
             member=member, row=row, dry_run=dry_run
@@ -533,13 +546,16 @@ class MemberImporter:
             member=member,
             reference_date=cls.get_payment_rhythm_reference_date(member=member),
             rhythm_from_import=row.get(MemberImportColumn.PAYMENT_RHYTHM, None),
+            actor=actor,
         )
 
-        cls.create_association_membership_if_necessary(member=member, row=row)
+        cls.create_association_membership_if_necessary(
+            member=member, row=row, actor=actor
+        )
 
         cls.update_preferred_breads(member=member, row=row)
 
-        MemberImportedLogEntry().populate(model=member, actor=None, user=member).save()
+        MemberImportedLogEntry().populate(model=member, actor=actor, user=member).save()
 
         return MEMBER_IMPORT_STATUS_CREATED
 
@@ -550,6 +566,7 @@ class MemberImporter:
         row: dict[str, str],
         stdout: OutputWrapper,
         allow_account_reuse: bool,
+        actor: TapirUser | None,
     ):
         # The TapirUser could already exist, typically if an admin user has been created
         # using the create_admin command. In that case we want to reuse that account.
@@ -577,7 +594,7 @@ class MemberImporter:
         TextLogEntry().populate(
             text="Beim Import wurde das bestehende Benutzerkonto mit dieser E-Mail-Adresse für das Mitglied übernommen",
             user=member,
-            actor=None,
+            actor=actor,
         ).save()
         stdout.write(
             f"Member {member_no}: existing account {member.email} (ID {member.id}) is kept for this member"
@@ -587,7 +604,7 @@ class MemberImporter:
 
     @classmethod
     def create_association_membership_if_necessary(
-        cls, member: Member, row: dict[str, str]
+        cls, member: Member, row: dict[str, str], actor: TapirUser | None = None
     ):
         membership_type, start_date, end_date = cls.get_association_membership_data(row)
         if membership_type is None:
@@ -601,7 +618,7 @@ class MemberImporter:
         )
         AssociationMembershipCreatedLogEntry().populate_membership(
             membership=membership,
-            actor=None,
+            actor=actor,
         ).save()
 
     @classmethod
@@ -635,7 +652,7 @@ class MemberImporter:
 
     @classmethod
     def update_association_membership_if_necessary(
-        cls, member: Member, row: dict[str, str]
+        cls, member: Member, row: dict[str, str], actor: TapirUser | None = None
     ):
         membership_type, start_date, end_date = cls.get_association_membership_data(row)
 
@@ -658,7 +675,7 @@ class MemberImporter:
             )
             AssociationMembershipCreatedLogEntry().populate_membership(
                 membership=membership,
-                actor=None,
+                actor=actor,
             ).save()
             return True
 
@@ -676,7 +693,7 @@ class MemberImporter:
         membership.end_date = end_date
         membership.save()
         AssociationMembershipUpdatedLogEntry().populate(
-            old_frozen=before_changes, new_model=membership, actor=None, user=member
+            old_frozen=before_changes, new_model=membership, actor=actor, user=member
         ).save()
         return True
 

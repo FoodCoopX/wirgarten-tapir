@@ -12,20 +12,12 @@
  * Do not edit the class manually.
  */
 
-import type {
-  MemberImportApplyRequest,
-  MemberImportPreview,
-  MemberImportResult,
-} from "../models/index";
-import {
-  MemberImportApplyRequestToJSON,
-  MemberImportPreviewFromJSON,
-  MemberImportResultFromJSON,
-} from "../models/index";
+import type { MemberImportResult } from "../models/index";
+import { MemberImportResultFromJSON } from "../models/index";
 import * as runtime from "../runtime";
 
-export interface MemberImportApplyOperationRequest {
-  memberImportApplyRequest: MemberImportApplyRequest;
+export interface MemberImportApplyRequest {
+  file: Blob;
 }
 
 export interface MemberImportPreviewRequest {
@@ -35,25 +27,23 @@ export interface MemberImportPreviewRequest {
 /**
  *
  */
-export class MemberImportApi extends runtime.BaseAPI {
+export class UtilsApi extends runtime.BaseAPI {
   /**
    */
   async memberImportApplyRaw(
-    requestParameters: MemberImportApplyOperationRequest,
+    requestParameters: MemberImportApplyRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<MemberImportResult>> {
-    if (requestParameters["memberImportApplyRequest"] == null) {
+    if (requestParameters["file"] == null) {
       throw new runtime.RequiredError(
-        "memberImportApplyRequest",
-        'Required parameter "memberImportApplyRequest" was null or undefined when calling memberImportApply().',
+        "file",
+        'Required parameter "file" was null or undefined when calling memberImportApply().',
       );
     }
 
     const queryParameters: any = {};
 
     const headerParameters: runtime.HTTPHeaders = {};
-
-    headerParameters["Content-Type"] = "application/json";
 
     if (this.configuration && this.configuration.apiKey) {
       headerParameters["Authorization"] =
@@ -69,15 +59,33 @@ export class MemberImportApi extends runtime.BaseAPI {
         "Basic " +
         btoa(this.configuration.username + ":" + this.configuration.password);
     }
+    const consumes: runtime.Consume[] = [
+      { contentType: "multipart/form-data" },
+    ];
+    // @ts-ignore: canConsumeForm may be unused
+    const canConsumeForm = runtime.canConsumeForm(consumes);
+
+    let formParams: { append(param: string, value: any): any };
+    let useForm = false;
+    // use FormData to transmit files using content-type "multipart/form-data"
+    useForm = canConsumeForm;
+    if (useForm) {
+      formParams = new FormData();
+    } else {
+      formParams = new URLSearchParams();
+    }
+
+    if (requestParameters["file"] != null) {
+      formParams.append("file", requestParameters["file"] as any);
+    }
+
     const response = await this.request(
       {
         path: `/utils/api/member_import/apply`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: MemberImportApplyRequestToJSON(
-          requestParameters["memberImportApplyRequest"],
-        ),
+        body: formParams,
       },
       initOverrides,
     );
@@ -90,7 +98,7 @@ export class MemberImportApi extends runtime.BaseAPI {
   /**
    */
   async memberImportApply(
-    requestParameters: MemberImportApplyOperationRequest,
+    requestParameters: MemberImportApplyRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<MemberImportResult> {
     const response = await this.memberImportApplyRaw(
@@ -105,7 +113,7 @@ export class MemberImportApi extends runtime.BaseAPI {
   async memberImportPreviewRaw(
     requestParameters: MemberImportPreviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<MemberImportPreview>> {
+  ): Promise<runtime.ApiResponse<MemberImportResult>> {
     if (requestParameters["file"] == null) {
       throw new runtime.RequiredError(
         "file",
@@ -163,7 +171,7 @@ export class MemberImportApi extends runtime.BaseAPI {
     );
 
     return new runtime.JSONApiResponse(response, (jsonValue) =>
-      MemberImportPreviewFromJSON(jsonValue),
+      MemberImportResultFromJSON(jsonValue),
     );
   }
 
@@ -172,7 +180,7 @@ export class MemberImportApi extends runtime.BaseAPI {
   async memberImportPreview(
     requestParameters: MemberImportPreviewRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<MemberImportPreview> {
+  ): Promise<MemberImportResult> {
     const response = await this.memberImportPreviewRaw(
       requestParameters,
       initOverrides,

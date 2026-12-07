@@ -2,6 +2,7 @@ import csv
 import io
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import zip_longest
 
 from django.core.files.uploadedfile import UploadedFile
 
@@ -10,14 +11,14 @@ from tapir.utils.services.data_import_utils import DataImportUtils
 
 
 @dataclass
-class CsvData:
+class DataImportCsvData:
     headers: list[str]
     rows: list[dict[str, str]]
 
 
-class CsvFileReader:
+class DataImportCsvReader:
     @classmethod
-    def read(cls, file: UploadedFile) -> CsvData:
+    def read(cls, file: UploadedFile) -> DataImportCsvData:
         if not file.name.lower().endswith(".csv"):
             raise TapirDataImportException("Bitte eine CSV-Datei hochladen.")
         try:
@@ -28,13 +29,17 @@ class CsvFileReader:
                     strict=True,
                 )
             )
-        except (UnicodeDecodeError, csv.Error) as error:
+        except UnicodeDecodeError as error:
             raise TapirDataImportException(
-                "Die CSV-Datei kann nicht gelesen werden. Bitte UTF-8 und Semikolon als Trennzeichen verwenden."
+                "Die CSV-Datei ist nicht UTF-8-kodiert. Bitte als CSV (UTF-8) speichern."
+            ) from error
+        except csv.Error as error:
+            raise TapirDataImportException(
+                f"Die CSV-Datei ist ungültig: {error}"
             ) from error
 
     @staticmethod
-    def read_rows(rows: Iterable[list[str]]) -> CsvData:
+    def read_rows(rows: Iterable[list[str]]) -> DataImportCsvData:
         rows = iter(rows)
         headers = [DataImportUtils.clean_field_name(value) for value in next(rows, [])]
         if not any(headers):
@@ -49,17 +54,13 @@ class CsvFileReader:
 
         result = []
         for line, values in enumerate(rows, start=2):
-            if not any(value.strip() for value in values):
-                result.append(dict.fromkeys(named_headers, ""))
-                continue
-            if len(values) > len(headers) or any(
-                not header and value.strip() for header, value in zip(headers, values)
-            ):
-                raise TapirDataImportException(
-                    f"Zeile {line}: Werte ohne Spaltenüberschrift."
-                )
-            values += [""] * (len(headers) - len(values))
-            result.append(
-                {header: value for header, value in zip(headers, values) if header}
-            )
-        return CsvData(headers=named_headers, rows=result)
+            row = {}
+            for header, value in zip_longest(headers, values, fillvalue=""):
+                if header:
+                    row[header] = value
+                elif value.strip():
+                    raise TapirDataImportException(
+                        f"Zeile {line}: Werte ohne Spaltenüberschrift."
+                    )
+            result.append(row)
+        return DataImportCsvData(headers=named_headers, rows=result)

@@ -1,4 +1,5 @@
 from django.urls import reverse
+from rest_framework import status
 
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory
@@ -11,15 +12,19 @@ class TestMemberImportView(TapirIntegrationTest):
         ParameterDefinitions().import_definitions(bulk_create=True)
 
     def test_get_anonymous_redirectsToLogin(self):
-        self.assertStatusCode(self.client.get(reverse("utils:member_import")), 302)
+        self.assertStatusCode(
+            self.client.get(reverse("utils:member_import")), status.HTTP_302_FOUND
+        )
 
     def test_get_loggedInAsNormalMember_returns403(self):
         self.client.force_login(MemberFactory.create(is_superuser=False))
-        self.assertStatusCode(self.client.get(reverse("utils:member_import")), 403)
+        self.assertStatusCode(
+            self.client.get(reverse("utils:member_import")), status.HTTP_403_FORBIDDEN
+        )
 
     def test_get_loggedInAsAdmin_rendersReactEntry(self):
         self._login_as_admin()
         response = self.client.get(reverse("utils:member_import"))
-        self.assertStatusCode(response, 200)
+        self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertContains(response, 'id="member_import"')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')

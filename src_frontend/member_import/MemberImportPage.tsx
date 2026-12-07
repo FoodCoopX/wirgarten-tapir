@@ -1,10 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Alert, Button, Card, Form, Table } from "react-bootstrap";
-import {
-  MemberImportApi,
-  MemberImportResult,
-  ResponseError,
-} from "../api-client";
+import { MemberImportResult, ResponseError, UtilsApi } from "../api-client";
 import TapirButton from "../components/TapirButton";
 import TapirToastContainer from "../components/TapirToastContainer";
 import { useApi } from "../hooks/useApi";
@@ -16,10 +12,9 @@ export default function MemberImportPage({
 }: Readonly<{
   templateUrl: string;
 }>) {
-  const api = useApi(MemberImportApi);
+  const api = useApi(UtilsApi);
   const [file, setFile] = useState<File>();
   const [errorMessage, setErrorMessage] = useState<string>();
-  const [token, setToken] = useState<string>();
   const [result, setResult] = useState<MemberImportResult>();
   const [loading, setLoading] = useState<"preview" | "apply">();
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -28,7 +23,6 @@ export default function MemberImportPage({
     setFile(selectedFile);
     setErrorMessage(undefined);
     setResult(undefined);
-    setToken(undefined);
   }
 
   async function handlePreview(event: FormEvent) {
@@ -37,11 +31,8 @@ export default function MemberImportPage({
     setLoading("preview");
     setErrorMessage(undefined);
     setResult(undefined);
-    setToken(undefined);
     try {
-      const response = await api.memberImportPreview({ file });
-      setResult(response.result);
-      setToken(response.token ?? undefined);
+      setResult(await api.memberImportPreview({ file }));
     } catch (error) {
       await handleImportError(error, "Die Datei konnte nicht geprüft werden.");
     } finally {
@@ -50,13 +41,11 @@ export default function MemberImportPage({
   }
 
   async function handleApply() {
-    if (!token || loading) return;
+    if (!file || loading) return;
     setLoading("apply");
     setErrorMessage(undefined);
     try {
-      setResult(
-        await api.memberImportApply({ memberImportApplyRequest: { token } }),
-      );
+      setResult(await api.memberImportApply({ file }));
     } catch (error) {
       setResult(undefined);
       await handleImportError(
@@ -64,7 +53,6 @@ export default function MemberImportPage({
         "Der Import konnte nicht abgeschlossen werden.",
       );
     } finally {
-      setToken(undefined);
       setLoading(undefined);
     }
   }
@@ -86,21 +74,26 @@ export default function MemberImportPage({
 
   return (
     <div className="container py-3">
-      <h1>Mitglieder importieren</h1>
-      <p>
-        Neue Mitglieder aus CSV übernehmen. Bereits vorhandene Mitgliedsnummern
-        werden übersprungen. Es werden keine Aktivierungsmails versendet.
-      </p>
-      <p>
-        Verwendete Abholorte und Vereinsmitgliedschaftstypen müssen vorher
-        angelegt sein. Fehler bitte in der Datei korrigieren und die Datei
-        erneut hochladen.
-      </p>
-      <Button href={templateUrl} variant="outline-secondary" className="mb-3">
-        Vorlage herunterladen
-      </Button>
       <Card className="mb-3">
+        <Card.Header>Mitglieder importieren</Card.Header>
         <Card.Body>
+          <p>
+            Neue Mitglieder aus CSV übernehmen. Bereits vorhandene
+            Mitgliedsnummern werden übersprungen. Es werden keine
+            Aktivierungsmails versendet.
+          </p>
+          <p>
+            Verwendete Abholorte und Vereinsmitgliedschaftstypen müssen vorher
+            angelegt sein. Fehler bitte in der Datei korrigieren und die Datei
+            erneut hochladen.
+          </p>
+          <Button
+            href={templateUrl}
+            variant="outline-secondary"
+            className="mb-3"
+          >
+            Vorlage herunterladen
+          </Button>
           {errorMessage && <Alert variant="danger">{errorMessage}</Alert>}
           <Form onSubmit={handlePreview}>
             <Form.Group controlId="member-import-file" className="mb-3">
@@ -130,58 +123,70 @@ export default function MemberImportPage({
         </Card.Body>
       </Card>
       {result && (
-        <>
-          {result.applied ? (
-            <output className="alert alert-success d-block">
-              Import abgeschlossen.
-            </output>
-          ) : (
-            <p>Prüfergebnis. Es wurden keine Daten gespeichert.</p>
-          )}
-          {result.errors.map((error) => (
-            <Alert key={error} variant="danger">
-              {error}
-            </Alert>
-          ))}
-          {result.rows.length > 0 && (
-            <Table responsive>
-              <thead>
-                <tr>
-                  <th scope="col">Zeile</th>
-                  <th scope="col">Ergebnis</th>
-                  <th scope="col">Hinweis</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.rows.map((row) => (
-                  <tr
-                    key={row.line}
-                    className={row.error ? "table-danger" : undefined}
-                  >
-                    <td>{row.line}</td>
-                    <td>{row.status}</td>
-                    <td>{row.error}</td>
+        <Card>
+          <Card.Header>Prüfergebnis</Card.Header>
+          <Card.Body>
+            {result.applied ? (
+              <output className="alert alert-success d-block">
+                Import abgeschlossen.
+              </output>
+            ) : (
+              <p>Prüfergebnis. Es wurden keine Daten gespeichert.</p>
+            )}
+            {result.errors.map((error) => (
+              <Alert key={error} variant="danger">
+                {error}
+              </Alert>
+            ))}
+            {result.rows.length > 0 && (
+              <Table hover responsive bordered>
+                <thead>
+                  <tr>
+                    <th scope="col">Zeile</th>
+                    <th scope="col">Mitgliedsnummer</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Ergebnis</th>
+                    <th scope="col">Hinweis</th>
                   </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-          {token && result.canApply && (
-            <TapirButton
-              variant="primary"
-              text="Mitglieder importieren"
-              onClick={handleApply}
-              loading={loading === "apply"}
-              disabled={!!loading}
-            />
-          )}
-          {!result.applied && !result.canApply && (
-            <p>
-              Es wurde nichts übernommen. Bitte die Fehler korrigieren und
-              erneut prüfen.
-            </p>
-          )}
-        </>
+                </thead>
+                <tbody>
+                  {[...result.rows]
+                    .sort(
+                      (a, b) =>
+                        Number(Boolean(b.error)) - Number(Boolean(a.error)),
+                    )
+                    .map((row) => (
+                      <tr
+                        key={row.line}
+                        className={row.error ? "table-danger" : undefined}
+                      >
+                        <td>{row.line}</td>
+                        <td>{row.memberNumber}</td>
+                        <td>{row.fullName}</td>
+                        <td>{row.status}</td>
+                        <td>{row.error}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </Table>
+            )}
+            {!result.applied && result.canApply && (
+              <TapirButton
+                variant="primary"
+                text="Mitglieder importieren"
+                onClick={handleApply}
+                loading={loading === "apply"}
+                disabled={!!loading}
+              />
+            )}
+            {!result.applied && !result.canApply && (
+              <p>
+                Es wurde nichts übernommen. Bitte die Fehler korrigieren und
+                erneut prüfen.
+              </p>
+            )}
+          </Card.Body>
+        </Card>
       )}
       <TapirToastContainer
         toastDatas={toastDatas}

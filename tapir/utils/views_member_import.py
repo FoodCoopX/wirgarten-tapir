@@ -12,12 +12,10 @@ from rest_framework.views import APIView
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.serializers_member_import import (
-    MemberImportApplySerializer,
-    MemberImportPreviewSerializer,
     MemberImportResultSerializer,
     MemberImportUploadSerializer,
 )
-from tapir.utils.services.member_import_service import MemberImportService
+from tapir.utils.services.member_csv_upload_service import MemberCsvUploadService
 from tapir.wirgarten.constants import Permission
 
 
@@ -33,39 +31,38 @@ class MemberImportPreviewView(APIView):
 
     @extend_schema(
         request=MemberImportUploadSerializer,
-        responses={200: MemberImportPreviewSerializer},
+        responses={200: MemberImportResultSerializer},
         operation_id="member_import_preview",
-        tags=["member import"],
     )
     def post(self, request: Request) -> Response:
         serializer = MemberImportUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            token, result = MemberImportService.preview(
-                file=serializer.validated_data["file"], user_id=request.user.id
+            result = MemberCsvUploadService.run(
+                file=serializer.validated_data["file"], dry_run=True, actor=request.user
             )
         except TapirDataImportException as error:
             raise ValidationError({"detail": str(error)}) from error
-        return Response(
-            MemberImportPreviewSerializer({"token": token, "result": result}).data
-        )
+        return Response(MemberImportResultSerializer(result).data)
 
 
 class MemberImportApplyView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
+    parser_classes = [parsers.MultiPartParser]
 
     @extend_schema(
-        request=MemberImportApplySerializer,
+        request=MemberImportUploadSerializer,
         responses={200: MemberImportResultSerializer},
         operation_id="member_import_apply",
-        tags=["member import"],
     )
     def post(self, request: Request) -> Response:
-        serializer = MemberImportApplySerializer(data=request.data)
+        serializer = MemberImportUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            result = MemberImportService.apply(
-                user_id=request.user.id, token=serializer.validated_data["token"]
+            result = MemberCsvUploadService.run(
+                file=serializer.validated_data["file"],
+                dry_run=False,
+                actor=request.user,
             )
         except TapirDataImportException as error:
             raise ValidationError({"detail": str(error)}) from error
@@ -77,7 +74,8 @@ class MemberImportTemplateView(LoginRequiredMixin, PermissionRequiredMixin, View
 
     def get(self, request: HttpRequest) -> HttpResponse:
         response = HttpResponse(
-            MemberImportService.build_template(), content_type="text/csv; charset=utf-8"
+            MemberCsvUploadService.build_template(),
+            content_type="text/csv; charset=utf-8",
         )
         response["Content-Disposition"] = (
             'attachment; filename="Mitglieder-Vorlage.csv"'

@@ -29,6 +29,18 @@ export interface MemberImportRow {
    * @type {string}
    * @memberof MemberImportRow
    */
+  memberNumber: string;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberImportRow
+   */
+  fullName: string;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberImportRow
+   */
   status: string;
   /**
    *
@@ -45,6 +57,9 @@ export function instanceOfMemberImportRow(
   value: object,
 ): value is MemberImportRow {
   if (!("line" in value) || value["line"] === undefined) return false;
+  if (!("memberNumber" in value) || value["memberNumber"] === undefined)
+    return false;
+  if (!("fullName" in value) || value["fullName"] === undefined) return false;
   if (!("status" in value) || value["status"] === undefined) return false;
   if (!("error" in value) || value["error"] === undefined) return false;
   return true;
@@ -63,6 +78,8 @@ export function MemberImportRowFromJSONTyped(
   }
   return {
     line: json["line"],
+    memberNumber: json["member_number"],
+    fullName: json["full_name"],
     status: json["status"],
     error: json["error"],
   };
@@ -82,6 +99,8 @@ export function MemberImportRowToJSONTyped(
 
   return {
     line: value["line"],
+    member_number: value["memberNumber"],
+    full_name: value["fullName"],
     status: value["status"],
     error: value["error"],
   };
