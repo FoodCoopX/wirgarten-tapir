@@ -68,7 +68,7 @@ class PersonalDataForm(FormWithRequestMixin, ModelForm):
             key=ParameterKeys.MEMBER_PHONE_NUMBER_REQUIRED, cache={}
         )
         if not self.fields["phone_number"].required:
-            self.fields["phone_number"].label = _("Telefon-Nr (optional)")
+            self.fields["phone_number"].label = _("Telefonnummer (optional)")
 
         self.fields["first_name"].disabled = not can_edit_name_and_birthdate
         self.fields["last_name"].disabled = not can_edit_name_and_birthdate
@@ -79,7 +79,7 @@ class PersonalDataForm(FormWithRequestMixin, ModelForm):
         self.fields["street"].label = _("Straße & Hausnummer")
         self.fields["street_2"].label = _("Adresszusatz")
         self.fields["postcode"].label = _("Postleitzahl")
-        self.fields["city"].label = _("Stadt")
+        self.fields["city"].label = _("Ort")
         self.fields["country"].label = _("Land")
         self.fields["birthdate"].label = _("Geburtsdatum")
 
@@ -112,7 +112,7 @@ class PersonalDataForm(FormWithRequestMixin, ModelForm):
         ]
         widgets = {"birthdate": DateInput()}
 
-    phone_number = TapirPhoneNumberField(label=_("Telefon-Nr"))
+    phone_number = TapirPhoneNumberField(label=_("Telefonnummer"))
 
     def clean_email(self):
         if "email" not in self.cleaned_data:

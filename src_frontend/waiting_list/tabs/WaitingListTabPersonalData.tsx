@@ -165,10 +165,10 @@ const WaitingListTabPersonalData: React.FC<WaitingListTabPersonalDataProps> = ({
         </Col>
         <Col>
           <Form.Group controlId={"form.city"}>
-            <Form.Label>Stadt</Form.Label>
+            <Form.Label>Ort</Form.Label>
             <Form.Control
               type={"text"}
-              placeholder={"Stadt"}
+              placeholder={"Ort"}
               onChange={(event) => setCity(event.target.value)}
               required={true}
               value={city}

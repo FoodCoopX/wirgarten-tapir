@@ -155,7 +155,7 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
       case "postcode":
         return "Postleitzahl";
       case "city":
-        return "Stadt";
+        return "Ort";
       case "email":
         return emailAddressAlreadyInUseLoading
           ? "Wird geprüft..."
@@ -164,8 +164,8 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
         return "E-Mail-Adresse wiederholen";
       case "phoneNumber":
         return settings.phoneNumberRequired
-          ? "Telefon-Nr"
-          : "Telefon-Nr (optional)";
+          ? "Telefonnummer"
+          : "Telefonnummer (optional)";
       case "pseudonym":
         return "Pseudonym (optional)";
       default:
