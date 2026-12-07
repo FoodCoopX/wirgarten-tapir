@@ -80,8 +80,11 @@ Vertrags ein:
 Der Monatspreis ist dieser eingefrorene Anteilspreis mal Menge. Er ändert sich auch dann nicht,
 wenn die Runde oder `ProductPrice` später angepasst werden. `ProductPrice` bleibt eine Projektion;
 „Preise der Anteilsgrößen aus der Vertragsperiode angleichen" schreibt den fixierten Durchschnitt
-× Rundengröße in den Katalog, damit alle Pfade, die `ProductPrice` lesen, wieder übereinstimmen. Mit
-aktiver Rundung wird dabei und beim Vertragserzeugen auf den nächsten 0,50 € aufgerundet.
+× Rundengröße in den Katalog, damit alle Pfade, die `ProductPrice` lesen, wieder übereinstimmen.
+Der Admin kann das Durchschnittsgebot vor dem Sperren um −0,75 … +1,00 € verschieben; der Wert wird
+beim Sperren eingerechnet und in `locked_average_bid_offset` dokumentiert. Preise werden auf Cent
+quantisiert, nicht auf 0,50 € aufgerundet. Vor dem Vertragserzeugen müssen die Katalogpreise
+angeglichen sein.
 Queryset-Annotationen für
 Mitglieder- und Vertragslisten lesen denselben eingefrorenen Wert (siehe
 `BiddingRoundSubscriptionPriceService`), damit Listen den Rundenpreis auch vor dem Angleichen
