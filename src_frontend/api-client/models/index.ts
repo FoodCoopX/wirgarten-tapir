@@ -360,6 +360,7 @@ export * from "./WaitingListEntry";
 export * from "./WaitingListEntryDetails";
 export * from "./WaitingListEntryRequest";
 export * from "./WaitingListEntryUpdateRequest";
+export * from "./WaitingListLegalStatus";
 export * from "./WaitingListPickupLocationWish";
 export * from "./WaitingListProductWish";
 export * from "./WeekSettingsSource";

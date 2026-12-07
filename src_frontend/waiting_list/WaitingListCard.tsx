@@ -11,6 +11,7 @@ import {
 } from "react-bootstrap";
 import {
   Counts,
+  LegalStatusEnum,
   PickupLocation,
   PickupLocationsApi,
   Product,
@@ -34,6 +35,17 @@ import WaitingListEntryCreateModal from "./WaitingListEntryCreateModal.tsx";
 import WaitingListEntryEditModal from "./WaitingListEntryEditModal.tsx";
 import WaitingListTable from "./WaitingListTable.tsx";
 
+function getOrganisationEntryDateLabel(legalStatus?: LegalStatusEnum) {
+  switch (legalStatus) {
+    case LegalStatusEnum.Coop:
+      return "Eintrittsdatum zur Geno";
+    case LegalStatusEnum.Association:
+      return "Eintrittsdatum in den Verein";
+    default:
+      return undefined;
+  }
+}
+
 const WaitingListCard: React.FC = () => {
   const waitingListApi = useApi(WaitingListApi);
   const pickupLocationApi = useApi(PickupLocationsApi);
@@ -49,7 +61,8 @@ const WaitingListCard: React.FC = () => {
   const [pickupLocations, setPickupLocations] = useState<PickupLocation[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [showCoopContent, setShowCoopContent] = useState(false);
+  const [legalStatus, setLegalStatus] = useState<LegalStatusEnum>();
+  const organisationEntryDateLabel = getOrganisationEntryDateLabel(legalStatus);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [filterMemberType, setFilterMemberType] =
     useState<WaitingListApiListListMemberTypeEnum>("all");
@@ -102,12 +115,12 @@ const WaitingListCard: React.FC = () => {
       );
 
     waitingListApi
-      .waitingListApiShowCoopContentRetrieve()
-      .then(setShowCoopContent)
+      .waitingListApiLegalStatusRetrieve()
+      .then((data) => setLegalStatus(data.legalStatus))
       .catch((error) =>
         handleRequestError(
           error,
-          "Fehler beim Laden der Geno-Daten",
+          "Fehler beim Laden der Rechtsform",
           setToastDatas,
         ),
       );
@@ -368,16 +381,17 @@ const WaitingListCard: React.FC = () => {
                         <option value="created_at">
                           Eintragungsdatum auf der Warteliste (aufsteigend)
                         </option>
-                        {filterMemberType !== "new_members" && (
-                          <>
-                            <option value="-member_since">
-                              Eintrittsdatum zur Geno (absteigend)
-                            </option>
-                            <option value="member_since">
-                              Eintrittsdatum zur Geno (aufsteigend)
-                            </option>
-                          </>
-                        )}
+                        {filterMemberType !== "new_members" &&
+                          organisationEntryDateLabel && (
+                            <>
+                              <option value="-member_since">
+                                {organisationEntryDateLabel} (absteigend)
+                              </option>
+                              <option value="member_since">
+                                {organisationEntryDateLabel} (aufsteigend)
+                              </option>
+                            </>
+                          )}
                       </Form.Select>
                     </Form.Group>
                   </Col>
@@ -388,7 +402,7 @@ const WaitingListCard: React.FC = () => {
                   waitingListEntries={waitingListEntries}
                   setSelectedEntryForEdition={setSelectedEntryForEdition}
                   loading={loading}
-                  showCoopContent={showCoopContent}
+                  showCoopContent={legalStatus === LegalStatusEnum.Coop}
                 />
               </ListGroup.Item>
             </ListGroup>

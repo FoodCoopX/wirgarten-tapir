@@ -8993,6 +8993,22 @@ paths:
               schema:
                 type: string
           description: ''
+  /waiting_list/api/legal_status:
+    get:
+      operationId: waiting_list_api_legal_status_retrieve
+      tags:
+      - waiting_list
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingListLegalStatus'
+          description: ''
   /waiting_list/api/list:
     get:
       operationId: waiting_list_api_list_list
@@ -9181,22 +9197,6 @@ paths:
             application/json:
               schema:
                 type: string
-          description: ''
-  /waiting_list/api/show_coop_content:
-    get:
-      operationId: waiting_list_api_show_coop_content_retrieve
-      tags:
-      - waiting_list
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: boolean
           description: ''
   /waiting_list/api/update_entry:
     post:
@@ -19960,6 +19960,13 @@ components:
       - shopping_cart
       - street
       - street_2
+    WaitingListLegalStatus:
+      type: object
+      properties:
+        legal_status:
+          $ref: '#/components/schemas/LegalStatusEnum'
+      required:
+      - legal_status
     WaitingListPickupLocationWish:
       type: object
       properties:
