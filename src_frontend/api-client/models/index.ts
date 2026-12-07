@@ -174,6 +174,7 @@ export * from "./MemberMailingListDataResponse";
 export * from "./MemberNeedingBankingData";
 export * from "./MemberPaymentRhythm";
 export * from "./MemberPaymentRhythmData";
+export * from "./MemberPickupLocationChangeDate";
 export * from "./MemberProfilePersonalDataResponse";
 export * from "./MemberSolidarityContributionsResponse";
 export * from "./MemberSubscriptionData";

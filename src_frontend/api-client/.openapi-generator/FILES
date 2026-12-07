@@ -191,6 +191,7 @@ models/MemberMailingListDataResponse.ts
 models/MemberNeedingBankingData.ts
 models/MemberPaymentRhythm.ts
 models/MemberPaymentRhythmData.ts
+models/MemberPickupLocationChangeDate.ts
 models/MemberProfilePersonalDataResponse.ts
 models/MemberSolidarityContributionsResponse.ts
 models/MemberSubscriptionData.ts

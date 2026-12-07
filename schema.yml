@@ -5444,6 +5444,21 @@ paths:
                 type: string
           description: ''
   /pickup_locations/api/change_member_pickup_location:
+    get:
+      operationId: pickup_locations_api_change_member_pickup_location_retrieve
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberPickupLocationChangeDate'
+          description: ''
     post:
       operationId: pickup_locations_api_change_member_pickup_location_create
       tags:
@@ -15258,6 +15273,17 @@ components:
       - current_rhythm
       - date_of_next_rhythm_change
       - rhythm_history
+    MemberPickupLocationChangeDate:
+      type: object
+      properties:
+        valid_from:
+          type: string
+          format: date
+        takes_effect_immediately:
+          type: boolean
+      required:
+      - takes_effect_immediately
+      - valid_from
     MemberProfilePersonalDataResponse:
       type: object
       properties:
