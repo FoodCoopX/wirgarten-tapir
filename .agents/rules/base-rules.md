@@ -73,6 +73,10 @@ Routing: [tapir/urls.py](tapir/urls.py) includes per-app `urls.py`; apps mix DRF
 - `src_frontend_mail/` is a separate pnpm package on React 18 (easy-email doesn't support React 19). Never upgrade
   React there together with the root package, and don't import React code from `src_frontend` into it. Details in
   [docs/dev/mail_module.md](docs/dev/mail_module.md).
+- Buttons: always [`TapirButton`](src_frontend/components/TapirButton.tsx), never react-bootstrap's `Button` directly
+  (it brings the shared layout, loading spinner and tooltip). Give every button an `icon` (a
+  [Material Icons](https://fonts.google.com/icons?icon.set=Material+Icons) name) that shows its action; leave it out
+  only when no icon would fit.
 - Button variants by what the button does:
     - `outline-secondary`: no effect (close a modal, cancel, go back, navigate to another page).
     - `outline-primary`: no effect yet, but leads to a button that has one (open a form, go to a confirmation step).
