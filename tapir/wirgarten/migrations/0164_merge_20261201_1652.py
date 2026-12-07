@@ -8,6 +8,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ("wirgarten", "0153_subscription_price_mode"),
         ("wirgarten", "0163_shorten_extra_mail_addresses_explanation_text"),
+        ("wirgarten", "0164_pickuplocation_hidden_in_bestell_wizard"),
     ]
 
     operations = []
