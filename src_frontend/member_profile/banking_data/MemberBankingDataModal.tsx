@@ -10,6 +10,7 @@ import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 interface MemberBankingDataModalProps {
   memberId: string;
+  readonly showCoopShares: boolean;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -17,6 +18,7 @@ interface MemberBankingDataModalProps {
 
 const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   memberId,
+  showCoopShares,
   setToastDatas,
   show,
   onHide,
@@ -29,6 +31,9 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [organisationName, setOrganisationName] = useState("");
+  const coopSharesText = showCoopShares
+    ? "die gezeichneten Geschäftsanteile sowie "
+    : "";
 
   useEffect(() => {
     if (!show) return;
@@ -127,7 +132,9 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
                 label={
                   "Ich ermächtige die " +
                   organisationName +
-                  ", die gezeichneten Geschäftsanteile sowie die monatlichen Beträge für den Ernteanteil und ggf. weitere Produkte mittels Lastschrift von meinem Bankkonto einzuziehen. Zugleich weise ich mein Kreditinstitut an, die gezogene Lastschrift einzulösen."
+                  ", " +
+                  coopSharesText +
+                  "die monatlichen Beträge für den Ernteanteil und ggf. weitere Produkte mittels Lastschrift von meinem Bankkonto einzuziehen. Zugleich weise ich mein Kreditinstitut an, die gezogene Lastschrift einzulösen."
                 }
               />
             </Form.Group>
