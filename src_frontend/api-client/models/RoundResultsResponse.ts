@@ -269,6 +269,18 @@ export interface RoundResultsResponse {
    * @type {string}
    * @memberof RoundResultsResponse
    */
+  lockedAverageBidOffset: string;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  standardPricesAligned: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
   lockedSurchargePercent: string;
   /**
    *
@@ -391,6 +403,16 @@ export function instanceOfRoundResultsResponse(
   )
     return false;
   if (
+    !("lockedAverageBidOffset" in value) ||
+    value["lockedAverageBidOffset"] === undefined
+  )
+    return false;
+  if (
+    !("standardPricesAligned" in value) ||
+    value["standardPricesAligned"] === undefined
+  )
+    return false;
+  if (
     !("lockedSurchargePercent" in value) ||
     value["lockedSurchargePercent"] === undefined
   )
@@ -466,6 +488,8 @@ export function RoundResultsResponseFromJSONTyped(
         ? null
         : new Date(json["average_bid_locked_at"]),
     lockedBidRangePosition: json["locked_bid_range_position"],
+    lockedAverageBidOffset: json["locked_average_bid_offset"],
+    standardPricesAligned: json["standard_prices_aligned"],
     lockedSurchargePercent: json["locked_surcharge_percent"],
     lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
     lockedSurchargeOnAverage: json["locked_surcharge_on_average"],
@@ -531,6 +555,8 @@ export function RoundResultsResponseToJSONTyped(
         ? null
         : (value["averageBidLockedAt"] as any).toISOString(),
     locked_bid_range_position: value["lockedBidRangePosition"],
+    locked_average_bid_offset: value["lockedAverageBidOffset"],
+    standard_prices_aligned: value["standardPricesAligned"],
     locked_surcharge_percent: value["lockedSurchargePercent"],
     locked_surcharge_on_bids: value["lockedSurchargeOnBids"],
     locked_surcharge_on_average: value["lockedSurchargeOnAverage"],

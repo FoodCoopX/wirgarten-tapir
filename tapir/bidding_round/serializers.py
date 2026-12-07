@@ -786,6 +786,8 @@ class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
     unconfirmed_bid_count = serializers.IntegerField()
     average_bid_locked_at = serializers.DateTimeField(allow_null=True)
     locked_bid_range_position = serializers.CharField(allow_null=True)
+    locked_average_bid_offset = serializers.CharField()
+    standard_prices_aligned = serializers.BooleanField()
     locked_surcharge_percent = serializers.CharField()
     locked_surcharge_on_bids = serializers.BooleanField()
     locked_surcharge_on_average = serializers.BooleanField()

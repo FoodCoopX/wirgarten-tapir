@@ -137,6 +137,7 @@ export interface SubscriptionsApiSubscriptionListRetrieveRequest {
   offset: number;
   period?: string;
   pickupLocation?: string;
+  priceMode?: SubscriptionsApiSubscriptionListRetrievePriceModeEnum;
   product?: string;
   productType?: string;
   search?: string;
@@ -1273,6 +1274,10 @@ export class SubscriptionsApi extends runtime.BaseAPI {
       queryParameters["pickup_location"] = requestParameters["pickupLocation"];
     }
 
+    if (requestParameters["priceMode"] != null) {
+      queryParameters["price_mode"] = requestParameters["priceMode"];
+    }
+
     if (requestParameters["product"] != null) {
       queryParameters["product"] = requestParameters["product"];
     }
@@ -1920,3 +1925,15 @@ export const SubscriptionsApiSubscriptionListRetrieveOEnum = {
 } as const;
 export type SubscriptionsApiSubscriptionListRetrieveOEnum =
   (typeof SubscriptionsApiSubscriptionListRetrieveOEnum)[keyof typeof SubscriptionsApiSubscriptionListRetrieveOEnum];
+/**
+ * @export
+ */
+export const SubscriptionsApiSubscriptionListRetrievePriceModeEnum = {
+  BiddingRoundAutoRenewed: "bidding_round_auto_renewed",
+  BiddingRoundBid: "bidding_round_bid",
+  Custom: "custom",
+  Free: "free",
+  Standard: "standard",
+} as const;
+export type SubscriptionsApiSubscriptionListRetrievePriceModeEnum =
+  (typeof SubscriptionsApiSubscriptionListRetrievePriceModeEnum)[keyof typeof SubscriptionsApiSubscriptionListRetrievePriceModeEnum];

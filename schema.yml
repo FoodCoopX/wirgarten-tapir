@@ -7683,6 +7683,16 @@ paths:
         schema:
           type: string
       - in: query
+        name: price_mode
+        schema:
+          type: string
+          enum:
+          - bidding_round_auto_renewed
+          - bidding_round_bid
+          - custom
+          - free
+          - standard
+      - in: query
         name: product
         schema:
           type: string
@@ -21228,6 +21238,10 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
+        locked_average_bid_offset:
+          type: string
+        standard_prices_aligned:
+          type: boolean
         locked_surcharge_percent:
           type: string
         locked_surcharge_on_bids:
@@ -21262,6 +21276,7 @@ components:
       - growing_period_id
       - include_auto_renewed
       - levels
+      - locked_average_bid_offset
       - locked_bid_range_position
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
@@ -21272,6 +21287,7 @@ components:
       - recommended_level
       - results_table
       - round_product_type_id
+      - standard_prices_aligned
       - stats
       - target_per_year
       - totals
@@ -22452,6 +22468,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SelectOption'
+        price_modes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
         trial_period_enabled:
           type: boolean
       required:
@@ -22459,6 +22479,7 @@ components:
       - membership_types
       - periods
       - pickup_locations
+      - price_modes
       - product_types
       - products
       - trial_period_enabled

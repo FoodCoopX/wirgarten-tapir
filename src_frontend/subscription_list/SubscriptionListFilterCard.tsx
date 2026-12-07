@@ -35,6 +35,7 @@ const FILTER_NAMES = [
   "member",
   "pickup_location",
   "product__type",
+  "price_mode",
   "product",
   "membership_type",
   ...CHECKBOX_FILTERS.map((filter) => filter.name),
@@ -140,13 +141,14 @@ const SubscriptionListFilterCard: React.FC<SubscriptionListFilterCardProps> = ({
       {buildSelect("pickup_location", "Abholort", config.pickupLocations)}
       {buildSelect(
         "product__type",
-        "Vertragsart",
+        "Produktanteil",
         config.productTypes,
         (productTypeId) => ({
           product__type: productTypeId,
           product: undefined,
         }),
       )}
+      {buildSelect("price_mode", "Vertragsart", config.priceModes)}
       {buildSelect(
         "product",
         "Variante",

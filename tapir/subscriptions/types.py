@@ -102,4 +102,5 @@ class SubscriptionListConfig:
     product_types: list[SelectOption]
     products: list[ProductSelectOption]
     membership_types: list[SelectOption]
+    price_modes: list[SelectOption]
     trial_period_enabled: bool
