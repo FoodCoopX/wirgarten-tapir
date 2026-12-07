@@ -2,6 +2,7 @@ import logging
 from functools import partial
 
 from apps.accounts.choices import ThemeChoices
+from django.conf import settings
 from django.contrib.auth import user_logged_out
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -11,7 +12,6 @@ from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 from nanoid import generate
 from phonenumber_field.modelfields import PhoneNumberField
-from tapir.mail.models import StaticSegmentRecipient
 
 from tapir import utils
 from tapir.accounts.services.keycloak_user_manager import (
@@ -19,6 +19,7 @@ from tapir.accounts.services.keycloak_user_manager import (
 )
 from tapir.core.models import ID_LENGTH, TapirModel, generate_id
 from tapir.log.models import TextLogEntry, UpdateModelLogEntry
+from tapir.mail.models import StaticSegmentRecipient
 from tapir.utils.models import CountryField
 from tapir.utils.shortcuts import is_running_tests
 from tapir.utils.user_utils import UserUtils
@@ -101,7 +102,9 @@ class TapirUser(KeycloakUser):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.user_language = self.preferred_language
-        self.theme = ThemeChoices.LIGHT.value
+        if settings.ENABLE_JASMIN:
+            self.theme = ThemeChoices.LIGHT.value
+            self.session_generation = 0
 
     def get_display_name(self):
         return UserUtils.build_display_name(self.first_name, self.last_name)

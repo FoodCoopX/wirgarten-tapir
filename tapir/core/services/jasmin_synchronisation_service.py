@@ -18,7 +18,6 @@ from apps.commissioning.models import (
 )
 from apps.commissioning.models.choices import (
     DeliveryCycleOptions,
-    ShareOptions,
     ShareTypeVariationSizeOptions,
 )
 from apps.commissioning.models.managers import active_on_date_q
@@ -85,13 +84,6 @@ class JasminSynchronisationService:
         ODD_WEEKS[0]: DeliveryCycleOptions.ODD_WEEKS,
         EVEN_WEEKS[0]: DeliveryCycleOptions.EVEN_WEEKS,
         EVERY_FOUR_WEEKS[0]: DeliveryCycleOptions.ALL_FOUR_WEEKS,
-    }
-
-    KEYWORD_TO_JASMIN_SHARE_OPTION_MAP = {
-        "ernte": ShareOptions.HARVEST_SHARE,
-        "obst": ShareOptions.HARVEST_SHARE_FRUITS_ONLY,
-        "hühn": ShareOptions.CHICKEN_SHARE,
-        "eier": ShareOptions.CHICKEN_SHARE,
     }
 
     KEYWORD_TO_JASMIN_SIZE_MAP = {
@@ -301,6 +293,7 @@ class JasminSynchronisationService:
 
     @classmethod
     def build_jasmin_product_type_data(cls, tapir_product_type: ProductType) -> dict:
+        # No share_option: the office picks it in Jasmin, syncs must not overwrite it.
         return {
             "name": tapir_product_type.name,
             "short_name": tapir_product_type.name,
@@ -308,7 +301,6 @@ class JasminSynchronisationService:
                 tapir_product_type.delivery_cycle
             ),
             "valid_from": get_monday(tapir_product_type.created_at.date()),
-            "share_option": cls.get_jasmin_share_option(tapir_product_type.name),
         }
 
     @classmethod
@@ -319,15 +311,6 @@ class JasminSynchronisationService:
             )
 
         return cls.TAPIR_TO_JASMIN_DELIVERY_CYCLE_MAP[tapir_delivery_cycle]
-
-    @classmethod
-    def get_jasmin_share_option(cls, product_type_name: str):
-        for keyword, share_option in cls.KEYWORD_TO_JASMIN_SHARE_OPTION_MAP.items():
-            if keyword.casefold() in product_type_name.casefold():
-                return share_option
-
-        # Harvest share as default so that the share type is shown on the frontend
-        return ShareOptions.HARVEST_SHARE
 
     @classmethod
     def synchronise_products(cls, api: JasminApiClient, changes_monday: datetime.date):
@@ -691,6 +674,7 @@ class JasminSynchronisationService:
                 opening_time,
             )
         shares_delivery_day_id_by_day_number = {}
+        shares_delivery_day_valid_until_by_day_number = {}
         wanted_fields_by_station_and_day_id = {}
         for pickup_location in PickupLocation.objects.all():
             day_number = PickupLocationDeliveryDayService.get_delivery_day(
@@ -700,10 +684,18 @@ class JasminSynchronisationService:
                 continue
 
             if day_number not in shares_delivery_day_id_by_day_number:
+                shares_delivery_day_id = cls.get_or_create_shares_delivery_day_id(
+                    api, day_number=day_number, week_monday=week_monday
+                )
                 shares_delivery_day_id_by_day_number[day_number] = (
-                    cls.get_or_create_shares_delivery_day_id(
-                        api, day_number=day_number, week_monday=week_monday
-                    )
+                    shares_delivery_day_id
+                )
+                # Only set if the delivery day got restarted in Jasmin, see
+                # get_or_create_shares_delivery_day_id
+                shares_delivery_day_valid_until_by_day_number[day_number] = (
+                    SharesDeliveryDay.objects.filter(id=shares_delivery_day_id)
+                    .values_list("valid_until", flat=True)
+                    .first()
                 )
             shares_delivery_day_id = shares_delivery_day_id_by_day_number[day_number]
             opening_time = first_opening_time_by_pickup_location_and_day.get(
@@ -719,8 +711,12 @@ class JasminSynchronisationService:
                 "pickup_time_end": opening_time.close_time if opening_time else None,
                 "tour_number": tour_number,
                 "stop_order": stop_order,
-                # Reopens a station day that got closed while it was referenced
-                "valid_until": None,
+                # Reopens a station day that got closed while it was referenced, as
+                # far as its delivery day allows: Jasmin refuses station days
+                # outliving it.
+                "valid_until": shares_delivery_day_valid_until_by_day_number[
+                    day_number
+                ],
             }
 
         existing_station_days_by_station_and_day_id = {
@@ -748,6 +744,13 @@ class JasminSynchronisationService:
             if station_day is None:
                 if day_id is None:
                     # The delivery day itself only starts after this week
+                    continue
+                if (
+                    wanted_fields["valid_until"] is not None
+                    and wanted_fields["valid_until"] < changes_monday
+                ):
+                    # The delivery day ends before the first week Jasmin allows
+                    # creating a station day for.
                     continue
                 later_station_day = cls.get_station_day_starting_later(
                     station_id, day_id, week_monday
@@ -916,9 +919,12 @@ class JasminSynchronisationService:
             active_on_date_q(week_monday), day_number=day_number
         ).first()
         if shares_delivery_day is not None:
-            if shares_delivery_day.valid_until is not None:
+            if shares_delivery_day.valid_until is not None and not cls.has_successor(
+                shares_delivery_day
+            ):
                 # Ended while no pickup location used it. Reopening instead of
                 # creating a new one: Jasmin refuses overlapping validity periods.
+                # One with a successor got restarted in Jasmin and stays as is.
                 api.update(
                     SharesDeliveryDayViewSet,
                     shares_delivery_day.id,
@@ -950,6 +956,13 @@ class JasminSynchronisationService:
         return cls.move_start_back(
             api, SharesDeliveryDayViewSet, shares_delivery_day_id, week_monday
         )
+
+    @staticmethod
+    def has_successor(shares_delivery_day: SharesDeliveryDay) -> bool:
+        return SharesDeliveryDay.objects.filter(
+            day_number=shares_delivery_day.day_number,
+            valid_from__gt=shares_delivery_day.valid_until,
+        ).exists()
 
     @classmethod
     def build_deliveries_csv(cls, rows: list[dict], note: str | None = None) -> bytes:

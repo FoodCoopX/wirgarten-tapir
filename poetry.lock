@@ -2243,19 +2243,19 @@ files = [
 
 [[package]]
 name = "jasmin-django-core"
-version = "0.1.0+20261204000924.a586167d"
+version = "0.1.0+2026.12.07.2.2d2fa1cc"
 description = "Jasmin Django App"
 optional = false
 python-versions = ">=3.14,<4.0"
 groups = ["main"]
 files = [
-    {file = "jasmin_django_core-0.1.0+20261204000924.a586167d-py3-none-any.whl", hash = "sha256:71aea3bc809dbb076721a2638d876ae4457c500fa45bd707a6c0b6c94378ed4f"},
+    {file = "jasmin_django_core-0.1.0+2026.12.07.2.2d2fa1cc-py3-none-any.whl", hash = "sha256:1021a9b73aa2bde7bd5698ca796fad984458f94c6d0f64875986f010d2ec8c42"},
 ]
 
 [package.dependencies]
 brotli = ">=1.2.1"
 certifi = ">=2026.10.19"
-cryptography = ">=48.0.1,<51"
+cryptography = ">=48.0.1,<52"
 defusedxml = ">=0.7.1,<0.8.0"
 django = ">=6.0.7,<7.0.0"
 django-auditlog = ">=3.4.1,<4.0.0"
@@ -2292,7 +2292,7 @@ weasyprint = ">=70.0,<71.0"
 
 [package.source]
 type = "url"
-url = "https://github.com/FoodCoopX/jasmin/raw/7836c0845b004c0f24750e908a4a3af6335e2da7/jasmin_django_core-0.1.0+20261204000924.a586167d-py3-none-any.whl"
+url = "https://github.com/FoodCoopX/jasmin/raw/v2026.12.07.2-fcx/jasmin_django_core-0.1.0+2026.12.07.2.2d2fa1cc-py3-none-any.whl"
 
 [[package]]
 name = "jedi"
@@ -4879,4 +4879,4 @@ bakery = ["ortools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "3.14.10"
-content-hash = "4e808eea507553e82e47d121931de2eca7c60acf4bf54cba97757457e546cf5a"
+content-hash = "c8bca1a171555912a99c9985aacac66fc4f2a978e1ff6e7d246c1c1ee7d00c0e"

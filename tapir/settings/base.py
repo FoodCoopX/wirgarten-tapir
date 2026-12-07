@@ -312,6 +312,7 @@ if ENABLE_JASMIN:
     SIMPLE_JWT = {
         "REFRESH_TOKEN_LIFETIME": datetime.timedelta(days=7),
     }
+    SESSION_MAX_AGE = datetime.timedelta(days=30)
     STEP_UP_TTL_SECONDS = 300
 
     REST_FRAMEWORK["EXCEPTION_HANDLER"] = (
