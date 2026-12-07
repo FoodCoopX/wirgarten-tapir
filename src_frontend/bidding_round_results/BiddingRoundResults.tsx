@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   Badge,
-  Button,
   Card,
   Col,
   Container,
@@ -15,6 +14,7 @@ import {
 import { BiddingRoundsApi } from "../api-client/apis/BiddingRoundsApi.ts";
 import { Round } from "../api-client/models/Round.ts";
 import { RoundResultsResponse } from "../api-client/models/RoundResultsResponse.ts";
+import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
@@ -137,9 +137,12 @@ const BiddingRoundResults: React.FC = () => {
     );
   } else {
     contractsSection = (
-      <Button
-        variant={"dark"}
-        disabled={busy || results.bids.length === 0}
+      <TapirButton
+        variant={"primary"}
+        icon={"note_add"}
+        text={"Verträge aus allen Geboten erstellen"}
+        loading={busy}
+        disabled={results.bids.length === 0}
         onClick={() =>
           runAction(
             () =>
@@ -150,9 +153,7 @@ const BiddingRoundResults: React.FC = () => {
             "Verträge erstellt",
           )
         }
-      >
-        Verträge aus allen Geboten erstellen
-      </Button>
+      />
     );
   }
 
