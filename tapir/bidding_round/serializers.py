@@ -87,6 +87,14 @@ class LockAverageBidSerializer(serializers.Serializer):
     )
     surcharge_on_bids = serializers.BooleanField(required=False, default=False)
     surcharge_on_average = serializers.BooleanField(required=False, default=False)
+    average_bid_offset = serializers.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        required=False,
+        default=Decimal("0"),
+        min_value=Decimal("-0.75"),
+        max_value=Decimal("1.00"),
+    )
 
 
 class MemberOptionSerializer(serializers.Serializer):
@@ -173,6 +181,7 @@ class RoundSerializer(serializers.ModelSerializer):
     average_bid_locked_at = serializers.DateTimeField(allow_null=True)
     locked_bid_range_position = serializers.CharField(allow_null=True)
     locked_bidder_average_per_share_per_month = serializers.CharField(allow_null=True)
+    locked_average_bid_offset = serializers.CharField()
     locked_surcharge_percent = serializers.CharField()
     locked_surcharge_on_bids = serializers.BooleanField()
     locked_surcharge_on_average = serializers.BooleanField()
@@ -196,6 +205,7 @@ class RoundSerializer(serializers.ModelSerializer):
             "average_bid_locked_at",
             "locked_bid_range_position",
             "locked_bidder_average_per_share_per_month",
+            "locked_average_bid_offset",
             "locked_surcharge_percent",
             "locked_surcharge_on_bids",
             "locked_surcharge_on_average",

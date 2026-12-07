@@ -673,6 +673,9 @@ class RoundLockAverageBidView(BiddingRoundFeatureFlagMixin, APIView):
                 surcharge_on_average=serializer.validated_data.get(
                     "surcharge_on_average", False
                 ),
+                average_bid_offset=serializer.validated_data.get(
+                    "average_bid_offset", 0
+                ),
                 cache=cache,
             )
         except ValidationError as error:

@@ -120,3 +120,82 @@ class TestAverageBidLock(TapirIntegrationTest):
 
         price.refresh_from_db()
         self.assertEqual(Decimal("80.00"), price.reference_value)
+
+    def test_lockAverageBid_withOffset_addsItToTheLockedAverage(self):
+        bidding_round, _product = self._create_active_round()
+        bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
+        bidding_round.save()
+
+        BiddingRoundService.lock_average_bid(
+            bidding_round,
+            position=50,
+            surcharge_percent=0,
+            surcharge_on_bids=False,
+            surcharge_on_average=False,
+            average_bid_offset=Decimal("1.00"),
+            cache={},
+        )
+        bidding_round.refresh_from_db()
+
+        self.assertEqual(Decimal("1.00"), bidding_round.locked_average_bid_offset)
+        self.assertEqual(
+            Decimal("1.00"),
+            bidding_round.locked_bidder_average_per_share_per_month,
+        )
+
+    def test_unlockAverageBid_default_resetsTheOffset(self):
+        bidding_round, _product = self._create_active_round()
+        bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
+        bidding_round.save()
+        BiddingRoundService.lock_average_bid(
+            bidding_round,
+            position=50,
+            surcharge_percent=0,
+            surcharge_on_bids=False,
+            surcharge_on_average=False,
+            average_bid_offset=Decimal("0.50"),
+            cache={},
+        )
+
+        BiddingRoundService.unlock_average_bid(bidding_round, cache={})
+        bidding_round.refresh_from_db()
+
+        self.assertEqual(Decimal("0.00"), bidding_round.locked_average_bid_offset)
+
+    def test_lockAverageBid_offsetBelowTheMinimum_raisesValidationError(self):
+        bidding_round, _product = self._create_active_round()
+        bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
+        bidding_round.save()
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Der Auf- oder Abschlag muss zwischen -0,75 und 1,00 Euro liegen.",
+        ):
+            BiddingRoundService.lock_average_bid(
+                bidding_round,
+                position=50,
+                surcharge_percent=0,
+                surcharge_on_bids=False,
+                surcharge_on_average=False,
+                average_bid_offset=Decimal("-1.00"),
+                cache={},
+            )
+
+    def test_lockAverageBid_offsetOffTheQuarterStep_raisesValidationError(self):
+        bidding_round, _product = self._create_active_round()
+        bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
+        bidding_round.save()
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Der Auf- oder Abschlag muss in 0,25-Euro-Schritten angegeben werden.",
+        ):
+            BiddingRoundService.lock_average_bid(
+                bidding_round,
+                position=50,
+                surcharge_percent=0,
+                surcharge_on_bids=False,
+                surcharge_on_average=False,
+                average_bid_offset=Decimal("0.10"),
+                cache={},
+            )

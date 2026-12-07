@@ -168,7 +168,8 @@ class BiddingRoundService:
         surcharge_percent,
         surcharge_on_bids,
         surcharge_on_average,
-        cache: dict,
+        average_bid_offset=0,
+        cache: dict = None,
     ) -> BiddingRound:
         if bidding_round.status != BIDDING_ROUND_STATUS_CLOSED:
             raise ValidationError(
@@ -181,6 +182,17 @@ class BiddingRoundService:
         if surcharge < 0 or surcharge > 100:
             raise ValidationError(
                 _("Der Aufschlag muss zwischen 0 und 100 Prozent liegen.")
+            )
+        offset = Decimal(str(average_bid_offset or 0))
+        if offset < Decimal("-0.75") or offset > Decimal("1.00"):
+            raise ValidationError(
+                _("Der Auf- oder Abschlag muss zwischen -0,75 und 1,00 Euro liegen.")
+            )
+        if offset % Decimal("0.25") != 0:
+            raise ValidationError(
+                _(
+                    "Der Auf- oder Abschlag muss in 0,25-Euro-Schritten angegeben werden."
+                )
             )
         position = BiddingRoundStatsService.clamp_position(position)
         with transaction.atomic():
@@ -203,9 +215,13 @@ class BiddingRoundService:
             locked.locked_surcharge_percent = surcharge
             locked.locked_surcharge_on_bids = bool(surcharge_on_bids)
             locked.locked_surcharge_on_average = bool(surcharge_on_average)
-            locked.locked_bidder_average_per_share_per_month = amounts[
-                "bidder_amount_per_share_per_month"
-            ]
+            effective_average = (
+                amounts["bidder_amount_per_share_per_month"] + offset
+            ).quantize(Decimal("0.01"))
+            locked.locked_bidder_average_per_share_per_month = max(
+                effective_average, Decimal("0.00")
+            )
+            locked.locked_average_bid_offset = offset
             locked.save()
         bidding_round.refresh_from_db()
         return bidding_round
@@ -232,6 +248,7 @@ class BiddingRoundService:
             locked.locked_surcharge_on_bids = False
             locked.locked_surcharge_on_average = False
             locked.locked_bidder_average_per_share_per_month = None
+            locked.locked_average_bid_offset = Decimal("0")
             locked.save()
         bidding_round.refresh_from_db()
         return bidding_round
