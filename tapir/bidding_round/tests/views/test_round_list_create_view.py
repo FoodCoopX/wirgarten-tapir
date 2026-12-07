@@ -1,3 +1,4 @@
+from django.test import override_settings
 import datetime
 
 from django.urls import reverse
@@ -16,6 +17,7 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 from tapir.wirgarten.utils import get_now
 
 
+@override_settings(BIDDING_ROUND_FEATURE_ENABLED=True)
 class TestRoundListCreateView(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls) -> None:

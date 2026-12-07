@@ -1,3 +1,4 @@
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
@@ -12,6 +13,7 @@ from tapir.wirgarten.tests.factories import MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
+@override_settings(BIDDING_ROUND_FEATURE_ENABLED=True)
 class TestRoundStartView(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls) -> None:

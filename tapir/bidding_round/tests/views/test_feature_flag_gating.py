@@ -1,3 +1,4 @@
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
@@ -8,6 +9,7 @@ from tapir.wirgarten.tests.factories import MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
+@override_settings(BIDDING_ROUND_FEATURE_ENABLED=True)
 class TestBiddingRoundFeatureFlagGating(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
@@ -21,6 +23,23 @@ class TestBiddingRoundFeatureFlagGating(TapirIntegrationTest):
         self._set_parameter(ParameterKeys.BIDDING_ROUND_ENABLED, False)
 
         response = self.client.get(reverse("bidding_rounds:round_list_create"))
+
+        self.assertStatusCode(response, status.HTTP_404_NOT_FOUND)
+
+    @override_settings(BIDDING_ROUND_FEATURE_ENABLED=False)
+    def test_featureSettingOff_adminEndpoint_returns404(self):
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_ENABLED, True)
+
+        response = self.client.get(reverse("bidding_rounds:round_list_create"))
+
+        self.assertStatusCode(response, status.HTTP_404_NOT_FOUND)
+
+    @override_settings(BIDDING_ROUND_FEATURE_ENABLED=False)
+    def test_featureSettingOff_publicData_returns404(self):
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_ENABLED, True)
+        self._set_parameter(ParameterKeys.BIDDING_ROUND_URL_ENABLED, True)
+
+        response = self.client.get(reverse("bidding_rounds:public_data"))
 
         self.assertStatusCode(response, status.HTTP_404_NOT_FOUND)
 

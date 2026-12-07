@@ -1,5 +1,6 @@
 import typing
 
+from django.conf import settings
 from django.utils.translation import gettext_noop
 
 from tapir.configuration.models import TapirParameterDatatype
@@ -11,11 +12,17 @@ if typing.TYPE_CHECKING:
     from tapir.wirgarten.parameters import ParameterDefinitions
 
 
-def _show_only_when_enabled(cache: dict) -> bool:
-    return get_parameter_value(ParameterKeys.BIDDING_ROUND_ENABLED, cache=cache)
-
-
 class ParameterDefinitionsBiddingRound:
+    @staticmethod
+    def _show_only_when_feature_enabled(cache: dict) -> bool:
+        return settings.BIDDING_ROUND_FEATURE_ENABLED
+
+    @staticmethod
+    def _show_only_when_enabled(cache: dict) -> bool:
+        return settings.BIDDING_ROUND_FEATURE_ENABLED and get_parameter_value(
+            ParameterKeys.BIDDING_ROUND_ENABLED, cache=cache
+        )
+
     @classmethod
     def define_all_parameters_bidding_round(cls, importer: ParameterDefinitions):
         importer.parameter_definition(
@@ -28,6 +35,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value=False,
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=19,
+            meta=ParameterMeta(show_only_when=cls._show_only_when_feature_enabled),
         )
 
         importer.parameter_definition(
@@ -40,7 +48,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value=True,
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=18,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -51,7 +59,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Beitragsrunde",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=17,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -62,7 +70,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="In der Beitragsrunde bestimmst du selbst, wie viel dein Ernteanteil kostet. Mit deinem Beitrag finanzierst du die Saison und sorgst dafür, dass die Solidarität in unserer Gemeinschaft wächst.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=16,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -77,7 +87,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value='Die aktuelle Beitragsrunde ist beendet. Du kannst jederzeit Mitglied werden – über unseren <a href="/bestell_wizard/bestell_wizard_mobile">Bestell-Wizard</a> gelangst du direkt zur Anmeldung. Wir freuen uns auf dich!',
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=15,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -90,7 +102,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Du bist bereits Mitglied?",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=14,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -103,7 +115,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Melde dich an, um dein Gebot abzugeben oder zu ändern.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=13,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -116,7 +130,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Dein Gebot",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=12,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -129,7 +143,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Gebot abgeben",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=11,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -142,7 +156,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Dein Gebot (€/Monat)",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=10,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -156,7 +170,8 @@ class ParameterDefinitionsBiddingRound:
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=9,
             meta=ParameterMeta(
-                vars_hint=["reference_value"], show_only_when=_show_only_when_enabled
+                vars_hint=["reference_value"],
+                show_only_when=cls._show_only_when_enabled,
             ),
         )
 
@@ -170,7 +185,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Du gibst einen Betrag an: So viel möchtest du pro Monat für deinen Ernteanteil zahlen. Der Betrag gilt für die ganze Saison.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=8,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -183,7 +200,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Das ergibt pro Jahr:",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=7,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -196,7 +213,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Alle Beträge sind Monatsbeträge (€/Monat).",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=6,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -209,7 +226,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="€/Monat",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=5,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -220,7 +237,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="€/Jahr",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=4,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
@@ -233,7 +250,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Bitte prüfe deine Angaben und bestätige dein Gebot.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=3,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -246,7 +265,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Danke! Dein Gebot ist bei uns angekommen. Du kannst es bis zum Ende der Beitragsrunde jederzeit ändern.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=2,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -259,5 +280,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Das Gebot konnte nicht gespeichert werden. Bitte prüfe deine Angaben.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=1,
-            meta=ParameterMeta(textarea=True, show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )

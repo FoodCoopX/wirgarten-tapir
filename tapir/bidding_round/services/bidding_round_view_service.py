@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
@@ -18,7 +19,9 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 class BiddingRoundViewService:
     @classmethod
     def is_feature_flag_enabled(cls, cache: dict) -> bool:
-        return get_parameter_value(ParameterKeys.BIDDING_ROUND_ENABLED, cache=cache)
+        return settings.BIDDING_ROUND_FEATURE_ENABLED and get_parameter_value(
+            ParameterKeys.BIDDING_ROUND_ENABLED, cache=cache
+        )
 
     @classmethod
     def is_public_url_enabled(cls, cache: dict) -> bool:

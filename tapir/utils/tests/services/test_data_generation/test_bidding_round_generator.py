@@ -1,3 +1,4 @@
+from django.test import override_settings
 from unittest.mock import patch
 
 from tapir.bidding_round.config import BIDDING_ROUND_STATUS_ACTIVE
@@ -9,6 +10,7 @@ from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
+@override_settings(BIDDING_ROUND_FEATURE_ENABLED=True)
 @patch.object(UserGenerator, "get_user_count", return_value=25, autospec=True)
 class TestBiddingRoundGenerator(TapirIntegrationTest):
     @classmethod
@@ -22,3 +24,9 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
         self.assertEqual(1, rounds.count())
         self.assertTrue(BiddingRoundProductPrice.objects.exists())
         self.assertTrue(Bid.objects.exists())
+
+    @override_settings(BIDDING_ROUND_FEATURE_ENABLED=False)
+    def test_generateAll_featureSettingOff_createsNoRound(self, _count):
+        DataGenerator.generate_all(Organization.BIOTOP)
+
+        self.assertFalse(BiddingRound.objects.exists())

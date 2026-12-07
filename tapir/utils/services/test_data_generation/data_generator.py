@@ -1,6 +1,7 @@
 import datetime
 
 import factory.random
+from django.conf import settings
 from django.core.management import call_command
 from keycloak import KeycloakError
 from tapir.mail.models import EmailConfiguration, EmailConfigurationVersion
@@ -178,8 +179,9 @@ class DataGenerator:
         WaitingListGenerator.generate_waiting_list(generate_test_data_for)
         print("Creating Solidarity contributions...")
         SolidarityContributionGenerator.generate_solidarity_contributions()
-        print("Creating bidding round...")
-        BiddingRoundGenerator.generate_bidding_round()
+        if settings.BIDDING_ROUND_FEATURE_ENABLED:
+            print("Creating bidding round...")
+            BiddingRoundGenerator.generate_bidding_round()
         print("Creating member credits...")
         MemberCreditGenerator.generate_member_credits()
         print("Creating payment history...")
