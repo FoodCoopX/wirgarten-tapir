@@ -84,7 +84,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
     if (pendingRemoval === "extra") {
       runAndReload(
         api.coreApiSubscriptionManagementExtraDestroy({ token: token }),
-        "Fehler beim Entfernen der zusätzlichen Adresse",
+        "Fehler beim Entfernen der zusätzlichen E-Mail-Adresse",
       );
     } else {
       runAndReload(
