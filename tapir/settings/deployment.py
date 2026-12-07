@@ -5,7 +5,7 @@ import celery.schedules
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
-from tapir.settings.base import BASE_DIR, DEBUG, ENABLE_JASMIN
+from tapir.settings.base import BASE_DIR, DEBUG, ENABLE_JASMIN, MAILING_LISTS_ENABLED
 
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / "../.env.local")
@@ -170,7 +170,11 @@ else:
         }
     }
 
-MAILING_LIST_DOMAIN = _smtp_host
+MAILING_LIST_DOMAIN = env.str("MAILING_LIST_DOMAIN", default="")
+if MAILING_LISTS_ENABLED and not MAILING_LIST_DOMAIN:
+    raise ImproperlyConfigured(
+        "MAILING_LIST_DOMAIN must be set when MAILING_LISTS_ENABLED is on"
+    )
 EMAIL_PORT_IMAP = env.str("EMAIL_PORT_IMAP", default=993)
 # The address that the client will see
 EMAIL_HOST_SENDER = email_setting("EMAIL_HOST_SENDER", "test_host_sender@example.com")

@@ -186,13 +186,14 @@ other apps.
 
 ## Testing mail integration
 
-To make testing mail integration convenient, all mail is forwarded to a [Mailpit](https://mailpit.axllent.org/) instance.
+To make testing mail integration convenient, all mail is forwarded to a [Mailpit](https://mailpit.axllent.org/)
+instance.
 This prevents leaking test emails to any real inboxes. The Mailpit instance is available at http://localhost:8025.
 
 ## Mailing lists
 
 An optional integration with Mailman can be activated by setting MAILING_LISTS_ENABLED to True. The URL, username and
-password parameters must be set (see `MAILMAN_*` in `settings/base.py`).
+password parameters must be set (see `MAILMAN_*` in `settings/base.py`), as well as MAILING_LIST_DOMAIN.
 
 You can use this separate docker compose file to set this up:
 
