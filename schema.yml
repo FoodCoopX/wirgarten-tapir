@@ -3285,13 +3285,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -5444,6 +5444,21 @@ paths:
                 type: string
           description: ''
   /pickup_locations/api/change_member_pickup_location:
+    get:
+      operationId: pickup_locations_api_change_member_pickup_location_retrieve
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberPickupLocationChangeDate'
+          description: ''
     post:
       operationId: pickup_locations_api_change_member_pickup_location_create
       tags:
@@ -10286,6 +10301,8 @@ components:
           type: string
         step3_supporting_membership_name:
           type: string
+        step3_supporting_membership_help_text:
+          type: string
         step3b_title:
           type: string
         step3b_text:
@@ -10344,6 +10361,8 @@ components:
           type: string
         step10_title:
           type: string
+        step10_title_waiting_list:
+          type: string
         step10_flag_student:
           type: string
         step10_text_student:
@@ -10383,13 +10402,17 @@ components:
           type: string
         student_checkbox_explanation_text:
           type: string
+        pickup_location_label:
+          type: string
       required:
       - home_delivery_choice_text
       - label_student_checkbox
+      - pickup_location_label
       - privacy_policy_url
       - step10_flag_student
       - step10_text_student
       - step10_title
+      - step10_title_waiting_list
       - step11_privacy_policy_label
       - step11_privacy_policy_text
       - step11_revocation_label
@@ -10409,6 +10432,7 @@ components:
       - step1b_title
       - step2_text
       - step2_title
+      - step3_supporting_membership_help_text
       - step3_supporting_membership_name
       - step3_text
       - step3_title
@@ -14455,11 +14479,16 @@ components:
           type: string
           format: email
           minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
         list_name:
           type: string
           minLength: 1
       required:
       - address
+      - first_name
       - list_name
     MailingListSubscribeInternalRecipientRequestRequest:
       type: object
@@ -14514,6 +14543,19 @@ components:
       required:
       - template_name
       - text
+    MailingListUnsubscribeRecipientRequestRequest:
+      type: object
+      properties:
+        address:
+          type: string
+          format: email
+          minLength: 1
+        list_name:
+          type: string
+          minLength: 1
+      required:
+      - address
+      - list_name
     MandateReferencePreviewResponse:
       type: object
       properties:
@@ -15104,6 +15146,8 @@ components:
           type: boolean
         mailing_lists_enabled:
           type: boolean
+        receives_direct_mails_by_default:
+          type: boolean
       required:
       - confirmation_link_validity_days
       - explanation_text
@@ -15111,6 +15155,7 @@ components:
       - has_mail_categories
       - mailing_lists_enabled
       - management_link_validity_hours
+      - receives_direct_mails_by_default
     MemberJokerInformation:
       type: object
       properties:
@@ -15240,6 +15285,17 @@ components:
       - current_rhythm
       - date_of_next_rhythm_change
       - rhythm_history
+    MemberPickupLocationChangeDate:
+      type: object
+      properties:
+        valid_from:
+          type: string
+          format: date
+        takes_effect_immediately:
+          type: boolean
+      required:
+      - takes_effect_immediately
+      - valid_from
     MemberProfilePersonalDataResponse:
       type: object
       properties:

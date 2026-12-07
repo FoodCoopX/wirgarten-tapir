@@ -21,7 +21,7 @@ const FIELDS: { field: AddressField; label: string; required: boolean }[] = [
   { field: "street", label: "Straße & Hausnummer", required: true },
   { field: "street2", label: "Adresszusatz (optional)", required: false },
   { field: "postcode", label: "Postleitzahl", required: true },
-  { field: "city", label: "Stadt", required: true },
+  { field: "city", label: "Ort", required: true },
 ];
 
 const Step8BDeliveryAddress: React.FC<Step8BDeliveryAddressProps> = ({

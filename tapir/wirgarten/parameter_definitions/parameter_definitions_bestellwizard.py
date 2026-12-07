@@ -242,6 +242,20 @@ class ParameterDefinitionsBestellwizard:
         bestellwizard_parameter_order -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP,
+            label="Seite 3: Produktauswahl - Hilfetext für Fördermitgliedschaften",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Du unterstützt uns ohne Ernteanteil",
+            description="Wird angezeigt, wenn man auf Seite 3 auf das Fragezeichen neben der "
+            "Fördermitgliedschaft klickt. Ist das Feld leer, wird kein Fragezeichen angezeigt. "
+            + HTML_ALLOWED_TEXT,
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+            meta=ParameterMeta(textarea=True),
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.BESTELLWIZARD_STEP3_BACKGROUND_IMAGE,
             label="Seite 3: Produktauswahl - Hintergrundbild",
             datatype=TapirParameterDatatype.STRING,
@@ -702,6 +716,18 @@ class ParameterDefinitionsBestellwizard:
             datatype=TapirParameterDatatype.STRING,
             initial_value="{vorname}, hier nochmal deine Bestellung auf einen Blick",
             description="",
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+            meta=ParameterMeta(vars_hint=["vorname"]),
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP10_TITLE_WAITING_LIST,
+            label="Seite 10: Zusammenfassung - Titel bei Wartelisteneintrag",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="{vorname}, hier nochmal dein Eintrag auf der Warteliste auf einen Blick",
+            description="Wird statt des normalen Titels angezeigt, wenn nur ein Wartelisteneintrag erzeugt wird.",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,
             meta=ParameterMeta(vars_hint=["vorname"]),

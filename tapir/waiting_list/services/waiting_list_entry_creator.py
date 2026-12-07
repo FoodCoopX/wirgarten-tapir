@@ -1,7 +1,9 @@
+import datetime
+
+from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.bestell_wizard.services.bestell_wizard_order_validator import (
     BestellWizardOrderValidator,
 )
-from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.pickup_locations.services.member_delivery_address_getter import (
     DeliveryAddressInput,
 )
@@ -11,6 +13,9 @@ from tapir.pickup_locations.services.member_delivery_address_setter import (
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
 )
+from tapir.subscriptions.services.contract_start_date_calculator import (
+    ContractStartDateCalculator,
+)
 from tapir.subscriptions.types import TapirOrder
 from tapir.wirgarten.models import (
     WaitingListEntry,
@@ -18,7 +23,7 @@ from tapir.wirgarten.models import (
     WaitingListPickupLocationWish,
     Member,
 )
-from tapir.wirgarten.utils import get_now
+from tapir.wirgarten.utils import get_now, get_today
 
 
 class WaitingListEntryCreator:
@@ -30,6 +35,7 @@ class WaitingListEntryCreator:
         number_of_coop_shares: int,
         personal_data: dict,
         delivery_address_input: DeliveryAddressInput,
+        growing_period_id: str,
         cache: dict,
     ):
         return cls._create_entry(
@@ -39,6 +45,9 @@ class WaitingListEntryCreator:
             personal_data=personal_data,
             delivery_address_input=delivery_address_input,
             member=None,
+            desired_start_date=cls.get_desired_start_date(
+                growing_period_id=growing_period_id, cache=cache
+            ),
             cache=cache,
         )
 
@@ -66,6 +75,9 @@ class WaitingListEntryCreator:
             personal_data=None,
             delivery_address_input=None,
             member=member,
+            desired_start_date=cls.get_desired_start_date(
+                growing_period_id=growing_period_id, cache=cache
+            ),
             cache=cache,
         )
 
@@ -78,12 +90,14 @@ class WaitingListEntryCreator:
         personal_data: dict | None,
         delivery_address_input: DeliveryAddressInput | None,
         member: Member | None,
+        desired_start_date: datetime.date | None,
         cache: dict,
     ):
         waiting_list_entry = WaitingListEntry(
             privacy_consent=get_now(cache=cache),
             number_of_coop_shares=number_of_coop_shares,
             member=member,
+            desired_start_date=desired_start_date,
         )
 
         if personal_data is not None:
@@ -108,6 +122,22 @@ class WaitingListEntryCreator:
         )
 
         return waiting_list_entry
+
+    @classmethod
+    def get_desired_start_date(
+        cls, growing_period_id: str, cache: dict
+    ) -> datetime.date | None:
+        growing_period = BestellWizardOrderValidator.get_and_validate_growing_period(
+            growing_period_id=growing_period_id, cache=cache
+        )
+        if growing_period.start_date <= get_today(cache=cache):
+            return None
+
+        return (
+            ContractStartDateCalculator.get_next_contract_start_date_in_growing_period(
+                growing_period=growing_period, apply_buffer_time=True, cache=cache
+            )
+        )
 
     @classmethod
     def create_product_wishes(cls, order: TapirOrder, entry: WaitingListEntry):

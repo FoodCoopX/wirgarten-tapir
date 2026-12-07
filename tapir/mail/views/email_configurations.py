@@ -476,8 +476,9 @@ class EmailConfigurationVersionViewSet(
         cache = {}
         for email in recipients_list:
             mjml = replace_tokens(
-                render_email_mjml(email_version_configuration),
-                {"email": email},
+                mjml=render_email_mjml(email_version_configuration),
+                source=f"test mail of email configuration '{email_version_configuration.email_configuration.name}' version {email_version_configuration.id}",
+                recipient_tokens={"email": email},
                 strict_token_validation=False,
                 cache=cache,
             )
@@ -537,7 +538,9 @@ class EmailConfigurationVersionViewSet(
             )
 
         try:
-            mjml = replace_tokens(effective_mjml, strict_token_validation=False)
+            mjml = replace_tokens(
+                mjml=effective_mjml, source="preview", strict_token_validation=False
+            )
             html = mjml2html(mjml)
         except Exception as e:
             return Response({"message": str(e)}, status=status.HTTP_400_BAD_REQUEST)

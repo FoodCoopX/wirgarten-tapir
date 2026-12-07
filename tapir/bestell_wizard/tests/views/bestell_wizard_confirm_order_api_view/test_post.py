@@ -842,7 +842,7 @@ class TestBestellWizardConfirmOrderApiViewPost(TapirIntegrationTest):
             response_content["order_confirmed"],
         )
         self.assertEqual(
-            "Keine der ausgewählte Verteilstationen hat genug Kapazität",
+            "Keine der ausgewählten Verteilstationen hat genug Kapazität.",
             response_content["error"],
         )
         self.assertFalse(Member.objects.exists())

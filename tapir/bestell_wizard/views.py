@@ -376,6 +376,7 @@ class BestellWizardConfirmOrderApiView(APIView):
             number_of_coop_shares=validated_serializer_data["number_of_coop_shares"],
             personal_data=validated_serializer_data["personal_data"],
             delivery_address_input=delivery_address_input,
+            growing_period_id=validated_serializer_data["growing_period_id"],
             cache=cache,
         )
         WaitingListEntryConfirmationEmailSender.send_confirmation_mail(
@@ -628,6 +629,7 @@ class BestellWizardBaseDataApiView(APIView):
             "step3_title": ParameterKeys.BESTELLWIZARD_STEP3_TITLE,
             "step3_text": ParameterKeys.BESTELLWIZARD_STEP3_TEXT,
             "step3_supporting_membership_name": ParameterKeys.BESTELLWIZARD_STEP3_NAME_SUPPORTING_MEMBERSHIP,
+            "step3_supporting_membership_help_text": ParameterKeys.BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP,
             "step3b_title": ParameterKeys.BESTELLWIZARD_STEP3B_TITLE,
             "step3b_text": ParameterKeys.BESTELLWIZARD_STEP3B_TEXT,
             "step4b_waiting_list_modal_title": ParameterKeys.BESTELL_WIZARD_STEP4B_WAITING_LIST_MODAL_HEADER,
@@ -657,6 +659,7 @@ class BestellWizardBaseDataApiView(APIView):
             "step9_title": ParameterKeys.BESTELLWIZARD_STEP9_TITLE,
             "step9_payment_rhythm_modal_text": ParameterKeys.BESTELLWIZARD_STEP9_PAYMENT_RHYTHM_MODAL_TEXT,
             "step10_title": ParameterKeys.BESTELLWIZARD_STEP10_TITLE,
+            "step10_title_waiting_list": ParameterKeys.BESTELLWIZARD_STEP10_TITLE_WAITING_LIST,
             "step_10_single_product_type_hint": ParameterKeys.BESTELLWIZARD_STEP10_SINGLE_PRODUCT_TYPE_HINT,
             "step11_title": ParameterKeys.BESTELLWIZARD_STEP11_TITLE,
             "step11_privacy_policy_label": ParameterKeys.BESTELLWIZARD_PRIVACY_POLICY_LABEL,
@@ -676,6 +679,7 @@ class BestellWizardBaseDataApiView(APIView):
             "student_checkbox_explanation_text": ParameterKeys.STUDENT_CHECKBOX_EXPLANATION_TEXT,
             "step10_flag_student": ParameterKeys.BESTELLWIZARD_STEP10_FLAG_STUDENT,
             "step10_text_student": ParameterKeys.BESTELLWIZARD_STEP10_TEXT_STUDENT,
+            "pickup_location_label": ParameterKeys.MEMBER_DASHBOARD_PICKUP_LOCATION_LABEL,
         }
         return cls.build_dictionary_from_config_parameters(
             string_id_to_parameter_key_map, cache
