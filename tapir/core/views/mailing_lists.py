@@ -217,10 +217,11 @@ class MailingListDeleteView(APIView):
         mailing_list = MailingListProvider.get_list_by_name_or_404(
             list_name=list_name, cache=cache
         )
+        list_id = mailing_list.list_id
         mailing_list.delete()
         with transaction.atomic():
             deleted_count, _ = MailingListTemplate.objects.filter(
-                list_id=mailing_list.list_id
+                list_id=list_id
             ).delete()
             if deleted_count > 0:
                 # A list recreated with the same name must not get the cached texts of the deleted one.

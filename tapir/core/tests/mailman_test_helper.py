@@ -2,7 +2,7 @@ import unittest
 from email.message import Message
 from urllib.error import HTTPError
 from dataclasses import dataclass, field
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, PropertyMock
 
 from django.conf import settings
 
@@ -84,7 +84,21 @@ class MailmanTestHelper:
     @classmethod
     def moderate_mock_message(cls, mock_list: Mock, request_id: int):
         if request_id not in {held.request_id for held in mock_list.held}:
-            raise HTTPError(url="", code=404, msg="Not Found", hdrs=Message(), fp=None)
+            raise cls.build_not_found_error()
+
+    @staticmethod
+    def build_not_found_error() -> HTTPError:
+        return HTTPError(url="", code=404, msg="Not Found", hdrs=Message(), fp=None)
+
+    @classmethod
+    def mark_mock_list_deleted(cls, mock_list: Mock):
+        # Like mailmanclient, a deleted list refetches its data on access, which Mailman answers with 404.
+        for attribute in ["list_id", "fqdn_listname"]:
+            setattr(
+                type(mock_list),
+                attribute,
+                PropertyMock(side_effect=cls.build_not_found_error()),
+            )
 
     @classmethod
     def build_mock_list(cls, mailing_list_data: MockMailingListData):
@@ -118,5 +132,6 @@ class MailmanTestHelper:
             "hold" if mailing_list_data.moderated else "defer"
         )
         mock_list.settings.apply_to_list(mock_list)
+        mock_list.delete.side_effect = lambda: cls.mark_mock_list_deleted(mock_list)
 
         return mock_list
