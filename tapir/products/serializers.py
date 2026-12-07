@@ -169,7 +169,9 @@ class PublicProductTypeSerializer(serializers.ModelSerializer):
             "background_image_in_bestellwizard",
             "price_per_delivery",
             "tax_rate",
+            "delivery_cycle",
         ]
+        read_only_fields = ["delivery_cycle"]
 
     products = SerializerMethodField()
     no_delivery = SerializerMethodField()

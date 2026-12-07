@@ -29,6 +29,7 @@ import { Step } from "../types/Step.ts";
 import { atLeastOneMonthlyPayment } from "../utils/atLeastOneMonthlyPayment.ts";
 import { doesWaitingListHaveProductType } from "../utils/doesWaitingListHaveProductType.ts";
 import { getAssociationMembershipTypeMonthlyPriceFormatted } from "../utils/getAssociationMembershipTypeMonthlyPriceFormatted.ts";
+import { getDeliveriesPerMonthRange } from "../utils/getDeliveriesPerMonthRange.ts";
 import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
 import { getFirstPickupLocationWithCapacity } from "../utils/getFirstPickupLocationWithCapacity.ts";
 import { getNumberOfCoopShareInstalments } from "../utils/getNumberOfCoopShareInstalments.ts";
@@ -295,6 +296,30 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
     return `Hauslieferung: ${homeDelivery.name}`;
   }
 
+  function buildDeliveriesPerMonthItem() {
+    const range = getDeliveriesPerMonthRange(
+      getProductTypeList().filter(
+        (productType) =>
+          isProductTypeOrdered(productType, shoppingCart) &&
+          !doesWaitingListHaveProductType(
+            productTypesInWaitingList,
+            productType,
+          ),
+      ),
+    );
+    if (deliveryCharge <= 0 || range === undefined) {
+      return undefined;
+    }
+
+    return (
+      <li>
+        Bei {range.min} oder {range.max} Liefertagen im Monat:{" "}
+        {formatCurrency(range.min * deliveryCharge)} oder{" "}
+        {formatCurrency(range.max * deliveryCharge)}
+      </li>
+    );
+  }
+
   function getLocationsNotActive() {
     return selectedPickupLocations.filter(
       (pickupLocation) => pickupLocation !== activePickupLocation,
@@ -395,6 +420,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   }
 
   const monthlyPayments = getMonthlyPayments();
+  const formattedDeliveryAddress = formatDeliveryAddress();
 
   function getPaymentSegments() {
     const segments: React.ReactNode[] = [];
@@ -637,17 +663,19 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                   {getHomeDeliveryTitle(activePickupLocation)}
                 </Accordion.Header>
                 <AccordionBody>
-                  {formatDeliveryAddress() && (
-                    <ul>
-                      <li>Lieferadresse: {formatDeliveryAddress()}</li>
-                      {deliveryAddress?.dropOffLocation && (
+                  <ul>
+                    {formattedDeliveryAddress && (
+                      <li>Lieferadresse: {formattedDeliveryAddress}</li>
+                    )}
+                    {formattedDeliveryAddress &&
+                      deliveryAddress?.dropOffLocation && (
                         <li>
                           Alternativer Ablageort:{" "}
                           {deliveryAddress.dropOffLocation}
                         </li>
                       )}
-                    </ul>
-                  )}
+                    {buildDeliveriesPerMonthItem()}
+                  </ul>
                   <TapirButton
                     icon={"edit"}
                     text={"Lieferung anpassen"}

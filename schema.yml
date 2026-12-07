@@ -18045,8 +18045,14 @@ components:
           type: number
           format: double
           readOnly: true
+        delivery_cycle:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryCycleEnum'
+          readOnly: true
+          title: Lieferzyklus
       required:
       - accordions
+      - delivery_cycle
       - name
       - no_delivery
       - price_per_delivery
