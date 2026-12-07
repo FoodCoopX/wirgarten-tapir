@@ -68,6 +68,9 @@ class BiddingRound(TapirModel):
     locked_bidder_average_per_share_per_month = models.DecimalField(
         max_digits=8, decimal_places=2, null=True
     )
+    locked_average_bid_offset = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0
+    )
     locked_surcharge_percent = models.DecimalField(
         max_digits=5, decimal_places=2, default=0
     )

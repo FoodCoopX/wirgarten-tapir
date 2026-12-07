@@ -42,6 +42,12 @@ export interface LockAverageBidRequest {
    * @memberof LockAverageBidRequest
    */
   surchargeOnAverage?: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof LockAverageBidRequest
+   */
+  averageBidOffset?: string;
 }
 
 /**
@@ -77,6 +83,10 @@ export function LockAverageBidRequestFromJSONTyped(
       json["surcharge_on_average"] == null
         ? undefined
         : json["surcharge_on_average"],
+    averageBidOffset:
+      json["average_bid_offset"] == null
+        ? undefined
+        : json["average_bid_offset"],
   };
 }
 
@@ -97,5 +107,6 @@ export function LockAverageBidRequestToJSONTyped(
     surcharge_percent: value["surchargePercent"],
     surcharge_on_bids: value["surchargeOnBids"],
     surcharge_on_average: value["surchargeOnAverage"],
+    average_bid_offset: value["averageBidOffset"],
   };
 }
