@@ -561,17 +561,23 @@ product type and period. The lock covers both fields because the reference value
 ## Admin tools
 
 - **Confirm bids**: single or all, sets `admin_confirmed`.
-- **Lock average bid**: position (0–100), surcharge percent, surcharge on bids and/or on the average.
-  Locking freezes the position, the surcharge and the per-share values; unlocking is blocked while
-  any member effect is applied.
+- **Lock average bid**: position (0–100), surcharge percent, surcharge on bids and/or on the average,
+  plus an optional `average_bid_offset` of −0.75 … +1.00 € in 0.25 € steps. Locking adds the offset
+  to the bidder average, freezes the position, the surcharge and the per-share values, and stores the
+  offset in `locked_average_bid_offset`; unlocking resets it. Unlocking is blocked while any member
+  effect is applied.
 - **Align share-size prices**: writes the locked bidder average per share and month multiplied with
   the round product size as the next `ProductPrice` of every product; `ProductPrice.size` stays
-  untouched. The contracts modal shows the same size-scaled average per product. Requires a locked
-  average and refuses an ended contract period. The optional `round_prices_to_half_euro` request
-  field (default `true`) rounds each price up to the next 0.50 €.
-- **Round created prices**: `round_prices_to_half_euro` on create-contracts (default `true`) rounds
-  the frozen contract prices, the non-bidder floor and positive solidarity contributions up to the
-  next 0.50 € through `PriceRoundingService`. Negative amounts stay unchanged.
+  untouched and prices are quantized to cents without half-euro rounding. The contracts modal shows
+  the same size-scaled average per product. Requires a locked average and refuses an ended contract
+  period. `are_standard_prices_aligned` compares the current `ProductPrice` at the next price-change
+  date with that target; contract creation raises until it returns `True`.
+- **Contract prices**: the frozen contract prices, the non-bidder floor and derived solidarity
+  contributions use exact cents. There is no half-euro rounding.
+- **Results response**: exposes `locked_average_bid_offset` and `standard_prices_aligned` so the
+  evaluation page can initialise the offset slider and gate contract creation.
+- **Contract list**: filters by `price_mode`, for example `bidding_round_bid` or
+  `bidding_round_auto_renewed`; the product-type filter label is "Produktanteil".
 - **Manual bids**: create, edit and delete bids for members, flagged through the `entered_by_admin`
   checkbox; the dialog carries the share count but no pickup-location override. Members without a
   bid are offered in a dropdown. Changes are blocked while the average bid is locked and for
