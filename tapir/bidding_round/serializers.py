@@ -124,7 +124,6 @@ class CreateContractsSerializer(serializers.Serializer):
     auto_renewed_member_ids = serializers.ListField(
         child=serializers.CharField(), required=False
     )
-    round_prices_to_half_euro = serializers.BooleanField(required=False, default=True)
 
 
 class CheckContractsSerializer(serializers.Serializer):
@@ -132,7 +131,7 @@ class CheckContractsSerializer(serializers.Serializer):
 
 
 class StandardPriceAlignSerializer(serializers.Serializer):
-    round_prices_to_half_euro = serializers.BooleanField(required=False, default=True)
+    pass
 
 
 class StandardPriceAlignResultSerializer(serializers.Serializer):
