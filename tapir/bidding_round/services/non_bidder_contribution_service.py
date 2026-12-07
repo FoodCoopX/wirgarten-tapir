@@ -5,7 +5,6 @@ from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
-from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -18,9 +17,7 @@ from tapir.subscriptions.services.subscription_price_calculator import (
 )
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import Member, Subscription
-from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_now
-
 from tapir.bidding_round.services.bidding_round_previous_amount_service import (
     BiddingRoundPreviousAmountService,
 )
@@ -76,7 +73,6 @@ class NonBidderContributionService:
         actor: TapirUser | None,
         cache: dict,
         exclude_member_ids: list[str] | None = None,
-        round_prices_to_half_euro: bool = False,
     ) -> list[str]:
         from tapir.bidding_round.services.contract_creator import ContractCreator
 
@@ -117,7 +113,6 @@ class NonBidderContributionService:
                 member,
                 actor,
                 cache,
-                round_prices_to_half_euro=round_prices_to_half_euro,
             ):
                 applied.append(member_id)
         return applied
@@ -133,7 +128,6 @@ class NonBidderContributionService:
         contribution_start_date: date | None = None,
         product_type_ids: set[str] | None = None,
         bid_member_ids: set[str] | None = None,
-        round_prices_to_half_euro: bool = False,
     ) -> SolidarityContribution | None:
         if rate is None:
             rate = cls._get_rate(bidding_round, cache)
@@ -208,8 +202,6 @@ class NonBidderContributionService:
             return None
 
         contribution = target_monthly_total - contract_monthly_total
-        if round_prices_to_half_euro and contribution > 0:
-            contribution = PriceRoundingService.round_up_to_half_euro(contribution)
         return MemberSolidarityContributionService.assign_contribution_to_member(
             member=member,
             change_date=reference_date,

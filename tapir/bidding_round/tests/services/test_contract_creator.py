@@ -104,7 +104,7 @@ class TestContractCreator(TapirIntegrationTest):
             [entry["pk"] for entry in effect.applied_subscriptions],
         )
 
-    def test_createContracts_default_roundsContractAndContributionUp(self):
+    def test_createContracts_default_keepsExactPrices(self):
         bidding_round, bid, product, period = self._create_closed_round_with_bid(
             bid_amount=Decimal("80.20"),
             standard_price=Decimal("50.00"),
@@ -120,39 +120,13 @@ class TestContractCreator(TapirIntegrationTest):
         link = BiddingRoundCreatedSubscription.objects.get(
             round=bidding_round, subscription=subscription
         )
-        self.assertEqual(Decimal("65.5000"), link.monthly_price_per_share)
+        self.assertEqual(Decimal("65.1000"), link.monthly_price_per_share)
         self.assertEqual(
-            Decimal("65.50"),
+            Decimal("65.10"),
             SubscriptionPriceCalculator.get_monthly_price(
                 subscription, reference_date=period.start_date, cache={}
             ),
         )
-        contribution = SolidarityContribution.objects.get(
-            member=bid.member, start_date=period.start_date
-        )
-        self.assertEqual(Decimal("15.00"), contribution.amount)
-
-    def test_createContracts_roundingDisabled_keepsExactPrices(self):
-        bidding_round, bid, product, period = self._create_closed_round_with_bid(
-            bid_amount=Decimal("80.20"),
-            standard_price=Decimal("50.00"),
-            other_bids=[(1, Decimal("50.00"))],
-        )
-
-        result = ContractCreator.create_contracts_from_bids(
-            bidding_round,
-            cache={},
-            actor=bid.member,
-            bid_ids=[bid.id],
-            round_prices_to_half_euro=False,
-        )
-
-        self.assertEqual([], result.errors)
-        subscription = Subscription.objects.get(member=bid.member, product=product)
-        link = BiddingRoundCreatedSubscription.objects.get(
-            round=bidding_round, subscription=subscription
-        )
-        self.assertEqual(Decimal("65.1000"), link.monthly_price_per_share)
         contribution = SolidarityContribution.objects.get(
             member=bid.member, start_date=period.start_date
         )

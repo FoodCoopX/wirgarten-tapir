@@ -2860,17 +2860,6 @@ paths:
         required: true
       tags:
       - bidding_rounds
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StandardPriceAlignRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StandardPriceAlignRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StandardPriceAlignRequest'
       security:
       - tokenAuth: []
       - cookieAuth: []
@@ -6969,7 +6958,6 @@ paths:
         name: id
         schema:
           type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
         required: true
       tags:
       - pickup_locations
@@ -13631,9 +13619,6 @@ components:
           items:
             type: string
             minLength: 1
-        round_prices_to_half_euro:
-          type: boolean
-          default: true
     CreateContractsResponse:
       type: object
       properties:
@@ -20675,6 +20660,8 @@ components:
         locked_bidder_average_per_share_per_month:
           type: string
           nullable: true
+        locked_average_bid_offset:
+          type: string
         locked_surcharge_percent:
           type: string
         locked_surcharge_on_bids:
@@ -20722,6 +20709,7 @@ components:
       - has_bids
       - id
       - include_auto_renewed
+      - locked_average_bid_offset
       - locked_bid_range_position
       - locked_bidder_average_per_share_per_month
       - locked_surcharge_on_average
@@ -21712,12 +21700,6 @@ components:
       - sessions_used
       - total_baked
       - total_remaining
-    StandardPriceAlignRequest:
-      type: object
-      properties:
-        round_prices_to_half_euro:
-          type: boolean
-          default: true
     StandardPriceAlignResponse:
       type: object
       properties:

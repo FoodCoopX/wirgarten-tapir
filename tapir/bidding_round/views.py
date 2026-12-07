@@ -860,9 +860,6 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
                 auto_renewed_member_ids=serializer.validated_data.get(
                     "auto_renewed_member_ids"
                 ),
-                round_prices_to_half_euro=serializer.validated_data.get(
-                    "round_prices_to_half_euro", True
-                ),
                 actor=request.user,
                 cache=cache,
             )
@@ -947,9 +944,6 @@ class StandardPriceView(BiddingRoundFeatureFlagMixin, APIView):
             results = BiddingRoundStandardPriceService.align_standard_prices(
                 bidding_round,
                 cache=cache,
-                round_prices_to_half_euro=serializer.validated_data.get(
-                    "round_prices_to_half_euro", True
-                ),
             )
         except ValidationError as error:
             return Response(

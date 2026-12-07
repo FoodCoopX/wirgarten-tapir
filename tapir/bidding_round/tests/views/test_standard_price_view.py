@@ -79,7 +79,7 @@ class TestStandardPriceView(TapirIntegrationTest):
         price = ProductPrice.objects.get(product=product, valid_from=period.start_date)
         self.assertEqual(Decimal("144.50"), price.price)
 
-    def test_post_default_roundsPricesUpToHalfEuro(self):
+    def test_post_default_keepsExactPrices(self):
         self._login_as_admin()
         bidding_round, _product, _period = self._create_round(
             locked_average=Decimal("85.10")
@@ -87,22 +87,7 @@ class TestStandardPriceView(TapirIntegrationTest):
 
         response = self.client.post(
             reverse("bidding_rounds:align_standard_prices", args=[bidding_round.id]),
-            data={"round_prices_to_half_euro": True},
-            content_type="application/json",
-        )
-
-        self.assertStatusCode(response, status.HTTP_200_OK)
-        self.assertEqual("145.00", response.data["results"][0]["price"])
-
-    def test_post_roundingDisabled_keepsExactPrices(self):
-        self._login_as_admin()
-        bidding_round, _product, _period = self._create_round(
-            locked_average=Decimal("85.10")
-        )
-
-        response = self.client.post(
-            reverse("bidding_rounds:align_standard_prices", args=[bidding_round.id]),
-            data={"round_prices_to_half_euro": False},
+            data={},
             content_type="application/json",
         )
 
