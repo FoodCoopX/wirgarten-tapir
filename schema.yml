@@ -3285,13 +3285,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -14455,11 +14455,16 @@ components:
           type: string
           format: email
           minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
         list_name:
           type: string
           minLength: 1
       required:
       - address
+      - first_name
       - list_name
     MailingListSubscribeInternalRecipientRequestRequest:
       type: object
@@ -14514,6 +14519,19 @@ components:
       required:
       - template_name
       - text
+    MailingListUnsubscribeRecipientRequestRequest:
+      type: object
+      properties:
+        address:
+          type: string
+          format: email
+          minLength: 1
+        list_name:
+          type: string
+          minLength: 1
+      required:
+      - address
+      - list_name
     MandateReferencePreviewResponse:
       type: object
       properties:
