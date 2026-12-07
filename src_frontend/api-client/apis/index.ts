@@ -15,4 +15,5 @@ export * from "./ProductsApi";
 export * from "./SolidarityContributionApi";
 export * from "./SubscriptionsApi";
 export * from "./TapirmailApi";
+export * from "./UtilsApi";
 export * from "./WaitingListApi";

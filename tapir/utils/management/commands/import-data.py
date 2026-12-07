@@ -2,7 +2,6 @@ import csv
 import os
 import sys
 import traceback
-import unicodedata
 from csv import DictReader
 from typing import Literal
 
@@ -30,6 +29,7 @@ from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_UPDATED,
 )
 from tapir.utils.exceptions import TapirDataImportException
+from tapir.utils.services.data_import_utils import DataImportUtils
 from tapir.utils.models import (
     SubscriptionImportedLogEntry,
     SubscriptionImportUpdatedLogEntry,
@@ -174,7 +174,7 @@ class Command(BaseCommand):
                 print("Provided CSV file is empty.")
                 return
 
-            cleaned_headers = [self._clean_field_name(h) for h in raw_headers]
+            cleaned_headers = [DataImportUtils.clean_field_name(h) for h in raw_headers]
 
             # Continue reading remaining lines as DictReader with the cleaned headers
             reader = csv.DictReader(f, delimiter=";", fieldnames=cleaned_headers)
@@ -330,21 +330,3 @@ class Command(BaseCommand):
         self.stderr.write(f"{exception}, {exception_filename}:L{exception_line_number}")
         if print_stacktrace:
             self.stderr.write(traceback.format_exc())
-
-    @staticmethod
-    def _clean_field_name(s: str) -> str | None:
-        if s is None:
-            return s
-        # Remove common invisible characters and normalize
-        # - BOM (\ufeff), zero-width spaces (\u200b, \u200c, \u200d), word joiner (\u2060)
-        # - Non-breaking space (\u00a0) -> regular space
-        s = (
-            s.replace("\ufeff", "")
-            .replace("\u200b", "")
-            .replace("\u200c", "")
-            .replace("\u200d", "")
-            .replace("\u2060", "")
-            .replace("\xa0", " ")
-        )
-        s = unicodedata.normalize("NFKC", s)
-        return s.strip()

@@ -8931,6 +8931,50 @@ paths:
                 items:
                   $ref: '#/components/schemas/TriggerDefinition'
           description: ''
+  /utils/api/member_import/apply:
+    post:
+      operationId: member_import_apply
+      tags:
+      - utils
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberImportUploadRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberImportResult'
+          description: ''
+  /utils/api/member_import/preview:
+    post:
+      operationId: member_import_preview
+      tags:
+      - utils
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberImportUploadRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberImportResult'
+          description: ''
   /waiting_list/api/categories:
     get:
       operationId: waiting_list_api_categories_retrieve
@@ -15156,6 +15200,55 @@ components:
       - mailing_lists_enabled
       - management_link_validity_hours
       - receives_direct_mails_by_default
+    MemberImportResult:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberImportRow'
+        errors:
+          type: array
+          items:
+            type: string
+        applied:
+          type: boolean
+        can_apply:
+          type: boolean
+          readOnly: true
+      required:
+      - applied
+      - can_apply
+      - errors
+      - rows
+    MemberImportRow:
+      type: object
+      properties:
+        line:
+          type: integer
+        member_number:
+          type: string
+        full_name:
+          type: string
+        status:
+          type: string
+        error:
+          type: string
+      required:
+      - error
+      - full_name
+      - line
+      - member_number
+      - status
+    MemberImportUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: CSV-Datei (UTF-8, Semikolon)
+      required:
+      - file
     MemberJokerInformation:
       type: object
       properties:

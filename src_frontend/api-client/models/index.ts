@@ -167,6 +167,8 @@ export * from "./MemberExtraEmail";
 export * from "./MemberExtraEmailCreateRequestRequest";
 export * from "./MemberExtraEmailSendManagementLinkRequestRequest";
 export * from "./MemberExtraMailData";
+export * from "./MemberImportResult";
+export * from "./MemberImportRow";
 export * from "./MemberJokerInformation";
 export * from "./MemberMailCategoryData";
 export * from "./MemberMailCategoryRequestRequest";
