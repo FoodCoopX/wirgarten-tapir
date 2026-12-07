@@ -13,6 +13,9 @@ from tapir.bidding_round.config import (
 from tapir.bidding_round.models import Bid, BiddingRoundCreatedSubscription
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
 from tapir.bidding_round.services.contract_creator import ContractCreator
 from tapir.bidding_round.tests.factories import (
     BidFactory,
@@ -305,6 +308,7 @@ class TestContractCreator(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
 
         result = ContractCreator.create_contracts_from_bids(
             bidding_round, cache={}, actor=bid.member
@@ -336,6 +340,7 @@ class TestContractCreator(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
 
         result = ContractCreator.create_contracts_from_bids(
             bidding_round, cache={}, actor=bid.member
@@ -423,6 +428,7 @@ class TestContractCreator(TapirIntegrationTest):
         surcharge_percent=0,
         surcharge_on_bids=False,
         surcharge_on_average=False,
+        align=True,
     ):
         period = GrowingPeriodFactory.create(
             start_date=get_now(cache={}).date() + datetime.timedelta(days=30)
@@ -464,6 +470,10 @@ class TestContractCreator(TapirIntegrationTest):
             surcharge_on_average=surcharge_on_average,
             cache={},
         )
+        if align:
+            BiddingRoundStandardPriceService.align_standard_prices(
+                bidding_round, cache={}
+            )
         bid.admin_confirmed = get_now(cache={})
         bid.save()
         return bidding_round, bid, product, period
@@ -590,6 +600,7 @@ class TestContractCreator(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
         bid.admin_confirmed = get_now(cache={})
         bid.save()
 
@@ -631,6 +642,7 @@ class TestContractCreator(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
         Bid.objects.filter(round=bidding_round, member=member).update(
             admin_confirmed=get_now(cache={})
         )
@@ -679,6 +691,7 @@ class TestContractCreator(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
         Bid.objects.filter(round=bidding_round, member=member).update(
             admin_confirmed=get_now(cache={})
         )
@@ -829,6 +842,12 @@ class TestContractCreator(TapirIntegrationTest):
             type=bidding_round.product_type, name="Große Kiste"
         )
         ProductPriceFactory.create(
+            product=old_product,
+            price=Decimal("50.00"),
+            size=1,
+            valid_from=period.start_date - datetime.timedelta(days=1),
+        )
+        ProductPriceFactory.create(
             product=new_product,
             price=Decimal("50.00"),
             size=1,
@@ -875,3 +894,20 @@ class TestContractCreator(TapirIntegrationTest):
             mandate_ref=MandateReferenceFactory.create(member=member),
         )
         return current_subscription, renewed_subscription
+
+    def test_createContracts_whenStandardPricesAreNotAligned_raisesValidationError(
+        self,
+    ):
+        bidding_round, bid, _product, _period = self._create_closed_round_with_bid(
+            bid_amount=Decimal("80.00"),
+            standard_price=Decimal("50.00"),
+            align=False,
+        )
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Die Preise der Anteilsgrößen müssen an das gesperrte Durchschnittsgebot angeglichen werden, bevor Verträge erstellt werden können.",
+        ):
+            ContractCreator.create_contracts_from_bids(
+                bidding_round, cache={}, actor=bid.member, bid_ids=[bid.id]
+            )

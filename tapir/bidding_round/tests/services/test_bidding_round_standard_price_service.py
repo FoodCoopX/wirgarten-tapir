@@ -134,3 +134,44 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
             BiddingRoundStandardPriceService.align_standard_prices(
                 bidding_round, cache={}
             )
+
+    def test_areStandardPricesAligned_beforeAligning_returnsFalse(self):
+        bidding_round, _products, _period = self._create_round()
+
+        self.assertFalse(
+            BiddingRoundStandardPriceService.are_standard_prices_aligned(
+                bidding_round, cache={}
+            )
+        )
+
+    def test_areStandardPricesAligned_afterAligning_returnsTrue(self):
+        bidding_round, _products, _period = self._create_round()
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
+
+        self.assertTrue(
+            BiddingRoundStandardPriceService.are_standard_prices_aligned(
+                bidding_round, cache={}
+            )
+        )
+
+    def test_areStandardPricesAligned_averageNotLocked_returnsFalse(self):
+        bidding_round, _products, _period = self._create_round(locked=False)
+
+        self.assertFalse(
+            BiddingRoundStandardPriceService.are_standard_prices_aligned(
+                bidding_round, cache={}
+            )
+        )
+
+    def test_areStandardPricesAligned_priceDiverged_returnsFalse(self):
+        bidding_round, products, period = self._create_round()
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
+        ProductPrice.objects.filter(
+            product=products[0], valid_from=period.start_date
+        ).update(price=Decimal("1.00"))
+
+        self.assertFalse(
+            BiddingRoundStandardPriceService.are_standard_prices_aligned(
+                bidding_round, cache={}
+            )
+        )

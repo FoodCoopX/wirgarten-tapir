@@ -6,7 +6,7 @@ class Migration(migrations.Migration):
     dependencies = [
         (
             "bidding_round",
-            "0004_bid_admin_confirmed_bid_entered_by_admin_and_more",
+            "0005_biddinground_locked_average_bid_offset",
         ),
     ]
 

@@ -7,6 +7,9 @@ from rest_framework import status
 
 from tapir.bidding_round.config import BIDDING_ROUND_STATUS_CLOSED
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
 from tapir.bidding_round.services.contract_creator import ContractCreator
 from tapir.bidding_round.tests.factories import (
     BidFactory,
@@ -16,6 +19,7 @@ from tapir.bidding_round.tests.factories import (
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
 )
+from tapir.wirgarten.models import Subscription
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
@@ -94,7 +98,47 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
 
         subscription = self._get_listed_subscription(period, non_bidder)
 
-        self.assertEqual(Decimal("90.00"), subscription.monthly_price)
+        self.assertEqual(Decimal("80.00"), subscription.monthly_price)
+
+    def test_subscriptionList_filterByPriceMode_returnsOnlyMatchingContracts(
+        self,
+    ):
+        period = GrowingPeriodFactory.create(
+            start_date=get_now(cache={}).date() + datetime.timedelta(days=30)
+        )
+        product = ProductFactory.create()
+        ProductPriceFactory.create(
+            product=product,
+            price=Decimal("50.00"),
+            size=1,
+            valid_from=period.start_date - datetime.timedelta(days=1),
+        )
+        bid_subscription = SubscriptionFactory.create(
+            product=product,
+            period=period,
+            price_mode=Subscription.PriceMode.BIDDING_ROUND_BID,
+        )
+        auto_renewed_subscription = SubscriptionFactory.create(
+            product=product,
+            period=period,
+            price_mode=Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED,
+        )
+
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        response = self.client.get(
+            reverse("wirgarten:subscription_list"),
+            {
+                "period": period.id,
+                "price_mode": Subscription.PriceMode.BIDDING_ROUND_BID,
+            },
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        listed_ids = {
+            subscription.id for subscription in response.context["object_list"]
+        }
+        self.assertIn(bid_subscription.id, listed_ids)
+        self.assertNotIn(auto_renewed_subscription.id, listed_ids)
 
     def _get_listed_subscription(self, period, member):
         self.client.force_login(MemberFactory.create(is_superuser=True))
@@ -140,6 +184,7 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
         bid.admin_confirmed = get_now(cache={})
         bid.save()
         return bidding_round, bid, product, period

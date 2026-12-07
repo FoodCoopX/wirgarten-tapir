@@ -66,8 +66,12 @@ class SubscriptionListFilter(FilterSet):
         method="filter_pickup_location",
     )
     product__type = ModelChoiceFilter(
-        label=_("Vertragsart"),
+        label=_("Produktanteil"),
         queryset=ProductType.objects.all().order_by("order_in_bestellwizard"),
+    )
+    price_mode = ChoiceFilter(
+        label=_("Vertragsart"),
+        choices=Subscription.PriceMode.choices,
     )
     product = ModelChoiceFilter(label=_("Variante"), queryset=Product.objects.all())
     o = SecondaryOrderingFilter(

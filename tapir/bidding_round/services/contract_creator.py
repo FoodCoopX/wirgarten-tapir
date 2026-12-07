@@ -19,6 +19,9 @@ from tapir.bidding_round.services.bidding_round_reference_value_service import (
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
 from tapir.bidding_round.services.non_bidder_contribution_service import (
     NonBidderContributionService,
 )
@@ -97,6 +100,14 @@ class ContractCreator:
         auto_renewed_member_ids=None,
     ) -> ContractCreationResult:
         cls._validate_can_create_contracts(bidding_round)
+        if not BiddingRoundStandardPriceService.are_standard_prices_aligned(
+            bidding_round, cache
+        ):
+            raise ValidationError(
+                _(
+                    "Die Preise der Anteilsgrößen müssen an das gesperrte Durchschnittsgebot angeglichen werden, bevor Verträge erstellt werden können."
+                )
+            )
 
         bids = bidding_round.bids.select_related("member", "product")
         if bid_ids:

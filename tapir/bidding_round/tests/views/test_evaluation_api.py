@@ -15,6 +15,9 @@ from tapir.bidding_round.config import (
 )
 from tapir.bidding_round.models import BiddingRoundCreatedSubscription
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
 from tapir.bidding_round.services.contract_creator import ContractCreator
 from tapir.bidding_round.tests.factories import (
     BidFactory,
@@ -97,6 +100,9 @@ class EvaluationApiTestBase(TapirIntegrationTest):
                 surcharge_on_bids=False,
                 surcharge_on_average=False,
                 cache={},
+            )
+            BiddingRoundStandardPriceService.align_standard_prices(
+                bidding_round, cache={}
             )
         bid.admin_confirmed = get_now(cache={})
         bid.save()

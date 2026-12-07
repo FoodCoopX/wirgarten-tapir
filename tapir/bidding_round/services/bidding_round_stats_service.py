@@ -1677,6 +1677,15 @@ class BiddingRoundStatsService:
                 bids_by_member_id=bids_by_member_id,
             )
         ]
+        from tapir.bidding_round.services.bidding_round_standard_price_service import (
+            BiddingRoundStandardPriceService,
+        )
+
+        standard_prices_aligned = (
+            BiddingRoundStandardPriceService.are_standard_prices_aligned(
+                bidding_round, cache
+            )
+        )
 
         return {
             "display_name": BiddingRoundViewService.get_display_name(cache),
@@ -1737,6 +1746,8 @@ class BiddingRoundStatsService:
                 if bidding_round.locked_bid_range_position is not None
                 else None
             ),
+            "locked_average_bid_offset": str(bidding_round.locked_average_bid_offset),
+            "standard_prices_aligned": standard_prices_aligned,
             "locked_surcharge_percent": str(bidding_round.locked_surcharge_percent),
             "locked_surcharge_on_bids": bidding_round.locked_surcharge_on_bids,
             "locked_surcharge_on_average": bidding_round.locked_surcharge_on_average,
