@@ -37,8 +37,10 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
   setShoppingCart,
   stepActive,
 }) => {
-  const [productTypeForModal, setProductTypeForModal] =
-    useState<PublicProductType>();
+  const [helpModalContent, setHelpModalContent] = useState<{
+    title: string;
+    text: string;
+  }>();
   const [showError, setShowError] = useState(false);
 
   useEffect(() => {
@@ -63,24 +65,6 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
   useEffect(() => {
     setShowError(false);
   }, [selectedProductTypes, investingMembership]);
-
-  function getModalText() {
-    if (productTypeForModal === undefined) {
-      return "Kein Produkt ausgewählt";
-    }
-
-    if (!productTypeForModal.descriptionBestellwizardShort) {
-      return "Beschreibung fehlt";
-    }
-
-    return (
-      <span
-        dangerouslySetInnerHTML={getHtmlDescription(
-          productTypeForModal.descriptionBestellwizardShort,
-        )}
-      />
-    );
-  }
 
   function updateSelection(productType: PublicProductType, selected: boolean) {
     let selection;
@@ -169,7 +153,10 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
                       icon={"help"}
                       size={"sm"}
                       onClick={() => {
-                        setProductTypeForModal(productType);
+                        setHelpModalContent({
+                          title: productType.name,
+                          text: productType.descriptionBestellwizardShort ?? "",
+                        });
                       }}
                       style={{ pointerEvents: "auto" }}
                     />
@@ -204,6 +191,21 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
                     readOnly={true}
                   />
                   <span>{getSupportingMembershipLabel(settings)}</span>
+                  {settings.strings.step3SupportingMembershipHelpText && (
+                    <TapirButton
+                      variant={"outline-secondary"}
+                      icon={"help"}
+                      size={"sm"}
+                      onClick={() => {
+                        setHelpModalContent({
+                          title: getSupportingMembershipLabel(settings),
+                          text: settings.strings
+                            .step3SupportingMembershipHelpText,
+                        });
+                      }}
+                      style={{ pointerEvents: "auto" }}
+                    />
+                  )}
                 </div>
               </label>
             </div>
@@ -220,15 +222,21 @@ const Step3ProductTypesChoice: React.FC<Step3ProductTypeChoiceProps> = ({
       </div>
       <NextStepButton onClick={validate} stepActive={stepActive} />
       <Modal
-        show={productTypeForModal !== undefined}
+        show={helpModalContent !== undefined}
         fullscreen={"md-down"}
         centered={true}
-        onHide={() => setProductTypeForModal(undefined)}
+        onHide={() => setHelpModalContent(undefined)}
       >
         <Modal.Header closeButton={true}>
-          {productTypeForModal?.name}
+          {helpModalContent?.title}
         </Modal.Header>
-        <Modal.Body>{getModalText()}</Modal.Body>
+        <Modal.Body>
+          <span
+            dangerouslySetInnerHTML={getHtmlDescription(
+              helpModalContent?.text ?? "",
+            )}
+          />
+        </Modal.Body>
       </Modal>
     </>
   );
