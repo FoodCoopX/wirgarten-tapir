@@ -202,9 +202,13 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
   function getExtraText(key: keyof PersonalData) {
     switch (key) {
       case "email":
-        return emailAddressAlreadyInUse && !emailAddressAlreadyInUseLoading
-          ? "Diese Email-Adresse ist schon vergeben"
-          : "";
+        return stepActive &&
+          emailAddressAlreadyInUse &&
+          !emailAddressAlreadyInUseLoading ? (
+          <>
+            Diese E-Mail-Adresse ist schon vergeben. <a href="/">Anmelden</a>
+          </>
+        ) : null;
       case "emailConfirm":
         return shouldShowEmailMismatchWarning(
           personalData.email,
