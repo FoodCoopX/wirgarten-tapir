@@ -88,6 +88,12 @@ export interface RollbackMembersResponse {
    * @type {string}
    * @memberof RollbackMembersResponse
    */
+  lockedAverageBidOffset: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RollbackMembersResponse
+   */
   lockedSurchargePercent: string;
   /**
    *
@@ -198,6 +204,11 @@ export function instanceOfRollbackMembersResponse(
   )
     return false;
   if (
+    !("lockedAverageBidOffset" in value) ||
+    value["lockedAverageBidOffset"] === undefined
+  )
+    return false;
+  if (
     !("lockedSurchargePercent" in value) ||
     value["lockedSurchargePercent"] === undefined
   )
@@ -266,6 +277,7 @@ export function RollbackMembersResponseFromJSONTyped(
     lockedBidRangePosition: json["locked_bid_range_position"],
     lockedBidderAveragePerSharePerMonth:
       json["locked_bidder_average_per_share_per_month"],
+    lockedAverageBidOffset: json["locked_average_bid_offset"],
     lockedSurchargePercent: json["locked_surcharge_percent"],
     lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
     lockedSurchargeOnAverage: json["locked_surcharge_on_average"],
@@ -316,6 +328,7 @@ export function RollbackMembersResponseToJSONTyped(
     locked_bid_range_position: value["lockedBidRangePosition"],
     locked_bidder_average_per_share_per_month:
       value["lockedBidderAveragePerSharePerMonth"],
+    locked_average_bid_offset: value["lockedAverageBidOffset"],
     locked_surcharge_percent: value["lockedSurchargePercent"],
     locked_surcharge_on_bids: value["lockedSurchargeOnBids"],
     locked_surcharge_on_average: value["lockedSurchargeOnAverage"],
