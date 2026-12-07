@@ -33,6 +33,7 @@ export function useBiddingRoundResults() {
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const skipSliderLoadRef = useRef(false);
   const [includeAutoRenewed, setIncludeAutoRenewed] = useState(true);
+  const [averageBidOffset, setAverageBidOffset] = useState(1);
   const [bidRangePosition, setBidRangePosition] = useState(50);
   const [newMembersPerMonth, setNewMembersPerMonth] = useState(2);
   const [surchargePercent, setSurchargePercent] = useState(0);
@@ -96,6 +97,7 @@ export function useBiddingRoundResults() {
           setSurchargePercent(Number(response.lockedSurchargePercent ?? 0));
           setSurchargeOnBids(response.lockedSurchargeOnBids === true);
           setSurchargeOnAverage(response.lockedSurchargeOnAverage === true);
+          setAverageBidOffset(Number(response.lockedAverageBidOffset ?? 1));
           const lockedPosition = Number(
             response.lockedBidRangePosition ?? response.bidRangePosition ?? 50,
           );
@@ -124,6 +126,7 @@ export function useBiddingRoundResults() {
               surchargeOnBids,
               surchargeOnAverage,
               surchargeFactor: 1 + surchargePercent / 100,
+              averageBidOffset,
               members: responseBids,
               isBidRange: responseIsBidRange,
               bidLevels: response.bidLevels,
@@ -276,6 +279,7 @@ export function useBiddingRoundResults() {
           surchargePercent,
           surchargeOnBids,
           surchargeOnAverage,
+          averageBidOffset: String(averageBidOffset),
         },
       });
       setResultMessage("Durchschnittsgebot gesperrt.");
@@ -391,6 +395,7 @@ export function useBiddingRoundResults() {
               surchargeOnBids,
               surchargeOnAverage,
               surchargeFactor,
+              averageBidOffset,
               members: allBids,
               isBidRange,
               bidReached: surchargeOnBids
@@ -406,6 +411,7 @@ export function useBiddingRoundResults() {
       surchargeOnBids,
       surchargeOnAverage,
       surchargeFactor,
+      averageBidOffset,
       allBids,
       isBidRange,
       upliftedReachedByPosition,
@@ -419,6 +425,7 @@ export function useBiddingRoundResults() {
             surchargeOnBids,
             surchargeOnAverage,
             surchargeFactor,
+            averageBidOffset,
             members: allBids,
             isBidRange,
             bidLevels,
@@ -433,6 +440,7 @@ export function useBiddingRoundResults() {
       surchargeOnBids,
       surchargeOnAverage,
       surchargeFactor,
+      averageBidOffset,
       allBids,
       isBidRange,
       bidLevels,
@@ -455,6 +463,7 @@ export function useBiddingRoundResults() {
             surchargeOnBids,
             surchargeOnAverage,
             surchargeFactor,
+            averageBidOffset,
             members: allBids,
             isBidRange,
             bidLevels,
@@ -472,6 +481,7 @@ export function useBiddingRoundResults() {
       surchargeOnBids,
       surchargeOnAverage,
       surchargeFactor,
+      averageBidOffset,
       allBids,
       isBidRange,
       bidLevels,
@@ -504,6 +514,8 @@ export function useBiddingRoundResults() {
     recommendedLevel,
     includeAutoRenewed,
     setIncludeAutoRenewed,
+    averageBidOffset,
+    setAverageBidOffset,
     isBidRange,
     bidRangePosition,
     setBidRangePosition,
@@ -526,6 +538,7 @@ export function useBiddingRoundResults() {
     newMembersPerMonth,
     setNewMembersPerMonth,
     averageBidLocked,
+    standardPricesAligned: data?.standardPricesAligned ?? false,
     contractsCreatedAt,
     contracts,
     selectedBidIds,

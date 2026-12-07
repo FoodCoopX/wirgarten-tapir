@@ -17,6 +17,7 @@ interface TwelveMonthProjectionInput {
   surchargeOnBids: boolean;
   surchargeOnAverage: boolean;
   surchargeFactor: number;
+  averageBidOffset: number;
   members: MemberWithBid[];
   isBidRange: boolean;
   bidLevels: number;
@@ -40,6 +41,7 @@ export function computeTwelveMonthProjection(
     surchargeOnBids,
     surchargeOnAverage,
     surchargeFactor,
+    averageBidOffset,
     members,
     isBidRange,
     bidLevels,
@@ -82,6 +84,7 @@ export function computeTwelveMonthProjection(
         surchargeOnBids,
         surchargeOnAverage,
         surchargeFactor,
+        averageBidOffset,
         members,
         isBidRange,
         bidReached: surchargeOnBids

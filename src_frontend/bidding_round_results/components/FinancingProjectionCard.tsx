@@ -18,6 +18,7 @@ import ExampleBidsTable from "./ExampleBidsTable.tsx";
 import FinancingBreakdownTable from "./FinancingBreakdownTable.tsx";
 import FinancingFormulaDetails from "./FinancingFormulaDetails.tsx";
 import FinancingSurchargePanel from "./FinancingSurchargePanel.tsx";
+import AverageBidOffsetSlider from "./AverageBidOffsetSlider.tsx";
 import TwelveMonthProjectionChart from "./TwelveMonthProjectionChart.tsx";
 
 interface FinancingProjectionCardProps {
@@ -30,6 +31,8 @@ interface FinancingProjectionCardProps {
   onBidRangePositionChange: (position: number) => void;
   includeAutoRenewed: boolean;
   onIncludeAutoRenewedChange: (enabled: boolean) => void;
+  averageBidOffset: number;
+  onAverageBidOffsetChange: (value: number) => void;
   surchargePercent: number;
   onSurchargePercentChange: (percent: number) => void;
   surchargeOnBids: boolean;
@@ -64,6 +67,8 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
   onBidRangePositionChange,
   includeAutoRenewed,
   onIncludeAutoRenewedChange,
+  averageBidOffset,
+  onAverageBidOffsetChange,
   surchargePercent,
   onSurchargePercentChange,
   surchargeOnBids,
@@ -105,14 +110,21 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               {"Was-wäre-wenn (zielgedeckter Durchschnitt)"}
             </div>
           </div>
-          <Form.Check
-            type="switch"
-            label={"Auto-Verlängerung berücksichtigen"}
-            checked={includeAutoRenewed}
-            onChange={(event) =>
-              onIncludeAutoRenewedChange(event.target.checked)
-            }
-          />
+          <div className="d-flex flex-wrap align-items-center gap-3">
+            <AverageBidOffsetSlider
+              value={averageBidOffset}
+              onChange={onAverageBidOffsetChange}
+              disabled={averageBidLocked}
+            />
+            <Form.Check
+              type="switch"
+              label={"Auto-Verlängerung berücksichtigen"}
+              checked={includeAutoRenewed}
+              onChange={(event) =>
+                onIncludeAutoRenewedChange(event.target.checked)
+              }
+            />
+          </div>
         </div>
         {isBidRange ? (
           <>
@@ -339,8 +351,9 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               {"/ Anteil / Jahr"}
             </div>
             <div className="text-muted small">
-              {"tatsächlicher Nichtbieter-Satz: "}
-              {formatEuro(data.nonBidderRatePerShare)} {"/ Anteil / Monat"}
+              {"Satz der Nicht-Bietenden: "}
+              {formatEuro(dynamicProjection.averagePerSharePerMonth)}{" "}
+              {"/ Anteil / Monat"}
             </div>
           </div>
           <div className="col-md-6">

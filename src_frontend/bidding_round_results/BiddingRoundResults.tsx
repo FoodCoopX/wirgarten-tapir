@@ -60,6 +60,8 @@ const BiddingRoundResults: React.FC = () => {
               onBidRangePositionChange={results.setBidRangePosition}
               includeAutoRenewed={results.includeAutoRenewed}
               onIncludeAutoRenewedChange={results.setIncludeAutoRenewed}
+              averageBidOffset={results.averageBidOffset}
+              onAverageBidOffsetChange={results.setAverageBidOffset}
               surchargePercent={results.surchargePercent}
               onSurchargePercentChange={results.setSurchargePercent}
               surchargeOnBids={results.surchargeOnBids}

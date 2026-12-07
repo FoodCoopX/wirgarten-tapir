@@ -39,6 +39,7 @@ export interface ProjectionOptions {
   surchargeOnBids?: boolean;
   surchargeOnAverage?: boolean;
   surchargeFactor?: number;
+  averageBidOffset?: number;
   members?: MemberWithBid[];
   isBidRange?: boolean;
   bidReached?: number;
@@ -210,7 +211,7 @@ export function computeFinancingProjection(
   const levels = projection.levels;
   const greenReached = Number(levels.green.reachedPerYear);
   const redReached = Number(levels.red.reachedPerYear);
-  const baseBidReached = isBidRange
+  const baseBidReachedRaw = isBidRange
     ? interpolateTwoLevels(greenReached, redReached, position)
     : interpolateLevel(
         greenReached,
@@ -219,8 +220,13 @@ export function computeFinancingProjection(
         position,
       );
 
+  const bidShares = Number(projection.bidShares);
+  const averageBidOffset = options.averageBidOffset ?? 0;
+  const offsetTotal = averageBidOffset * bidShares * 12;
+  const baseBidReached = Math.max(baseBidReachedRaw + offsetTotal, 0);
+
   const factor = options.surchargeFactor ?? 1;
-  const bidReached =
+  const bidReachedRaw =
     options.bidReached !== undefined
       ? options.bidReached
       : options.surchargeOnBids && options.members
@@ -231,9 +237,9 @@ export function computeFinancingProjection(
             true,
             isBidRange,
           )
-        : baseBidReached;
+        : baseBidReachedRaw;
+  const bidReached = Math.max(bidReachedRaw + offsetTotal, 0);
 
-  const bidShares = Number(projection.bidShares);
   const bidderAveragePerMonth =
     bidShares > 0 ? bidReached / (bidShares * 12) : 0;
 
@@ -254,7 +260,11 @@ export function computeFinancingProjection(
       ? (target - otherFixed - baseBidReached) / (payerShares * 12)
       : 0;
   baseAverage = Math.max(baseAverage, bidderAveragePerMonth);
-  const redAverage = Number(levels.red.averagePerSharePerMonth ?? baseAverage);
+  const redAverage = Math.max(
+    Number(levels.red.averagePerSharePerMonth ?? baseAverage) +
+      averageBidOffset,
+    0,
+  );
   let averagePerSharePerMonth = options.surchargeOnAverage
     ? isBidRange
       ? Math.min(baseAverage * factor, redAverage)
