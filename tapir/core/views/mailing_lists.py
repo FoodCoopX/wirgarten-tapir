@@ -29,6 +29,7 @@ from tapir.core.serializers import (
     MailingListTemplateUpdateRequestSerializer,
     MailingListCreateSerializer,
     MailingListSubscribeExternalRecipientRequestSerializer,
+    MailingListUnsubscribeRecipientRequestSerializer,
     MailingListSubscribeInternalRecipientRequestSerializer,
     MemberMailingListDataResponseSerializer,
 )
@@ -51,17 +52,19 @@ from tapir.core.services.mailman.mailing_list_serializer_data_builder import (
 from tapir.core.services.mailman.mailing_list_settings_updater import (
     MailingListSettingsUpdater,
 )
-from tapir.core.services.mailman.mailing_lists_enabled_checker import (
-    MailingListsEnabledChecker,
-)
 from tapir.core.services.mailman.mailing_list_template_serializer_data_builder import (
     MailingListTemplateSerializerDataBuilder,
+)
+from tapir.core.services.mailman.mailing_lists_enabled_checker import (
+    MailingListsEnabledChecker,
 )
 from tapir.core.services.mailman.mailman_template_registrar import (
     MailmanTemplateRegistrar,
 )
 from tapir.core.services.mailman.tapir_mailman_client import TapirMailmanClient
 from tapir.generic_exports.permissions import HasCoopManagePermission
+from tapir.mail.models import ExternalRecipient
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
     Member,
@@ -411,7 +414,14 @@ class MailingListSubscribeExternalRecipientView(APIView):
         )
         address = EmailNormaliser.normalise(serializer.validated_data["address"])
         MailingListJoinValidator.validate_address_can_join(address=address, cache=cache)
-        mailing_list.subscribe(address=address, invitation=True)
+
+        with transaction.atomic():
+            if not TapirCache.is_member_main_address(address=address, cache=cache):
+                ExternalRecipient.objects.get_or_create(
+                    email=address,
+                    defaults={"first_name": serializer.validated_data["first_name"]},
+                )
+            mailing_list.subscribe(address=address, invitation=True)
 
         return Response("OK")
 
@@ -449,15 +459,13 @@ class MailingListUnsubscribeRecipientView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
-        request=MailingListSubscribeExternalRecipientRequestSerializer(),
+        request=MailingListUnsubscribeRecipientRequestSerializer(),
         responses={200: str},
     )
     def post(self, request):
         MailingListsEnabledChecker.check_mailing_lists_enabled()
 
-        serializer = MailingListSubscribeExternalRecipientRequestSerializer(
-            data=request.data
-        )
+        serializer = MailingListUnsubscribeRecipientRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         cache = {}

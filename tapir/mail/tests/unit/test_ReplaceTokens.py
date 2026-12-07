@@ -39,7 +39,7 @@ class ReplaceTokensTest(TapirUnitTest):
             ),
         ):
             result = replace_tokens(
-                "{{Allgemein.A}} {{Allgemein.B}}", cache=given_cache
+                mjml="{{Allgemein.A}} {{Allgemein.B}}", source="test", cache=given_cache
             )
 
         self.assertEqual("value value", result)
@@ -55,8 +55,8 @@ class ReplaceTokensTest(TapirUnitTest):
         with patch.dict(
             token_registry, self._build_registry(general_tokens={"A": general_token})
         ):
-            first = replace_tokens("{{Allgemein.A}}")
-            second = replace_tokens("{{Allgemein.A}}")
+            first = replace_tokens(mjml="{{Allgemein.A}}", source="test")
+            second = replace_tokens(mjml="{{Allgemein.A}}", source="test")
 
         self.assertEqual("1", first)
         self.assertEqual("1", second)
@@ -65,7 +65,7 @@ class ReplaceTokensTest(TapirUnitTest):
         with patch.dict(
             token_registry, self._build_registry(general_tokens={"A": "static"})
         ):
-            result = replace_tokens("{{Allgemein.A}}")
+            result = replace_tokens(mjml="{{Allgemein.A}}", source="test")
 
         self.assertEqual("static", result)
 
@@ -120,8 +120,42 @@ class ReplaceTokensTest(TapirUnitTest):
             ),
         ):
             result = replace_tokens(
-                "{{Empfänger.Vorname}} {{Empfänger.Abholort}}",
+                mjml="{{Empfänger.Vorname}} {{Empfänger.Abholort}}",
+                source="test",
                 recipient_tokens={"first_name": "Max", "Abholort": "Station"},
             )
 
         self.assertEqual("Max Station", result)
+
+    def test_replaceTokens_unknownTokenWithStrictValidation_raisesErrorNamingTheSource(
+        self,
+    ):
+        with patch.dict(token_registry, self._build_registry()):
+            with self.assertRaisesMessage(
+                ValueError,
+                "Unknown Tokens in email dispatch 12: ['Unbekannt.X']. The email was not sent.",
+            ):
+                replace_tokens(
+                    mjml="{{Unbekannt.X}}",
+                    source="email dispatch 12",
+                    strict_token_validation=True,
+                )
+
+    def test_replaceTokens_unknownTokenWithoutStrictValidation_logsWarningNamingTheSource(
+        self,
+    ):
+        with patch.dict(token_registry, self._build_registry()):
+            with self.assertLogs("tapir.mail.services.token", level="WARNING") as logs:
+                result = replace_tokens(
+                    mjml="a{{Unbekannt.X}}b",
+                    source="preview",
+                    strict_token_validation=False,
+                )
+
+        self.assertEqual("ab", result)
+        self.assertEqual(
+            [
+                "WARNING:tapir.mail.services.token:Unknown Tokens in preview: ['Unbekannt.X']. They were replaced with empty text and the email was rendered anyway."
+            ],
+            logs.output,
+        )

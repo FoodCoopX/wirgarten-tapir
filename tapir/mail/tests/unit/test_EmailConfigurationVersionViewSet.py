@@ -1,10 +1,10 @@
-from types import SimpleNamespace
 from unittest.mock import patch, Mock, call, MagicMock
 
 from django.http import Http404
 from rest_framework.response import Response
 from tapir.mail.models import EmailConfigurationVersion
 from tapir.mail.services.bcc_copy import BccCopy
+from tapir.mail.tests.factories import EmailConfigurationVersionFactory
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 from tapir.mail.views.email_configurations import EmailConfigurationVersionViewSet
 
@@ -134,8 +134,9 @@ class TestEmailConfigurationVersion(TapirUnitTest):
         mock_build_bcc_copy.return_value.send.assert_called_once_with()
 
     @staticmethod
-    def _build_email_configuration_version() -> SimpleNamespace:
-        return SimpleNamespace(
+    def _build_email_configuration_version() -> EmailConfigurationVersion:
+        return EmailConfigurationVersionFactory.build(
+            id=123,
             content="<mjml><mj-body><mj-text>Test Email<mj-body><mj-text></mjml>",
             subject="TEST_SUBJECT",
         )
