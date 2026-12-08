@@ -18,6 +18,7 @@ from tapir.subscriptions.services.subscription_price_calculator import (
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import Member, Subscription
 from tapir.wirgarten.service.products import get_product_price
+from tapir.wirgarten.utils import get_now
 
 
 class NonBidderContributionService:
@@ -184,6 +185,7 @@ class NonBidderContributionService:
             member=member,
             change_date=reference_date,
             amount=target_monthly_total - standard_monthly_total,
+            admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,
         )
