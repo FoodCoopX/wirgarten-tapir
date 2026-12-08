@@ -4,7 +4,11 @@ import { Collapse, Table } from "react-bootstrap";
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 import { formatEuro } from "../../utils/resultsFormat.ts";
-import { effectiveAmount, EXAMPLE_BIDS } from "../utils/financingProjection.ts";
+import {
+  effectiveAmount,
+  EXAMPLE_BIDS,
+  roundUpToStep,
+} from "../utils/financingProjection.ts";
 
 interface ExampleBidsTableProps {
   isBidRange: boolean;
@@ -12,6 +16,7 @@ interface ExampleBidsTableProps {
   surchargeOnBids: boolean;
   surchargePercent: number;
   surchargeFactor: number;
+  averageBidRounding: number;
   showExample: boolean;
   onToggle: () => void;
 }
@@ -22,6 +27,7 @@ const ExampleBidsTable: React.FC<ExampleBidsTableProps> = ({
   surchargeOnBids,
   surchargePercent,
   surchargeFactor,
+  averageBidRounding,
   showExample,
   onToggle,
 }) => {
@@ -73,14 +79,17 @@ const ExampleBidsTable: React.FC<ExampleBidsTableProps> = ({
                   <td className="text-end">{formatEuro(bid.red)}</td>
                   <td className="text-end fw-bold">
                     {formatEuro(
-                      effectiveAmount(
-                        bid.green,
-                        bid.yellow,
-                        bid.red,
-                        bidRangePosition,
-                        surchargeOnBids,
-                        surchargeFactor,
-                        isBidRange,
+                      roundUpToStep(
+                        effectiveAmount(
+                          bid.green,
+                          bid.yellow,
+                          bid.red,
+                          bidRangePosition,
+                          surchargeOnBids,
+                          surchargeFactor,
+                          isBidRange,
+                        ),
+                        averageBidRounding,
                       ),
                     )}
                   </td>

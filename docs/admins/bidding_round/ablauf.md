@@ -28,18 +28,20 @@ der Bietenden und für den Beitrag der Nicht-Bietenden.
 
 ### Rundung des Durchschnittsgebots
 
-Oben auf der Auswertungsseite steht neben dem Schalter für automatisch verlängerte
-Verträge ein einzelnes Feld **„Runden auf“** für die Rundungsstufe des
-Durchschnittsgebots. Standard ist `0,50 €`; die Stufe ist frei zwischen `0` und
-`1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder `0`
-bedeutet **keine Rundung**.
+Über den Aktionen **„Aufschlag anzeigen“** und **„Durchschnittsgebot festlegen“** stehen
+nebeneinander der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** und das Feld
+**„Runden auf“** für die Rundungsstufe des Durchschnittsgebots. Standard ist `0,50 €`; die Stufe
+ist frei zwischen `0` und `1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder
+`0` bedeutet **keine Rundung**.
 
 Gerundet wird immer **aufwärts**. Die Stufe wirkt sofort auf alle abgeleiteten
 Beträge: Durchschnittsgebot, individuelle Gebotsdifferenzen
 (Solidaritätsbeiträge), Nicht-Bieter-Sätze, Vertragspreise, die
-Finanzierungstabelle und die Spalte **„Effektiv“** in der Gebote-Tabelle. Die
-Spalte „Gebot“ zeigt weiterhin die ungerundeten Einzelgebote. Beim Sperren des
-Durchschnittsgebots wird die Stufe festgeschrieben; danach ist das Feld deaktiviert.
+Finanzierungstabelle, die Spalte **„Effektiv“** in der Gebote-Tabelle und die
+Beispiel-Tabelle. Die Finanzierungstabelle summiert die gerundeten
+Effektivbeträge. Die Spalte „Gebot“ zeigt weiterhin die ungerundeten
+Einzelgebote. Beim Sperren des Durchschnittsgebots wird die Stufe
+festgeschrieben; danach ist das Feld deaktiviert.
 
 ### Ohne abgegebene Gebote
 

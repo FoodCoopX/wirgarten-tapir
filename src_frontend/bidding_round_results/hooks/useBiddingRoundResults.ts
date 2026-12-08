@@ -121,6 +121,7 @@ export function useBiddingRoundResults() {
                 1 + surchargePercent / 100,
                 true,
                 responseIsBidRange,
+                averageBidRounding,
               )
             : undefined;
           const target = findTargetCoveragePosition(
@@ -390,9 +391,10 @@ export function useBiddingRoundResults() {
             surchargeFactor,
             true,
             isBidRange,
+            averageBidRounding,
           )
         : [],
-    [allBids, surchargeFactor, surchargeOnBids, isBidRange],
+    [allBids, averageBidRounding, surchargeFactor, surchargeOnBids, isBidRange],
   );
 
   const dynamicProjection = useMemo(
