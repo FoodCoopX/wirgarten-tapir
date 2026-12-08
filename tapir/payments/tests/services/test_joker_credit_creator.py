@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 
+from tapir.deliveries.config import JOKER_TERM_PAUSE
 from tapir.deliveries.tests.factories import JokerFactory
 from tapir.payments.models import MemberCredit
 from tapir.payments.services.joker_credit_creator import JokerCreditCreator
@@ -78,8 +79,8 @@ class TestJokerCreditCreator(TapirIntegrationTest):
         )
         self.assertEqual("Joker", credit.source)
 
-    def test_createCreditsForJokers_customJokerTerm_commentUsesCustomTerm(self):
-        self._set_parameter(ParameterKeys.JOKERS_TERM_SINGULAR, "Aussetzer")
+    def test_createCreditsForJokers_termPause_commentSaysPauseEingelegt(self):
+        self._set_parameter(ParameterKeys.JOKERS_TERM, JOKER_TERM_PAUSE)
         JokerFactory.create(
             member=self.member, date=datetime.date(year=2020, month=1, day=15)
         )
@@ -91,7 +92,7 @@ class TestJokerCreditCreator(TapirIntegrationTest):
         credit = MemberCredit.objects.get()
         self.assertTrue(
             credit.comment.startswith(
-                "Aussetzer eingesetzt für die Abholung/Lieferung am 18.01.2020\n"
+                "Pause eingelegt für die Abholung/Lieferung am 18.01.2020\n"
             )
         )
 

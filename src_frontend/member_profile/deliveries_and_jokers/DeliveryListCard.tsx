@@ -14,7 +14,7 @@ import TapirButton from "../../components/TapirButton.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../../components/TapirToastContainer.tsx";
 import { useApi } from "../../hooks/useApi.ts";
-import { JokerTerms } from "../../types/JokerTerms.ts";
+import { JokerWording } from "../../types/JokerWording.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 import DeliveriesTable from "./DeliveriesTable.tsx";
@@ -30,7 +30,7 @@ interface DeliveryListCardProps {
   membersCanChangePickupLocationThemselves: boolean;
   contactEmail: string;
   pickupLocationLabel: string;
-  jokerTerms: JokerTerms;
+  jokerWording: JokerWording;
 }
 
 const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
@@ -41,7 +41,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
   membersCanChangePickupLocationThemselves,
   contactEmail,
   pickupLocationLabel,
-  jokerTerms,
+  jokerWording,
 }) => {
   const api = useApi(DeliveriesApi);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -82,11 +82,11 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
 
   function getJokerButtonText() {
     if (areJokersEnabled && areDonationsEnabled) {
-      return `${jokerTerms.plural} & Spende`;
+      return `${jokerWording.plural} & Spende`;
     }
 
     if (areJokersEnabled) {
-      return jokerTerms.plural;
+      return jokerWording.plural;
     }
 
     if (areDonationsEnabled) {
@@ -157,7 +157,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
             deliveries={deliveries}
             deliveriesLoading={deliveriesLoading}
             pickupLocationLabel={pickupLocationLabel}
-            jokerTerms={jokerTerms}
+            jokerWording={jokerWording}
             setSelectedPickupLocation={setSelectedPickupLocation}
             setSelectedPickupLocationOpeningTimes={
               setSelectedPickupLocationOpeningTimes
@@ -183,7 +183,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
           setToastDatas={setToastDatas}
           areDonationsEnabled={areDonationsEnabled}
           areJokersEnabled={areJokersEnabled}
-          jokerTerms={jokerTerms}
+          jokerWording={jokerWording}
         />
       )}
       <PickupLocationChangeModal

@@ -6,7 +6,7 @@ import { Button, OverlayTrigger, Table, Tooltip } from "react-bootstrap";
 import { Joker, JokerWithCancellationLimit } from "../../api-client";
 import PlaceholderTableRows from "../../components/PlaceholderTableRows.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
-import { JokerTerms } from "../../types/JokerTerms.ts";
+import { JokerWording } from "../../types/JokerWording.ts";
 import { formatDateText } from "../../utils/formatDateText.ts";
 import { getWeekdayDisplay } from "../../utils/getWeekdayDisplay.ts";
 
@@ -17,7 +17,7 @@ interface UsedJokersTableProps {
   selectedJokerForCancellation: Joker | undefined;
   weekdayLimit: number;
   deliveriesLoading: boolean;
-  jokerTerms: JokerTerms;
+  jokerWording: JokerWording;
 }
 
 const UsedJokersTable: React.FC<UsedJokersTableProps> = ({
@@ -27,7 +27,7 @@ const UsedJokersTable: React.FC<UsedJokersTableProps> = ({
   selectedJokerForCancellation,
   weekdayLimit,
   deliveriesLoading,
-  jokerTerms,
+  jokerWording,
 }) => {
   dayjs.extend(isSameOrAfter);
 
@@ -59,7 +59,7 @@ const UsedJokersTable: React.FC<UsedJokersTableProps> = ({
                     "day",
                   ) ? (
                     <TapirButton
-                      text={`${jokerTerms.singular} absagen`}
+                      text={`${jokerWording.singular} absagen`}
                       variant={"outline-primary"}
                       size={"sm"}
                       icon={"cancel"}

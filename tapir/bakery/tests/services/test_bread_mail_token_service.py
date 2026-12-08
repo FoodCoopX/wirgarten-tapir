@@ -18,6 +18,7 @@ from tapir.bakery.tests.factories import (
     BreadSubscriptionFactory,
     IngredientFactory,
 )
+from tapir.deliveries.config import JOKER_TERM_PAUSE
 from tapir.wirgarten.models import Member, PickupLocation
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -236,8 +237,8 @@ class TestBreadMailTokenService(TapirIntegrationTest):
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
-    def test_breadsThisWeek_jokerTakenWithCustomJokerTerm_returnsCustomTerm(self):
-        self._set_parameter(ParameterKeys.JOKERS_TERM_SINGULAR, "Aussetzer")
+    def test_breadsThisWeek_jokerTakenWithTermPause_returnsPauseTaken(self):
+        self._set_parameter(ParameterKeys.JOKERS_TERM, JOKER_TERM_PAUSE)
         pickup_location = self._create_pickup_location(delivery_day=1)
         member = self._create_member_with_bread_delivery(
             pickup_location=pickup_location, joker_taken=True
@@ -245,7 +246,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         self._bake(name="Roggenbrot", delivery_day=1)
 
         self.assertEqual(
-            "Aussetzer genommen, keine Brotlieferung",
+            "Pause genommen, keine Brotlieferung",
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 

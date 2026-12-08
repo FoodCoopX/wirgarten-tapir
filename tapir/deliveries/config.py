@@ -1,3 +1,11 @@
+JOKER_TERM_JOKER = "joker"
+JOKER_TERM_PAUSE = "pause"
+
+JOKER_TERM_OPTIONS = [
+    (JOKER_TERM_JOKER, "Joker (Joker einsetzen)"),
+    (JOKER_TERM_PAUSE, "Pause (Pause einlegen)"),
+]
+
 DELIVERY_DONATION_MODE_DISABLED = "disabled"
 DELIVERY_DONATION_MODE_ONLY_AFTER_JOKERS = "only_after_jokers"
 DELIVERY_DONATION_MODE_ALWAYS_POSSIBLE = "always_possible"

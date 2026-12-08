@@ -29,7 +29,11 @@ import { useApi } from "../../hooks/useApi.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
 import { formatDateText } from "../../utils/formatDateText.ts";
 
-import { getJokerTermForCount, JokerTerms } from "../../types/JokerTerms.ts";
+import {
+  capitalize,
+  getJokerTermForCount,
+  JokerWording,
+} from "../../types/JokerWording.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 import UsedDonationsTable from "./UsedDonationsTable.tsx";
@@ -45,7 +49,7 @@ interface ManageJokersAndDonationsModalProps {
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   areJokersEnabled: boolean;
   areDonationsEnabled: boolean;
-  jokerTerms: JokerTerms;
+  jokerWording: JokerWording;
 }
 
 const NB_DELIVERIES_SHOWN_BY_DEFAULT = 8;
@@ -78,7 +82,7 @@ const ManageJokersAndDonationsModal: React.FC<
   setToastDatas,
   areJokersEnabled,
   areDonationsEnabled,
-  jokerTerms,
+  jokerWording,
 }) => {
   const api = useApi(DeliveriesApi);
   const [jokers, setJokers] = useState<JokerWithCancellationLimit[]>([]);
@@ -137,7 +141,11 @@ const ManageJokersAndDonationsModal: React.FC<
 
   function getDeliveryStatus(delivery: Delivery) {
     if (delivery.jokerUsed) {
-      return <span>{jokerTerms.singular} eingesetzt</span>;
+      return (
+        <span>
+          {jokerWording.singular} {jokerWording.participle}
+        </span>
+      );
     }
 
     if (delivery.donationUsed) {
@@ -147,14 +155,15 @@ const ManageJokersAndDonationsModal: React.FC<
     if (!delivery.canJokerBeUsedRelativeToDateLimit) {
       return (
         <span>
-          {jokerTerms.singular} kann nicht mehr eingesetzt werden{" "}
+          {jokerWording.singular} kann nicht mehr {jokerWording.participle}{" "}
+          werden{" "}
           <OverlayTrigger
             overlay={
               <Tooltip
                 id={"tooltip-joker-" + formatDateNumeric(delivery.deliveryDate)}
               >
-                Einsetzen ist nur bis zum {getWeekdayLimitDisplay()} Mitternacht
-                möglich.
+                {capitalize(jokerWording.infinitive)} ist nur bis zum{" "}
+                {getWeekdayLimitDisplay()} Mitternacht möglich.
               </Tooltip>
             }
           >
@@ -177,7 +186,7 @@ const ManageJokersAndDonationsModal: React.FC<
         <span className={"d-flex flex-wrap gap-2"}>
           {delivery.canJokerBeUsed && (
             <TapirButton
-              text={`${jokerTerms.singular} einsetzen`}
+              text={`${jokerWording.singular} ${jokerWording.infinitive}`}
               variant={"outline-primary"}
               size={"sm"}
               icon={"free_cancellation"}
@@ -213,7 +222,7 @@ const ManageJokersAndDonationsModal: React.FC<
       .catch((error) =>
         handleRequestError(
           error,
-          `${jokerTerms.singular} konnte nicht abgesagt werden`,
+          `${jokerWording.singular} konnte nicht abgesagt werden`,
           setToastDatas,
         ),
       )
@@ -254,7 +263,7 @@ const ManageJokersAndDonationsModal: React.FC<
       .catch((error) =>
         handleRequestError(
           error,
-          `${jokerTerms.singular} konnte nicht eingesetzt werden`,
+          `${jokerWording.singular} konnte nicht ${jokerWording.participle} werden`,
           setToastDatas,
         ),
       )
@@ -327,7 +336,7 @@ const ManageJokersAndDonationsModal: React.FC<
                 {restriction.startDay}.{restriction.startMonth}. bis{" "}
                 {restriction.endDay}.{restriction.endMonth}.: maximal{" "}
                 {restriction.maxJokers}{" "}
-                {getJokerTermForCount(jokerTerms, restriction.maxJokers)}.
+                {getJokerTermForCount(jokerWording, restriction.maxJokers)}.
               </li>
             );
           })}
@@ -339,7 +348,7 @@ const ManageJokersAndDonationsModal: React.FC<
   function buildRelevantNames() {
     let relevant: string[] = [];
     if (areJokersEnabled) {
-      relevant.push(jokerTerms.plural);
+      relevant.push(jokerWording.plural);
     }
 
     if (areDonationsEnabled) {
@@ -369,7 +378,7 @@ const ManageJokersAndDonationsModal: React.FC<
           )}
           {areJokersEnabled && (
             <ListGroup.Item>
-              <p>Übersicht deiner {jokerTerms.plural}:</p>
+              <p>Übersicht deiner {jokerWording.plural}:</p>
               <ul>
                 {usedJokerInGrowingPeriods.map((usedJokerInGrowingPeriod) => {
                   return (
@@ -390,10 +399,10 @@ const ManageJokersAndDonationsModal: React.FC<
                       {usedJokerInGrowingPeriod.numberOfUsedJokers} von{" "}
                       {usedJokerInGrowingPeriod.maxJokers}{" "}
                       {getJokerTermForCount(
-                        jokerTerms,
+                        jokerWording,
                         usedJokerInGrowingPeriod.maxJokers,
                       )}{" "}
-                      eingesetzt.
+                      {jokerWording.participle}.
                     </li>
                   );
                 })}
@@ -403,7 +412,8 @@ const ManageJokersAndDonationsModal: React.FC<
           <ListGroup.Item>
             <p>
               {buildRelevantNames()} können bis {getWeekdayLimitDisplay()} 23:59
-              Uhr vor dem Liefertag eingesetzt oder abgesagt werden.{" "}
+              Uhr vor dem Liefertag {jokerWording.participle} oder abgesagt
+              werden.{" "}
             </p>
             {areJokersEnabled && buildJokerRestrictions()}
           </ListGroup.Item>
@@ -411,9 +421,11 @@ const ManageJokersAndDonationsModal: React.FC<
             <Row>
               {areJokersEnabled && (
                 <Col md>
-                  <h5>Eingesetzte {jokerTerms.plural}</h5>
+                  <h5>
+                    {capitalize(jokerWording.participle)}e {jokerWording.plural}
+                  </h5>
                   {jokers.length == 0 ? (
-                    `Noch keine ${jokerTerms.plural} eingesetzt`
+                    `Noch keine ${jokerWording.plural} ${jokerWording.participle}`
                   ) : (
                     <UsedJokersTable
                       jokers={jokers}
@@ -424,7 +436,7 @@ const ManageJokersAndDonationsModal: React.FC<
                       weekdayLimit={weekdayLimit}
                       requestLoading={requestLoading}
                       deliveriesLoading={deliveriesLoading}
-                      jokerTerms={jokerTerms}
+                      jokerWording={jokerWording}
                     />
                   )}
                 </Col>

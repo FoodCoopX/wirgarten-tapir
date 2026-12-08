@@ -78,8 +78,7 @@
            data-members-can-change-pickup-location-themselves="{{ membersCanChangePickupLocationThemselves }}"
            data-contact-email="{{ contactEmail }}"
            data-pickup-location-label="{{ pickupLocationLabel }}"
-           data-joker-term-singular="{% get_parameter_value_tag 'wirgarten.jokers.term_singular' cache %}"
-           data-joker-term-plural="{% get_parameter_value_tag 'wirgarten.jokers.term_plural' cache %}">
+           data-joker-wording="{{ jokerWording }}">
         {% include "wirgarten/member/loading_spinner.html" %}
       </div>
       {% if show_payments_card %}

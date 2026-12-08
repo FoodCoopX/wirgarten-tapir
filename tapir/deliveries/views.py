@@ -42,6 +42,7 @@ from tapir.deliveries.services.get_deliveries_service import GetDeliveriesServic
 from tapir.deliveries.services.joker_management_service import (
     JokerManagementService,
 )
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.deliveries.services.member_specific_delivery_day_calculator import (
     MemberSpecificDeliveryDayCalculator,
 )
@@ -214,9 +215,7 @@ class CancelJokerView(APIView):
         if not JokerManagementService.can_joker_be_cancelled(
             joker, reference_date=get_today(cache=cache), cache=cache
         ):
-            joker_term = get_parameter_value(
-                ParameterKeys.JOKERS_TERM_SINGULAR, cache=cache
-            )
+            joker_term = JokerWordingService.get_wording(cache=cache).singular
             return Response(
                 f"{joker_term} kann nicht mehr abgesagt werden. Heute: {format_date(get_today(cache=cache))}, {joker_term}: {format_date(joker.date)}",
                 status=status.HTTP_403_FORBIDDEN,
@@ -315,7 +314,7 @@ class UseJokerView(APIView):
             member, date, cache=cache
         ):
             return Response(
-                f"{get_parameter_value(ParameterKeys.JOKERS_TERM_SINGULAR, cache=cache)} ist an diesem Liefertag nicht möglich.",
+                f"{JokerWordingService.get_wording(cache=cache).singular} ist an diesem Liefertag nicht möglich.",
                 status=status.HTTP_403_FORBIDDEN,
             )
 

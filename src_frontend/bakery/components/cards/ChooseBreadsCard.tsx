@@ -13,7 +13,7 @@ import TapirButton from "../../../components/TapirButton";
 import TapirToastContainer from "../../../components/TapirToastContainer";
 import { useApi } from "../../../hooks/useApi";
 import PickupLocationChangeModal from "../../../member_profile/deliveries_and_jokers/PickupLocationChangeModal";
-import { JokerTerms } from "../../../types/JokerTerms";
+import { JokerWording } from "../../../types/JokerWording";
 import { ToastData } from "../../../types/ToastData";
 import { addToast } from "../../../utils/addToast";
 import { handleRequestError } from "../../../utils/handleRequestError";
@@ -29,7 +29,7 @@ interface ChooseBreadsCardProps {
   memberId: string;
   chooseStationPerBread: boolean;
   membersCanChooseBreadSorts: boolean;
-  jokerTerms: JokerTerms;
+  jokerWording: JokerWording;
 }
 
 const currentWeek = currentIsoWeek();
@@ -39,7 +39,7 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
   chooseStationPerBread,
   membersCanChooseBreadSorts,
   memberId,
-  jokerTerms,
+  jokerWording,
 }) => {
   const bakeryApi = useApi(BakeryApi);
 
@@ -266,7 +266,7 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
                     {delivery.jokerTaken ? (
                       <div className="d-flex align-items-center justify-content-center p-4">
                         <span className="badge bg-secondary fs-6">
-                          {jokerTerms.singular} genommen
+                          {jokerWording.singular} genommen
                         </span>
                       </div>
                     ) : (

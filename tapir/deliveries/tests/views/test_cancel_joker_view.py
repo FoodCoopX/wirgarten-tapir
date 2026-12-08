@@ -9,6 +9,7 @@ from tapir.mail.triggers.transactional_trigger import (
 )
 
 from tapir.configuration.models import TapirParameter
+from tapir.deliveries.config import JOKER_TERM_PAUSE
 from tapir.deliveries.models import Joker, JokerCancelledLogEntry
 from tapir.deliveries.services.joker_management_service import JokerManagementService
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -139,10 +140,10 @@ class TestCancelJokerView(TapirIntegrationTest):
         mock_fire_action.assert_not_called()
 
     @patch.object(JokerManagementService, "can_joker_be_cancelled", autospec=True)
-    def test_cancelJokerView_jokerCannotBeCancelledWithCustomJokerTerm_errorUsesCustomTerm(
+    def test_cancelJokerView_jokerCannotBeCancelledWithTermPause_errorSaysPause(
         self, mock_can_joker_be_cancelled: Mock
     ):
-        self._set_parameter(ParameterKeys.JOKERS_TERM_SINGULAR, "Aussetzer")
+        self._set_parameter(ParameterKeys.JOKERS_TERM, JOKER_TERM_PAUSE)
         user = MemberFactory.create(is_superuser=False)
         joker = Joker.objects.create(
             member=user, date=datetime.date(year=2024, month=5, day=1)
@@ -156,7 +157,7 @@ class TestCancelJokerView(TapirIntegrationTest):
 
         self.assertEqual(status.HTTP_403_FORBIDDEN, response.status_code)
         self.assertEqual(
-            f"Aussetzer kann nicht mehr abgesagt werden. Heute: {self.now.strftime('%d.%m.%Y')}, Aussetzer: 01.05.2024",
+            f"Pause kann nicht mehr abgesagt werden. Heute: {self.now.strftime('%d.%m.%Y')}, Pause: 01.05.2024",
             response.json(),
         )
 

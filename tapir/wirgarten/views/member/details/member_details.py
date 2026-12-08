@@ -13,6 +13,7 @@ from tapir.coop.services.coop_membership_cancellation_manager import (
 )
 from tapir.coop.services.membership_text_service import MembershipTextService
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.pickup_locations.services.home_delivery_address_validator import (
     HomeDeliveryAddressValidator,
@@ -188,6 +189,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["pickupLocationLabel"] = get_parameter_value(
             key=ParameterKeys.MEMBER_DASHBOARD_PICKUP_LOCATION_LABEL, cache=cache
         )
+        context["jokerWording"] = JokerWordingService.get_wording_as_json(cache=cache)
         context["donationsEnabled"] = (
             "false"
             if get_parameter_value(ParameterKeys.DELIVERY_DONATION_MODE, cache=cache)

@@ -7,6 +7,8 @@ from tapir.deliveries.config import (
     DELIVERY_DONATION_MODE_OPTIONS,
     DELIVERY_DONATION_DONT_FORWARD_TO_PICKUP_LOCATION,
     NO_SOLIDARITY_CONTRIBUTION_IN_JOKER_CREDITS,
+    JOKER_TERM_JOKER,
+    JOKER_TERM_OPTIONS,
 )
 from tapir.wirgarten.constants import (
     ParameterCategory,
@@ -38,30 +40,19 @@ class ParameterDefinitionsJokers:
         order_priority -= 1
 
         importer.parameter_definition(
-            key=ParameterKeys.JOKERS_TERM_SINGULAR,
-            label="Bezeichnung für einen Joker (Einzahl)",
+            key=ParameterKeys.JOKERS_TERM,
+            label="Bezeichnung für Joker",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Joker",
-            description="Wie ein Joker für Mitglieder heißt, z.B. 'Joker' oder 'Aussetzer'. "
-            "Steht ohne Artikel vor 'einsetzen' und 'absagen', z.B. 'Joker einsetzen'. "
-            "Gilt im Mitgliederbereich (Kachel 'Abholung' und Joker-Verwaltung), auf der Brotauswahl-Seite, in den Mail-Tokens 'Brote der Woche' "
-            "und 'Brote der nächsten Woche' und in der Berechnung neuer Joker-Gutschriften. "
+            initial_value=JOKER_TERM_JOKER,
+            description="Wie Joker für Mitglieder heißen: 'Joker einsetzen' oder 'Pause einlegen'. "
+            "Gilt im Mitgliederbereich (Kachel 'Abholung' und Joker-Verwaltung), auf der Brotauswahl-Seite, "
+            "in den Mail-Tokens 'Brote der Woche' und 'Brote der nächsten Woche' "
+            "und in der Berechnung neuer Joker-Gutschriften. "
             "Admin-Bereich, Exporte und Datenauskunft bleiben bei 'Joker', "
             "die Texte der Joker-Mails werden im Mail-Modul angepasst.",
             category=ParameterCategory.JOKERS,
             order_priority=order_priority,
-        )
-        order_priority -= 1
-
-        importer.parameter_definition(
-            key=ParameterKeys.JOKERS_TERM_PLURAL,
-            label="Bezeichnung für mehrere Joker (Mehrzahl)",
-            datatype=TapirParameterDatatype.STRING,
-            initial_value="Joker",
-            description="Mehrzahl der Bezeichnung für einen Joker, z.B. 'Joker' oder 'Aussetzer'. "
-            "Erscheint an denselben Stellen wie die Einzahl, z.B. 'Eingesetzte Joker'.",
-            category=ParameterCategory.JOKERS,
-            order_priority=order_priority,
+            meta=ParameterMeta(options=JOKER_TERM_OPTIONS),
         )
         order_priority -= 1
 

@@ -16,10 +16,7 @@ if (container) {
       chooseStationPerBread={chooseStationPerBread}
       membersCanChooseBreadSorts={membersCanChooseBreadSorts}
       memberId={memberId}
-      jokerTerms={{
-        singular: container.dataset.jokerTermSingular!,
-        plural: container.dataset.jokerTermPlural!,
-      }}
+      jokerWording={JSON.parse(container.dataset.jokerWording!)}
     />,
   );
 }
