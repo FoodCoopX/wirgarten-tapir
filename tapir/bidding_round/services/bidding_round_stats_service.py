@@ -198,6 +198,14 @@ class BiddingRoundStatsService:
             entry["monthly_reference"] += monthly
             entry["yearly_reference"] += monthly * 12
 
+        for entry in result.values():
+            entry["monthly_reference"] = entry["monthly_reference"].quantize(
+                Decimal("0.01")
+            )
+            entry["yearly_reference"] = entry["yearly_reference"].quantize(
+                Decimal("0.01")
+            )
+
         cache[cache_key] = result
         return result
 
