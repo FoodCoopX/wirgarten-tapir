@@ -214,8 +214,11 @@ class CancelJokerView(APIView):
         if not JokerManagementService.can_joker_be_cancelled(
             joker, reference_date=get_today(cache=cache), cache=cache
         ):
+            joker_term = get_parameter_value(
+                ParameterKeys.JOKERS_TERM_SINGULAR, cache=cache
+            )
             return Response(
-                f"Es ist zu spät, um diesen Joker abzusagen. Heute: {format_date(get_today(cache=cache))}, Joker: {format_date(joker.date)}",
+                f"{joker_term} kann nicht mehr abgesagt werden. Heute: {format_date(get_today(cache=cache))}, {joker_term}: {format_date(joker.date)}",
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -312,7 +315,7 @@ class UseJokerView(APIView):
             member, date, cache=cache
         ):
             return Response(
-                "Du darfst an diesem Liefertag keinen Joker einsetzen.",
+                f"{get_parameter_value(ParameterKeys.JOKERS_TERM_SINGULAR, cache=cache)} ist an diesem Liefertag nicht möglich.",
                 status=status.HTTP_403_FORBIDDEN,
             )
 

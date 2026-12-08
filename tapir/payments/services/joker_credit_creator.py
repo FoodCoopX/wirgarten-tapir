@@ -57,7 +57,7 @@ class JokerCreditCreator:
             amount=JokerValueService.get_total_value(value_parts),
             due_date=get_last_day_of_month(reference_date),
             purpose=purpose,
-            comment=f"Joker eingesetzt für die Abholung/Lieferung am {format_date(delivery_date)}\n"
+            comment=f"{get_parameter_value(key=ParameterKeys.JOKERS_TERM_SINGULAR, cache=cache)} eingesetzt für die Abholung/Lieferung am {format_date(delivery_date)}\n"
             f"{JokerValueService.build_explanation(value_parts)}",
             source="Joker",
         )

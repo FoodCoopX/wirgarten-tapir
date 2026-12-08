@@ -131,6 +131,8 @@ class ParameterKeys:
     )
     MEMBER_CANCELLATION_REASON_CHOICES = f"{PREFIX}.member.cancellation_reason.choices"
     JOKERS_ENABLED = f"{PREFIX}.jokers.enabled"
+    JOKERS_TERM_SINGULAR = f"{PREFIX}.jokers.term_singular"
+    JOKERS_TERM_PLURAL = f"{PREFIX}.jokers.term_plural"
     JOKERS_CREATE_MEMBER_CREDITS = f"{PREFIX}.jokers.create_member_credits"
     JOKERS_SOLIDARITY_CONTRIBUTION_PRODUCT_TYPE = (
         f"{PREFIX}.jokers.solidarity_contribution_product_type"

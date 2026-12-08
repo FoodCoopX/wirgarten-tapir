@@ -78,6 +78,23 @@ class TestJokerCreditCreator(TapirIntegrationTest):
         )
         self.assertEqual("Joker", credit.source)
 
+    def test_createCreditsForJokers_customJokerTerm_commentUsesCustomTerm(self):
+        self._set_parameter(ParameterKeys.JOKERS_TERM_SINGULAR, "Aussetzer")
+        JokerFactory.create(
+            member=self.member, date=datetime.date(year=2020, month=1, day=15)
+        )
+
+        JokerCreditCreator.create_credits_for_jokers(
+            reference_date=datetime.date(year=2020, month=3, day=1), cache={}
+        )
+
+        credit = MemberCredit.objects.get()
+        self.assertTrue(
+            credit.comment.startswith(
+                "Aussetzer eingesetzt für die Abholung/Lieferung am 18.01.2020\n"
+            )
+        )
+
     def test_createCreditsForJokers_jokerAlreadyHasCredit_dontCreateCredit(
         self,
     ):

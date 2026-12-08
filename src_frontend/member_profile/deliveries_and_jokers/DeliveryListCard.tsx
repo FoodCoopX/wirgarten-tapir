@@ -14,6 +14,7 @@ import TapirButton from "../../components/TapirButton.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../../components/TapirToastContainer.tsx";
 import { useApi } from "../../hooks/useApi.ts";
+import { JokerTerms } from "../../types/JokerTerms.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 import DeliveriesTable from "./DeliveriesTable.tsx";
@@ -29,6 +30,7 @@ interface DeliveryListCardProps {
   membersCanChangePickupLocationThemselves: boolean;
   contactEmail: string;
   pickupLocationLabel: string;
+  jokerTerms: JokerTerms;
 }
 
 const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
@@ -39,6 +41,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
   membersCanChangePickupLocationThemselves,
   contactEmail,
   pickupLocationLabel,
+  jokerTerms,
 }) => {
   const api = useApi(DeliveriesApi);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -79,11 +82,11 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
 
   function getJokerButtonText() {
     if (areJokersEnabled && areDonationsEnabled) {
-      return "Joker & Spende";
+      return `${jokerTerms.plural} & Spende`;
     }
 
     if (areJokersEnabled) {
-      return "Joker";
+      return jokerTerms.plural;
     }
 
     if (areDonationsEnabled) {
@@ -154,6 +157,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
             deliveries={deliveries}
             deliveriesLoading={deliveriesLoading}
             pickupLocationLabel={pickupLocationLabel}
+            jokerTerms={jokerTerms}
             setSelectedPickupLocation={setSelectedPickupLocation}
             setSelectedPickupLocationOpeningTimes={
               setSelectedPickupLocationOpeningTimes
@@ -179,6 +183,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
           setToastDatas={setToastDatas}
           areDonationsEnabled={areDonationsEnabled}
           areJokersEnabled={areJokersEnabled}
+          jokerTerms={jokerTerms}
         />
       )}
       <PickupLocationChangeModal

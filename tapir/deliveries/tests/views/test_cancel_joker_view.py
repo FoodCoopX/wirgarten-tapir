@@ -138,6 +138,28 @@ class TestCancelJokerView(TapirIntegrationTest):
         )
         mock_fire_action.assert_not_called()
 
+    @patch.object(JokerManagementService, "can_joker_be_cancelled", autospec=True)
+    def test_cancelJokerView_jokerCannotBeCancelledWithCustomJokerTerm_errorUsesCustomTerm(
+        self, mock_can_joker_be_cancelled: Mock
+    ):
+        self._set_parameter(ParameterKeys.JOKERS_TERM_SINGULAR, "Aussetzer")
+        user = MemberFactory.create(is_superuser=False)
+        joker = Joker.objects.create(
+            member=user, date=datetime.date(year=2024, month=5, day=1)
+        )
+        self.client.force_login(user)
+        mock_can_joker_be_cancelled.return_value = False
+
+        response = self.client.post(
+            reverse("deliveries:cancel_joker") + "?joker_id=" + joker.id
+        )
+
+        self.assertEqual(status.HTTP_403_FORBIDDEN, response.status_code)
+        self.assertEqual(
+            f"Aussetzer kann nicht mehr abgesagt werden. Heute: {self.now.strftime('%d.%m.%Y')}, Aussetzer: 01.05.2024",
+            response.json(),
+        )
+
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     @patch.object(JokerManagementService, "cancel_joker", autospec=True)
     def test_cancelJokerView_jokerFeatureDisabled_returns403(

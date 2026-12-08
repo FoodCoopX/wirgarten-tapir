@@ -132,6 +132,24 @@ class TestUseJokerView(TapirIntegrationTest):
         mock_can_joker_be_used_in_week.assert_called_once_with(user, date, cache=ANY)
         mock_fire_action.assert_not_called()
 
+    @patch.object(JokerManagementService, "can_joker_be_used_in_week", autospec=True)
+    def test_useJokerView_notAllowedToUseJokerWithCustomJokerTerm_errorUsesCustomTerm(
+        self, mock_can_joker_be_used_in_week: Mock
+    ):
+        self._set_parameter(ParameterKeys.JOKERS_TERM_SINGULAR, "Aussetzer")
+        user = MemberFactory.create(is_superuser=False)
+        self.client.force_login(user)
+        mock_can_joker_be_used_in_week.return_value = False
+
+        response = self.client.post(
+            f"{reverse('deliveries:use_joker')}?member_id={user.id}&date=2024-07-23"
+        )
+
+        self.assertEqual(status.HTTP_403_FORBIDDEN, response.status_code)
+        self.assertEqual(
+            "Aussetzer ist an diesem Liefertag nicht möglich.", response.json()
+        )
+
     @patch.object(TransactionalTrigger, "fire_action", autospec=True)
     @patch.object(JokerManagementService, "can_joker_be_used_in_week", autospec=True)
     def test_useJokerView_jokerFeatureDisabled_returns403(
