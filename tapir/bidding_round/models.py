@@ -37,9 +37,19 @@ class BiddingRound(TapirModel):
     ``locked_bidder_average_per_share_per_month`` is stored as-is because that is the
     unit bids are made in; the yearly value is derived as ``month * 12``.
     ``locked_bid_range_position`` is the position (0-100) on the bidder
-    distribution. ``locked_surcharge_percent`` together with
+    distribution. ``locked_average_bid_rounding`` is the step (0 = none) every
+    derived amount is rounded up to. ``locked_surcharge_percent`` together with
     ``locked_surcharge_on_bids``/``locked_surcharge_on_average`` records how the
     surcharge was applied.
+
+    ``update_existing_contracts`` is the admin's explicit confirmation that creating
+    contracts from this round may overwrite existing and auto-renewed contracts. The
+    round cannot be created or edited without it, and contract creation refuses
+    without it.
+
+    ``include_auto_renewed`` is an evaluation/projection switch. It is no longer
+    part of the round form, and contract creation always includes auto-renewed
+    contracts.
     """
 
     growing_period = models.ForeignKey(GrowingPeriod, on_delete=models.CASCADE)
@@ -60,6 +70,7 @@ class BiddingRound(TapirModel):
     )
     bid_levels = models.PositiveSmallIntegerField(default=1)
     include_auto_renewed = models.BooleanField(default=True)
+    update_existing_contracts = models.BooleanField(default=False)
     # Frozen evaluation values, so contract creation uses exactly what the admin
     # saw. Unlocking is only allowed while no contracts have been created.
     average_bid_locked_at = models.DateTimeField(null=True)
@@ -69,7 +80,7 @@ class BiddingRound(TapirModel):
     locked_bidder_average_per_share_per_month = models.DecimalField(
         max_digits=8, decimal_places=2, null=True
     )
-    locked_average_bid_offset = models.DecimalField(
+    locked_average_bid_rounding = models.DecimalField(
         max_digits=5, decimal_places=2, default=0
     )
     locked_surcharge_percent = models.DecimalField(
@@ -80,7 +91,6 @@ class BiddingRound(TapirModel):
     start_at = models.DateTimeField(default=timezone.now)
     end_at = models.DateTimeField()
     contracts_created_at = models.DateTimeField(null=True)
-    comment = models.TextField(blank=True)
 
     class Meta:
         constraints = [

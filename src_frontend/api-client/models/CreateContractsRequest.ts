@@ -26,12 +26,6 @@ export interface CreateContractsRequest {
   bidIds?: Array<string>;
   /**
    *
-   * @type {boolean}
-   * @memberof CreateContractsRequest
-   */
-  createAutoRenewedContracts?: boolean;
-  /**
-   *
    * @type {Array<string>}
    * @memberof CreateContractsRequest
    */
@@ -62,10 +56,6 @@ export function CreateContractsRequestFromJSONTyped(
   }
   return {
     bidIds: json["bid_ids"] == null ? undefined : json["bid_ids"],
-    createAutoRenewedContracts:
-      json["create_auto_renewed_contracts"] == null
-        ? undefined
-        : json["create_auto_renewed_contracts"],
     autoRenewedMemberIds:
       json["auto_renewed_member_ids"] == null
         ? undefined
@@ -89,7 +79,6 @@ export function CreateContractsRequestToJSONTyped(
 
   return {
     bid_ids: value["bidIds"],
-    create_auto_renewed_contracts: value["createAutoRenewedContracts"],
     auto_renewed_member_ids: value["autoRenewedMemberIds"],
   };
 }

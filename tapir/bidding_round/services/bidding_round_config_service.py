@@ -68,12 +68,11 @@ class BiddingRoundConfigService:
         if changes.product_type_id != bidding_round.product_type_id:
             bidding_round.prices.all().delete()
         bidding_round.name = changes.name
-        bidding_round.comment = changes.comment
         bidding_round.start_at = changes.start_at
         bidding_round.end_at = changes.end_at
         bidding_round.bidding_procedure = changes.bidding_procedure
         bidding_round.bid_levels = changes.bid_levels
-        bidding_round.include_auto_renewed = changes.include_auto_renewed
+        bidding_round.update_existing_contracts = changes.update_existing_contracts
         bidding_round.product_type_id = changes.product_type_id
         bidding_round.target_amount_per_year = changes.target_amount_per_year
         bidding_round.save()

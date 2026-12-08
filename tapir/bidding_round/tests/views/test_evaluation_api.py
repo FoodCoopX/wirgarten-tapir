@@ -256,7 +256,6 @@ class TestRoundResultsView(EvaluationApiTestBase):
                 cache={},
                 bid_ids=None,
                 actor=bid.member,
-                create_auto_renewed_contracts=True,
             )
         return bidding_round
 
@@ -433,7 +432,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
                 {
                     "bid_ids": [bid.id],
                     "auto_renewed_member_ids": [auto_member.id],
-                    "create_auto_renewed_contracts": True,
                 },
                 content_type="application/json",
             )

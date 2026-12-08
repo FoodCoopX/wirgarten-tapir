@@ -134,9 +134,19 @@ class BiddingRoundValidator:
             raise ValidationError(_("Es ist bereits eine andere Beitragsrunde aktiv."))
 
     @classmethod
+    def validate_update_existing_contracts(cls, value: bool) -> None:
+        if not value:
+            raise ValidationError(
+                _(
+                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf das Durchschnittsgebot aktualisiert werden."
+                )
+            )
+
+    @classmethod
     def validate_config_change(
         cls, bidding_round: BiddingRound, changes: BiddingRoundConfigChanges
     ) -> None:
+        cls.validate_update_existing_contracts(changes.update_existing_contracts)
         if changes.start_at > changes.end_at:
             raise ValidationError(
                 _("Das Startdatum darf nicht nach dem Enddatum liegen.")
@@ -154,7 +164,6 @@ class BiddingRoundValidator:
             changes.product_type_id != bidding_round.product_type_id
             or changes.bidding_procedure != bidding_round.bidding_procedure
             or changes.bid_levels != bidding_round.bid_levels
-            or changes.include_auto_renewed != bidding_round.include_auto_renewed
             or changes.target_amount_per_year != bidding_round.target_amount_per_year
             or price_signature(changes.prices) != stored_price_signature(bidding_round)
         )

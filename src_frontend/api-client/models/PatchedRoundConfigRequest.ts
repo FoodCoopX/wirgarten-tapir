@@ -37,12 +37,6 @@ export interface PatchedRoundConfigRequest {
   name?: string;
   /**
    *
-   * @type {string}
-   * @memberof PatchedRoundConfigRequest
-   */
-  comment?: string;
-  /**
-   *
    * @type {Date}
    * @memberof PatchedRoundConfigRequest
    */
@@ -88,7 +82,7 @@ export interface PatchedRoundConfigRequest {
    * @type {boolean}
    * @memberof PatchedRoundConfigRequest
    */
-  includeAutoRenewed?: boolean;
+  updateExistingContracts?: boolean;
 }
 
 /**
@@ -115,7 +109,6 @@ export function PatchedRoundConfigRequestFromJSONTyped(
   }
   return {
     name: json["name"] == null ? undefined : json["name"],
-    comment: json["comment"] == null ? undefined : json["comment"],
     startAt: json["start_at"] == null ? undefined : new Date(json["start_at"]),
     endAt: json["end_at"] == null ? undefined : new Date(json["end_at"]),
     productTypeId:
@@ -135,10 +128,10 @@ export function PatchedRoundConfigRequestFromJSONTyped(
         ? undefined
         : BiddingProcedureEnumFromJSON(json["bidding_procedure"]),
     bidLevels: json["bid_levels"] == null ? undefined : json["bid_levels"],
-    includeAutoRenewed:
-      json["include_auto_renewed"] == null
+    updateExistingContracts:
+      json["update_existing_contracts"] == null
         ? undefined
-        : json["include_auto_renewed"],
+        : json["update_existing_contracts"],
   };
 }
 
@@ -158,7 +151,6 @@ export function PatchedRoundConfigRequestToJSONTyped(
 
   return {
     name: value["name"],
-    comment: value["comment"],
     start_at:
       value["startAt"] == null ? undefined : value["startAt"].toISOString(),
     end_at: value["endAt"] == null ? undefined : value["endAt"].toISOString(),
@@ -172,6 +164,6 @@ export function PatchedRoundConfigRequestToJSONTyped(
           ),
     bidding_procedure: BiddingProcedureEnumToJSON(value["biddingProcedure"]),
     bid_levels: value["bidLevels"],
-    include_auto_renewed: value["includeAutoRenewed"],
+    update_existing_contracts: value["updateExistingContracts"],
   };
 }
