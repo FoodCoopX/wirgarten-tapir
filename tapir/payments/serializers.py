@@ -70,10 +70,23 @@ class ExtendedMemberCreditSerializer(serializers.Serializer):
     mandate_ref = serializers.CharField()
 
 
-class FuturePaymentsResponseSerializer(serializers.Serializer):
+class PaymentsHelpTextSettingsSerializer(serializers.Serializer):
+    payment_due_day = serializers.IntegerField()
+    payment_rhythm = serializers.ChoiceField(choices=MemberPaymentRhythm.Rhythm.choices)
+    partial_month_proportional_mode_active = serializers.BooleanField()
+    partial_month_proportional_start_date = serializers.DateField()
+    joker_credits_enabled = serializers.BooleanField()
+    delivery_donation_enabled = serializers.BooleanField()
+
+
+class PastPaymentsResponseSerializer(serializers.Serializer):
     payments = ExtendedPaymentSerializer(many=True)
     credits = MemberCreditSerializer(many=True)
     trial_period_enabled = serializers.BooleanField()
+
+
+class FuturePaymentsResponseSerializer(PastPaymentsResponseSerializer):
+    help_text_settings = PaymentsHelpTextSettingsSerializer()
 
 
 class MemberPaymentRhythmSerializer(serializers.ModelSerializer):

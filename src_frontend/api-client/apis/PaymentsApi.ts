@@ -25,6 +25,7 @@ import type {
   OrderConfirmationResponse,
   PaginatedPaymentExportExclusionPeriodOverviewList,
   PaginatedPaymentTransactionList,
+  PastPaymentsResponse,
   PaymentExportExclusionPeriod,
   PaymentExportExclusionPeriodCreateRequestRequest,
   PaymentExportExclusionPeriodUpdateRequestRequest,
@@ -46,6 +47,7 @@ import {
   OrderConfirmationResponseFromJSON,
   PaginatedPaymentExportExclusionPeriodOverviewListFromJSON,
   PaginatedPaymentTransactionListFromJSON,
+  PastPaymentsResponseFromJSON,
   PaymentExportExclusionPeriodCreateRequestRequestToJSON,
   PaymentExportExclusionPeriodFromJSON,
   PaymentExportExclusionPeriodUpdateRequestRequestToJSON,
@@ -757,7 +759,7 @@ export class PaymentsApi extends runtime.BaseAPI {
   async paymentsApiMemberPastPaymentsRetrieveRaw(
     requestParameters: PaymentsApiMemberPastPaymentsRetrieveRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<FuturePaymentsResponse>> {
+  ): Promise<runtime.ApiResponse<PastPaymentsResponse>> {
     const queryParameters: any = {};
 
     if (requestParameters["memberId"] != null) {
@@ -791,7 +793,7 @@ export class PaymentsApi extends runtime.BaseAPI {
     );
 
     return new runtime.JSONApiResponse(response, (jsonValue) =>
-      FuturePaymentsResponseFromJSON(jsonValue),
+      PastPaymentsResponseFromJSON(jsonValue),
     );
   }
 
@@ -800,7 +802,7 @@ export class PaymentsApi extends runtime.BaseAPI {
   async paymentsApiMemberPastPaymentsRetrieve(
     requestParameters: PaymentsApiMemberPastPaymentsRetrieveRequest = {},
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<FuturePaymentsResponse> {
+  ): Promise<PastPaymentsResponse> {
     const response = await this.paymentsApiMemberPastPaymentsRetrieveRaw(
       requestParameters,
       initOverrides,
