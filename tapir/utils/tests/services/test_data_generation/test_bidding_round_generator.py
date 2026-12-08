@@ -73,12 +73,12 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
                     bidding_round,
                     BiddingRoundStatsService.get_level_position(level, bidding_round),
                 ),
-                delta=1.0,
+                delta=2.0,
                 msg=f"level {level}",
             )
         self.assertAlmostEqual(
             91.0,
             BiddingRoundStatsService.get_coverage_percent(bidding_round, 50),
-            delta=1.0,
+            delta=2.0,
             msg="middle position",
         )

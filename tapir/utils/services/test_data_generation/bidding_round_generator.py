@@ -1,6 +1,6 @@
 import datetime
 import random
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 
 from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
 from tapir.bidding_round.models import BiddingRound
@@ -26,6 +26,7 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_now, get_today
 
 REFERENCE_VALUE_PER_SIZE = Decimal("80.00")
+MIN_AMOUNT_BELOW_REFERENCE_PRICE = Decimal("20.00")
 TARGET_COVERAGE_RATIO = Decimal("0.91")
 BID_RANGE_TARGET_RATIOS = {
     1: Decimal("0.81"),
@@ -111,7 +112,13 @@ class BiddingRoundGenerator:
                 RoundPriceInput(
                     product_id=product.id,
                     reference_value=reference,
-                    min_amount=(reference * Decimal("0.5")).quantize(Decimal("0.01")),
+                    min_amount=max(
+                        Decimal("0.00"),
+                        (
+                            (reference * size).quantize(Decimal("0.01"))
+                            - MIN_AMOUNT_BELOW_REFERENCE_PRICE
+                        ).quantize(Decimal("0.01")),
+                    ),
                     size=size,
                 )
             )
@@ -208,13 +215,30 @@ class BiddingRoundGenerator:
         )
         BiddingRoundService.start_round(bidding_round, cache=cache)
 
+        prices_by_product_id = {
+            price.product_id: price for price in bidding_round.prices.all()
+        }
         middle_ratio = TARGET_COVERAGE_RATIO
         for member, product, quantity, amount in assignments:
-            green = (amount * BID_RANGE_TARGET_RATIOS[1] / middle_ratio).quantize(
-                Decimal("0.01")
+            price = prices_by_product_id[product.id]
+            min_amount_per_share = (
+                (price.min_amount / price.size).quantize(
+                    Decimal("0.01"), rounding=ROUND_CEILING
+                )
+                if price.min_amount is not None and price.size
+                else Decimal("0")
             )
-            red = (amount * BID_RANGE_TARGET_RATIOS[2] / middle_ratio).quantize(
-                Decimal("0.01")
+            green = max(
+                (amount * BID_RANGE_TARGET_RATIOS[1] / middle_ratio).quantize(
+                    Decimal("0.01")
+                ),
+                min_amount_per_share,
+            )
+            red = max(
+                (amount * BID_RANGE_TARGET_RATIOS[2] / middle_ratio).quantize(
+                    Decimal("0.01")
+                ),
+                min_amount_per_share,
             )
             BiddingRoundService.save_bid(
                 member,
