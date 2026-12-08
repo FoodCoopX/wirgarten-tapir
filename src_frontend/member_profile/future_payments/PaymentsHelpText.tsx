@@ -1,7 +1,12 @@
 import dayjs from "dayjs";
 import React from "react";
-import { PaymentRhythmEnum, PaymentsHelpTextSettings } from "../../api-client";
+import {
+  LegalStatusEnum,
+  PaymentRhythmEnum,
+  PaymentsHelpTextSettings,
+} from "../../api-client";
 import { toApiDate } from "../../utils/apiDate.ts";
+import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatDateMonthAndYear } from "../../utils/formatDateMonthAndYear.ts";
 
 interface PaymentsHelpTextProps {
@@ -10,36 +15,84 @@ interface PaymentsHelpTextProps {
   deliveryChargeEnabled: boolean;
 }
 
-function buildRhythmText(rhythm: PaymentRhythmEnum, dueDay: number) {
-  switch (rhythm) {
-    case PaymentRhythmEnum.Quarterly:
-      return `Du zahlst vierteljährlich im Voraus: Der Betrag für drei Monate wird am ${dueDay}. des ersten dieser Monate auf einmal abgebucht.`;
-    case PaymentRhythmEnum.Semiannually:
-      return `Du zahlst halbjährlich im Voraus: Der Betrag für sechs Monate wird am ${dueDay}. des ersten dieser Monate auf einmal abgebucht.`;
-    case PaymentRhythmEnum.Yearly:
-      return `Du zahlst jährlich im Voraus: Der Betrag für zwölf Monate wird am ${dueDay}. des ersten dieser Monate auf einmal abgebucht.`;
-    default:
-      return `Du zahlst jeden Monat im Voraus, z. B. am ${dueDay}. April für April.`;
+const PROPORTIONAL_RULE_TEXT =
+  "nur den Anteil, der auf deine Liefertermine fällt, z. B. bei 2 von 4 Lieferterminen die Hälfte des Monatspreises";
+
+const NON_MONTHLY_RHYTHMS: Partial<
+  Record<PaymentRhythmEnum, { adverb: string; months: string }>
+> = {
+  [PaymentRhythmEnum.Quarterly]: { adverb: "vierteljährlich", months: "drei" },
+  [PaymentRhythmEnum.Semiannually]: { adverb: "halbjährlich", months: "sechs" },
+  [PaymentRhythmEnum.Yearly]: { adverb: "jährlich", months: "zwölf" },
+};
+
+function joinNames(names: string[]) {
+  if (names.length <= 1) {
+    return names.join("");
   }
+  return names.slice(0, -1).join(", ") + " und " + names[names.length - 1];
 }
 
-const PROPORTIONAL_RULE_EXAMPLE =
-  "z. B. bei 2 von 4 Lieferterminen die Hälfte des Monatspreises";
+function buildRhythmText(settings: PaymentsHelpTextSettings) {
+  const dueDay = settings.paymentDueDay;
+  const rhythm = NON_MONTHLY_RHYTHMS[settings.paymentRhythm];
+
+  if (rhythm === undefined) {
+    return `Regelmäßige Beiträge zahlst du jeden Monat im Voraus, z. B. am ${dueDay}. April für April.`;
+  }
+
+  let text = `Regelmäßige Beiträge zahlst du ${rhythm.adverb} im Voraus: Am ${dueDay}. des ersten Monats eines Zeitraums wird der Betrag für ${rhythm.months} Monate auf einmal abgebucht. Die Zeiträume richten sich nach der Vertragsperiode. Beginnt ein Vertrag mitten in einem Zeitraum oder kommt etwas dazu, wird der fehlende Betrag im jeweiligen Monat abgebucht.`;
+  if (settings.productTypesPricedPerDelivery.length > 0) {
+    text += ` Für ${joinNames(settings.productTypesPricedPerDelivery)} wird immer monatlich abgebucht.`;
+  }
+  return text;
+}
+
+function buildTrialText(
+  settings: PaymentsHelpTextSettings,
+  deliveryChargeEnabled: boolean,
+) {
+  const concerned = ["deine Verträge", "einen Solidarbeitrag"];
+  if (deliveryChargeEnabled) {
+    concerned.push("einen Lieferzuschlag");
+  }
+  return `Monate, in denen deine Probezeit noch läuft, werden einzeln und erst im Folgemonat abgebucht, z. B. am ${settings.paymentDueDay}. Mai für April. Das gilt für ${joinNames(concerned)}. Im ersten Monat nach der Probezeit wird deshalb zweimal abgebucht: einmal nachträglich für den letzten Monat der Probezeit und einmal im Voraus.`;
+}
 
 function buildPartialMonthText(settings: PaymentsHelpTextSettings) {
+  const withoutDelivery = joinNames(settings.productTypesWithoutDelivery);
+  let text: string;
+
   if (settings.partialMonthProportionalModeActive) {
-    return `Beginnt, endet oder ändert sich dein Vertrag mitten im Monat, zahlst du für diesen Monat nur den Anteil, der auf deine Liefertermine fällt, ${PROPORTIONAL_RULE_EXAMPLE}.`;
+    text = `Beginnt, endet oder ändert sich dein Vertrag mitten im Monat, zahlst du für diesen Monat ${PROPORTIONAL_RULE_TEXT}.`;
+    if (withoutDelivery) {
+      text += ` Für ${withoutDelivery} gibt es keine Liefertermine, dort wird tagesgenau gerechnet.`;
+    }
+  } else {
+    text =
+      "Beginnt, endet oder ändert sich dein Vertrag mitten im Monat, zahlst du den vollen Monatspreis, wenn in diesem Monat genug Lieferungen auf deinen Vertrag fallen (bei wöchentlicher Lieferung 4, bei 14-täglicher 2, bei 4-wöchentlicher 1). Sonst zahlst du pro Lieferung.";
+    if (withoutDelivery) {
+      text += ` Für ${withoutDelivery} gibt es keine Liefertermine, dort zahlst du auch im angebrochenen Monat den vollen Monatspreis.`;
+    }
+
+    const startDate = settings.partialMonthProportionalStartDate;
+    if (startDate <= toApiDate(dayjs().add(12, "month").toDate())) {
+      text += ` Ab ${formatDateMonthAndYear(startDate)} zahlst du stattdessen ${PROPORTIONAL_RULE_TEXT}`;
+      if (withoutDelivery) {
+        text += `; für ${withoutDelivery} wird dann tagesgenau gerechnet`;
+      }
+      text += ".";
+    }
   }
 
-  let text =
-    "Beginnt, endet oder ändert sich dein Vertrag mitten im Monat, zahlst du den vollen Monatspreis, wenn in diesem Monat genug Lieferungen auf deinen Vertrag fallen (bei wöchentlicher Lieferung 4, bei 14-täglicher 2, bei 4-wöchentlicher 1). Sonst zahlst du pro Lieferung.";
-
-  const startDate = settings.partialMonthProportionalStartDate;
-  if (startDate <= toApiDate(dayjs().add(12, "month").toDate())) {
-    text += ` Ab ${formatDateMonthAndYear(startDate)} zahlst du stattdessen nur den Anteil, der auf deine Liefertermine fällt, ${PROPORTIONAL_RULE_EXAMPLE}.`;
+  if (settings.productTypesPricedPerDelivery.length > 0) {
+    text += ` Für ${joinNames(settings.productTypesPricedPerDelivery)} zahlst du immer pro Lieferung.`;
   }
 
-  return text;
+  return (
+    text +
+    " Ein Solidarbeitrag wird in angebrochenen Monaten tagesgenau berechnet. Was du für den Zeitraum schon bezahlt hast, wird abgezogen."
+  );
 }
 
 function buildDeliveryChargeText(settings: PaymentsHelpTextSettings) {
@@ -56,6 +109,26 @@ function buildDeliveryChargeText(settings: PaymentsHelpTextSettings) {
   return text;
 }
 
+function buildCoopSharesText(settings: PaymentsHelpTextSettings) {
+  let text = `Genossenschaftsanteile zahlst du erst nach deinem Beitritt zur Genossenschaft: Der Betrag wird einmalig am ersten Abbuchungstag (${settings.paymentDueDay}. des Monats) ab deinem Beitrittsdatum abgebucht.`;
+  if (settings.coopShareInstalmentAmount !== null) {
+    text += ` Hast du Ratenzahlung gewählt, wird er stattdessen in monatlichen Raten zu je ${formatCurrency(settings.coopShareInstalmentAmount)} abgebucht, die erste Rate am selben Tag.`;
+  }
+  return text;
+}
+
+function buildAssociationFeeText(trialPeriodEnabled: boolean) {
+  const text =
+    "Den Vereinsbeitrag zahlst du ab deinem Eintritt in den Verein, für den Eintrittsmonat tagesgenau. Er wird wie deine anderen regelmäßigen Beiträge im Voraus abgebucht";
+  if (!trialPeriodEnabled) {
+    return text + ".";
+  }
+  return (
+    text +
+    ", auch während der Probezeit. Trittst du während der Probezeit ein, wird der Beitrag für den Eintrittsmonat erst im Folgemonat abgebucht."
+  );
+}
+
 const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
   settings,
   trialPeriodEnabled,
@@ -65,34 +138,36 @@ const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
     <div>
       <p>
         Hier siehst du, welche Beträge wann von deinem Konto abgebucht werden
-        und wofür. Unter „Berechnung anzeigen“ steht bei jedem Betrag, wie er
-        sich zusammensetzt. Wenn sich an deinen Verträgen etwas ändert (z. B.
-        weil du weitere Anteile zeichnest), passt sich die Liste automatisch an.
+        und wofür. Unter „Berechnung anzeigen“ siehst du, wie sich ein Betrag
+        zusammensetzt. Wenn sich an deinen Verträgen etwas ändert (z. B. weil du
+        weitere Anteile zeichnest), passt sich die Liste automatisch an.
       </p>
       <h6>Wann wird abgebucht?</h6>
-      <p>{buildRhythmText(settings.paymentRhythm, settings.paymentDueDay)}</p>
+      <p>{buildRhythmText(settings)}</p>
       {trialPeriodEnabled && (
         <>
           <h6>Während der Probezeit</h6>
-          <p>
-            Monate, in denen deine Probezeit noch läuft, werden einzeln und erst
-            im Folgemonat abgebucht, z. B. am {settings.paymentDueDay}. Mai für
-            April. Im ersten Monat nach der Probezeit wird deshalb zweimal
-            abgebucht: einmal nachträglich für den letzten Monat der Probezeit
-            und einmal im Voraus.
-          </p>
+          <p>{buildTrialText(settings, deliveryChargeEnabled)}</p>
         </>
       )}
       <h6>Angebrochene Monate</h6>
-      <p>
-        {buildPartialMonthText(settings)} Ein Solidarbeitrag wird in solchen
-        Monaten tagesgenau berechnet. Was du für den Zeitraum schon bezahlt
-        hast, wird abgezogen.
-      </p>
+      <p>{buildPartialMonthText(settings)}</p>
       {deliveryChargeEnabled && (
         <>
           <h6>Lieferzuschlag</h6>
           <p>{buildDeliveryChargeText(settings)}</p>
+        </>
+      )}
+      {settings.legalStatus === LegalStatusEnum.Coop && (
+        <>
+          <h6>Genossenschaftsanteile</h6>
+          <p>{buildCoopSharesText(settings)}</p>
+        </>
+      )}
+      {settings.legalStatus === LegalStatusEnum.Association && (
+        <>
+          <h6>Vereinsbeitrag</h6>
+          <p>{buildAssociationFeeText(trialPeriodEnabled)}</p>
         </>
       )}
       <h6>Gutschriften</h6>

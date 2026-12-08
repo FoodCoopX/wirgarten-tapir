@@ -17538,13 +17538,31 @@ components:
           type: boolean
         delivery_donation_enabled:
           type: boolean
+        legal_status:
+          $ref: '#/components/schemas/LegalStatusEnum'
+        coop_share_instalment_amount:
+          type: number
+          format: double
+          nullable: true
+        product_types_priced_per_delivery:
+          type: array
+          items:
+            type: string
+        product_types_without_delivery:
+          type: array
+          items:
+            type: string
       required:
+      - coop_share_instalment_amount
       - delivery_donation_enabled
       - joker_credits_enabled
+      - legal_status
       - partial_month_proportional_mode_active
       - partial_month_proportional_start_date
       - payment_due_day
       - payment_rhythm
+      - product_types_priced_per_delivery
+      - product_types_without_delivery
     PdfExportModel:
       type: object
       properties:

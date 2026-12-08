@@ -1,6 +1,8 @@
 import datetime
+from decimal import Decimal
 
 from tapir.configuration.models import TapirParameter
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
 from tapir.deliveries.config import (
     DELIVERY_DONATION_MODE_ALWAYS_POSSIBLE,
     DELIVERY_DONATION_MODE_DISABLED,
@@ -9,9 +11,16 @@ from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.payments_help_text_settings_builder import (
     PaymentsHelpTextSettingsBuilder,
 )
+from tapir.wirgarten.constants import CUSTOM_CYCLE, NO_DELIVERY, WEEKLY
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.factories import (
+    GrowingPeriodFactory,
+    MemberFactory,
+    ProductFactory,
+    ProductTypeFactory,
+    SubscriptionFactory,
+)
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
@@ -28,6 +37,26 @@ class TestBuildSettings(TapirIntegrationTest):
     def set_parameter(key: str, value):
         TapirParameter.objects.filter(key=key).update(value=value)
 
+    @staticmethod
+    def create_subscription(
+        member, product_type_name: str, delivery_cycle: str, end_date
+    ):
+        period = GrowingPeriodFactory.create(
+            start_date=datetime.date(year=2026, month=1, day=1),
+            end_date=datetime.date(year=2026, month=12, day=31),
+        )
+        SubscriptionFactory.create(
+            member=member,
+            period=period,
+            start_date=datetime.date(year=2026, month=1, day=1),
+            end_date=end_date,
+            product=ProductFactory.create(
+                type=ProductTypeFactory.create(
+                    name=product_type_name, delivery_cycle=delivery_cycle
+                )
+            ),
+        )
+
     def test_buildSettings_default_returnsConfiguredValues(self):
         self.set_parameter(ParameterKeys.PAYMENT_DUE_DAY, 5)
         self.set_parameter(
@@ -42,6 +71,10 @@ class TestBuildSettings(TapirIntegrationTest):
         self.set_parameter(
             ParameterKeys.DELIVERY_DONATION_MODE, DELIVERY_DONATION_MODE_DISABLED
         )
+        self.set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_COOPERATIVE
+        )
+        self.set_parameter(ParameterKeys.COOP_SHARES_INSTALMENTS_ENABLED, False)
 
         settings = PaymentsHelpTextSettingsBuilder.build_settings(
             member=MemberFactory.create(), cache={}
@@ -57,6 +90,10 @@ class TestBuildSettings(TapirIntegrationTest):
                 ),
                 "joker_credits_enabled": True,
                 "delivery_donation_enabled": False,
+                "legal_status": LEGAL_STATUS_COOPERATIVE,
+                "coop_share_instalment_amount": None,
+                "product_types_priced_per_delivery": [],
+                "product_types_without_delivery": [],
             },
             settings,
         )
@@ -122,3 +159,60 @@ class TestBuildSettings(TapirIntegrationTest):
         )
 
         self.assertTrue(settings["delivery_donation_enabled"])
+
+    def test_buildSettings_cooperativeWithInstalments_returnsInstalmentAmount(self):
+        self.set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_COOPERATIVE
+        )
+        self.set_parameter(ParameterKeys.COOP_SHARES_INSTALMENTS_ENABLED, True)
+        self.set_parameter(ParameterKeys.COOP_SHARES_INSTALMENT_AMOUNT, 10)
+
+        settings = PaymentsHelpTextSettingsBuilder.build_settings(
+            member=MemberFactory.create(), cache={}
+        )
+
+        self.assertEqual(Decimal(10), settings["coop_share_instalment_amount"])
+
+    def test_buildSettings_associationWithInstalmentsEnabled_noInstalmentAmount(
+        self,
+    ):
+        self.set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+        self.set_parameter(ParameterKeys.COOP_SHARES_INSTALMENTS_ENABLED, True)
+
+        settings = PaymentsHelpTextSettingsBuilder.build_settings(
+            member=MemberFactory.create(), cache={}
+        )
+
+        self.assertEqual(LEGAL_STATUS_ASSOCIATION, settings["legal_status"])
+        self.assertIsNone(settings["coop_share_instalment_amount"])
+
+    def test_buildSettings_memberHasContractsWithSpecialDeliveryCycles_returnsTheirProductTypes(
+        self,
+    ):
+        member = MemberFactory.create()
+        current_end_date = datetime.date(year=2026, month=12, day=31)
+        self.create_subscription(member, "Brot", CUSTOM_CYCLE[0], current_end_date)
+        self.create_subscription(member, "Eier", CUSTOM_CYCLE[0], current_end_date)
+        self.create_subscription(
+            member, "Fördermitgliedschaft", NO_DELIVERY[0], current_end_date
+        )
+        self.create_subscription(member, "Gemüse", WEEKLY[0], current_end_date)
+        self.create_subscription(
+            member, "Käse", CUSTOM_CYCLE[0], datetime.date(year=2026, month=11, day=30)
+        )
+        self.create_subscription(
+            MemberFactory.create(), "Honig", CUSTOM_CYCLE[0], current_end_date
+        )
+
+        settings = PaymentsHelpTextSettingsBuilder.build_settings(
+            member=member, cache={}
+        )
+
+        self.assertEqual(
+            ["Brot", "Eier"], settings["product_types_priced_per_delivery"]
+        )
+        self.assertEqual(
+            ["Fördermitgliedschaft"], settings["product_types_without_delivery"]
+        )

@@ -3,6 +3,7 @@ from django.urls import reverse
 from rest_framework import serializers
 
 from tapir.associations.serializers import AssociationMembershipSerializer
+from tapir.core.config import LEGAL_STATUS_OPTIONS
 from tapir.deliveries.serializers import SubscriptionSerializer
 from tapir.payments.models import (
     MemberPaymentRhythm,
@@ -77,6 +78,14 @@ class PaymentsHelpTextSettingsSerializer(serializers.Serializer):
     partial_month_proportional_start_date = serializers.DateField()
     joker_credits_enabled = serializers.BooleanField()
     delivery_donation_enabled = serializers.BooleanField()
+    legal_status = serializers.ChoiceField(choices=LEGAL_STATUS_OPTIONS)
+    coop_share_instalment_amount = serializers.FloatField(allow_null=True)
+    product_types_priced_per_delivery = serializers.ListField(
+        child=serializers.CharField()
+    )
+    product_types_without_delivery = serializers.ListField(
+        child=serializers.CharField()
+    )
 
 
 class PastPaymentsResponseSerializer(serializers.Serializer):

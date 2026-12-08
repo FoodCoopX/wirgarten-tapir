@@ -12,6 +12,11 @@
  * Do not edit the class manually.
  */
 
+import type { LegalStatusEnum } from "./LegalStatusEnum";
+import {
+  LegalStatusEnumFromJSON,
+  LegalStatusEnumToJSON,
+} from "./LegalStatusEnum";
 import type { PaymentRhythmEnum } from "./PaymentRhythmEnum";
 import {
   PaymentRhythmEnumFromJSON,
@@ -60,6 +65,30 @@ export interface PaymentsHelpTextSettings {
    * @memberof PaymentsHelpTextSettings
    */
   deliveryDonationEnabled: boolean;
+  /**
+   *
+   * @type {LegalStatusEnum}
+   * @memberof PaymentsHelpTextSettings
+   */
+  legalStatus: LegalStatusEnum;
+  /**
+   *
+   * @type {number}
+   * @memberof PaymentsHelpTextSettings
+   */
+  coopShareInstalmentAmount: number | null;
+  /**
+   *
+   * @type {Array<string>}
+   * @memberof PaymentsHelpTextSettings
+   */
+  productTypesPricedPerDelivery: Array<string>;
+  /**
+   *
+   * @type {Array<string>}
+   * @memberof PaymentsHelpTextSettings
+   */
+  productTypesWithoutDelivery: Array<string>;
 }
 
 /**
@@ -92,6 +121,23 @@ export function instanceOfPaymentsHelpTextSettings(
     value["deliveryDonationEnabled"] === undefined
   )
     return false;
+  if (!("legalStatus" in value) || value["legalStatus"] === undefined)
+    return false;
+  if (
+    !("coopShareInstalmentAmount" in value) ||
+    value["coopShareInstalmentAmount"] === undefined
+  )
+    return false;
+  if (
+    !("productTypesPricedPerDelivery" in value) ||
+    value["productTypesPricedPerDelivery"] === undefined
+  )
+    return false;
+  if (
+    !("productTypesWithoutDelivery" in value) ||
+    value["productTypesWithoutDelivery"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -117,6 +163,10 @@ export function PaymentsHelpTextSettingsFromJSONTyped(
       json["partial_month_proportional_start_date"],
     jokerCreditsEnabled: json["joker_credits_enabled"],
     deliveryDonationEnabled: json["delivery_donation_enabled"],
+    legalStatus: LegalStatusEnumFromJSON(json["legal_status"]),
+    coopShareInstalmentAmount: json["coop_share_instalment_amount"],
+    productTypesPricedPerDelivery: json["product_types_priced_per_delivery"],
+    productTypesWithoutDelivery: json["product_types_without_delivery"],
   };
 }
 
@@ -143,5 +193,9 @@ export function PaymentsHelpTextSettingsToJSONTyped(
       value["partialMonthProportionalStartDate"],
     joker_credits_enabled: value["jokerCreditsEnabled"],
     delivery_donation_enabled: value["deliveryDonationEnabled"],
+    legal_status: LegalStatusEnumToJSON(value["legalStatus"]),
+    coop_share_instalment_amount: value["coopShareInstalmentAmount"],
+    product_types_priced_per_delivery: value["productTypesPricedPerDelivery"],
+    product_types_without_delivery: value["productTypesWithoutDelivery"],
   };
 }
