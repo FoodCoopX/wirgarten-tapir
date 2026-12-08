@@ -74,18 +74,20 @@ Anteilsgröße“ zeigt deshalb den tatsächlichen Monatspreis dieser Anteilsgr�
 
 ## Durchschnittsgebot runden
 
-Oben auf der Auswertungsseite steht neben dem Schalter für automatisch verlängerte Verträge das
-Feld **„Runden auf“** für die Rundungsstufe des Durchschnittsgebots. Standard ist `0,50 €`; die
-Stufe ist frei zwischen `0` und `1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe
-oder `0` bedeutet keine Rundung. Gerundet wird immer aufwärts.
+Über den Aktionen **„Aufschlag anzeigen“** und **„Durchschnittsgebot festlegen“** stehen
+nebeneinander der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** und das Feld
+**„Runden auf“** für die Rundungsstufe des Durchschnittsgebots. Standard ist `0,50 €`; die Stufe
+ist frei zwischen `0` und `1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder
+`0` bedeutet keine Rundung. Gerundet wird immer aufwärts.
 
 Die Stufe wirkt sofort auf alle daraus abgeleiteten Beträge: Durchschnittsgebot, individuelle
 Gebotsdifferenzen (Solidaritätsbeiträge), Nicht-Bieter-Sätze, Vertragspreise, Deckung,
-Finanzierungstabelle, die Spalte „Effektiv“ der Gebote-Tabelle und 12-Monats-Prognose. Beim Sperren
-des Durchschnittsgebots wird die Stufe festgeschrieben; danach ist das Feld deaktiviert. Gibt es
-keine Gebote, wird nicht gerundet und kein Aufschlag angewendet; die drei Durchschnittswerte
-entsprechen dann dem Richtwert. Der Ablauf und die Pflichten beim Vertragserzeugen stehen in
-[ablauf.md](ablauf.md).
+Finanzierungstabelle, die Spalte „Effektiv“ der Gebote-Tabelle, die Beispiel-Tabelle und
+12-Monats-Prognose. Finanzierungstabelle und Beispiel-Tabelle verwenden dieselben gerundeten
+Effektivbeträge. Beim Sperren des Durchschnittsgebots wird die Stufe festgeschrieben; danach ist
+das Feld deaktiviert. Gibt es keine Gebote, wird nicht gerundet und kein Aufschlag angewendet; die
+drei Durchschnittswerte entsprechen dann dem Richtwert. Der Ablauf und die Pflichten beim
+Vertragserzeugen stehen in [ablauf.md](ablauf.md).
 
 ## Existierende Verträge aktualisieren
 

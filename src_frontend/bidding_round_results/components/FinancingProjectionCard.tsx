@@ -117,29 +117,6 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               {"Was-wäre-wenn (Jahresbudget gedeckt)"}
             </div>
           </div>
-          <div className="d-flex flex-wrap align-items-center gap-3">
-            <AverageBidRoundingInput
-              value={averageBidRounding}
-              onChange={onAverageBidRoundingChange}
-              disabled={averageBidLocked}
-            />
-            <Form.Check
-              type="switch"
-              label={
-                <span className="d-inline-flex align-items-center gap-1">
-                  {"Automatisch verlängerte Verträge berücksichtigen"}
-                  <TapirHelpButton
-                    buttonSize="sm"
-                    text={AUTO_RENEWED_EVALUATION_HELP_TEXT}
-                  />
-                </span>
-              }
-              checked={includeAutoRenewed}
-              onChange={(event) =>
-                onIncludeAutoRenewedChange(event.target.checked)
-              }
-            />
-          </div>
         </div>
         <div className="text-muted small mb-0 d-flex flex-wrap align-items-center gap-3">
           <span className="d-inline-flex align-items-center gap-1">
@@ -425,6 +402,30 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
           </div>
         </div>
 
+        <div className="d-flex flex-wrap align-items-center gap-3 mt-3">
+          <AverageBidRoundingInput
+            value={averageBidRounding}
+            onChange={onAverageBidRoundingChange}
+            disabled={averageBidLocked}
+          />
+          <Form.Check
+            type="switch"
+            label={
+              <span className="d-inline-flex align-items-center gap-1">
+                {"Automatisch verlängerte Verträge berücksichtigen"}
+                <TapirHelpButton
+                  buttonSize="sm"
+                  text={AUTO_RENEWED_EVALUATION_HELP_TEXT}
+                />
+              </span>
+            }
+            checked={includeAutoRenewed}
+            onChange={(event) =>
+              onIncludeAutoRenewedChange(event.target.checked)
+            }
+          />
+        </div>
+
         <div className="mt-3">
           <TapirButton
             variant="link"
@@ -541,6 +542,7 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
           surchargeOnBids={surchargeOnBids}
           surchargePercent={surchargePercent}
           surchargeFactor={surchargeFactor}
+          averageBidRounding={averageBidRounding}
           showExample={showExample}
           onToggle={() => setShowExample(!showExample)}
         />

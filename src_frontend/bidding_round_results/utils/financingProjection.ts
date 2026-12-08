@@ -159,20 +159,24 @@ export function computeUpliftedBidReached(
   factor: number,
   applyToBids: boolean,
   isBidRange: boolean,
+  step = 0,
 ): number {
   let total = 0;
   for (const entry of members) {
     const item = entry.bid ?? entry;
     if (item.quantity == null) continue;
     const levels = itemLevels(item as BidAmounts, isBidRange);
-    const value = effectiveAmount(
-      levels.green,
-      levels.yellow,
-      levels.red,
-      position,
-      applyToBids,
-      factor,
-      isBidRange,
+    const value = roundUpToStep(
+      effectiveAmount(
+        levels.green,
+        levels.yellow,
+        levels.red,
+        position,
+        applyToBids,
+        factor,
+        isBidRange,
+      ),
+      step,
     );
     total += value * item.quantity * 12;
   }
@@ -184,6 +188,7 @@ export function buildUpliftedReachedByPosition(
   factor: number,
   applyToBids: boolean,
   isBidRange: boolean,
+  step = 0,
 ): number[] {
   return Array.from({ length: 101 }, (_, position) =>
     computeUpliftedBidReached(
@@ -192,6 +197,7 @@ export function buildUpliftedReachedByPosition(
       factor,
       applyToBids,
       isBidRange,
+      step,
     ),
   );
 }
@@ -230,7 +236,21 @@ export function computeFinancingProjection(
   const step = options.averageBidRounding ?? 0;
   const hasBids = bidShares > 0;
   const fallbackAverage = Number(levels.green.averagePerSharePerMonth ?? 0);
-  const baseBidReached = Math.max(baseBidReachedRaw, 0);
+  const baseBidReachedFromMembers =
+    options.members && options.members.length > 0
+      ? computeUpliftedBidReached(
+          options.members,
+          position,
+          1,
+          false,
+          isBidRange,
+          step,
+        )
+      : null;
+  const baseBidReached = Math.max(
+    baseBidReachedFromMembers ?? baseBidReachedRaw,
+    0,
+  );
 
   const factor = options.surchargeFactor ?? 1;
   const bidReachedRaw =
@@ -243,8 +263,9 @@ export function computeFinancingProjection(
             factor,
             true,
             isBidRange,
+            step,
           )
-        : baseBidReachedRaw;
+        : baseBidReached;
   const bidReached = Math.max(bidReachedRaw, 0);
 
   const bidderAveragePerMonth = hasBids

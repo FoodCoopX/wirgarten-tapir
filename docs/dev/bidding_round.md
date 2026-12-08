@@ -193,9 +193,10 @@ erDiagram
 - `OrderFeedback` (`wirgarten`): member feedback from the optional bidding-round step, created on
   submit when `feedback` is not empty.
 
-The `bidding_round` migrations form a linear chain. `0005` is unused: the summary-title data
-migration was dropped while the feature was unreleased, so the defaults live only in the parameter
-definitions.
+The `bidding_round` migrations form a linear chain. `0005` adds the legacy
+`locked_average_bid_offset` field; `0009` renames it to `locked_average_bid_rounding`. The
+17-feedback layer consolidates its remaining schema changes in `0009`; its data-only migrations
+were dropped because every environment rebuilds its database.
 
 | Migration | Layer | Content |
 |---|---|---|
@@ -203,9 +204,11 @@ definitions.
 | `0002_bidding_round_procedure_and_bid_levels` | S03 | Procedure, bid levels, amount levels |
 | `0003_biddinground_include_auto_renewed` | S06 | `include_auto_renewed` |
 | `0004_bid_admin_confirmed_bid_entered_by_admin_and_more` | S07 | Admin confirmation, manual bids, average-bid lock |
+| `0005_biddinground_locked_average_bid_offset` | S07 | Legacy name of the rounding step |
 | `0006_biddingroundcreatedsubscription_is_bidder_contract` | S13 | Bidder flag and reuse metadata; depends on `0004` |
 | `0007_biddingroundmembereffect` | S15 | Member effect ledger and rollback audit entry |
 | `0008_biddinground_contracts_per_growing_period` | S15 | Unique constraint: one round with contracts per growing period |
+| `0009_bidding_round_feedback` | S17 | `update_existing_contracts`, rename the rounding field, remove `comment` |
 
 ## Lifecycle
 
