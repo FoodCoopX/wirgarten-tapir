@@ -143,7 +143,7 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Abholort",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=24,
-            meta=ParameterMeta(show_only_when=_show_only_when_enabled),
+            meta=ParameterMeta(show_only_when=cls._show_only_when_enabled),
         )
 
         importer.parameter_definition(
