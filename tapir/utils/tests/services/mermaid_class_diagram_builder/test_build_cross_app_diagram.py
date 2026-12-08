@@ -1,16 +1,16 @@
 from django.apps import apps
 
-from tapir.utils.services.mermaid_model_diagram_builder import (
-    MermaidModelDiagramBuilder,
+from tapir.utils.services.mermaid_class_diagram_builder import (
+    MermaidClassDiagramBuilder,
 )
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 
 
-class TestMermaidModelDiagramBuilder(TapirUnitTest):
-    def test_buildCrossAppClassDiagram_default_groupsTheModelsByAppWithTheirTriggers(
+class TestMermaidClassDiagramBuilder(TapirUnitTest):
+    def test_buildCrossAppDiagram_default_groupsTheModelsByAppWithTheirTriggers(
         self,
     ):
-        diagram = MermaidModelDiagramBuilder.build_cross_app_class_diagram(
+        diagram = MermaidClassDiagramBuilder.build_cross_app_diagram(
             [apps.get_app_config(label) for label in ["accounts", "log"]]
         )
 

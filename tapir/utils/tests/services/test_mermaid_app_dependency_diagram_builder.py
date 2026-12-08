@@ -1,16 +1,16 @@
 from django.apps import apps
 
-from tapir.utils.services.mermaid_model_diagram_builder import (
-    MermaidModelDiagramBuilder,
+from tapir.utils.services.mermaid_app_dependency_diagram_builder import (
+    MermaidAppDependencyDiagramBuilder,
 )
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 
 
-class TestMermaidModelDiagramBuilder(TapirUnitTest):
-    def test_buildAppOverviewDiagram_default_countsTheRelationsBetweenAppsByKind(
+class TestMermaidAppDependencyDiagramBuilder(TapirUnitTest):
+    def test_buildDiagram_default_countsTheRelationsBetweenAppsByKind(
         self,
     ):
-        diagram = MermaidModelDiagramBuilder.build_app_overview_diagram(
+        diagram = MermaidAppDependencyDiagramBuilder.build_diagram(
             [apps.get_app_config(label) for label in ["accounts", "log", "wirgarten"]]
         )
 
@@ -18,8 +18,8 @@ class TestMermaidModelDiagramBuilder(TapirUnitTest):
         self.assertIn('    log -->|"CASCADE 1, PROTECT 1"| accounts', diagram)
         self.assertIn('    wirgarten -->|"inherits 1"| accounts', diagram)
 
-    def test_buildAppOverviewDiagram_targetAppNotGiven_ignoresTheRelation(self):
-        diagram = MermaidModelDiagramBuilder.build_app_overview_diagram(
+    def test_buildDiagram_targetAppNotGiven_ignoresTheRelation(self):
+        diagram = MermaidAppDependencyDiagramBuilder.build_diagram(
             [apps.get_app_config("log")]
         )
 

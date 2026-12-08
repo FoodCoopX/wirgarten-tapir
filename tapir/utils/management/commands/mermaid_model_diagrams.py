@@ -2,9 +2,8 @@ from pathlib import Path
 
 from django.core.management import BaseCommand
 
-from tapir.utils.services.mermaid_model_diagram_builder import (
-    MermaidModelDiagramBuilder,
-)
+from tapir.utils.services.data_model_introspector import DataModelIntrospector
+from tapir.utils.services.data_model_page_builder import DataModelPageBuilder
 
 
 class Command(BaseCommand):
@@ -26,17 +25,17 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        app_configs = MermaidModelDiagramBuilder.get_app_configs(options["app_labels"])
+        app_configs = DataModelIntrospector.get_app_configs(options["app_labels"])
         output_dir = Path(options["output_dir"])
         output_dir.mkdir(parents=True, exist_ok=True)
 
         for app_config in app_configs:
             (output_dir / f"{app_config.label}.md").write_text(
-                MermaidModelDiagramBuilder.build_app_page(app_config)
+                DataModelPageBuilder.build_app_page(app_config)
             )
         if not options["app_labels"]:
             (output_dir / "README.md").write_text(
-                MermaidModelDiagramBuilder.build_index_page(app_configs)
+                DataModelPageBuilder.build_index_page(app_configs)
             )
 
         self.stdout.write(f"Wrote {len(app_configs)} pages to {output_dir}")

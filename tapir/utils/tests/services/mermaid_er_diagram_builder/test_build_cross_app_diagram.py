@@ -1,14 +1,12 @@
 from django.apps import apps
 
-from tapir.utils.services.mermaid_model_diagram_builder import (
-    MermaidModelDiagramBuilder,
-)
+from tapir.utils.services.mermaid_er_diagram_builder import MermaidErDiagramBuilder
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 
 
-class TestMermaidModelDiagramBuilder(TapirUnitTest):
-    def test_buildCrossAppErDiagram_default_containsOnlyRelationsBetweenApps(self):
-        diagram = MermaidModelDiagramBuilder.build_cross_app_er_diagram(
+class TestMermaidErDiagramBuilder(TapirUnitTest):
+    def test_buildCrossAppDiagram_default_containsOnlyRelationsBetweenApps(self):
+        diagram = MermaidErDiagramBuilder.build_cross_app_diagram(
             [apps.get_app_config(label) for label in ["accounts", "log"]]
         )
 

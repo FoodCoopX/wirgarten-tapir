@@ -1,16 +1,13 @@
-from tapir.utils.services.mermaid_model_diagram_builder import (
-    MermaidModelDiagramBuilder,
-)
+from tapir.utils.services.data_model_introspector import DataModelIntrospector
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
 
 
-class TestMermaidModelDiagramBuilder(TapirUnitTest):
+class TestDataModelIntrospector(TapirUnitTest):
     def test_getAppConfigs_noAppLabels_returnsTheTapirAppsWithModelsSortedByLabel(
         self,
     ):
         labels = [
-            app_config.label
-            for app_config in MermaidModelDiagramBuilder.get_app_configs([])
+            app_config.label for app_config in DataModelIntrospector.get_app_configs([])
         ]
 
         self.assertIn("wirgarten", labels)
@@ -22,7 +19,7 @@ class TestMermaidModelDiagramBuilder(TapirUnitTest):
     def test_getAppConfigs_appLabelsGiven_returnsTheseAppsInTheGivenOrder(self):
         labels = [
             app_config.label
-            for app_config in MermaidModelDiagramBuilder.get_app_configs(
+            for app_config in DataModelIntrospector.get_app_configs(
                 ["wirgarten", "accounts"]
             )
         ]
