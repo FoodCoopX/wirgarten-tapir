@@ -166,8 +166,11 @@ erDiagram
 
 - `BiddingRound`: growing period, name, status (`configuration` / `active` / `closed`), the single
   biddable `product_type` and `target_amount_per_year`, `bidding_procedure`, bid levels, start/end
-  (`start_at` is non-nullable and defaults to the round's creation time), comment,
-  `include_auto_renewed`, `contracts_created_at` and the locked average bid values.
+  (`start_at` is non-nullable and defaults to the round's creation time),
+  `update_existing_contracts`, `contracts_created_at` and the locked average bid values.
+  `update_existing_contracts` is the mandatory admin confirmation from the round form; contract
+  creation refuses without it. `include_auto_renewed` is an evaluation-only switch for the results
+  page and is not part of the round form.
 - `BiddingRoundProductPrice`: `reference_value` (Richtwert) per base share and `min_amount`
   (Mindestbeitrag) per share size and month, plus the round's product `size` (Anteilsgröße, an
   equivalent factor), unique per round and product. `reference_value` is derived from
@@ -214,14 +217,14 @@ contracts have been created.
 
 Validation and persistence are split: `BiddingRoundValidator` checks creation, prices and
 configuration changes, `BiddingRoundConfigService.update_round_config` applies a **full** payload
-(`name`, `comment`, `start_at`, `end_at`, `product_type_id`, `bidding_procedure`, `bid_levels`,
-`include_auto_renewed`, `target_amount_per_year`, `prices`), and `BiddingRoundService` owns
-creation, lifecycle and bid writes. `growing_period_id` and `product_type_id` are required on
-create; there is no fallback to the only product type with capacity. The bid quantity range is
-enforced by `BidSubmitSerializer` and `BidValidator`, `amount_1` is required on a member bid, and
-`quantity` defaults to 1. There is no database check constraint for the range. `start_at`,
-`comment`, `target_amount_per_year` and `prices` stay optional on create: the round starts in
-`configuration`, and `start_round` enforces the target amount and at least one price with a size.
+(`name`, `start_at`, `end_at`, `product_type_id`, `bidding_procedure`, `bid_levels`,
+`target_amount_per_year`, `prices`), and `BiddingRoundService` owns creation, lifecycle and bid
+writes. `growing_period_id` and `product_type_id` are required on create; there is no fallback to
+the only product type with capacity. The bid quantity range is enforced by `BidSubmitSerializer`
+and `BidValidator`, `amount_1` is required on a member bid, and `quantity` defaults to 1. There is
+no database check constraint for the range. `start_at`, `target_amount_per_year` and `prices` stay
+optional on create: the round starts in `configuration`, and `start_round` enforces the target
+amount and at least one price with a size.
 
 ```mermaid
 stateDiagram-v2
@@ -369,6 +372,12 @@ bidder average.
 `utilization_percent` counts bids plus auto-renewed shares when the round includes them; the admin
 payload keeps `bidder_average_per_month` as the unweighted mean per bidder.
 
+Without bids, `get_bidder_average_per_month`, `get_bidder_average_per_share_per_month`,
+`get_public_bidder_average_per_share_per_month` and `build_non_bidder_rate_per_share` fall back to
+`get_reference_average_per_share`: the reference value of the base product (`Product.base=True`),
+otherwise the first priced product by name. Locking and contract creation use the same value
+without surcharge or rounding, so the public card and the admin evaluation show the Richtwert.
+
 - **Position** on the 0/100 axis: the bid range maps level 1 → 0 (green) and level 2 → 100 (red);
   simple rounds keep level 1/2/3 → 0/50/100. Amounts are interpolated linearly between the anchors.
   A locked average bid fixes the default position for evaluation, mails and contract creation; the
@@ -447,12 +456,13 @@ payload keeps `bidder_average_per_month` as the unweighted mean per bidder.
 ## Contracts and rollback
 
 Contract creation requires: round `CLOSED`, **average bid locked**, **all selected bids confirmed**,
-and no other round of the same growing period with contracts. Locking itself is only allowed for a
-`CLOSED` round.
+**`update_existing_contracts` confirmed**, **`include_auto_renewed` true**, and no other round of
+the same growing period with contracts. Locking itself is only allowed for a `CLOSED` round.
 
 - Selection: `bid_ids` limits the bids, `auto_renewed_member_ids` limits which auto-renewed members
-  are materialised and `create_auto_renewed_contracts` enables the auto-renewed part; `bid_level`
-  selects the position for an unlocked round.
+  are materialised. The auto-renewed part always runs once the round confirmation is set; there is
+  no per-run `create_auto_renewed_contracts` flag. `bid_level` selects the position for an unlocked
+  round.
 - Per bid a `Subscription` for the growing period is created with
   `price_mode = bidding_round_bid`; its price is the share-weighted bidder average (scaled by the
   round product size and quantity), so the difference to the individual bid becomes a
@@ -562,20 +572,25 @@ product type and period. The lock covers both fields because the reference value
 
 - **Confirm bids**: single or all, sets `admin_confirmed`.
 - **Lock average bid**: position (0–100), surcharge percent, surcharge on bids and/or on the average,
-  plus an optional `average_bid_offset` of −0.75 … +1.00 € in 0.25 € steps. Locking adds the offset
-  to the bidder average, freezes the position, the surcharge and the per-share values, and stores the
-  offset in `locked_average_bid_offset`; unlocking resets it. Unlocking is blocked while any member
-  effect is applied.
-- **Align share-size prices**: writes the locked bidder average per share and month multiplied with
-  the round product size as the next `ProductPrice` of every product; `ProductPrice.size` stays
-  untouched and prices are quantized to cents without half-euro rounding. The contracts modal shows
-  the same size-scaled average per product. Requires a locked average and refuses an ended contract
-  period. `are_standard_prices_aligned` compares the current `ProductPrice` at the next price-change
-  date with that target; contract creation raises until it returns `True`.
-- **Contract prices**: the frozen contract prices, the non-bidder floor and derived solidarity
-  contributions use exact cents. There is no half-euro rounding.
-- **Results response**: exposes `locked_average_bid_offset` and `standard_prices_aligned` so the
-  evaluation page can initialise the offset slider and gate contract creation.
+  plus an `average_bid_rounding` step from 0 to 1 € (0 = no rounding). The evaluation form exposes
+  this as a single `Runden auf` field (German comma, default 0.50; empty or 0 = no rounding). Locking
+  rounds the bidder average **up** to the step, freezes the position, the surcharge and the per-share
+  values, and stores the step in `locked_average_bid_rounding`; unlocking resets it. Without bids the
+  reference value per share is locked without surcharge or rounding. Unlocking is blocked while any
+  member effect is applied. `PriceRoundingService.round_up` is the shared ceiling helper.
+- **Align share-size prices**: writes `round_up(locked bidder average per share × round product size,
+  locked_average_bid_rounding)` as the next `ProductPrice` of every product; `ProductPrice.size`
+  stays untouched. The contracts modal shows the same size-scaled average per product. Requires a
+  locked average and refuses an ended contract period. `are_standard_prices_aligned` compares the
+  current `ProductPrice` at the next price-change date with that rounded target; contract creation
+  raises until it returns `True`.
+- **Contract prices**: the frozen contract prices, the positive non-bidder floor and the positive
+  solidarity contributions are rounded up to `locked_average_bid_rounding`; negative contributions
+  stay at exact cents. Without bids the reference value is used unchanged.
+- **Results response**: exposes `locked_average_bid_rounding`, `update_existing_contracts` and
+  `standard_prices_aligned` so the evaluation page can initialise the `Runden auf` field, show the
+  round confirmation and gate contract creation. The bids table renders the effective monthly value
+  (and the yearly value derived from it) with the same step.
 - **Contract list**: filters by `price_mode`, for example `bidding_round_bid` or
   `bidding_round_auto_renewed`; the product-type filter label is "Produktanteil".
 - **Manual bids**: create, edit and delete bids for members, flagged through the `entered_by_admin`

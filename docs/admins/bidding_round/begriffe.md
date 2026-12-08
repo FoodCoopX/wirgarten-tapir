@@ -72,17 +72,28 @@ Anteilsgröße“ zeigt deshalb den tatsächlichen Monatspreis dieser Anteilsgr�
 
 > Preis der Anteilsgröße = Richtwert je Anteil × Anteilsgröße
 
-## Durchschnittsgebot anpassen
+## Durchschnittsgebot runden
 
-Oben auf der Auswertungsseite steht neben dem Schalter für automatisch verlängerte Verträge ein
-Regler für das **Durchschnittsgebot**. Er verschiebt das Durchschnittsgebot additiv in
-0,25-€-Schritten von −0,75 € bis +1,00 €; der Standardwert ist **+1,00 €**. Es wird nicht zusätzlich
-auf 0,50 € gerundet.
+Oben auf der Auswertungsseite steht neben dem Schalter für automatisch verlängerte Verträge das
+Feld **„Runden auf“** für die Rundungsstufe des Durchschnittsgebots. Standard ist `0,50 €`; die
+Stufe ist frei zwischen `0` und `1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe
+oder `0` bedeutet keine Rundung. Gerundet wird immer aufwärts.
 
-Der Wert wirkt sofort auf alle daraus abgeleiteten Beträge: Vertragspreise, Nicht-Bieter-Satz,
-Deckung, Finanzierungstabelle und 12-Monats-Prognose. Beim Sperren des Durchschnittsgebots wird der
-Wert festgeschrieben; danach ist der Regler deaktiviert. Der Ablauf und die Pflichten beim
-Vertragserzeugen stehen in [ablauf.md](ablauf.md).
+Die Stufe wirkt sofort auf alle daraus abgeleiteten Beträge: Durchschnittsgebot, individuelle
+Gebotsdifferenzen (Solidaritätsbeiträge), Nicht-Bieter-Sätze, Vertragspreise, Deckung,
+Finanzierungstabelle, die Spalte „Effektiv“ der Gebote-Tabelle und 12-Monats-Prognose. Beim Sperren
+des Durchschnittsgebots wird die Stufe festgeschrieben; danach ist das Feld deaktiviert. Gibt es
+keine Gebote, wird nicht gerundet und kein Aufschlag angewendet; die drei Durchschnittswerte
+entsprechen dann dem Richtwert. Der Ablauf und die Pflichten beim Vertragserzeugen stehen in
+[ablauf.md](ablauf.md).
+
+## Existierende Verträge aktualisieren
+
+Der Pflicht-Schalter **„Existierende Verträge für die Vertragsperiode auf das Durchschnittsgebot
+aktualisieren“** gehört zur Beitragsrunde und wird beim Anlegen bzw. Bearbeiten gesetzt. Erst diese
+Freigabe erlaubt es, bestehende und automatisch verlängerte Verträge beim Vertragserzeugen zu
+überschreiben. Der Schalter lebt ausschließlich in der Beitragsrunde; der Dialog „Verträge erzeugen“
+zeigt keinen eigenen Status dafür.
 
 ## Abholort und Anteilsgröße ändern
 
@@ -149,3 +160,7 @@ Durchschnittsgebot.
 Vertrag zum Start der Vertragsperiode automatisch verlängert wird. Sie fließen in die Deckung mit dem
 Richtwert ein; ist das Durchschnittsgebot gesperrt und höher, mit dem Durchschnittsgebot. Sie zahlen
 später mindestens diesen Wert. Bestehende höhere Beiträge werden nicht gesenkt.
+
+Ist der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** auf der Auswertungsseite
+aus, rechnet die Auswertung ohne sie. „Verträge erzeugen“ bleibt dann gesperrt, weil beim Erzeugen
+immer auch automatisch verlängerte Verträge angelegt bzw. aktualisiert werden.

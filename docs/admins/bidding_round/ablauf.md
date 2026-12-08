@@ -6,13 +6,14 @@ Verträgen abläuft und wann sie als gescheitert gilt.
 ## Überblick
 
 1. **Beitragsrunde anlegen**: Vertragsperiode, Ziel („zu deckendes Jahresbudget“),
-   Verfahren (einfach oder Gebotsspanne) und Anteilsgrößen festlegen.
+   Verfahren (einfach oder Gebotsspanne), Anteilsgrößen und die Pflicht-Freigabe
+   „Existierende Verträge aktualisieren“ festlegen.
 2. **Beitragsrunde starten** und Gebote abgeben lassen.
 3. **Beitragsrunde schließen**, sobald keine Gebote mehr eingehen sollen.
-4. **Durchschnittsgebot festlegen**: Position auf dem Regler, Aufschlag und den
-   Auf- oder Abschlag für das Durchschnittsgebot wählen und sperren.
+4. **Durchschnittsgebot festlegen**: Position auf dem Regler, Aufschlag und die
+   Rundungsstufe für das Durchschnittsgebot im Feld „Runden auf“ wählen und sperren.
 5. **Preise der Anteilsgrößen angleichen** (Pflicht).
-6. **Verträge erzeugen** (Pflicht: existierende Verträge aktualisieren).
+6. **Verträge erzeugen** (die Freigabe aus Schritt 1 wird angewendet).
 7. **Auswertung und 12-Monats-Prognose** prüfen.
 
 ## Richtwert und Durchschnittsgebot
@@ -25,20 +26,27 @@ Das **Durchschnittsgebot der Bietenden** ist der gewichtete Durchschnitt aller
 abgegebenen Gebote je Anteil und Monat. Es ist die Grundlage für die Vertragspreise
 der Bietenden und für den Beitrag der Nicht-Bietenden.
 
-### Auf- oder Abschlag auf das Durchschnittsgebot
+### Rundung des Durchschnittsgebots
 
 Oben auf der Auswertungsseite steht neben dem Schalter für automatisch verlängerte
-Verträge ein Regler für das Durchschnittsgebot. Er verschiebt das
-Durchschnittsgebot in Schritten von 0,25 €:
+Verträge ein einzelnes Feld **„Runden auf“** für die Rundungsstufe des
+Durchschnittsgebots. Standard ist `0,50 €`; die Stufe ist frei zwischen `0` und
+`1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder `0`
+bedeutet **keine Rundung**.
 
-- −0,75 € bis +1,00 €,
-- Standardwert: **+1,00 €**,
-- keine zusätzliche Rundung auf 0,50 €.
+Gerundet wird immer **aufwärts**. Die Stufe wirkt sofort auf alle abgeleiteten
+Beträge: Durchschnittsgebot, individuelle Gebotsdifferenzen
+(Solidaritätsbeiträge), Nicht-Bieter-Sätze, Vertragspreise, die
+Finanzierungstabelle und die Spalte **„Effektiv“** in der Gebote-Tabelle. Die
+Spalte „Gebot“ zeigt weiterhin die ungerundeten Einzelgebote. Beim Sperren des
+Durchschnittsgebots wird die Stufe festgeschrieben; danach ist das Feld deaktiviert.
 
-Der gewählte Wert wirkt sofort auf alle abgeleiteten Beträge: Vertragspreise,
-Nicht-Bieter-Satz, Deckung, Finanzierungstabelle und 12-Monats-Prognose. Beim
-Sperren des Durchschnittsgebots wird der Wert festgeschrieben; danach ist der
-Regler deaktiviert.
+### Ohne abgegebene Gebote
+
+Gibt es keine Gebote, wird nicht gerundet und kein Aufschlag angewendet. Das
+Durchschnittsgebot der Bietenden, der Beitrag der Nicht-Bietenden und das
+öffentliche momentane Durchschnittsgebot entsprechen dann dem Richtwert. Auch
+Sperren und Vertragserzeugung verwenden diesen Richtwert.
 
 ## Preise angleichen (Pflicht)
 
@@ -50,13 +58,21 @@ Solange die Preise nicht passen, bleibt „Verträge erzeugen“ gesperrt.
 
 ## Existierende Verträge aktualisieren (Pflicht)
 
-Im Dialog „Verträge erzeugen“ gibt es den Schalter **„Existierende Verträge für
-Vertragsperiode auf Durchschnittsgebot aktualisieren“**. Er ist standardmäßig
-aktiv und ebenfalls Pflicht: Ohne ihn lassen sich keine Verträge erzeugen.
+Beim Anlegen und Bearbeiten einer Beitragsrunde gibt es den Pflicht-Schalter
+**„Existierende Verträge für die Vertragsperiode auf das Durchschnittsgebot
+aktualisieren“**. Ohne aktiven Schalter lässt sich die Runde nicht speichern.
 
-Die Option setzt bestehende Verträge auf das Durchschnittsgebot und legt noch
-nicht existierende automatisch verlängerte Verträge an. Bitte vorher prüfen, ob
-die Vertragsbedingungen das erlauben.
+Die Freigabe setzt beim Erzeugen der Verträge bestehende und automatisch
+verlängerte Verträge auf das Durchschnittsgebot. Bitte vorher prüfen, ob die
+Vertragsbedingungen das erlauben. Der Schalter lebt ausschließlich in der
+Beitragsrunde.
+
+## Automatisch verlängerte Verträge in der Auswertung
+
+Der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** auf der
+Auswertungsseite nimmt sie in Deckung, Auslastung, Finanzierung und Prognose auf.
+Ist er aus, bleibt **„Verträge erzeugen“** gesperrt, weil beim Erzeugen immer auch
+automatisch verlängerte Verträge angelegt bzw. aktualisiert werden.
 
 ## 12-Monats-Prognose
 
