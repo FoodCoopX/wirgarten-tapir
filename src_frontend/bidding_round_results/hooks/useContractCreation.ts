@@ -12,8 +12,6 @@ interface UseContractCreationParams {
   roundId: string;
   selectedBidIds: string[];
   selectedAutoRenewedMemberIds: string[];
-  createAutoRenewed: boolean;
-  setCreateAutoRenewed: (enabled: boolean) => void;
   setResultMessage: (message: string | null) => void;
   setErrorReport: (errors: CreateContractsError[]) => void;
   setToastDatas: Dispatch<SetStateAction<ToastData[]>>;
@@ -25,8 +23,6 @@ export function useContractCreation({
   roundId,
   selectedBidIds,
   selectedAutoRenewedMemberIds,
-  createAutoRenewed,
-  setCreateAutoRenewed,
   setResultMessage,
   setErrorReport,
   setToastDatas,
@@ -76,7 +72,6 @@ export function useContractCreation({
         createContractsRequest: {
           bidIds: selectedBidIds,
           autoRenewedMemberIds: selectedAutoRenewedMemberIds,
-          createAutoRenewedContracts: createAutoRenewed,
         },
       });
       const errors = response.errors ?? [];
@@ -102,7 +97,6 @@ export function useContractCreation({
   };
 
   const openContractsModal = () => {
-    setCreateAutoRenewed(true);
     setCheckMessage(null);
     setCheckErrors([]);
     setShowContractsModal(true);

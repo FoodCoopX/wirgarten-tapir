@@ -24,3 +24,12 @@ export const MINIMUM_CONTRIBUTION_HELP_TEXT =
 
 export const REFERENCE_VALUE_TABLE_HELP_TEXT =
   "Der Richtwert ist der Preis der Anteilsgröße aus der gewählten Vertragsperiode. Er wird aus der Produktkonfiguration übernommen, ist hier nicht änderbar und wird beim Sperren des Durchschnittsgebots festgeschrieben.";
+
+export const UPDATE_EXISTING_CONTRACTS_HELP_TEXT =
+  "Existierende Verträge bekommen das Durchschnittsgebot im Preis der Anteilsgröße aus der Vertragsperiode gesetzt. Außerdem werden noch nicht existierende automatisch verlängerte Verträge angelegt, auch wenn die Kündigungsfrist der Verträge noch nicht abgelaufen ist.";
+
+export const AUTO_RENEWED_EVALUATION_HELP_TEXT =
+  "Automatisch verlängerte Verträge zählen bei Deckung, Auslastung, Finanzierung und Prognose mit. Ist der Schalter aus, rechnet die Auswertung ohne sie. Verträge lassen sich dann nicht erzeugen, weil beim Erzeugen immer auch die automatisch verlängerten Verträge angelegt bzw. aktualisiert werden.";
+
+export const AVERAGE_BID_ROUNDING_HELP_TEXT =
+  "Im Feld „Runden auf“ legst du die Rundungsstufe des Durchschnittsgebots fest. Standard sind 0,50 €, die Stufe ist frei zwischen 0 und 1,00 € wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder 0 bedeutet keine Rundung. Gerundet wird immer aufwärts; die Stufe wirkt auf das Durchschnittsgebot, die daraus erzeugten Vertragspreise und Beiträge und die Effektiv-Spalte der Gebote-Tabelle. Nach dem Sperren ist die Stufe festgeschrieben.";

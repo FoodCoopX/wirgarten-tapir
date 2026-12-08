@@ -117,6 +117,23 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             ),
         )
 
+    def test_getBidderAveragePerMonth_withoutBids_returnsReferenceValue(self):
+        bidding_round = BiddingRoundFactory.create()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("77.00"),
+            size=Decimal("1"),
+        )
+
+        self.assertEqual(
+            Decimal("77.00"),
+            BiddingRoundStatsService.get_bidder_average_per_month(
+                bidding_round, cache={}
+            ),
+        )
+
     def test_getProductSize_withoutRoundSize_usesTheProductPriceSize(self):
         bidding_round = BiddingRoundFactory.create()
         product = ProductFactory.create(type=bidding_round.product_type)
@@ -424,6 +441,49 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
                 bidding_round, cache={}
             ),
         )
+
+    def test_getPublicBidderAveragePerSharePerMonth_withoutBids_returnsReferenceValue(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("77.00"),
+            size=Decimal("1"),
+        )
+
+        self.assertEqual(
+            Decimal("77.00"),
+            BiddingRoundStatsService.get_public_bidder_average_per_share_per_month(
+                bidding_round, cache={}
+            ),
+        )
+
+    def test_buildCurrentFinancing_withoutBids_usesReferenceValueForBothAverages(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("77.00"),
+            size=Decimal("1"),
+        )
+        ProductCapacityFactory.create(
+            period=bidding_round.growing_period,
+            product_type=bidding_round.product_type,
+            capacity=10,
+        )
+
+        financing = BiddingRoundStatsService.build_current_financing(
+            bidding_round, cache={}
+        )
+
+        self.assertEqual(Decimal("77.00"), financing["bidder_average_per_month"])
+        self.assertEqual(Decimal("77.00"), financing["average_per_share_per_month"])
 
     def test_buildPublicEvaluation_withAutoRenewed_includesSharesInUtilization(
         self,

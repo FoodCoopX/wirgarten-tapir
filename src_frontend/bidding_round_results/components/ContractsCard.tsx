@@ -2,12 +2,12 @@ import React from "react";
 import { Alert, Form, Modal, Spinner, Table } from "react-bootstrap";
 
 import type { BiddableProduct } from "../../api-client/models/BiddableProduct.ts";
-import TapirButton from "../../components/TapirButton.tsx";
-import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import {
   ADMIN_AVERAGE_BID_HELP_TEXT,
   REFERENCE_VALUE_TABLE_HELP_TEXT,
 } from "../../bidding_round/utils/statusHelpTexts.ts";
+import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { formatEuro } from "../../utils/resultsFormat.ts";
 import type {
   BiddingRoundContractRow,
@@ -31,9 +31,7 @@ interface ContractsCardProps {
 const isSolidarityRound = true;
 
 const ALIGN_STANDARD_PRICES_HELP =
-  "Setzt den Preis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf das gesperrte Durchschnittsgebot je Anteil × Anteilsgröße. Der Preis gilt ab dem nächsten Preisänderungsdatum; bereits erzeugte Verträge behalten ihren festgeschriebenen Preis.";
-const AUTO_RENEWED_HELP =
-  "Existierende Verträge bekommen das Durchschnittsgebot im Preis der Anteilsgröße aus der Vertragsperiode gesetzt. Außerdem werden noch nicht existierende automatisch verlängerte Verträge angelegt, auch wenn die Kündigungsfrist der Verträge noch nicht abgelaufen ist.";
+  "Setzt den Standardpreis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf das gesperrte Durchschnittsgebot je Anteil, skaliert mit der Größe der Anteilsgröße und aufgerundet auf die gesperrte Rundungsstufe. Der Preis gilt ab dem nächsten Preisänderungsdatum.";
 
 const ContractsCard: React.FC<ContractsCardProps> = ({
   open,
@@ -198,13 +196,12 @@ interface CreateContractsModalProps {
   growingPeriodId: string | null;
   biddableProduct: BiddableProduct | null;
   biddersAveragePerMonth: number | null;
+  averageBidRounding: number;
   checkLoading: boolean;
   checkMessage: string | null;
   checkErrors: ContractCreationError[];
   selectedCount: number;
   selectedBidsConfirmed: boolean;
-  createAutoRenewed: boolean;
-  onCreateAutoRenewedChange: (value: boolean) => void;
   standardPricesAligned: boolean;
   createLoading: boolean;
   onRunCheck: () => void;
@@ -219,13 +216,12 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
   growingPeriodId,
   biddableProduct,
   biddersAveragePerMonth,
+  averageBidRounding,
   checkLoading,
   checkMessage,
   checkErrors,
   selectedCount,
   selectedBidsConfirmed,
-  createAutoRenewed,
-  onCreateAutoRenewedChange,
   standardPricesAligned,
   createLoading,
   onRunCheck,
@@ -243,8 +239,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
     checkLoading ||
     createLoading ||
     !selectedBidsConfirmed ||
-    !standardPricesAligned ||
-    !createAutoRenewed;
+    !standardPricesAligned;
 
   return (
     <Modal show={show} onHide={onHide} centered={true} size="lg">
@@ -309,6 +304,15 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                   {standardPricesAligned
                     ? "Die Preise der Anteilsgrößen sind an das gesperrte Durchschnittsgebot angeglichen."
                     : "Die Preise der Anteilsgrößen müssen vor dem Erzeugen an das gesperrte Durchschnittsgebot angeglichen werden."}
+                </div>
+                <div className="mb-2">
+                  {averageBidRounding > 0
+                    ? `Alle erzeugten Preise und positiven Beiträge werden auf ${formatEuro(
+                        averageBidRounding,
+                      )} aufgerundet.`
+                    : "Alle erzeugten Preise und Beiträge bleiben centgenau (keine Rundung)."}
+                  {biddersAveragePerMonth === 0 &&
+                    " Ohne Gebote bleibt der Richtwert unverändert."}
                 </div>
                 {growingPeriodId && (
                   <a
@@ -382,32 +386,6 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                 </tbody>
               </Table>
             )}
-            <hr />
-            <Alert variant="warning" className="mb-2">
-              <div className="fw-bold mb-1">
-                {"Existierende Verträge aktualisieren"}
-              </div>
-              <div className="mb-2">
-                {
-                  "Diese Option ist Pflicht: Existierende Verträge werden auf das Durchschnittsgebot gesetzt, und noch nicht existierende automatisch verlängerte Verträge werden angelegt."
-                }
-              </div>
-              <div className="d-flex align-items-start gap-2">
-                <Form.Check
-                  type="switch"
-                  id="create-auto-renewed-switch"
-                  label="Existierende Verträge für Vertragsperiode auf Durchschnittsgebot aktualisieren"
-                  checked={createAutoRenewed}
-                  onChange={(event) =>
-                    onCreateAutoRenewedChange(event.target.checked)
-                  }
-                />
-                <TapirHelpButton buttonSize="sm" text={AUTO_RENEWED_HELP} />
-              </div>
-              <Form.Text className="text-danger">
-                Bitte prüfe vorher, ob die Vertragsbedingungen das erlauben.
-              </Form.Text>
-            </Alert>
           </>
         )}
       </Modal.Body>

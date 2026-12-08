@@ -58,6 +58,15 @@ class TestContractCreator(TapirIntegrationTest):
         with pytest.raises(ValidationError):
             ContractCreator.create_contracts_from_bids(bidding_round, cache={})
 
+    def test_createContracts_whenAutoRenewedNotIncluded_raisesValidationError(self):
+        bidding_round = BiddingRoundFactory.create(
+            status=BIDDING_ROUND_STATUS_CLOSED,
+            include_auto_renewed=False,
+        )
+
+        with pytest.raises(ValidationError):
+            ContractCreator.create_contracts_from_bids(bidding_round, cache={})
+
     def test_createContracts_createsSubscriptionAndContribution(self):
         bidding_round, bid, product, period = self._create_closed_round_with_bid(
             bid_amount=Decimal("80.00"),
@@ -473,7 +482,6 @@ class TestContractCreator(TapirIntegrationTest):
                 bidding_round,
                 cache={},
                 actor=bid.member,
-                create_auto_renewed_contracts=True,
             )
 
         link = BiddingRoundCreatedSubscription.objects.get(
@@ -531,7 +539,10 @@ class TestContractCreator(TapirIntegrationTest):
             return_value={current_subscription},
         ):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, actor=bid.member
+                bidding_round,
+                cache={},
+                actor=bid.member,
+                auto_renewed_member_ids=[],
             )
 
         effect = BiddingRoundMemberEffect.objects.get(
@@ -873,7 +884,6 @@ class TestContractCreator(TapirIntegrationTest):
                 bidding_round,
                 cache={},
                 actor=bid.member,
-                create_auto_renewed_contracts=True,
             )
 
         link = BiddingRoundCreatedSubscription.objects.get(
@@ -917,7 +927,6 @@ class TestContractCreator(TapirIntegrationTest):
                 bidding_round,
                 cache={},
                 actor=bid.member,
-                create_auto_renewed_contracts=True,
                 auto_renewed_member_ids=[selected_member.id],
             )
 

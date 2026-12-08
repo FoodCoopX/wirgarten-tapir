@@ -173,6 +173,14 @@ class BiddingRoundStatsService:
         surcharge_on_average,
         cache,
     ) -> dict:
+        if not cls.has_bids(bidding_round, cache):
+            reference = cls.get_reference_average_per_share(bidding_round, cache)
+            return {
+                "bidder_amount_per_share_per_month": reference,
+                "bidder_amount_per_share_per_year": (reference * 12).quantize(
+                    Decimal("0.01")
+                ),
+            }
         factor = (
             Decimal("1") + Decimal(str(surcharge_percent or 0)) / 100
             if surcharge_on_bids
@@ -483,6 +491,24 @@ class BiddingRoundStatsService:
         ) or Decimal("0")
 
     @classmethod
+    def has_bids(cls, bidding_round: BiddingRound, cache: dict) -> bool:
+        return bool(cls._bids(bidding_round, cache))
+
+    @classmethod
+    def get_reference_average_per_share(
+        cls, bidding_round: BiddingRound, cache: dict
+    ) -> Decimal:
+        prices = list(bidding_round.prices.select_related("product").all())
+        price = next((entry for entry in prices if entry.product.base), None)
+        if price is None and prices:
+            price = sorted(prices, key=lambda entry: entry.product.name)[0]
+        if price is None:
+            return Decimal("0")
+        return cls.get_reference_value(bidding_round, price.product, cache).quantize(
+            Decimal("0.01")
+        )
+
+    @classmethod
     def build_non_bidder_rate_per_share(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
@@ -491,6 +517,8 @@ class BiddingRoundStatsService:
             and bidding_round.locked_bidder_average_per_share_per_month is not None
         ):
             return bidding_round.locked_bidder_average_per_share_per_month
+        if not cls.has_bids(bidding_round, cache):
+            return cls.get_reference_average_per_share(bidding_round, cache)
         position = cls.get_default_position(bidding_round, cache)
         total_amount = Decimal("0")
         total_shares = Decimal("0")
@@ -648,6 +676,8 @@ class BiddingRoundStatsService:
             and bidding_round.locked_bidder_average_per_share_per_month is not None
         ):
             return bidding_round.locked_bidder_average_per_share_per_month
+        if not cls.has_bids(bidding_round, cache):
+            return cls.get_reference_average_per_share(bidding_round, cache)
         if position is None:
             position = cls.get_default_position(bidding_round, cache)
         total_amount = Decimal("0")
@@ -658,7 +688,7 @@ class BiddingRoundStatsService:
                 cls.get_product_size(bid.product, bidding_round, cache) * bid.quantity
             )
         if total_shares == 0:
-            return Decimal("0")
+            return cls.get_reference_average_per_share(bidding_round, cache)
         return total_amount / total_shares
 
     @classmethod
@@ -676,7 +706,7 @@ class BiddingRoundStatsService:
             for bid in cls._bids(bidding_round, cache)
         ]
         if not amounts:
-            return Decimal("0")
+            return cls.get_reference_average_per_share(bidding_round, cache)
         return sum(amounts, Decimal("0")) / len(amounts)
 
     @staticmethod
@@ -701,7 +731,7 @@ class BiddingRoundStatsService:
             return bidding_round.locked_bidder_average_per_share_per_month
         bids = cls._bids(bidding_round, cache)
         if not bids:
-            return Decimal("0")
+            return cls.get_reference_average_per_share(bidding_round, cache)
         total_amount = Decimal("0")
         total_size = Decimal("0")
         for bid in bids:
@@ -710,7 +740,7 @@ class BiddingRoundStatsService:
                 cls.get_product_size(bid.product, bidding_round, cache) * bid.quantity
             )
         if total_size == 0:
-            return Decimal("0")
+            return cls.get_reference_average_per_share(bidding_round, cache)
         return (total_amount / total_size).quantize(Decimal("0.01"))
 
     @classmethod
@@ -1076,7 +1106,9 @@ class BiddingRoundStatsService:
         def build_level(position):
             reached_per_year = cls._get_reached_per_year(bidding_round, position, cache)
             average_per_share_per_month = (
-                reached_per_year / (bid_shares * 12) if bid_shares else Decimal("0")
+                reached_per_year / (bid_shares * 12)
+                if bid_shares
+                else cls.get_reference_average_per_share(bidding_round, cache)
             )
             return {
                 "reached_per_year": reached_per_year,
@@ -1158,8 +1190,16 @@ class BiddingRoundStatsService:
             else:
                 bid_reached = base_bid_reached
         bid_shares = projection["bid_shares"]
+        no_bids = not cls.has_bids(bidding_round, cache)
+        reference_average = (
+            cls.get_reference_average_per_share(bidding_round, cache)
+            if no_bids
+            else None
+        )
         bidder_average = (
-            bid_reached / (bid_shares * 12) if bid_shares > 0 else Decimal("0")
+            reference_average
+            if no_bids
+            else (bid_reached / (bid_shares * 12) if bid_shares > 0 else Decimal("0"))
         )
         other_fixed = (
             projection["membership_per_year"] + projection["delivery_charge_per_year"]
@@ -1178,7 +1218,8 @@ class BiddingRoundStatsService:
         red_average = projection["levels"]["red"]["average_per_share_per_month"]
         average = base_average
         if (
-            bidding_round.average_bid_locked_at is not None
+            not no_bids
+            and bidding_round.average_bid_locked_at is not None
             and bidding_round.locked_surcharge_on_average
         ):
             factor = cls.get_surcharge_factor(bidding_round)
@@ -1186,6 +1227,9 @@ class BiddingRoundStatsService:
                 average = min(base_average * factor, red_average)
             else:
                 average = base_average * factor
+        if no_bids:
+            base_average = reference_average
+            average = reference_average
         average = max(average, bidder_average)
         auto_total = (
             auto_shares * average * 12 if include_auto_renewed else Decimal("0")
@@ -1228,7 +1272,7 @@ class BiddingRoundStatsService:
             }
 
         # Share-weighted average of the submitted bids (per 1.0 share and month). If
-        # there are no bids yet, fall back to the season target per capacity share.
+        # there are no bids, the reference value per share is the fallback.
         bid_euro_per_year = Decimal("0")
         bid_shares = Decimal("0")
         effective_position = cls.get_default_position(bidding_round, cache=cache)
@@ -1241,10 +1285,10 @@ class BiddingRoundStatsService:
 
         if bid_shares > 0:
             amount_per_share_per_year = bid_euro_per_year / bid_shares
-        elif capacity_shares > 0:
-            amount_per_share_per_year = target_per_year / capacity_shares
         else:
-            amount_per_share_per_year = None
+            amount_per_share_per_year = (
+                cls.get_reference_average_per_share(bidding_round, cache) * 12
+            )
 
         if amount_per_share_per_year is None:
             return {
@@ -1725,6 +1769,7 @@ class BiddingRoundStatsService:
             "bid_levels": bidding_round.bid_levels,
             "round_product_type_id": bidding_round.product_type_id,
             "include_auto_renewed": include_auto_renewed,
+            "update_existing_contracts": bidding_round.update_existing_contracts,
             "auto_renewed_enabled": (
                 bidding_round.include_auto_renewed
                 and BiddingRoundViewService.is_auto_renewal_enabled(cache)
@@ -1778,7 +1823,9 @@ class BiddingRoundStatsService:
                 if bidding_round.locked_bid_range_position is not None
                 else None
             ),
-            "locked_average_bid_offset": str(bidding_round.locked_average_bid_offset),
+            "locked_average_bid_rounding": str(
+                bidding_round.locked_average_bid_rounding
+            ),
             "standard_prices_aligned": standard_prices_aligned,
             "locked_surcharge_percent": str(bidding_round.locked_surcharge_percent),
             "locked_surcharge_on_bids": bidding_round.locked_surcharge_on_bids,

@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
@@ -258,6 +260,9 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
         )
         bid_levels = validated.get("bid_levels", 1)
         try:
+            BiddingRoundValidator.validate_update_existing_contracts(
+                validated.get("update_existing_contracts", False)
+            )
             BiddingRoundValidator.validate_creation(
                 end_at=validated["end_at"],
                 start_at=validated.get("start_at"),
@@ -269,7 +274,6 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
                 name=validated["name"],
                 end_at=validated["end_at"],
                 start_at=validated.get("start_at"),
-                comment=validated.get("comment", ""),
                 product_type_id=product_type_id,
                 target_amount_per_year=AmountParser.parse_optional(
                     validated.get("target_amount_per_year")
@@ -284,7 +288,9 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
                 ),
                 bidding_procedure=bidding_procedure,
                 bid_levels=bid_levels,
-                include_auto_renewed=validated.get("include_auto_renewed", True),
+                update_existing_contracts=validated.get(
+                    "update_existing_contracts", False
+                ),
                 cache=cache,
             )
         except ValidationError as error:
@@ -375,13 +381,12 @@ class RoundDetailView(BiddingRoundFeatureFlagMixin, APIView):
         validated = serializer.validated_data
         changes = BiddingRoundConfigChanges(
             name=validated["name"],
-            comment=validated["comment"],
             start_at=validated["start_at"],
             end_at=validated["end_at"],
             product_type_id=validated["product_type_id"],
             bidding_procedure=validated["bidding_procedure"],
             bid_levels=validated["bid_levels"],
-            include_auto_renewed=validated["include_auto_renewed"],
+            update_existing_contracts=validated["update_existing_contracts"],
             target_amount_per_year=AmountParser.parse_optional(
                 validated["target_amount_per_year"]
             ),
@@ -753,8 +758,8 @@ class RoundLockAverageBidView(BiddingRoundFeatureFlagMixin, APIView):
                 surcharge_on_average=serializer.validated_data.get(
                     "surcharge_on_average", False
                 ),
-                average_bid_offset=serializer.validated_data.get(
-                    "average_bid_offset", 0
+                average_bid_rounding=serializer.validated_data.get(
+                    "average_bid_rounding", Decimal("0.50")
                 ),
                 cache=cache,
             )
@@ -854,9 +859,6 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
             result = ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 bid_ids=serializer.validated_data.get("bid_ids"),
-                create_auto_renewed_contracts=serializer.validated_data.get(
-                    "create_auto_renewed_contracts", False
-                ),
                 auto_renewed_member_ids=serializer.validated_data.get(
                     "auto_renewed_member_ids"
                 ),

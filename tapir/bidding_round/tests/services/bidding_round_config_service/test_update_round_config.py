@@ -49,6 +49,7 @@ class TestUpdateRoundConfig(TapirIntegrationTest):
             end_at=get_now(cache={}) + datetime.timedelta(days=30),
             product_type_id=product_type.id,
             prices=prices,
+            update_existing_contracts=True,
             cache={},
         )
         BiddingRoundConfigService.update_round_config(

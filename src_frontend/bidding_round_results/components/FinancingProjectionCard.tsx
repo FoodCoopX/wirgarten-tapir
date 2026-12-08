@@ -6,6 +6,7 @@ import type { RoundResultsResponse } from "../../api-client/models/RoundResultsR
 import { applyDisplayName } from "../../bidding_round/utils/applyDisplayName.ts";
 import {
   ADMIN_AVERAGE_BID_HELP_TEXT,
+  AUTO_RENEWED_EVALUATION_HELP_TEXT,
   NON_BIDDER_CONTRIBUTION_HELP_TEXT,
 } from "../../bidding_round/utils/statusHelpTexts.ts";
 import DeckungAuslastungBars from "../../components/DeckungAuslastungBars.tsx";
@@ -20,11 +21,11 @@ import {
 } from "../../utils/resultsFormat.ts";
 import type { CoverageTarget, TwelveMonthProjection } from "../types.ts";
 import type { FinancingProjectionResult } from "../utils/financingProjection.ts";
+import AverageBidRoundingInput from "./AverageBidRoundingInput.tsx";
 import ExampleBidsTable from "./ExampleBidsTable.tsx";
 import FinancingBreakdownTable from "./FinancingBreakdownTable.tsx";
 import FinancingFormulaDetails from "./FinancingFormulaDetails.tsx";
 import FinancingSurchargePanel from "./FinancingSurchargePanel.tsx";
-import AverageBidOffsetSlider from "./AverageBidOffsetSlider.tsx";
 import TwelveMonthProjectionChart from "./TwelveMonthProjectionChart.tsx";
 
 interface FinancingProjectionCardProps {
@@ -37,8 +38,8 @@ interface FinancingProjectionCardProps {
   onBidRangePositionChange: (position: number) => void;
   includeAutoRenewed: boolean;
   onIncludeAutoRenewedChange: (enabled: boolean) => void;
-  averageBidOffset: number;
-  onAverageBidOffsetChange: (value: number) => void;
+  averageBidRounding: number;
+  onAverageBidRoundingChange: (value: number) => void;
   surchargePercent: number;
   onSurchargePercentChange: (percent: number) => void;
   surchargeOnBids: boolean;
@@ -73,8 +74,8 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
   onBidRangePositionChange,
   includeAutoRenewed,
   onIncludeAutoRenewedChange,
-  averageBidOffset,
-  onAverageBidOffsetChange,
+  averageBidRounding,
+  onAverageBidRoundingChange,
   surchargePercent,
   onSurchargePercentChange,
   surchargeOnBids,
@@ -117,14 +118,22 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
             </div>
           </div>
           <div className="d-flex flex-wrap align-items-center gap-3">
-            <AverageBidOffsetSlider
-              value={averageBidOffset}
-              onChange={onAverageBidOffsetChange}
+            <AverageBidRoundingInput
+              value={averageBidRounding}
+              onChange={onAverageBidRoundingChange}
               disabled={averageBidLocked}
             />
             <Form.Check
               type="switch"
-              label={"Automatisch verlängerte Verträge berücksichtigen"}
+              label={
+                <span className="d-inline-flex align-items-center gap-1">
+                  {"Automatisch verlängerte Verträge berücksichtigen"}
+                  <TapirHelpButton
+                    buttonSize="sm"
+                    text={AUTO_RENEWED_EVALUATION_HELP_TEXT}
+                  />
+                </span>
+              }
               checked={includeAutoRenewed}
               onChange={(event) =>
                 onIncludeAutoRenewedChange(event.target.checked)
