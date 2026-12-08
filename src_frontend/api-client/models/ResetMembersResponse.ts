@@ -67,6 +67,12 @@ export interface ResetMembersResponse {
   includeAutoRenewed: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof ResetMembersResponse
+   */
+  updateExistingContracts: boolean;
+  /**
+   *
    * @type {Date}
    * @memberof ResetMembersResponse
    */
@@ -88,7 +94,7 @@ export interface ResetMembersResponse {
    * @type {string}
    * @memberof ResetMembersResponse
    */
-  lockedAverageBidOffset: string;
+  lockedAverageBidRounding: string;
   /**
    *
    * @type {string}
@@ -133,12 +139,6 @@ export interface ResetMembersResponse {
   growingPeriodId: string;
   /**
    *
-   * @type {string}
-   * @memberof ResetMembersResponse
-   */
-  comment: string;
-  /**
-   *
    * @type {boolean}
    * @memberof ResetMembersResponse
    */
@@ -177,6 +177,11 @@ export function instanceOfResetMembersResponse(
   )
     return false;
   if (
+    !("updateExistingContracts" in value) ||
+    value["updateExistingContracts"] === undefined
+  )
+    return false;
+  if (
     !("averageBidLockedAt" in value) ||
     value["averageBidLockedAt"] === undefined
   )
@@ -192,8 +197,8 @@ export function instanceOfResetMembersResponse(
   )
     return false;
   if (
-    !("lockedAverageBidOffset" in value) ||
-    value["lockedAverageBidOffset"] === undefined
+    !("lockedAverageBidRounding" in value) ||
+    value["lockedAverageBidRounding"] === undefined
   )
     return false;
   if (
@@ -220,7 +225,6 @@ export function instanceOfResetMembersResponse(
     return false;
   if (!("growingPeriodId" in value) || value["growingPeriodId"] === undefined)
     return false;
-  if (!("comment" in value) || value["comment"] === undefined) return false;
   if (!("hasBids" in value) || value["hasBids"] === undefined) return false;
   if (!("product" in value) || value["product"] === undefined) return false;
   if (!("results" in value) || value["results"] === undefined) return false;
@@ -246,6 +250,7 @@ export function ResetMembersResponseFromJSONTyped(
     biddingProcedure: json["bidding_procedure"],
     bidLevels: json["bid_levels"],
     includeAutoRenewed: json["include_auto_renewed"],
+    updateExistingContracts: json["update_existing_contracts"],
     averageBidLockedAt:
       json["average_bid_locked_at"] == null
         ? null
@@ -253,7 +258,7 @@ export function ResetMembersResponseFromJSONTyped(
     lockedBidRangePosition: json["locked_bid_range_position"],
     lockedBidderAveragePerSharePerMonth:
       json["locked_bidder_average_per_share_per_month"],
-    lockedAverageBidOffset: json["locked_average_bid_offset"],
+    lockedAverageBidRounding: json["locked_average_bid_rounding"],
     lockedSurchargePercent: json["locked_surcharge_percent"],
     lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
     lockedSurchargeOnAverage: json["locked_surcharge_on_average"],
@@ -264,7 +269,6 @@ export function ResetMembersResponseFromJSONTyped(
         ? null
         : new Date(json["contracts_created_at"]),
     growingPeriodId: json["growing_period_id"],
-    comment: json["comment"],
     hasBids: json["has_bids"],
     product: RoundProductFromJSON(json["product"]),
     results: (json["results"] as Array<any>).map(ResetResultFromJSON),
@@ -290,6 +294,7 @@ export function ResetMembersResponseToJSONTyped(
     bidding_procedure: value["biddingProcedure"],
     bid_levels: value["bidLevels"],
     include_auto_renewed: value["includeAutoRenewed"],
+    update_existing_contracts: value["updateExistingContracts"],
     average_bid_locked_at:
       value["averageBidLockedAt"] == null
         ? null
@@ -297,7 +302,7 @@ export function ResetMembersResponseToJSONTyped(
     locked_bid_range_position: value["lockedBidRangePosition"],
     locked_bidder_average_per_share_per_month:
       value["lockedBidderAveragePerSharePerMonth"],
-    locked_average_bid_offset: value["lockedAverageBidOffset"],
+    locked_average_bid_rounding: value["lockedAverageBidRounding"],
     locked_surcharge_percent: value["lockedSurchargePercent"],
     locked_surcharge_on_bids: value["lockedSurchargeOnBids"],
     locked_surcharge_on_average: value["lockedSurchargeOnAverage"],
@@ -308,7 +313,6 @@ export function ResetMembersResponseToJSONTyped(
         ? null
         : (value["contractsCreatedAt"] as any).toISOString(),
     growing_period_id: value["growingPeriodId"],
-    comment: value["comment"],
     product: RoundProductToJSON(value["product"]),
     results: (value["results"] as Array<any>).map(ResetResultToJSON),
   };

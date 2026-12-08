@@ -8,6 +8,7 @@ from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.wirgarten.models import GrowingPeriod, Product, ProductPrice
 from tapir.wirgarten.service.products import (
     get_next_product_price_change_date,
@@ -52,7 +53,10 @@ class BiddingRoundStandardPriceService:
                 round_size = BiddingRoundStatsService.get_product_size(
                     product, bidding_round, cache
                 )
-                price = (target * round_size).quantize(Decimal("0.01"))
+                price = PriceRoundingService.round_up(
+                    target * round_size,
+                    PriceRoundingService.get_step(bidding_round),
+                )
                 ProductPrice.objects.update_or_create(
                     product=product,
                     valid_from=valid_from,
@@ -101,7 +105,10 @@ class BiddingRoundStandardPriceService:
             round_size = BiddingRoundStatsService.get_product_size(
                 product, bidding_round, cache
             )
-            expected = (target * round_size).quantize(Decimal("0.01"))
+            expected = PriceRoundingService.round_up(
+                target * round_size,
+                PriceRoundingService.get_step(bidding_round),
+            )
             price = ProductPrice.objects.filter(
                 product=product, valid_from=valid_from
             ).first()

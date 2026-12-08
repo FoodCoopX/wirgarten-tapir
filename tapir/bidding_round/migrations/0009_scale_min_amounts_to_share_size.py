@@ -29,7 +29,7 @@ def backwards(apps: Apps, schema_editor: BaseDatabaseSchemaEditor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bidding_round", "0008_biddinground_contracts_per_growing_period"),
+        ("bidding_round", "0007_biddingroundmemberresetlogentry_and_more"),
     ]
 
     operations = [

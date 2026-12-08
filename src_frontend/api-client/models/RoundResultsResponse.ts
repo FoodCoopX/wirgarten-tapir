@@ -212,6 +212,12 @@ export interface RoundResultsResponse {
   includeAutoRenewed: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  updateExistingContracts: boolean;
+  /**
+   *
    * @type {string}
    * @memberof RoundResultsResponse
    */
@@ -269,7 +275,7 @@ export interface RoundResultsResponse {
    * @type {string}
    * @memberof RoundResultsResponse
    */
-  lockedAverageBidOffset: string;
+  lockedAverageBidRounding: string;
   /**
    *
    * @type {boolean}
@@ -370,6 +376,11 @@ export function instanceOfRoundResultsResponse(
   )
     return false;
   if (
+    !("updateExistingContracts" in value) ||
+    value["updateExistingContracts"] === undefined
+  )
+    return false;
+  if (
     !("autoRenewedPerYear" in value) ||
     value["autoRenewedPerYear"] === undefined
   )
@@ -403,8 +414,8 @@ export function instanceOfRoundResultsResponse(
   )
     return false;
   if (
-    !("lockedAverageBidOffset" in value) ||
-    value["lockedAverageBidOffset"] === undefined
+    !("lockedAverageBidRounding" in value) ||
+    value["lockedAverageBidRounding"] === undefined
   )
     return false;
   if (
@@ -474,6 +485,7 @@ export function RoundResultsResponseFromJSONTyped(
         : new Date(json["contracts_created_at"]),
     roundProductTypeId: json["round_product_type_id"],
     includeAutoRenewed: json["include_auto_renewed"],
+    updateExistingContracts: json["update_existing_contracts"],
     autoRenewedPerYear: json["auto_renewed_per_year"],
     autoRenewed: (json["auto_renewed"] as Array<any>).map(
       AutoRenewedMemberFromJSON,
@@ -488,7 +500,7 @@ export function RoundResultsResponseFromJSONTyped(
         ? null
         : new Date(json["average_bid_locked_at"]),
     lockedBidRangePosition: json["locked_bid_range_position"],
-    lockedAverageBidOffset: json["locked_average_bid_offset"],
+    lockedAverageBidRounding: json["locked_average_bid_rounding"],
     standardPricesAligned: json["standard_prices_aligned"],
     lockedSurchargePercent: json["locked_surcharge_percent"],
     lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
@@ -541,6 +553,7 @@ export function RoundResultsResponseToJSONTyped(
         : (value["contractsCreatedAt"] as any).toISOString(),
     round_product_type_id: value["roundProductTypeId"],
     include_auto_renewed: value["includeAutoRenewed"],
+    update_existing_contracts: value["updateExistingContracts"],
     auto_renewed_per_year: value["autoRenewedPerYear"],
     auto_renewed: (value["autoRenewed"] as Array<any>).map(
       AutoRenewedMemberToJSON,
@@ -555,7 +568,7 @@ export function RoundResultsResponseToJSONTyped(
         ? null
         : (value["averageBidLockedAt"] as any).toISOString(),
     locked_bid_range_position: value["lockedBidRangePosition"],
-    locked_average_bid_offset: value["lockedAverageBidOffset"],
+    locked_average_bid_rounding: value["lockedAverageBidRounding"],
     standard_prices_aligned: value["standardPricesAligned"],
     locked_surcharge_percent: value["lockedSurchargePercent"],
     locked_surcharge_on_bids: value["lockedSurchargeOnBids"],

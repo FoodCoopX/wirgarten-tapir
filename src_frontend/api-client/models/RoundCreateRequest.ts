@@ -58,12 +58,6 @@ export interface RoundCreateRequest {
    * @type {string}
    * @memberof RoundCreateRequest
    */
-  comment?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof RoundCreateRequest
-   */
   productTypeId: string;
   /**
    *
@@ -94,7 +88,7 @@ export interface RoundCreateRequest {
    * @type {boolean}
    * @memberof RoundCreateRequest
    */
-  includeAutoRenewed?: boolean;
+  updateExistingContracts?: boolean;
 }
 
 /**
@@ -128,7 +122,6 @@ export function RoundCreateRequestFromJSONTyped(
     name: json["name"],
     endAt: new Date(json["end_at"]),
     startAt: json["start_at"] == null ? undefined : new Date(json["start_at"]),
-    comment: json["comment"] == null ? undefined : json["comment"],
     productTypeId: json["product_type_id"],
     targetAmountPerYear:
       json["target_amount_per_year"] == null
@@ -145,10 +138,10 @@ export function RoundCreateRequestFromJSONTyped(
         ? undefined
         : BiddingProcedureEnumFromJSON(json["bidding_procedure"]),
     bidLevels: json["bid_levels"] == null ? undefined : json["bid_levels"],
-    includeAutoRenewed:
-      json["include_auto_renewed"] == null
+    updateExistingContracts:
+      json["update_existing_contracts"] == null
         ? undefined
-        : json["include_auto_renewed"],
+        : json["update_existing_contracts"],
   };
 }
 
@@ -172,7 +165,6 @@ export function RoundCreateRequestToJSONTyped(
       value["startAt"] == null
         ? undefined
         : (value["startAt"] as any).toISOString(),
-    comment: value["comment"],
     product_type_id: value["productTypeId"],
     target_amount_per_year: value["targetAmountPerYear"],
     prices:
@@ -183,6 +175,6 @@ export function RoundCreateRequestToJSONTyped(
           ),
     bidding_procedure: BiddingProcedureEnumToJSON(value["biddingProcedure"]),
     bid_levels: value["bidLevels"],
-    include_auto_renewed: value["includeAutoRenewed"],
+    update_existing_contracts: value["updateExistingContracts"],
   };
 }

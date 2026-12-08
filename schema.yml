@@ -13865,9 +13865,6 @@ components:
           items:
             type: string
             minLength: 1
-        create_auto_renewed_contracts:
-          type: boolean
-          default: false
         auto_renewed_member_ids:
           type: array
           items:
@@ -16350,11 +16347,11 @@ components:
         surcharge_on_average:
           type: boolean
           default: false
-        average_bid_offset:
+        average_bid_rounding:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-          default: '0.00'
+          default: '0.50'
       required:
       - position
     MailCategory:
@@ -18644,8 +18641,6 @@ components:
         name:
           type: string
           minLength: 1
-        comment:
-          type: string
         start_at:
           type: string
           format: date-time
@@ -18668,7 +18663,7 @@ components:
           type: integer
           maximum: 3
           minimum: 1
-        include_auto_renewed:
+        update_existing_contracts:
           type: boolean
     PatchedSaveExtendedProductTypeRequest:
       type: object
@@ -20953,6 +20948,8 @@ components:
           type: integer
         include_auto_renewed:
           type: boolean
+        update_existing_contracts:
+          type: boolean
         average_bid_locked_at:
           type: string
           format: date-time
@@ -20963,7 +20960,7 @@ components:
         locked_bidder_average_per_share_per_month:
           type: string
           nullable: true
-        locked_average_bid_offset:
+        locked_average_bid_rounding:
           type: string
         locked_surcharge_percent:
           type: string
@@ -20983,8 +20980,6 @@ components:
           nullable: true
         growing_period_id:
           type: string
-        comment:
-          type: string
         has_bids:
           type: boolean
           readOnly: true
@@ -20998,7 +20993,6 @@ components:
       - average_bid_locked_at
       - bid_levels
       - bidding_procedure
-      - comment
       - contracts_created_at
       - display_name
       - end_at
@@ -21006,7 +21000,7 @@ components:
       - has_bids
       - id
       - include_auto_renewed
-      - locked_average_bid_offset
+      - locked_average_bid_rounding
       - locked_bid_range_position
       - locked_bidder_average_per_share_per_month
       - locked_surcharge_on_average
@@ -21017,6 +21011,7 @@ components:
       - results
       - start_at
       - status
+      - update_existing_contracts
     ResetResult:
       type: object
       properties:
@@ -21157,6 +21152,8 @@ components:
           type: integer
         include_auto_renewed:
           type: boolean
+        update_existing_contracts:
+          type: boolean
         average_bid_locked_at:
           type: string
           format: date-time
@@ -21167,7 +21164,7 @@ components:
         locked_bidder_average_per_share_per_month:
           type: string
           nullable: true
-        locked_average_bid_offset:
+        locked_average_bid_rounding:
           type: string
         locked_surcharge_percent:
           type: string
@@ -21187,8 +21184,6 @@ components:
           nullable: true
         growing_period_id:
           type: string
-        comment:
-          type: string
         has_bids:
           type: boolean
           readOnly: true
@@ -21198,7 +21193,6 @@ components:
       - average_bid_locked_at
       - bid_levels
       - bidding_procedure
-      - comment
       - contracts_created_at
       - display_name
       - end_at
@@ -21206,7 +21200,7 @@ components:
       - has_bids
       - id
       - include_auto_renewed
-      - locked_average_bid_offset
+      - locked_average_bid_rounding
       - locked_bid_range_position
       - locked_bidder_average_per_share_per_month
       - locked_surcharge_on_average
@@ -21216,6 +21210,7 @@ components:
       - product
       - start_at
       - status
+      - update_existing_contracts
     RoundCreateRequest:
       type: object
       properties:
@@ -21232,8 +21227,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        comment:
-          type: string
         product_type_id:
           type: string
           minLength: 1
@@ -21250,8 +21243,9 @@ components:
           type: integer
           maximum: 3
           minimum: 1
-        include_auto_renewed:
+        update_existing_contracts:
           type: boolean
+          default: false
       required:
       - end_at
       - growing_period_id
@@ -21379,6 +21373,8 @@ components:
           nullable: true
         include_auto_renewed:
           type: boolean
+        update_existing_contracts:
+          type: boolean
         auto_renewed_per_year:
           type: string
         auto_renewed:
@@ -21402,7 +21398,7 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
-        locked_average_bid_offset:
+        locked_average_bid_rounding:
           type: string
         standard_prices_aligned:
           type: boolean
@@ -21440,7 +21436,7 @@ components:
       - growing_period_id
       - include_auto_renewed
       - levels
-      - locked_average_bid_offset
+      - locked_average_bid_rounding
       - locked_bid_range_position
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
@@ -21456,6 +21452,7 @@ components:
       - target_per_year
       - totals
       - unconfirmed_bid_count
+      - update_existing_contracts
     RoundStatsBid:
       type: object
       properties:

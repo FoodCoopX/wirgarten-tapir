@@ -11,6 +11,7 @@ from tapir.bidding_round.services.bidding_round_stats_service import (
 from tapir.bidding_round.services.bidding_round_subscription_price_service import (
     BiddingRoundSubscriptionPriceService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -197,6 +198,11 @@ class NonBidderContributionService:
         if contract_monthly_total + current_contribution >= target_monthly_total:
             return None
 
+        contribution = target_monthly_total - contract_monthly_total
+        if contribution > 0:
+            contribution = PriceRoundingService.round_up(
+                contribution, PriceRoundingService.get_step(bidding_round)
+            )
         return MemberSolidarityContributionService.assign_contribution_to_member(
             member=member,
             change_date=reference_date,

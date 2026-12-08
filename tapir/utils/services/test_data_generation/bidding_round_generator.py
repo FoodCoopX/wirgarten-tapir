@@ -138,6 +138,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
             bid_levels=2,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(bid_range_round, cache=cache)
@@ -184,6 +185,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
             bid_levels=2,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(empty_bid_range_round, cache=cache)
@@ -200,6 +202,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
             bid_levels=3,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(levels_round, cache=cache)
@@ -219,6 +222,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
             bid_levels=1,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(bidding_round, cache=cache)

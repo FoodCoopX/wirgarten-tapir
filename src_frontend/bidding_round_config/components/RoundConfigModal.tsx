@@ -1,9 +1,11 @@
 import React from "react";
-import { Col, Form, Modal, Row } from "react-bootstrap";
+import { Alert, Col, Form, Modal, Row } from "react-bootstrap";
 
 import { GrowingPeriodOption } from "../../api-client/models/GrowingPeriodOption.ts";
 import { ProductTypeOption } from "../../api-client/models/ProductTypeOption.ts";
+import { UPDATE_EXISTING_CONTRACTS_HELP_TEXT } from "../../bidding_round/utils/statusHelpTexts.ts";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { PriceDraft, RoundFormState } from "../types.ts";
 import RoundPricesTable from "./RoundPricesTable.tsx";
 
@@ -46,6 +48,7 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
     !form.growingPeriodId ||
     !form.productTypeId ||
     (editing && !form.startAt) ||
+    !form.updateExistingContracts ||
     hasInvalidSize;
 
   return (
@@ -180,31 +183,37 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
           </Col>
         </Row>
         <Row className={"g-3"}>
-          <Col md={4}>
-            <Form.Group>
-              <Form.Check
-                type={"checkbox"}
-                label={"Auto-Verlängerte einbeziehen"}
-                checked={form.includeAutoRenewed}
-                disabled={!canEditProductType}
-                onChange={(event) =>
-                  onFormChange("includeAutoRenewed", event.target.checked)
-                }
-              />
-            </Form.Group>
-          </Col>
           <Col md={12}>
-            <Form.Group>
-              <Form.Label>Kommentar</Form.Label>
-              <Form.Control
-                as={"textarea"}
-                rows={2}
-                value={form.comment}
-                onChange={(event) =>
-                  onFormChange("comment", event.target.value)
+            <Alert variant={"warning"} className={"mb-0"}>
+              <div className={"fw-bold mb-1"}>
+                {"Existierende Verträge aktualisieren"}
+              </div>
+              <div className={"mb-2"}>
+                {
+                  "Diese Freigabe ist Pflicht. Beim Erzeugen der Verträge werden bestehende und automatisch verlängerte Verträge auf das Durchschnittsgebot gesetzt. Prüfe vorher, ob die Vertragsbedingungen das erlauben."
                 }
-              />
-            </Form.Group>
+              </div>
+              <div className={"d-flex align-items-start gap-2"}>
+                <Form.Check
+                  type={"switch"}
+                  id={"update-existing-contracts-switch"}
+                  label={
+                    "Existierende Verträge für die Vertragsperiode auf das Durchschnittsgebot aktualisieren (Pflicht)"
+                  }
+                  checked={form.updateExistingContracts}
+                  onChange={(event) =>
+                    onFormChange(
+                      "updateExistingContracts",
+                      event.target.checked,
+                    )
+                  }
+                />
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  text={UPDATE_EXISTING_CONTRACTS_HELP_TEXT}
+                />
+              </div>
+            </Alert>
           </Col>
         </Row>
 
