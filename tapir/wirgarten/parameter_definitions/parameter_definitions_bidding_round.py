@@ -98,7 +98,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="In der Beitragsrunde bestimmst du selbst, wie viel dein Ernteanteil kostet. Mit deinem Beitrag finanzierst du die Saison und sorgst dafür, dass die Solidarität in unserer Gemeinschaft wächst.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=24,
-            meta=ParameterMeta(textarea=True, show_only_when=cls._show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -113,7 +115,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value='Die aktuelle Beitragsrunde ist beendet. Du kannst jederzeit Mitglied werden – über unseren <a href="/bestell_wizard/bestell_wizard_mobile">Bestell-Wizard</a> gelangst du direkt zur Anmeldung. Wir freuen uns auf dich!',
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=23,
-            meta=ParameterMeta(textarea=True, show_only_when=cls._show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -139,7 +143,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Melde dich an, um dein Gebot abzugeben oder zu ändern.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=21,
-            meta=ParameterMeta(textarea=True, show_only_when=cls._show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -218,7 +224,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Du gibst einen Betrag an: So viel möchtest du pro Monat für deinen Ernteanteil zahlen. Der Betrag gilt für die ganze Saison.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=15,
-            meta=ParameterMeta(textarea=True, show_only_when=cls._show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
@@ -231,7 +239,9 @@ class ParameterDefinitionsBiddingRound:
             initial_value="Du gibst zwei Beträge an: Grün ist dein Wunsch, Rot ist deine Schmerzgrenze. Der tatsächliche Betrag wird gleichmäßig zwischen beiden ermittelt. Je höher die Deckung, desto näher liegt er an Rot.",
             category=ParameterCategory.BIDDING_ROUND,
             order_priority=14,
-            meta=ParameterMeta(textarea=True, show_only_when=cls._show_only_when_enabled),
+            meta=ParameterMeta(
+                textarea=True, show_only_when=cls._show_only_when_enabled
+            ),
         )
 
         importer.parameter_definition(
