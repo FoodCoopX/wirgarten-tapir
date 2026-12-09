@@ -434,7 +434,7 @@ class ParameterDefinitionsBiddingRound:
             order_priority=0,
             meta=ParameterMeta(
                 warning=BIDDING_ROUND_NO_CAPACITY_CHECK_WARNING,
-                show_only_when=_show_only_when_enabled,
+                show_only_when=cls._show_only_when_enabled,
             ),
         )
 
@@ -450,6 +450,6 @@ class ParameterDefinitionsBiddingRound:
             order_priority=-1,
             meta=ParameterMeta(
                 warning=BIDDING_ROUND_NO_CAPACITY_CHECK_WARNING,
-                show_only_when=_show_only_when_enabled,
+                show_only_when=cls._show_only_when_enabled,
             ),
         )
