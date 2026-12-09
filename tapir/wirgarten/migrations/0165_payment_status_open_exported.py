@@ -17,7 +17,7 @@ def to_old_vocabulary(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wirgarten", "0164_pickuplocation_hidden_in_bestell_wizard"),
+        ("wirgarten", "0164_merge_20261201_1652"),
     ]
 
     operations = [
