@@ -138,7 +138,8 @@ class TestInvoicePdfTemplate(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteile, 01.01.2026 – 31.01.2026",
+            product_name="Ernteanteile",
+            period_text="01.01.2026 – 31.01.2026",
             quantity=Decimal("1.00"),
             unit_price_net=sign * Decimal("100.00"),
             tax_rate=tax_rate,

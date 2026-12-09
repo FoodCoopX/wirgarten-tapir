@@ -1075,7 +1075,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         InvoiceItem.objects.create(
             invoice=invoice,
             member_credit=documented,
-            description="Storno",
+            product_name="Storno",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("-10.00"),
             tax_rate=Decimal("0.00"),

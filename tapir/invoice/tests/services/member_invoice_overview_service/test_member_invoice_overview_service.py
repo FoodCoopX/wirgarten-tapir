@@ -89,7 +89,7 @@ class TestMemberInvoiceOverviewService(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteile",
+            product_name="Ernteanteile",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),
             tax_rate=Decimal("7.00"),

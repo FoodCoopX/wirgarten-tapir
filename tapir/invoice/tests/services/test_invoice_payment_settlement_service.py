@@ -58,7 +58,7 @@ class TestInvoicePaymentSettlementService(TapirIntegrationTest):
         return InvoiceItem.objects.create(
             invoice=invoice,
             payment=payment,
-            description="Ernteanteil",
+            product_name="Ernteanteil",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal(amount),
             tax_rate=Decimal("0.00"),
