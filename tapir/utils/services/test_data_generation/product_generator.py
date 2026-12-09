@@ -140,8 +140,7 @@ class ProductGenerator:
                 cls.generate_products_verein(product_type_ernteanteile=ernteanteile)
             case Organization.VIERLANDE:
                 VierlandeGenerator.generate_products(
-                    product_generator=cls,
-                    product_type_ernteanteile=ernteanteile,
+                    product_generator=cls, product_type_ernteanteile=ernteanteile
                 )
             case Organization.L2G:
                 cls.generate_products_l2g(product_type_ernteanteile=ernteanteile)
@@ -513,8 +512,17 @@ class ProductGenerator:
             min_coop_shares=0,
         )
 
+    REALISTIC_CAPACITIES_BY_PRODUCT_TYPE_NAME = {
+        HARVEST_SHARE_PRODUCT_TYPE_NAME: 230,
+    }
+
     @classmethod
-    def generate_product_capacities(cls):
+    def generate_product_capacities(cls, organization: Organization):
+        capacities_by_product_type = (
+            cls.REALISTIC_CAPACITIES_BY_PRODUCT_TYPE_NAME
+            if organization == Organization.VIERLANDE
+            else {}
+        )
         capacities = []
         for growing_period in GrowingPeriod.objects.all():
             for product_type in ProductType.objects.all():
@@ -522,7 +530,9 @@ class ProductGenerator:
                     ProductCapacity(
                         product_type=product_type,
                         period=growing_period,
-                        capacity=1000,
+                        capacity=capacities_by_product_type.get(
+                            product_type.name, 1000
+                        ),
                     )
                 )
         ProductCapacity.objects.bulk_create(capacities)
@@ -530,9 +540,7 @@ class ProductGenerator:
     @classmethod
     def generate_product_data(cls, organization: Organization):
         cls.generate_products(organization)
-        cls.generate_product_capacities()
-        if organization is Organization.VIERLANDE:
-            VierlandeGenerator.update_product_capacities()
+        cls.generate_product_capacities(organization)
 
     @classmethod
     def update_harvest_share_capacities(cls, organization: Organization):

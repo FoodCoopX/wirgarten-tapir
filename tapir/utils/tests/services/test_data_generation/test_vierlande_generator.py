@@ -18,7 +18,6 @@ from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
 from tapir.wirgarten.models import (
-    GrowingPeriod,
     Member,
     MemberPickupLocation,
     PickupLocation,
@@ -34,7 +33,6 @@ from tapir.wirgarten.tests.factories import (
     ProductTypeFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
-from tapir.wirgarten.utils import get_today
 
 SMALL_VARIANTS = [
     {
@@ -56,6 +54,7 @@ SMALL_VARIANTS = [
 ]
 SMALL_TOTAL_MEMBER_COUNT = 40
 SMALL_SHARE_MEMBER_COUNT = sum(variant["count"] for variant in SMALL_VARIANTS)
+NUMBER_OF_GROWING_PERIODS = 3
 
 
 @override_settings(MAILING_LISTS_ENABLED=False)
@@ -129,12 +128,9 @@ class TestVierlandeGenerator(TapirIntegrationTest):
             ).exists()
         )
 
-        current_period = GrowingPeriod.objects.get(
-            start_date__lte=get_today(cache={}), end_date__gte=get_today(cache={})
-        )
         self.assertEqual(
-            SMALL_SHARE_MEMBER_COUNT,
-            Subscription.objects.filter(period=current_period).count(),
+            SMALL_SHARE_MEMBER_COUNT * NUMBER_OF_GROWING_PERIODS,
+            Subscription.objects.count(),
         )
         self.assertEqual(SMALL_SHARE_MEMBER_COUNT, MemberPickupLocation.objects.count())
 

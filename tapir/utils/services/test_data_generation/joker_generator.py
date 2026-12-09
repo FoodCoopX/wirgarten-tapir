@@ -16,6 +16,9 @@ class JokerGenerator:
             return
 
         cache = {}
+        payment_start_date = get_parameter_value(
+            key=ParameterKeys.PAYMENT_START_DATE, cache=cache
+        )
         for growing_period in GrowingPeriod.objects.filter(
             start_date__lte=get_today(cache=cache)
         ):
@@ -31,6 +34,11 @@ class JokerGenerator:
                 start_date = subscriptions[0].start_date
                 subscriptions.sort(key=lambda subscription: subscription.end_date)
                 end_date = subscriptions[-1].end_date
+                # A joker before the payment start has no invoice that its credit could reference,
+                # so its payout would exist without a credit note. The demo only uses billable dates.
+                start_date = max(start_date, payment_start_date)
+                if start_date > end_date:
+                    continue
                 nb_jokers = random.randint(0, growing_period.max_jokers_per_member)
                 for _ in range(nb_jokers):
                     random_date = start_date + datetime.timedelta(

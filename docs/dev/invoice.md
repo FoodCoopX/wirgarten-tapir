@@ -1,0 +1,427 @@
+# Invoices (Rechnungen)
+
+The invoice feature turns the payments that already exist into invoices, renders them as PDF/A-3b
+with embedded ZUGFeRD/Factur-X data, mails them to the members and gives the administration a list
+to work with. Everything sits behind the parameter `wirgarten.invoice.enabled`: while it is off, the
+pages and endpoints answer 404 and no invoices are generated.
+
+German is the language of everything a member or an administrator sees (templates, parameters,
+mails). Code, comments and this document are English, like the rest of the repository.
+
+## Overview
+
+The diagram follows one document through the feature: stored payments and credits become invoices
+or credit notes, those are rendered as plain PDF and ZUGFeRD, and the documents reach the member
+area, the mail and the administration. The times are the nightly order from the beat schedule (the
+payout repair runs at 04:45); on the first of a month the invoice run also processes the previous day.
+
+```mermaid
+flowchart LR
+    subgraph inputs["Stored data"]
+        direction TB
+        payments["Payments<br/>created at 23:59"]
+        credits["Member credits<br/>joker at 04:00,<br/>overpayment, pickup refund, admin"]
+        payouts["Payout payments<br/>negative Auszahlung<br/>missing ones repaired at 04:45"]
+        credits --> payouts
+    end
+
+    subgraph generation["Invoice generation at 05:10"]
+        direction TB
+        builder["InvoiceBuilder<br/>snapshot of the stored payments"]
+        numbers["InvoiceNumberService<br/>number pattern<br/>counter per year and document type"]
+        invoice["Invoice<br/>document_type=invoice"]
+        credit_note["Credit note<br/>document_type=credit_note<br/>references the corrected invoice"]
+        builder --> numbers
+        builder --> invoice
+        builder --> credit_note
+        credit_note -.->|BT-25| invoice
+    end
+
+    subgraph documents["Documents"]
+        direction TB
+        items["InvoiceItem<br/>snapshot of description, quantity,<br/>unit price, tax rate and amounts"]
+        pdf["Plain PDF"]
+        zugferd["ZUGFeRD PDF/A-3b<br/>factur-x.xml and XMP"]
+        invoice --> items
+        credit_note --> items
+        invoice --> pdf
+        invoice --> zugferd
+        credit_note --> pdf
+        credit_note --> zugferd
+    end
+
+    subgraph access["Access"]
+        direction TB
+        mail["Mail at 07:00<br/>signed download link, 30 days"]
+        member["Member area<br/>/invoices/ and member detail card"]
+        admin["Admin list<br/>/invoices/admin/<br/>send, recreate, cancel, delete, export"]
+        control["Payment control<br/>/invoices/admin/reconciliation/"]
+    end
+
+    subgraph sepa["SEPA export at 05:00"]
+        direction TB
+        sepa_xml["pain.008.001.08 direct debits<br/>pain.001.001.09 credit transfers"]
+    end
+
+    flag["INVOICE_ENABLED"]
+    reconciliation_flag["INVOICE_RECONCILIATION_ENABLED"]
+    settings["E-invoice settings<br/>VAT id, bank details, addresses"]
+
+    payments --> builder
+    payouts --> builder
+    credits --> builder
+    flag -.-> builder
+    flag -.-> mail
+    flag -.-> member
+    flag -.-> admin
+    flag -.-> control
+    reconciliation_flag -.-> control
+    settings -.-> zugferd
+
+    invoice --> mail
+    credit_note --> mail
+    invoice --> member
+    credit_note --> member
+    invoice --> admin
+    credit_note --> admin
+    invoice --> control
+    credit_note --> control
+    payments --> control
+    payouts --> control
+    payments --> sepa_xml
+    payouts --> sepa_xml
+```
+
+The diagram does not show a separate cancellation node: a cancelled document stays in the same
+tables and views with `status=cancelled`, and a cancellation credit note is a regular credit note
+that references the cancelled invoice.
+
+## Where the code lives
+
+| Piece | Path |
+|---|---|
+| Models, parameters | `tapir/invoice/models.py`, `tapir/invoice/config.py` |
+| Numbering | `tapir/invoice/services/invoice_number_service.py` |
+| Building invoices from payments | `tapir/invoice/services/invoice_builder.py` |
+| Settings an e-invoice needs | `tapir/invoice/services/invoice_settings_validator.py` |
+| PDF + ZUGFeRD | `tapir/invoice/services/invoice_pdf_renderer.py`, `zugferd_metadata_builder.py` |
+| The "Rechnungen" card (incl. previews) | `tapir/invoice/services/member_invoice_overview_service.py` |
+| Mail | `tapir/invoice/services/invoice_mail_sender.py`, `invoice_mail_token_builder.py` |
+| Download token | `tapir/invoice/services/invoice_download_token_service.py` |
+| Cron | `tapir/invoice/tasks.py` + `CELERY_BEAT_SCHEDULE` in `tapir/settings/deployment.py` |
+| Pages, API, actions | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**` |
+| Batch command | `tapir/invoice/management/commands/invoices.py` |
+| Cancelling and cancellation credit notes | `tapir/invoice/services/invoice_cancellation_service.py` |
+| Payout repair | `tapir/payments/services/credit_payout_repair_service.py`, `management/commands/repair_credit_payouts.py`, `tapir/payments/tasks.py` |
+| SEPA payment export | `tapir/payments/services/pain_008_xml_string_generator.py`, `pain_001_xml_string_generator.py` |
+| Validation against a real validator | `docker/mustang/**`, `tapir/invoice/tests/validation/**` |
+
+## Data model
+
+```mermaid
+erDiagram
+    Member ||--o{ Invoice : "has (PROTECT)"
+    Invoice ||--o{ InvoiceItem : "contains"
+    Invoice ||--o| ExportedFile : "pdf_file"
+    Invoice ||--o| ExportedFile : "zugferd_file"
+    Invoice }|..|| InvoiceNumberSequence : "counter and pattern via InvoiceNumberService"
+    Payment }o--|| Member : "read-only source"
+```
+
+`InvoiceNumberSequence` is a plain counter, not a foreign key of `Invoice`: one row per year and
+document type. `InvoiceNumberService` reserves the next counter value and renders `Invoice.number`
+from a pattern, `wirgarten.invoice.number.prefix` for invoices and
+`wirgarten.invoice.credit_note.number.prefix` for credit notes (defaults
+`RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}` and `GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}`). `{YEAR}`, `{MONTH}`
+and `{DAY}` come from the invoice date, `{INVOICE_NUMBER}` is mandatory and padded to
+`INVOICE_NUMBER_ZERO_PAD_LENGTH` digits. The pattern is read when a number is assigned, so a change
+applies to the next number; numbers already stored on a document never change.
+
+`ExportedFile.file` is a `BinaryField`: the PDF bytes are stored as a blob in the database, not as
+a filesystem path. An invoice that has not been rendered yet has both foreign keys `NULL`; the
+first render writes the blob and links it through `pdf_file`/`zugferd_file`.
+
+An invoice freezes what it was built from: description, quantity, unit price, tax rate and amounts
+live in `InvoiceItem`, so a later payment rebuild cannot change an issued invoice. `Invoice.member`
+is `PROTECT` on purpose - deleting a member with invoices fails, and the deletion commands remove the
+invoices first.
+
+### Quantity and unit price
+
+`InvoiceItem.quantity` is the number of months a recurring position bills: the months the payment
+range covers, a partially covered month counting by its days (half a February is 0,5). Product
+contracts and the solidarity contribution are billed that way; one-off positions (coop shares, the
+association membership fee, the delivery charge, credits) keep 1. The shares of a product type are
+not part of the quantity - they live in the unit price: two shares over six months read as
+`6 × 33,33 €`.
+
+The unit price is derived from the amount (`amount_net / quantity`), never the other way around, so
+the quantity can never change what an invoice bills. The unit price is rounded to two places, which
+means `quantity × unit_price` can differ from the line total by a few cents. In the e-invoice the
+position carries `unitCode="MON"` for the month-based kinds and `unitCode="C62"` for everything
+else; `invoice_item_quantity.MONTH_BASED_ITEM_KINDS` is the single place that decides which is
+which.
+
+The quantity is a snapshot like the description: invoices built before this rule keep their 1, and
+rebuilding payments does not change an existing invoice. "Neu erstellen" only re-renders the PDF.
+
+## Generation and dispatch
+
+Invoices are built **from stored payments**, never from a payment that only exists in memory. That is
+why there is no lead time before the billed period: `create_payments_for_this_month` runs at 23:59;
+the joker credits are created at 04:00 and the payout repair at 04:45 creates the payout of a credit
+that is missing one. The payment export at 05:00 creates any payments that are still missing.
+`generate_invoices_for_today` runs at 05:10, after those tasks, and the mails go out at 07:00. On the
+first of a month the same run also processes the previous day, so a credit created after the last
+regular run of the old month still gets its credit note.
+
+```mermaid
+sequenceDiagram
+    participant Beat as Celery Beat
+    participant Pay as create_payments_for_this_month
+    participant Joker as create_credits_for_jokers
+    participant Repair as repair_missing_credit_payouts
+    participant Export as export_payments_for_this_month
+    participant Inv as generate_invoices_for_today
+    participant Mail as send_invoice_mails_for_today
+    Beat->>Pay: 23:59, payments of the month
+    Beat->>Joker: 04:00, joker credits and payouts
+    Beat->>Repair: 04:45, payouts for credits without one
+    Beat->>Export: 05:00, create missing payments, then export
+    Beat->>Inv: 05:10, invoices from payments and credits
+    Inv->>Inv: skip existing periods (unique member + period + purpose)
+    Inv->>Inv: render the PDFs of the new documents
+    Beat->>Mail: 07:00, mails the unsent invoices of started periods
+    Mail->>Mail: set sent_at, status=sent (a second run is a no-op)
+```
+
+Every step is idempotent: a second run creates no second invoice and sends no second mail.
+
+The 05:10 cron renders the PDFs of the newly created documents. The download is a lazy fallback:
+when a document has no file (tests, demo data, a manual creation, a failed render), the first
+access renders it. A second run renders no second document.
+
+`InvoicePdfRenderer.render_invoice` stores the bytes in `ExportedFile.file` (a `BinaryField`) and
+links the rows through `Invoice.pdf_file`/`Invoice.zugferd_file`; that is the only place where the
+documents are written to the database. The cron does it for new documents; a download does it
+lazily when a file is missing.
+
+An invoice is dated the **start of the period it bills** (`InvoiceBuilder.get_invoice_date`): the
+period start even when the run happens later in the same period, and today while the period has not
+started yet. A backfill (`invoices create --reference-date …`) and the demo data build past periods
+and therefore produce historical invoices with historical dates. The payment term
+(`INVOICE_PAYMENT_TERM_DAYS`) is added to that date, so for historical periods the due date is
+historical too, and the number takes its year, month and day from that invoice date.
+
+The seven-day mail retry window stays. A regular invoice is measured by its invoice date; a regular
+credit note by its period end, because it carries the start of the corrected period as its invoice
+date and can be generated later in that month. A cancellation credit note is dated the day of the
+cancellation (its period is the period of the cancelled invoice, which may lie months back), so its
+window follows that date. A late credit note is still mailed; a historical backfill is not; a
+cancelled document is never mailed.
+
+## Numbering
+
+`InvoiceNumberService` gives every document its number. The pattern is a parameter, the counter
+lives in `InvoiceNumberSequence`:
+
+| Parameter | Meaning |
+|---|---|
+| `wirgarten.invoice.number.prefix` | Pattern for invoices, default `RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}` |
+| `wirgarten.invoice.credit_note.number.prefix` | Pattern for credit notes, default `GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}` |
+| `wirgarten.invoice.number.zero_pad_length` | Digits of `{INVOICE_NUMBER}`, default 4 |
+| `wirgarten.invoice.number.start_value` | First counter value of a new sequence, default 1 |
+| `wirgarten.invoice.number.reset_yearly` | Restart at the start value each year, default on |
+
+Tokens: `{YEAR}` (four digits), `{MONTH}` (two), `{DAY}` (two) and `{INVOICE_NUMBER}`, which is
+mandatory - a pattern without it would repeat numbers. `{MONTH}` is only rendered: the counter keeps
+running over the year, so the numbers stay unique even though they look monthly. The pattern and the
+padding are read for each assigned number, so changing them affects the next number; numbers already
+stored on a document keep their value. With `reset_yearly` on, the pattern must contain `{YEAR}`,
+otherwise the first invoice of the new year collides with the previous year (the unique constraint
+on `Invoice.number` rejects it).
+
+## Access
+
+Three paths, one authorisation each:
+
+```mermaid
+flowchart LR
+    A[Member area\n/invoices/] -->|logged in user| B[own invoices only]
+    C[Admin view\n/invoices/admin/] -->|payments.view| D[invoices and credit notes, status, filters, actions]
+    E[Mail link\n/invoices/t/&lt;token&gt;] -->|signed token, 30 days| F[one invoice, no login]
+```
+
+The admin actions (send, recreate, cancel, delete) need `payments.manage`. An expired or manipulated token
+does not deliver a PDF but a page that points to the member area. `invoice_preview` renders inline
+(so a click opens the PDF), `invoice_download` as an attachment; both allow the invoice's own member
+and the invoice admins.
+
+The admin list is called "Rechnungen & Gutschriften": it holds both document types and shows
+their document status and send date next to the invoice date (Erstellt/Versendet/Storniert). The
+status filter offers created, sent and cancelled; draft is an internal intermediate state and not
+offered. "Stornieren" sets the status and optionally creates the cancellation credit note;
+"Löschen" only works for a draft or created document without a credit note - a sent or already
+cancelled document is cancelled instead (the endpoint answers 409 with `invoice_sent`,
+`invoice_cancelled` or `invoice_has_credit_note`).
+
+The member detail page shows one card "Rechnungen" while the feature is on (the payments card of
+the member profile is hidden then). This also holds for an invoice admin: with invoicing active the
+admin gets the invoice card, not the payments card; the two cards are mutually exclusive. The card
+contains the invoices of the current and the next growing period, and the ones that are still to
+come as "VORSCHAU" rows. Those rows are not stored invoices -
+`MemberInvoiceOverviewService` builds their positions from the payments `MonthPaymentBuilder`
+estimates for the coming months (the same in-memory mechanism the future payments card uses) and
+`InvoicePotentialPreviewView` renders them inline with a "VORSCHAU" mark across the page. The
+invoices of the older growing periods are folded out below (details/summary).
+
+The cron renders the documents; every download path delivers the **ZUGFeRD** document:
+`build_pdf_response` (member area, mail token, inline preview) prefers `zugferd_file` and renders
+it on first access when it is missing (`with_zugferd=True`); only when the mandatory settings for
+the e-invoice are missing (no VAT id, no SEPA mandate reference, …) no ZUGFeRD file can be built and
+the plain PDF is delivered. The month ZIP also prefers `zugferd_file` but does not render: it
+contains only documents that already have a file.
+
+`/invoices/admin/reconciliation/` (`payments.view`, sidebar entry "Zahlungskontrolle") is the
+reconciliation table: one row per member with the invoiced amount (invoices plus credit notes) next
+to the debited amount (direct debits minus credit payouts), the difference and a mismatch flag,
+filterable by growing period and reducible to the rows with a difference. The page and its sidebar
+entry are optional: the parameter "Zahlungskontrolle aktivieren"
+(`INVOICE_RECONCILIATION_ENABLED`) is off by default and on in the integration tests.
+`InvoiceReconciliationService` documents the rule and its intentional exceptions; the table is a
+diagnosis aid for the test data and the builders, not a legal report.
+
+## Cancelling invoices
+
+A document with status `sent`, with status `cancelled` or with a credit note cannot be deleted; the
+endpoint answers 409 with `invoice_sent`, `invoice_cancelled` or `invoice_has_credit_note`. A sent
+document is cancelled instead: the status becomes
+`cancelled`, `sent_at` stays as it was and the document stays visible in the admin list, the member
+card, the API and every download. A cancelled document is never mailed.
+
+Cancelling offers a cancellation credit note; the admin has to confirm it, and an existing credit
+note prevents a second one. The credit note reverses every position of the original invoice
+(`unit_price_net`, `amount_net` and `amount_gross` negated, quantity, kind and tax rate unchanged),
+references the original invoice, gets its own number and is dated the day of the cancellation. It
+creates neither a `MemberCredit` nor a payout, so it does not enter the SEPA export. It is not
+mailed automatically; the admin sends it with the regular send action while it is inside the
+seven-day window.
+
+The batch command mirrors the two paths:
+
+```bash
+make manage ARGS="invoices delete --reference-date 2026-01-01 --dry-run"
+make manage ARGS="invoices cancel --reference-date 2026-01-01 --create-credit-note"
+```
+
+`invoices delete` refuses sent documents and documents with a credit note; `invoices cancel` sets
+the status and optionally creates the credit note. The hard delete of `InvoiceDeletionService` is
+reserved for the data reset, which removes the credit notes first.
+
+## Credits and payouts
+
+A member credit is a tax correction and a refund at the same time. The credit note (GU) is an
+invoice with `document_type=credit_note`, negative positions and the reference to the corrected
+invoice; it stays the tax document. The refund is a **negative `Payment` of type "Auszahlung"**
+dated to the credit's month, and `MemberCredit.payout_payment` links the two. The payout is not a
+tax document: its intended use is configurable and names the payout, not the corrected invoice.
+
+Every credit creates its payout once: joker credits when they can no longer be cancelled,
+overpayment and pickup-location credits when they are created, admin credits immediately. A credit
+that was settled before the payout feature was introduced keeps `payout_payment=NULL` and is not
+paid out a second time. A credit that is neither paid out nor settled (an interrupted run, an
+import) is repaired by `repair_credit_payouts` and by the nightly
+`repair_missing_credit_payouts` task at 04:45; both use `CreditPayoutRepairService` and are
+idempotent. In the reconciliation table the payouts are their own column, so a payout
+never looks like a missing direct debit.
+
+The SEPA payment export writes ISO 20022 XML: direct debits as `pain.008.001.08` and credit
+transfers, including the credit payouts, as `pain.001.001.09`. A payout therefore leaves with the
+regular payment export, not as a separate file.
+
+## E-invoice
+
+The rendered file is a PDF/A-3b with an embedded `factur-x.xml` (UN/CEFACT CrossIndustryInvoice,
+profile EN 16931) and an XMP packet that declares both the PDF/A identification and the Factur-X
+document. Four details cost an iteration with the validator and are easy to get wrong: the CII child
+order (line items before the header agreement, address before the tax registration), empty elements
+(PEPPOL-EN16931-R008 forbids them), **negative positions** (BR-27 forbids a negative Item net price
+(BT-146), and a reduced solidarity contribution produces exactly such a payment - the solidarity
+builder is the one builder with `allow_negative_amounts`; such a position becomes a document level
+allowance (BG-20) with the positive amount, so the line items carry the positive positions, the line
+total is their sum, the allowance total goes into BT-107 and `BT-109 = BT-106 - BT-107` stays the
+same amount), and the **date time namespace**: the preceding invoice date (BT-25) is a
+`qdt:FormattedDateTimeType` and needs `qdt:DateTimeString`, while the issue date, the delivery date
+and the billing period use `udt:DateTimeString`. A credit note is unaffected by the negative-position
+rule: its values are positive after the sign flip, so it stays a pure line document with type 381 -
+but it is the only document that writes BT-25 and therefore the only one that hits the date time
+namespace.
+
+`InvoiceSettingsValidator` collects everything an EN 16931 invoice needs; while something is missing
+the renderer produces **no** ZUGFeRD file (the plain PDF still works) and logs the missing fields.
+Covered and tested per field: VAT id, creditor identifier, site name/street/postcode/city, contact
+e-mail, contact person, and per member address, e-mail and SEPA mandate reference.
+
+The conformance test runs the real validator:
+
+```bash
+docker compose build mustang && docker compose up -d mustang
+INVOICE_VALIDATION=1 make test-app APP=invoice
+```
+
+It renders an invoice and asks Mustang (which embeds veraPDF) to validate it, an invoice with a
+negative position, a credit note (381 plus BT-25) and the negative case: a plain PDF without embedded
+XML must be rejected. Without `INVOICE_VALIDATION` the test skips itself; with the flag set and an
+unreachable container it fails.
+
+## Working with invoices
+
+```bash
+make manage ARGS="invoices list --reference-date 2026-01-15"
+make manage ARGS="invoices create --reference-date 2026-01-01"     # backfill
+make manage ARGS="invoices delete --reference-date 2026-01-01 --dry-run"
+make manage ARGS="invoices cancel --reference-date 2026-01-01 --create-credit-note"
+make manage ARGS="repair_credit_payouts --dry-run"
+```
+
+Sending is not part of the batch command: the admin action "Per E-Mail senden", the send endpoint
+and the 07:00 cron all use `InvoiceMailSender`.
+
+`populate --reset_all` generates demo invoices for **every growing period** the generator created, the
+past ones included; it clears invoices and the number sequence before the members, so the `PROTECT`
+on `Invoice.member` cannot block a reset. Demo invoices have no PDF yet - open one and use
+"Neu erstellen" to render it.
+
+The `invoices create` command and the demo data generator do not render; the cron renders the
+documents of new invoices. A missing file is rendered on first access or with "Neu erstellen".
+
+`populate` also releases a default mail for every **required** transactional trigger
+`EmailConfigurationGenerator`): without a released
+`EmailConfigurationVersion` a trigger is registered in code but has nothing to render, so the
+invoice mail (`invoice_created`) would never leave the instance. With it, the admin send action and
+the 07:00 cron really send the mail.
+
+`populate --reset_all --org=vierlande` generates the Vierlande profile instead: 226 members, three
+harvest share sizes, eleven regular pickup locations (city and Vierlande, half of them with a
+per-delivery surcharge) plus the generated home delivery location, and the two membership types of
+the association. Every share member gets **one
+subscription per growing period** — the three generated seasons — and each season is
+filled up to just below the harvest share capacity (223 of 230 share units). Together with the
+backdated invoice dates that is what makes the demo show invoices for every season and not only for
+the current one.
+
+The test suite runs with `INVOICE_ENABLED` on (`TapirIntegrationTest.setUp`), so the feature is
+exercised by default; a test that needs it off sets the parameter itself.
+
+## Open points
+
+| Topic | State |
+|---|---|
+| Lead time before the period | decided: none, see above |
+| "Minimal PDF" switch, black/white, size options | wired: `kind=minimal` writes one PDF without the e-invoice part with `optimize_images`/`jpeg_quality=60`; a black/white mode is pointless for a text-only template |
+| Invoices that are still to come (previews) | shown on the member page from the estimated payments, marked "VORSCHAU"; normal invoices only for periods that have not ended yet, credit notes also for past periods |
+| VAT treatment of coop shares and memberships | with the tax advisor, fallback is 0 % |
+| Mandate reference, creditor identifier and contact in the mail | provided; electronic addresses and the buyer reference are configurable |
+| XRechnung | not targeted: the documents declare EN 16931, so the XRechnung-only notices stay notices |
+| CSV export column set | still to be agreed with the tax advisor |
+| Dunning (Mahnwesen) | not implemented; the status is reserved |
