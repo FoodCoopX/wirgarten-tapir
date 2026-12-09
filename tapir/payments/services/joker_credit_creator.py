@@ -37,7 +37,11 @@ class JokerCreditCreator:
 
     @classmethod
     def _build_credit_for_joker(
-        cls, joker: Joker, reference_date: datetime.date, cache: dict
+        cls,
+        joker: Joker,
+        reference_date: datetime.date,
+        cache: dict,
+        due_date: datetime.date | None = None,
     ):
         delivery_date = JokerValueService.get_actual_delivery_date(
             member_id=joker.member.id, joker_date=joker.date, cache=cache
@@ -58,7 +62,7 @@ class JokerCreditCreator:
             member=joker.member,
             joker=joker,
             amount=JokerValueService.get_total_value(value_parts),
-            due_date=get_last_day_of_month(reference_date),
+            due_date=due_date or get_last_day_of_month(reference_date),
             purpose=purpose,
             comment=f"Joker eingesetzt für die Abholung/Lieferung am {format_date(delivery_date)}\n"
             f"{JokerValueService.build_explanation(value_parts)}",
