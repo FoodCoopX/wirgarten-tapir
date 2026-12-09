@@ -423,9 +423,8 @@ def _register_triggers():
             "Fällig am": "due_date",
             "Download-Link": "download_link",
         },
-        required=lambda cache: get_parameter_value(
-            key=ParameterKeys.INVOICE_ENABLED, cache=cache
-        ),
+        required=lambda cache: settings.INVOICE_MODULE_ENABLED
+        and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache),
     )
 
 

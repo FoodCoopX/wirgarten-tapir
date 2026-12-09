@@ -300,9 +300,8 @@ DATA_SOURCES = [
         model=Invoice,
         member_lookup="member",
         exclude=frozenset({"pdf_file", "zugferd_file"}),
-        is_enabled=lambda cache: get_parameter_value(
-            key=ParameterKeys.INVOICE_ENABLED, cache=cache
-        ),
+        is_enabled=lambda cache: settings.INVOICE_MODULE_ENABLED
+        and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache),
     ),
     DataSource(
         key="invoice_items",
@@ -312,9 +311,8 @@ DATA_SOURCES = [
         model=InvoiceItem,
         member_lookup="invoice__member",
         exclude=frozenset({"invoice"}),
-        is_enabled=lambda cache: get_parameter_value(
-            key=ParameterKeys.INVOICE_ENABLED, cache=cache
-        ),
+        is_enabled=lambda cache: settings.INVOICE_MODULE_ENABLED
+        and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache),
     ),
 ]
 

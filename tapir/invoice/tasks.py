@@ -47,7 +47,9 @@ def generate_invoices_for_today(
     if reference_date is None:
         reference_date = get_today(cache=cache)
 
-    if not get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache):
+    if not settings.INVOICE_MODULE_ENABLED or not get_parameter_value(
+        key=ParameterKeys.INVOICE_ENABLED, cache=cache
+    ):
         return []
 
     reference_dates = [reference_date]
@@ -77,7 +79,9 @@ def send_invoice_mails_for_today(
     if reference_date is None:
         reference_date = get_today(cache=cache)
 
-    if not get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache):
+    if not settings.INVOICE_MODULE_ENABLED or not get_parameter_value(
+        key=ParameterKeys.INVOICE_ENABLED, cache=cache
+    ):
         return []
 
     return InvoiceMailSender.send_unsent_invoices_until(
