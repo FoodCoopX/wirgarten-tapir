@@ -33,6 +33,9 @@ class TapirFactoryMixin:
 
 
 @override_settings(
+    # The invoice module is an env-only kill switch around the whole feature; tests exercise the
+    # feature itself, so they enable the module and leave INVOICE_ENABLED as the product switch.
+    INVOICE_MODULE_ENABLED=True,
     # This disables the ViteManifestStaticFilesStorage from the settings: with the manifest storage, collectstatic must be run before tests can work
     STORAGES={
         **settings.STORAGES,
@@ -64,10 +67,16 @@ class TapirIntegrationTest(TapirFactoryMixin, TestCase):
         TapirParameter.objects.filter(key=key).update(value=str(value))
 
     def assertStatusCode(self, response, expected_status_code):
-        self.assertEqual(
-            expected_status_code,
-            response.status_code,
-            f"Unexpected status code, response content : {response.content.decode()}",
+        if response.status_code == expected_status_code:
+            return
+        content = (
+            response.content
+            if hasattr(response, "content")
+            else b"".join(response.streaming_content)
+        )
+        self.fail(
+            f"Unexpected status code {response.status_code}, expected "
+            f"{expected_status_code}, response content: {content.decode()}"
         )
 
     def assert_order_confirmed(self, response_content: dict):

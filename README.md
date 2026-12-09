@@ -95,6 +95,14 @@ The baking-plan solver needs `ortools`, the optional `bakery` extra in
 `pyproject.toml`. The Docker image installs it (`poetry install --extras bakery`); without it the solver endpoints
 answer 503.
 
+### Rechnungen (invoices)
+
+The invoice module is off by default and is switched on by setting both
+`INVOICE_MODULE_ENABLED` and the `INVOICE_ENABLED` parameter. `INVOICE_MODULE_ENABLED` is the
+temporary environment-level kill switch around the whole feature: while it is off, every invoice
+endpoint answers 404, the invoice configuration is hidden, and the cron tasks do nothing.
+`INVOICE_ENABLED` stays as the feature's own switch.
+
 ## Tests
 
 Tests are run with `pytest`, inside the `web` container:

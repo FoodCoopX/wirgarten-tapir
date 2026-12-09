@@ -1,3 +1,4 @@
+from django.test import override_settings
 from django.urls import reverse
 
 from tapir.invoice.tests.views.base import InvoiceViewsTestBase
@@ -14,6 +15,21 @@ class TestInvoiceFeatureFlag(InvoiceViewsTestBase):
         self.invoice = self.build_invoice(member=self.member)
 
     def test_everyInvoiceEndpoint_featureFlagOff_returns404(self):
+        urls = [
+            reverse("invoice:invoice_admin_list"),
+            reverse("invoice:invoice_download", args=[self.invoice.id]),
+            reverse("invoice:invoice_preview", args=[self.invoice.id]),
+            reverse("invoice:invoice_export_csv"),
+            reverse("invoice:invoice_month_zip"),
+        ]
+
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertStatusCode(self.client.get(url), 404)
+
+    @override_settings(INVOICE_MODULE_ENABLED=False)
+    def test_everyInvoiceEndpoint_moduleDisabled_returns404EvenIfParameterIsOn(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
         urls = [
             reverse("invoice:invoice_admin_list"),
             reverse("invoice:invoice_download", args=[self.invoice.id]),
