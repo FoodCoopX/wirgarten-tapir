@@ -9,10 +9,11 @@ import csv
 import datetime
 import io
 import zipfile
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
 from django.views.generic import TemplateView, View
@@ -22,9 +23,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.invoice.models import Invoice
+from tapir.invoice.models import Invoice, InvoiceDeletedLogEntry
 from tapir.invoice.serializers import InvoiceSerializer
-from tapir.invoice.services.invoice_log_service import InvoiceLogService
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
 from tapir.wirgarten.constants import Permission
 
@@ -38,7 +38,9 @@ class InvoiceFeatureFlagMixin:
 
     def dispatch(self, request, *args, **kwargs):
         self.cache = {}
-        if not get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache):
+        if not settings.INVOICE_MODULE_ENABLED or not get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=self.cache
+        ):
             raise Http404()
         return super().dispatch(request, *args, **kwargs)
 
@@ -125,7 +127,9 @@ class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
 
         invoice = get_object_or_404(Invoice, id=invoice_id)
         with transaction.atomic():
-            InvoiceLogService.log_deleted(invoice=invoice, actor=request.user)
+            InvoiceDeletedLogEntry().populate(
+                model=invoice, user=invoice.member, actor=request.user
+            ).save()
             invoice.delete()
         return Response(status=204)
 
@@ -159,11 +163,12 @@ class InvoiceMonthZipView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View
                     bytes(invoice.pdf_file.file),
                 )
 
-        response = HttpResponse(buffer.getvalue(), content_type="application/zip")
-        response["Content-Disposition"] = (
-            f'attachment; filename="Rechnungen-{year}-{month:02d}.zip"'
+        return FileResponse(
+            io.BytesIO(buffer.getvalue()),
+            as_attachment=True,
+            filename=f"Rechnungen-{year}-{month:02d}.zip",
+            content_type="application/zip",
         )
-        return response
 
 
 class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View):
@@ -208,12 +213,12 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
         return response
 
 
-def build_pdf_response(invoice: Invoice, as_attachment: bool = True) -> HttpResponse:
+def build_pdf_response(invoice: Invoice, as_attachment: bool = True) -> FileResponse:
     if invoice.pdf_file is None:
         raise Http404("The invoice has no PDF yet.")
-    response = HttpResponse(bytes(invoice.pdf_file.file), content_type=PDF_CONTENT_TYPE)
-    disposition = "attachment" if as_attachment else "inline"
-    response["Content-Disposition"] = (
-        f'{disposition}; filename="Rechnung-{invoice.number or invoice.id}.pdf"'
+    return FileResponse(
+        io.BytesIO(bytes(invoice.pdf_file.file)),
+        as_attachment=as_attachment,
+        filename=f"Rechnung-{invoice.number or invoice.id}.pdf",
+        content_type=PDF_CONTENT_TYPE,
     )
-    return response

@@ -14,13 +14,13 @@ Examples
 
 import datetime
 
+from django.conf import settings
 from django.core.management import BaseCommand, CommandError
 from django.db import transaction
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.invoice.models import Invoice
+from tapir.invoice.models import Invoice, InvoiceDeletedLogEntry
 from tapir.invoice.services.invoice_builder import InvoiceBuilder
-from tapir.invoice.services.invoice_log_service import InvoiceLogService
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import format_currency, get_today
 
@@ -59,6 +59,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        if not settings.INVOICE_MODULE_ENABLED:
+            raise CommandError(
+                "The invoice module is disabled (INVOICE_MODULE_ENABLED)."
+            )
         reference_date = self._get_reference_date(options["reference_date"])
         action = options["action"]
 
@@ -147,7 +151,9 @@ class Command(BaseCommand):
                 return
 
         for invoice in invoices:
-            InvoiceLogService.log_deleted(invoice=invoice)
+            InvoiceDeletedLogEntry().populate(
+                model=invoice, user=invoice.member, actor=None
+            ).save()
         invoices.delete()
         self.stdout.write(f"Deleted {invoice_count} invoices.")
 
