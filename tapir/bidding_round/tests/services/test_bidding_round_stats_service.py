@@ -893,7 +893,9 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
     ):
         bidding_round = BiddingRoundFactory.create()
         product = ProductFactory.create(type=bidding_round.product_type)
-        self._create_product_price(product, bidding_round, size=1)
+        self._create_product_price(
+            product, bidding_round, size=1, price=Decimal("90.00")
+        )
         BiddingRoundProductPriceFactory.create(
             round=bidding_round,
             product=product,
@@ -1043,7 +1045,9 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
     ):
         bidding_round = BiddingRoundFactory.create()
         product = ProductFactory.create(type=bidding_round.product_type)
-        self._create_product_price(product, bidding_round, size=1)
+        self._create_product_price(
+            product, bidding_round, size=1, price=Decimal("80.00")
+        )
         BiddingRoundProductPriceFactory.create(
             round=bidding_round,
             product=product,
@@ -1207,13 +1211,16 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual("0", evaluation_without_auto_renewed["auto_renewed_per_year"])
 
     @staticmethod
-    def _create_product_price(product, bidding_round, size=1):
-        ProductPriceFactory.create(
-            product=product,
-            size=size,
-            valid_from=bidding_round.growing_period.start_date
+    def _create_product_price(product, bidding_round, size=1, price=None):
+        values = {
+            "product": product,
+            "size": size,
+            "valid_from": bidding_round.growing_period.start_date
             - datetime.timedelta(days=1),
-        )
+        }
+        if price is not None:
+            values["price"] = price
+        ProductPriceFactory.create(**values)
 
     @staticmethod
     def _create_subscription(member, product, round, quantity=1):
