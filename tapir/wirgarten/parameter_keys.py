@@ -117,9 +117,7 @@ class ParameterKeys:
     INVOICE_NUMBER_ZERO_PAD_LENGTH = f"{PREFIX}.invoice.number.zero_pad_length"
     INVOICE_NUMBER_START_VALUE = f"{PREFIX}.invoice.number.start_value"
     INVOICE_NUMBER_RESET_YEARLY = f"{PREFIX}.invoice.number.reset_yearly"
-    INVOICE_CREDIT_NOTE_NUMBER_PATTERN = (
-        f"{PREFIX}.invoice.credit_note.number.pattern"
-    )
+    INVOICE_CREDIT_NOTE_NUMBER_PATTERN = f"{PREFIX}.invoice.credit_note.number.pattern"
     INVOICE_PAYMENT_TERM_DAYS = f"{PREFIX}.invoice.payment_term_days"
     INVOICE_PDF_TITLE = f"{PREFIX}.invoice.pdf.title"
     INVOICE_PDF_INTRO_TEXT = f"{PREFIX}.invoice.pdf.intro_text"
