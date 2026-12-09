@@ -494,6 +494,7 @@ class TestContractCreator(TapirIntegrationTest):
             quantity=1,
             start_date=previous_period.start_date,
             end_date=previous_period.end_date,
+            price_override=Decimal("50.00"),
         )
 
         with patch.object(

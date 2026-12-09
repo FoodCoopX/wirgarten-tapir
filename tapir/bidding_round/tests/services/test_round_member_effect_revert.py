@@ -12,6 +12,9 @@ from tapir.bidding_round.models import (
     BiddingRoundMemberRollbackLogEntry,
 )
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
 from tapir.bidding_round.services.contract_creator import ContractCreator
 from tapir.bidding_round.services.round_member_effect_service import (
     MemberRollbackConflict,
@@ -79,6 +82,7 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
         bid.admin_confirmed = get_now(cache={})
         bid.save()
         return bidding_round, bid, product, period
@@ -96,6 +100,7 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             quantity=1,
             start_date=previous_period.start_date,
             end_date=previous_period.end_date,
+            price_override=Decimal("50.00"),
         )
         renewed = SubscriptionFactory.build(
             member=member,
@@ -216,6 +221,7 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             surcharge_on_average=False,
             cache={},
         )
+        BiddingRoundStandardPriceService.align_standard_prices(bidding_round, cache={})
         bid.admin_confirmed = get_now(cache={})
         bid.save()
 
