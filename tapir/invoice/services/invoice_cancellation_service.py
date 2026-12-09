@@ -128,5 +128,3 @@ class InvoiceCancellationService:
             if hasattr(item, field):
                 setattr(cancelled_item, field, getattr(item, field))
         return cancelled_item
-
-

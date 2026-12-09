@@ -114,8 +114,6 @@ class InvoiceNumberService:
         if sequence is not None:
             return sequence
 
-
-
         try:
             with transaction.atomic():
                 return InvoiceNumberSequence.objects.create(

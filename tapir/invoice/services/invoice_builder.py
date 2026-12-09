@@ -588,9 +588,7 @@ class InvoiceBuilder:
             ).values_list("member_id", flat=True)
         )
 
-        return list(
-            Member.objects.filter(id__in=member_ids).order_by("member_no")
-        )
+        return list(Member.objects.filter(id__in=member_ids).order_by("member_no"))
 
     @classmethod
     def _build_items(
