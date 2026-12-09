@@ -1,6 +1,16 @@
 # waiting_list
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [WaitingListChangeConfirmedLogEntry](#waitinglistchangeconfirmedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 1
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -19,3 +29,15 @@ classDiagram
     class WaitingListChangeConfirmedLogEntry
     LogEntry <|-- WaitingListChangeConfirmedLogEntry
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### WaitingListChangeConfirmedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.

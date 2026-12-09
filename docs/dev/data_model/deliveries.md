@@ -1,6 +1,19 @@
 # deliveries
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [CustomCycleScheduledDeliveryWeek](#customcyclescheduleddeliveryweek), [DeliveryDayAdjustment](#deliverydayadjustment), [DeliveryDonation](#deliverydonation), [DeliveryDonationCancelledLogEntry](#deliverydonationcancelledlogentry), [DeliveryDonationUsedLogEntry](#deliverydonationusedlogentry), [Joker](#joker), [JokerCancelledLogEntry](#jokercancelledlogentry), [JokerUsedLogEntry](#jokerusedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 4
+- [wirgarten](wirgarten.md): CASCADE 5
+
+Referenced by:
+
+- [payments](payments.md): PROTECT 1
 
 ## Entity relationship diagram
 
@@ -127,3 +140,79 @@ classDiagram
     LogEntry <|-- JokerUsedLogEntry
     JokerUsedLogEntry "*" --> "0..1" Joker : joker SET_NULL
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### CustomCycleScheduledDeliveryWeek
+
+| Field | References | Kind |
+|---|---|---|
+| product_type | [wirgarten.ProductType](wirgarten.md#producttype) | CASCADE |
+| growing_period | [wirgarten.GrowingPeriod](wirgarten.md#growingperiod) | CASCADE |
+
+Not referenced by other models.
+
+### DeliveryDayAdjustment
+
+| Field | References | Kind |
+|---|---|---|
+| growing_period | [wirgarten.GrowingPeriod](wirgarten.md#growingperiod) | CASCADE |
+
+Not referenced by other models.
+
+### DeliveryDonation
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [DeliveryDonationUsedLogEntry](#deliverydonationusedlogentry) | delivery_donation | SET_NULL |
+
+### DeliveryDonationCancelledLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### DeliveryDonationUsedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+| delivery_donation | [DeliveryDonation](#deliverydonation) | SET_NULL |
+
+Not referenced by other models.
+
+### Joker
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [JokerUsedLogEntry](#jokerusedlogentry) | joker | SET_NULL |
+| [payments.MemberCredit](payments.md#membercredit) | joker | PROTECT |
+
+### JokerCancelledLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### JokerUsedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+| joker | [Joker](#joker) | SET_NULL |
+
+Not referenced by other models.

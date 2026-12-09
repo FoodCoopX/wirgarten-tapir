@@ -1,6 +1,18 @@
 # payments
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [MemberCredit](#membercredit), [MemberCreditCreatedLogEntry](#membercreditcreatedlogentry), [MemberCreditSettledLogEntry](#membercreditsettledlogentry), [MemberPaymentRhythm](#memberpaymentrhythm), [MemberPaymentRhythmChangeLogEntry](#memberpaymentrhythmchangelogentry), [PaymentExportExclusionPeriod](#paymentexportexclusionperiod), [PaymentExportExclusionPeriodCreatedLogEntry](#paymentexportexclusionperiodcreatedlogentry), [PaymentExportExclusionPeriodDeletedLogEntry](#paymentexportexclusionperioddeletedlogentry), [PaymentExportExclusionPeriodUpdatedLogEntry](#paymentexportexclusionperiodupdatedlogentry)
+
+## References between apps
+
+References to:
+
+- [deliveries](deliveries.md): PROTECT 1
+- [log](log.md): inherits 6
+- [wirgarten](wirgarten.md): CASCADE 3, PROTECT 1
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -145,3 +157,81 @@ classDiagram
     LogEntry <|-- PaymentExportExclusionPeriodDeletedLogEntry
     LogEntry <|-- PaymentExportExclusionPeriodUpdatedLogEntry
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### MemberCredit
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+| pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | PROTECT |
+| joker | [deliveries.Joker](deliveries.md#joker) | PROTECT |
+
+Not referenced by other models.
+
+### MemberCreditCreatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### MemberCreditSettledLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### MemberPaymentRhythm
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+
+Not referenced by other models.
+
+### MemberPaymentRhythmChangeLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### PaymentExportExclusionPeriod
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+
+Not referenced by other models.
+
+### PaymentExportExclusionPeriodCreatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### PaymentExportExclusionPeriodDeletedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### PaymentExportExclusionPeriodUpdatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.

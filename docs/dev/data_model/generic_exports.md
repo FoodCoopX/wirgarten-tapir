@@ -1,6 +1,16 @@
 # generic_exports
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [AutomatedCsvExportResult](#automatedcsvexportresult), [AutomatedPdfExportResult](#automatedpdfexportresult), [CsvExport](#csvexport), [PdfExport](#pdfexport)
+
+## References between apps
+
+References to:
+
+- [wirgarten](wirgarten.md): CASCADE 2
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -117,3 +127,41 @@ classDiagram
     AutomatedPdfExportResult "*" --> "1" PdfExport : export_definition CASCADE
     AutomatedPdfExportResult "*" --> "1" ExportedFile : file CASCADE
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### AutomatedCsvExportResult
+
+| Field | References | Kind |
+|---|---|---|
+| export_definition | [CsvExport](#csvexport) | CASCADE |
+| file | [wirgarten.ExportedFile](wirgarten.md#exportedfile) | CASCADE |
+
+Not referenced by other models.
+
+### AutomatedPdfExportResult
+
+| Field | References | Kind |
+|---|---|---|
+| export_definition | [PdfExport](#pdfexport) | CASCADE |
+| file | [wirgarten.ExportedFile](wirgarten.md#exportedfile) | CASCADE |
+
+Not referenced by other models.
+
+### CsvExport
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [AutomatedCsvExportResult](#automatedcsvexportresult) | export_definition | CASCADE |
+
+### PdfExport
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [AutomatedPdfExportResult](#automatedpdfexportresult) | export_definition | CASCADE |

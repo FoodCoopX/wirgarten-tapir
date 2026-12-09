@@ -212,14 +212,37 @@ In addition to the base services, this starts:
 The data model is documented as [Mermaid](https://mermaid.js.org/) diagrams in
 [docs/dev/data_model](docs/dev/data_model/README.md). The overview shows the references between apps, the models
 referenced across apps and the triggers (signal receivers, overridden `save()`/`delete()`, automatic timestamps).
-Each app has its own page with an entity relationship diagram and a class diagram. Relations show their `on_delete`
-behaviour. GitHub renders the diagrams directly.
+Each app has its own page with an entity relationship diagram, a class diagram and one section per model that links
+the models it references and the models that reference it, across apps, so you can click through the relations.
+Relations show their `on_delete` behaviour. GitHub renders the diagrams directly.
 
 If the pages are outdated, re-generate them with:
 
 ```shell
 make manage ARGS="mermaid_model_diagrams"
 ```
+
+The MkDocs documentation (`docs.yml`) shows the pages too, but the readthedocs theme draws the diagrams only as code
+blocks. To render them, for now by hand:
+
+1. Add `pymdown-extensions==13.1.2` to `requirements-docs.txt`.
+2. In `mkdocs.yml`, add the Mermaid fence and load Mermaid:
+
+   ```yaml
+   markdown_extensions:
+     - pymdownx.superfences:
+         custom_fences:
+           - name: mermaid
+             class: mermaid
+             format: !!python/name:pymdownx.superfences.fence_div_format
+
+   extra_javascript:
+     - https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js
+     - javascripts/mermaid-init.js
+   ```
+
+3. Create `docs/javascripts/mermaid-init.js` with `mermaid.initialize({ startOnLoad: true });`.
+4. Check with `mkdocs build --strict` and `mkdocs serve`.
 
 ## The other Tapir
 

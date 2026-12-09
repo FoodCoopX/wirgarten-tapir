@@ -1,6 +1,17 @@
 # solidarity_contribution
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [SolidarityContribution](#solidaritycontribution), [SolidarityContributionChangedLogEntry](#solidaritycontributionchangedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 1
+- [wirgarten](wirgarten.md): CASCADE 1
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -66,3 +77,28 @@ classDiagram
     SolidarityContributionChangedLogEntry "*" --> "0..1" SolidarityContribution : old_contribution SET_NULL
     SolidarityContributionChangedLogEntry "*" --> "0..1" SolidarityContribution : new_contribution SET_NULL
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### SolidarityContribution
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [SolidarityContributionChangedLogEntry](#solidaritycontributionchangedlogentry) | new_contribution | SET_NULL |
+| [SolidarityContributionChangedLogEntry](#solidaritycontributionchangedlogentry) | old_contribution | SET_NULL |
+
+### SolidarityContributionChangedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+| old_contribution | [SolidarityContribution](#solidaritycontribution) | SET_NULL |
+| new_contribution | [SolidarityContribution](#solidaritycontribution) | SET_NULL |
+
+Not referenced by other models.

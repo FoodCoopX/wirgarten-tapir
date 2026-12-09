@@ -1,6 +1,16 @@
 # coop
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [CoopSharesCancelledDuringTrialLogEntry](#coopsharescancelledduringtriallogentry), [CoopSharesCancelledLogEntry](#coopsharescancelledlogentry), [CoopSharesPurchasedLogEntry](#coopsharespurchasedlogentry), [CoopSharesRevokedLogEntry](#coopsharesrevokedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 4
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -53,3 +63,39 @@ classDiagram
     LogEntry <|-- CoopSharesPurchasedLogEntry
     LogEntry <|-- CoopSharesRevokedLogEntry
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### CoopSharesCancelledDuringTrialLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### CoopSharesCancelledLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### CoopSharesPurchasedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### CoopSharesRevokedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.

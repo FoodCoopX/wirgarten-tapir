@@ -1,6 +1,19 @@
 # associations
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [AssociationDepositAgreedLogEntry](#associationdepositagreedlogentry), [AssociationDepositTransaction](#associationdeposittransaction), [AssociationMembership](#associationmembership), [AssociationMembershipCreatedLogEntry](#associationmembershipcreatedlogentry), [AssociationMembershipDeletedLogEntry](#associationmembershipdeletedlogentry), [AssociationMembershipType](#associationmembershiptype), [AssociationMembershipTypePrice](#associationmembershiptypeprice), [AssociationMembershipUpdatedLogEntry](#associationmembershipupdatedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 4
+- [wirgarten](wirgarten.md): CASCADE 2
+
+Referenced by:
+
+- [wirgarten](wirgarten.md): SET_NULL 1
 
 ## Entity relationship diagram
 
@@ -145,3 +158,75 @@ classDiagram
     AssociationMembershipTypePrice "*" --> "1" AssociationMembershipType : type CASCADE
     LogEntry <|-- AssociationMembershipUpdatedLogEntry
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### AssociationDepositAgreedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### AssociationDepositTransaction
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [wirgarten.Payment](wirgarten.md#payment) | association_deposit_transaction | SET_NULL |
+
+### AssociationMembership
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+| type | [AssociationMembershipType](#associationmembershiptype) | PROTECT |
+
+Not referenced by other models.
+
+### AssociationMembershipCreatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### AssociationMembershipDeletedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### AssociationMembershipType
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [AssociationMembership](#associationmembership) | type | PROTECT |
+| [AssociationMembershipTypePrice](#associationmembershiptypeprice) | type | CASCADE |
+
+### AssociationMembershipTypePrice
+
+| Field | References | Kind |
+|---|---|---|
+| type | [AssociationMembershipType](#associationmembershiptype) | CASCADE |
+
+Not referenced by other models.
+
+### AssociationMembershipUpdatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.

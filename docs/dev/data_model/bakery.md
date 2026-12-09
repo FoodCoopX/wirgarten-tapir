@@ -1,6 +1,16 @@
 # bakery
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [AvailableBreadsForDeliveryDay](#availablebreadsfordeliveryday), [Bread](#bread), [BreadCapacityPickupLocation](#breadcapacitypickuplocation), [BreadContent](#breadcontent), [BreadDelivery](#breaddelivery), [BreadGroup](#breadgroup), [BreadLabel](#breadlabel), [BreadSpecificsPerDeliveryDay](#breadspecificsperdeliveryday), [BreadsPerPickupLocationPerWeek](#breadsperpickuplocationperweek), [BreadsToBakePerWeek](#breadstobakeperweek), [Ingredient](#ingredient), [PreferenceSatisfactionLogging](#preferencesatisfactionlogging), [PreferredBread](#preferredbread), [StoveSession](#stovesession)
+
+## References between apps
+
+References to:
+
+- [wirgarten](wirgarten.md): CASCADE 5
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -331,3 +341,135 @@ classDiagram
     PreferredBread "*" --> "*" Bread : breads
     StoveSession "*" --> "0..1" Bread : bread CASCADE
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### AvailableBreadsForDeliveryDay
+
+| Field | References | Kind |
+|---|---|---|
+| bread | [Bread](#bread) | CASCADE |
+
+Not referenced by other models.
+
+### Bread
+
+| Field | References | Kind |
+|---|---|---|
+| group | [BreadGroup](#breadgroup) | SET_NULL |
+| labels | [BreadLabel](#breadlabel) | M2M |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [AvailableBreadsForDeliveryDay](#availablebreadsfordeliveryday) | bread | CASCADE |
+| [BreadCapacityPickupLocation](#breadcapacitypickuplocation) | bread | CASCADE |
+| [BreadContent](#breadcontent) | bread | CASCADE |
+| [BreadDelivery](#breaddelivery) | bread | PROTECT |
+| [BreadSpecificsPerDeliveryDay](#breadspecificsperdeliveryday) | bread | CASCADE |
+| [BreadsPerPickupLocationPerWeek](#breadsperpickuplocationperweek) | bread | CASCADE |
+| [BreadsToBakePerWeek](#breadstobakeperweek) | bread | CASCADE |
+| [PreferredBread](#preferredbread) | breads | M2M |
+| [StoveSession](#stovesession) | bread | CASCADE |
+
+### BreadCapacityPickupLocation
+
+| Field | References | Kind |
+|---|---|---|
+| pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | CASCADE |
+| bread | [Bread](#bread) | CASCADE |
+
+Not referenced by other models.
+
+### BreadContent
+
+| Field | References | Kind |
+|---|---|---|
+| bread | [Bread](#bread) | CASCADE |
+| ingredient | [Ingredient](#ingredient) | PROTECT |
+
+Not referenced by other models.
+
+### BreadDelivery
+
+| Field | References | Kind |
+|---|---|---|
+| subscription | [wirgarten.Subscription](wirgarten.md#subscription) | CASCADE |
+| bread | [Bread](#bread) | PROTECT |
+
+Not referenced by other models.
+
+### BreadGroup
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [Bread](#bread) | group | SET_NULL |
+
+### BreadLabel
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [Bread](#bread) | labels | M2M |
+
+### BreadSpecificsPerDeliveryDay
+
+| Field | References | Kind |
+|---|---|---|
+| bread | [Bread](#bread) | CASCADE |
+
+Not referenced by other models.
+
+### BreadsPerPickupLocationPerWeek
+
+| Field | References | Kind |
+|---|---|---|
+| pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | CASCADE |
+| bread | [Bread](#bread) | CASCADE |
+
+Not referenced by other models.
+
+### BreadsToBakePerWeek
+
+| Field | References | Kind |
+|---|---|---|
+| bread | [Bread](#bread) | CASCADE |
+
+Not referenced by other models.
+
+### Ingredient
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [BreadContent](#breadcontent) | ingredient | PROTECT |
+
+### PreferenceSatisfactionLogging
+
+| Field | References | Kind |
+|---|---|---|
+| pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | CASCADE |
+
+Not referenced by other models.
+
+### PreferredBread
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+| breads | [Bread](#bread) | M2M |
+
+Not referenced by other models.
+
+### StoveSession
+
+| Field | References | Kind |
+|---|---|---|
+| bread | [Bread](#bread) | CASCADE |
+
+Not referenced by other models.

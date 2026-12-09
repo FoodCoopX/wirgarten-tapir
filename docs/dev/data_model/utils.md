@@ -1,6 +1,16 @@
 # utils
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [CoopSharesImportUpdatedLogEntry](#coopsharesimportupdatedlogentry), [CoopSharesImportedLogEntry](#coopsharesimportedlogentry), [MemberImportUpdatedLogEntry](#memberimportupdatedlogentry), [MemberImportedLogEntry](#memberimportedlogentry), [SubscriptionImportUpdatedLogEntry](#subscriptionimportupdatedlogentry), [SubscriptionImportedLogEntry](#subscriptionimportedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 6
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -73,3 +83,55 @@ classDiagram
     LogEntry <|-- SubscriptionImportUpdatedLogEntry
     LogEntry <|-- SubscriptionImportedLogEntry
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### CoopSharesImportUpdatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### CoopSharesImportedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### MemberImportUpdatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### MemberImportedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### SubscriptionImportUpdatedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### SubscriptionImportedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.

@@ -1,4 +1,5 @@
 from django.apps import AppConfig
+from django.db import models
 from django.template.loader import render_to_string
 
 from tapir.utils.services.data_model_introspector import DataModelIntrospector
@@ -12,29 +13,64 @@ from tapir.utils.services.mermaid_er_diagram_builder import MermaidErDiagramBuil
 
 
 class DataModelPageBuilder:
-    """Renders the data model as Markdown pages with Mermaid diagrams, which GitHub renders.
+    """Renders the data model as linked Markdown pages with Mermaid diagrams.
 
     The index page gives the overview: which app references which, the models that are
     referenced across apps, and the triggers that run code when an object is saved or
-    deleted. Each app gets its own page with all its fields. Relations are labelled with
-    their on_delete behaviour, which matters for deleting data.
+    deleted. Each app gets its own page with its diagrams and one section per model that
+    links the models it references and the models that reference it, so a developer can
+    follow relations from page to page. Relations are labelled with their on_delete
+    behaviour, which matters for deleting data.
     """
 
-    @staticmethod
-    def build_app_page(app_config: AppConfig) -> str:
+    @classmethod
+    def build_app_page(
+        cls, app_config: AppConfig, documented_app_configs: list[AppConfig]
+    ) -> str:
+        """documented_app_configs: the apps that get a page, links point only to them."""
+        documented_app_labels = {
+            documented.label for documented in documented_app_configs
+        }
         app_models = DataModelIntrospector.get_sorted_models(app_config)
-        return render_to_string(
+        relation_counts = DataModelIntrospector.count_cross_app_relations(
+            documented_app_configs
+        )
+        return cls._render(
             "utils/data_model/app_page.md",
             {
                 "app_label": app_config.label,
+                "references_to": [
+                    {
+                        "app_label": target,
+                        "relations": MermaidAppDependencyDiagramBuilder.format_relation_counts(
+                            counter
+                        ),
+                    }
+                    for (source, target), counter in sorted(relation_counts.items())
+                    if source == app_config.label
+                ],
+                "referenced_by": [
+                    {
+                        "app_label": source,
+                        "relations": MermaidAppDependencyDiagramBuilder.format_relation_counts(
+                            counter
+                        ),
+                    }
+                    for (source, target), counter in sorted(relation_counts.items())
+                    if target == app_config.label
+                ],
                 "er_diagram": MermaidErDiagramBuilder.build_diagram(app_models),
                 "class_diagram": MermaidClassDiagramBuilder.build_diagram(app_models),
+                "models": [
+                    cls._get_model_section(model, documented_app_labels)
+                    for model in app_models
+                ],
             },
         )
 
     @classmethod
     def build_index_page(cls, app_configs: list[AppConfig]) -> str:
-        return render_to_string(
+        return cls._render(
             "utils/data_model/index_page.md",
             {
                 "app_dependency_diagram": MermaidAppDependencyDiagramBuilder.build_diagram(
@@ -51,6 +87,57 @@ class DataModelPageBuilder:
                 "app_pages": cls._get_app_page_rows(app_configs),
             },
         )
+
+    @staticmethod
+    def _render(template_name: str, context: dict) -> str:
+        # Template tags leave blank lines behind, the page ends with exactly one newline
+        return render_to_string(template_name, context).strip() + "\n"
+
+    @classmethod
+    def _get_model_section(
+        cls, model: type[models.Model], documented_app_labels: set[str]
+    ) -> dict:
+        return {
+            "name": model.__name__,
+            "outgoing": [
+                {
+                    "field_name": field.name,
+                    "target": cls._build_model_link(
+                        field.related_model, model, documented_app_labels
+                    ),
+                    "kind": DataModelIntrospector.get_relation_kind(field),
+                }
+                for field in DataModelIntrospector.get_relations(model)
+            ],
+            "incoming": [
+                {
+                    "source": cls._build_model_link(
+                        source_model, model, documented_app_labels
+                    ),
+                    "field_name": field.name,
+                    "kind": DataModelIntrospector.get_relation_kind(field),
+                }
+                for source_model, field in DataModelIntrospector.get_incoming_relations(
+                    model
+                )
+            ],
+        }
+
+    @staticmethod
+    def _build_model_link(
+        model: type[models.Model],
+        current_model: type[models.Model],
+        documented_app_labels: set[str],
+    ) -> str:
+        """Links a model to its section: on the same page, on the page of its app, or not
+        at all if its app has no page."""
+        app_label = model._meta.app_label
+        anchor = model.__name__.lower()
+        if app_label == current_model._meta.app_label:
+            return f"[{model.__name__}](#{anchor})"
+        if app_label in documented_app_labels:
+            return f"[{app_label}.{model.__name__}]({app_label}.md#{anchor})"
+        return f"{app_label}.{model.__name__}"
 
     @staticmethod
     def _get_trigger_rows(app_configs: list[AppConfig]) -> list[dict]:

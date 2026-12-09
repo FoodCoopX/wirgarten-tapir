@@ -1,6 +1,16 @@
 # tapir_mail
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [EmailConfiguration](#emailconfiguration), [EmailConfigurationDispatch](#emailconfigurationdispatch), [EmailConfigurationVersion](#emailconfigurationversion), [EmailDispatch](#emaildispatch), [EmailTemplate](#emailtemplate), [ExternalRecipient](#externalrecipient), [ExternalRecipientConfirmation](#externalrecipientconfirmation), [InternalRecipientCategoryRegistration](#internalrecipientcategoryregistration), [MailCategory](#mailcategory), [StaticSegment](#staticsegment), [StaticSegmentRecipient](#staticsegmentrecipient)
+
+## References between apps
+
+References to:
+
+- [wirgarten](wirgarten.md): CASCADE 2
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -275,3 +285,118 @@ classDiagram
     MailCategory "0..1" --> "1" StaticSegment : static_segment PROTECT
     StaticSegmentRecipient "*" --> "1" StaticSegment : segment CASCADE
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### EmailConfiguration
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailConfigurationVersion](#emailconfigurationversion) | email_configuration | CASCADE |
+
+### EmailConfigurationDispatch
+
+| Field | References | Kind |
+|---|---|---|
+| email_configuration_version | [EmailConfigurationVersion](#emailconfigurationversion) | CASCADE |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailDispatch](#emaildispatch) | email_configuration_dispatch | CASCADE |
+
+### EmailConfigurationVersion
+
+| Field | References | Kind |
+|---|---|---|
+| email_configuration | [EmailConfiguration](#emailconfiguration) | CASCADE |
+| layout_template | [EmailTemplate](#emailtemplate) | SET_NULL |
+| static_segments_additive | [StaticSegment](#staticsegment) | M2M |
+| static_segments_subtractive | [StaticSegment](#staticsegment) | M2M |
+| mail_categories_additive | [MailCategory](#mailcategory) | M2M |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailConfigurationDispatch](#emailconfigurationdispatch) | email_configuration_version | CASCADE |
+| [EmailDispatch](#emaildispatch) | email_configuration_version | SET_NULL |
+
+### EmailDispatch
+
+| Field | References | Kind |
+|---|---|---|
+| email_configuration_dispatch | [EmailConfigurationDispatch](#emailconfigurationdispatch) | CASCADE |
+| next_retry | [EmailDispatch](#emaildispatch) | SET_NULL |
+| email_configuration_version | [EmailConfigurationVersion](#emailconfigurationversion) | SET_NULL |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailDispatch](#emaildispatch) | next_retry | SET_NULL |
+
+### EmailTemplate
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailConfigurationVersion](#emailconfigurationversion) | layout_template | SET_NULL |
+
+### ExternalRecipient
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [ExternalRecipientConfirmation](#externalrecipientconfirmation) | external_recipient | CASCADE |
+
+### ExternalRecipientConfirmation
+
+| Field | References | Kind |
+|---|---|---|
+| external_recipient | [ExternalRecipient](#externalrecipient) | CASCADE |
+| mail_category | [MailCategory](#mailcategory) | CASCADE |
+
+Not referenced by other models.
+
+### InternalRecipientCategoryRegistration
+
+| Field | References | Kind |
+|---|---|---|
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+| member_extra_email | [wirgarten.MemberExtraEmail](wirgarten.md#memberextraemail) | CASCADE |
+| mail_category | [MailCategory](#mailcategory) | CASCADE |
+
+Not referenced by other models.
+
+### MailCategory
+
+| Field | References | Kind |
+|---|---|---|
+| static_segment | [StaticSegment](#staticsegment) | PROTECT |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailConfigurationVersion](#emailconfigurationversion) | mail_categories_additive | M2M |
+| [ExternalRecipientConfirmation](#externalrecipientconfirmation) | mail_category | CASCADE |
+| [InternalRecipientCategoryRegistration](#internalrecipientcategoryregistration) | mail_category | CASCADE |
+
+### StaticSegment
+
+References no other model.
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [EmailConfigurationVersion](#emailconfigurationversion) | static_segments_additive | M2M |
+| [EmailConfigurationVersion](#emailconfigurationversion) | static_segments_subtractive | M2M |
+| [MailCategory](#mailcategory) | static_segment | PROTECT |
+| [StaticSegmentRecipient](#staticsegmentrecipient) | segment | CASCADE |
+
+### StaticSegmentRecipient
+
+| Field | References | Kind |
+|---|---|---|
+| segment | [StaticSegment](#staticsegment) | CASCADE |
+
+Not referenced by other models.

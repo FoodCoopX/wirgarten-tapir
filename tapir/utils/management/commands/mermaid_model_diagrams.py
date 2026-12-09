@@ -31,7 +31,7 @@ class Command(BaseCommand):
 
         for app_config in app_configs:
             (output_dir / f"{app_config.label}.md").write_text(
-                DataModelPageBuilder.build_app_page(app_config)
+                DataModelPageBuilder.build_app_page(app_config, app_configs)
             )
         if not options["app_labels"]:
             (output_dir / "README.md").write_text(

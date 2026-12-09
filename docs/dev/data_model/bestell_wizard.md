@@ -1,6 +1,16 @@
 # bestell_wizard
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [ProductTypeAccordionInBestellWizard](#producttypeaccordioninbestellwizard)
+
+## References between apps
+
+References to:
+
+- [wirgarten](wirgarten.md): CASCADE 1
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -33,3 +43,15 @@ classDiagram
     }
     ProductTypeAccordionInBestellWizard "*" --> "1" ProductType : product_type CASCADE
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### ProductTypeAccordionInBestellWizard
+
+| Field | References | Kind |
+|---|---|---|
+| product_type | [wirgarten.ProductType](wirgarten.md#producttype) | CASCADE |
+
+Not referenced by other models.

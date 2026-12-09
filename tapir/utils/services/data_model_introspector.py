@@ -64,6 +64,45 @@ class DataModelIntrospector:
         return relations
 
     @staticmethod
+    def get_incoming_relations(
+        model: type[models.Model],
+    ) -> list[tuple[type[models.Model], models.Field]]:
+        """Returns (source model, field) pairs for the relations from any model, Tapir or
+        not, that point to this model itself (not to one of its parents). Includes the
+        relations hidden with related_name="+", their on_delete applies all the same,
+        but not the tables that Django creates for many-to-many fields."""
+        relations = [
+            (relation.related_model, relation.field)
+            for relation in model._meta.get_fields(
+                include_parents=False, include_hidden=True
+            )
+            if relation.auto_created
+            and not relation.concrete
+            and relation.is_relation
+            and not relation.related_model._meta.auto_created
+        ]
+        return sorted(
+            relations,
+            key=lambda relation: (
+                relation[0]._meta.app_label,
+                relation[0].__name__,
+                relation[1].name,
+            ),
+        )
+
+    @classmethod
+    def count_cross_app_relations(
+        cls, app_configs: list[AppConfig]
+    ) -> dict[tuple[str, str], Counter]:
+        """Returns, per (source app, target app) pair, how many relations of each kind
+        point from one to the other."""
+        counts: dict[tuple[str, str], Counter] = {}
+        for model, field in cls.get_cross_app_relations(app_configs):
+            app_pair = (model._meta.app_label, field.related_model._meta.app_label)
+            counts.setdefault(app_pair, Counter())[cls.get_relation_kind(field)] += 1
+        return counts
+
+    @staticmethod
     def get_triggers(model: type[models.Model]) -> list[tuple[str, str]]:
         """Returns (trigger, handler) pairs: signal receivers registered for this model and
         save/delete methods that the model class itself overrides."""

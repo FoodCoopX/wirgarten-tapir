@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.apps import apps
 
 from tapir.utils.services.mermaid_app_dependency_diagram_builder import (
@@ -24,3 +26,11 @@ class TestMermaidAppDependencyDiagramBuilder(TapirUnitTest):
         )
 
         self.assertEqual("flowchart LR\n    log", diagram)
+
+    def test_formatRelationCounts_default_listsTheKindsSortedWithTheirCount(self):
+        self.assertEqual(
+            "CASCADE 2, PROTECT 1",
+            MermaidAppDependencyDiagramBuilder.format_relation_counts(
+                Counter({"PROTECT": 1, "CASCADE": 2})
+            ),
+        )

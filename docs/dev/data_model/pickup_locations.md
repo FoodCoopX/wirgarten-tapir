@@ -1,6 +1,17 @@
 # pickup_locations
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [MemberDeliveryAddressChangedLogEntry](#memberdeliveryaddresschangedlogentry), [PickupLocationBasketCapacity](#pickuplocationbasketcapacity), [PickupLocationChangedLogEntry](#pickuplocationchangedlogentry), [PickupLocationDeliveryCharge](#pickuplocationdeliverycharge), [ProductBasketSizeEquivalence](#productbasketsizeequivalence)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 2
+- [wirgarten](wirgarten.md): CASCADE 3
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -91,3 +102,47 @@ classDiagram
     PickupLocationDeliveryCharge "*" --> "1" PickupLocation : pickup_location CASCADE
     ProductBasketSizeEquivalence "*" --> "1" Product : product CASCADE
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### MemberDeliveryAddressChangedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### PickupLocationBasketCapacity
+
+| Field | References | Kind |
+|---|---|---|
+| pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | CASCADE |
+
+Not referenced by other models.
+
+### PickupLocationChangedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### PickupLocationDeliveryCharge
+
+| Field | References | Kind |
+|---|---|---|
+| pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | CASCADE |
+
+Not referenced by other models.
+
+### ProductBasketSizeEquivalence
+
+| Field | References | Kind |
+|---|---|---|
+| product | [wirgarten.Product](wirgarten.md#product) | CASCADE |
+
+Not referenced by other models.

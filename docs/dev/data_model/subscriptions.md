@@ -1,6 +1,17 @@
 # subscriptions
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [NoticePeriod](#noticeperiod), [SubscriptionChangedLogEntry](#subscriptionchangedlogentry), [SubscriptionPriceChangedLogEntry](#subscriptionpricechangedlogentry), [SubscriptionTrialChangedLogEntry](#subscriptiontrialchangedlogentry), [SubscriptionsRevokedLogEntry](#subscriptionsrevokedlogentry)
+
+## References between apps
+
+References to:
+
+- [log](log.md): inherits 4
+- [wirgarten](wirgarten.md): CASCADE 2, SET_NULL 2
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -93,3 +104,50 @@ classDiagram
     SubscriptionTrialChangedLogEntry "*" --> "0..1" Subscription : subscription SET_NULL
     LogEntry <|-- SubscriptionsRevokedLogEntry
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### NoticePeriod
+
+| Field | References | Kind |
+|---|---|---|
+| product_type | [wirgarten.ProductType](wirgarten.md#producttype) | CASCADE |
+| growing_period | [wirgarten.GrowingPeriod](wirgarten.md#growingperiod) | CASCADE |
+
+Not referenced by other models.
+
+### SubscriptionChangedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.
+
+### SubscriptionPriceChangedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+| subscription | [wirgarten.Subscription](wirgarten.md#subscription) | SET_NULL |
+
+Not referenced by other models.
+
+### SubscriptionTrialChangedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+| subscription | [wirgarten.Subscription](wirgarten.md#subscription) | SET_NULL |
+
+Not referenced by other models.
+
+### SubscriptionsRevokedLogEntry
+
+| Field | References | Kind |
+|---|---|---|
+| logentry_ptr | [log.LogEntry](log.md#logentry) | inherits |
+
+Not referenced by other models.

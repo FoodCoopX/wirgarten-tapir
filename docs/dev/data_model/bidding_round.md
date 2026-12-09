@@ -1,6 +1,16 @@
 # bidding_round
 
-Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+[Data model overview](README.md) · Generated with `python manage.py mermaid_model_diagrams`, do not edit by hand.
+
+Models: [Bid](#bid), [BiddingRound](#biddinground), [BiddingRoundCreatedSubscription](#biddingroundcreatedsubscription), [BiddingRoundProductPrice](#biddingroundproductprice)
+
+## References between apps
+
+References to:
+
+- [wirgarten](wirgarten.md): CASCADE 6
+
+Not referenced by other apps.
 
 ## Entity relationship diagram
 
@@ -115,3 +125,48 @@ classDiagram
     BiddingRoundProductPrice "*" --> "1" BiddingRound : round CASCADE
     BiddingRoundProductPrice "*" --> "1" Product : product CASCADE
 ```
+
+## Models
+
+The relations of each model, in both directions. Kind is the on_delete behaviour, `inherits` for multi-table inheritance or `M2M` for many-to-many. Models of apps without a page are not linked.
+
+### Bid
+
+| Field | References | Kind |
+|---|---|---|
+| round | [BiddingRound](#biddinground) | CASCADE |
+| member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
+| product | [wirgarten.Product](wirgarten.md#product) | CASCADE |
+
+Not referenced by other models.
+
+### BiddingRound
+
+| Field | References | Kind |
+|---|---|---|
+| growing_period | [wirgarten.GrowingPeriod](wirgarten.md#growingperiod) | CASCADE |
+| product_type | [wirgarten.ProductType](wirgarten.md#producttype) | CASCADE |
+
+| Referenced by | Field | Kind |
+|---|---|---|
+| [Bid](#bid) | round | CASCADE |
+| [BiddingRoundCreatedSubscription](#biddingroundcreatedsubscription) | round | CASCADE |
+| [BiddingRoundProductPrice](#biddingroundproductprice) | round | CASCADE |
+
+### BiddingRoundCreatedSubscription
+
+| Field | References | Kind |
+|---|---|---|
+| round | [BiddingRound](#biddinground) | CASCADE |
+| subscription | [wirgarten.Subscription](wirgarten.md#subscription) | CASCADE |
+
+Not referenced by other models.
+
+### BiddingRoundProductPrice
+
+| Field | References | Kind |
+|---|---|---|
+| round | [BiddingRound](#biddinground) | CASCADE |
+| product | [wirgarten.Product](wirgarten.md#product) | CASCADE |
+
+Not referenced by other models.
