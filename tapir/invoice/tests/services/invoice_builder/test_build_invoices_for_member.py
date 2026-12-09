@@ -1021,15 +1021,14 @@ class TestInvoiceBuilder(TapirIntegrationTest):
     def test_buildInvoice_dueDateOverride_usesGivenDate(self):
         member = MemberFactory.create()
         item = InvoiceItem(
-            description="test",
+            product_name="test",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("0.00"),
             amount_net=Decimal("10.00"),
             amount_gross=Decimal("10.00"),
         )
-
-        invoice, created = InvoiceBuilder.build_invoice(
+        invoice = InvoiceBuilder.build_invoice(
             member=member,
             purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             period=InvoicePeriod(start=day(1), end=day(1, 31)),
@@ -1039,7 +1038,7 @@ class TestInvoiceBuilder(TapirIntegrationTest):
             items=[item],
         )
 
-        self.assertTrue(created)
+        self.assertIsNotNone(invoice)
         self.assertEqual(day(2, 15), invoice.due_date)
 
     def test_buildInvoicesForMember_cancelledInvoiceExists_createsNoReplacement(
