@@ -25,8 +25,6 @@ from tapir.wirgarten.models import Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 
-
-
 class InvoiceSettingsValidator:
     @classmethod
     def get_mandate_reference(cls, member: Member, cache: dict) -> str:
