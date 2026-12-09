@@ -42,6 +42,8 @@ classDiagram
         +IntegerField order
     }
     ProductTypeAccordionInBestellWizard "*" --> "1" ProductType : product_type CASCADE
+    click ProductType href "../wirgarten/#producttype"
+    click ProductTypeAccordionInBestellWizard href "#producttypeaccordioninbestellwizard"
 ```
 
 ## Models

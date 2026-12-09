@@ -76,6 +76,10 @@ classDiagram
     LogEntry <|-- SolidarityContributionChangedLogEntry
     SolidarityContributionChangedLogEntry "*" --> "0..1" SolidarityContribution : old_contribution SET_NULL
     SolidarityContributionChangedLogEntry "*" --> "0..1" SolidarityContribution : new_contribution SET_NULL
+    click LogEntry href "../log/#logentry"
+    click Member href "../wirgarten/#member"
+    click SolidarityContribution href "#solidaritycontribution"
+    click SolidarityContributionChangedLogEntry href "#solidaritycontributionchangedlogentry"
 ```
 
 ## Models

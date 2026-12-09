@@ -110,6 +110,10 @@ classDiagram
     TapirUser "*" --> "*" Group : groups
     TapirUser "*" --> "*" Permission : user_permissions
     LogEntry <|-- UpdateTapirUserLogEntry
+    click EmailChangeRequest href "#emailchangerequest"
+    click LogEntry href "../log/#logentry"
+    click TapirUser href "#tapiruser"
+    click UpdateTapirUserLogEntry href "#updatetapiruserlogentry"
 ```
 
 ## Models

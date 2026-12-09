@@ -82,6 +82,13 @@ classDiagram
     LogEntry <|-- MemberImportedLogEntry
     LogEntry <|-- SubscriptionImportUpdatedLogEntry
     LogEntry <|-- SubscriptionImportedLogEntry
+    click CoopSharesImportUpdatedLogEntry href "#coopsharesimportupdatedlogentry"
+    click CoopSharesImportedLogEntry href "#coopsharesimportedlogentry"
+    click LogEntry href "../log/#logentry"
+    click MemberImportUpdatedLogEntry href "#memberimportupdatedlogentry"
+    click MemberImportedLogEntry href "#memberimportedlogentry"
+    click SubscriptionImportUpdatedLogEntry href "#subscriptionimportupdatedlogentry"
+    click SubscriptionImportedLogEntry href "#subscriptionimportedlogentry"
 ```
 
 ## Models

@@ -124,6 +124,15 @@ classDiagram
     BiddingRoundCreatedSubscription "*" --> "1" Subscription : subscription CASCADE
     BiddingRoundProductPrice "*" --> "1" BiddingRound : round CASCADE
     BiddingRoundProductPrice "*" --> "1" Product : product CASCADE
+    click Bid href "#bid"
+    click BiddingRound href "#biddinground"
+    click BiddingRoundCreatedSubscription href "#biddingroundcreatedsubscription"
+    click BiddingRoundProductPrice href "#biddingroundproductprice"
+    click GrowingPeriod href "../wirgarten/#growingperiod"
+    click Member href "../wirgarten/#member"
+    click Product href "../wirgarten/#product"
+    click ProductType href "../wirgarten/#producttype"
+    click Subscription href "../wirgarten/#subscription"
 ```
 
 ## Models

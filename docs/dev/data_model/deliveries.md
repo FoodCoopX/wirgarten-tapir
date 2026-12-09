@@ -139,6 +139,18 @@ classDiagram
     LogEntry <|-- JokerCancelledLogEntry
     LogEntry <|-- JokerUsedLogEntry
     JokerUsedLogEntry "*" --> "0..1" Joker : joker SET_NULL
+    click CustomCycleScheduledDeliveryWeek href "#customcyclescheduleddeliveryweek"
+    click DeliveryDayAdjustment href "#deliverydayadjustment"
+    click DeliveryDonation href "#deliverydonation"
+    click DeliveryDonationCancelledLogEntry href "#deliverydonationcancelledlogentry"
+    click DeliveryDonationUsedLogEntry href "#deliverydonationusedlogentry"
+    click GrowingPeriod href "../wirgarten/#growingperiod"
+    click Joker href "#joker"
+    click JokerCancelledLogEntry href "#jokercancelledlogentry"
+    click JokerUsedLogEntry href "#jokerusedlogentry"
+    click LogEntry href "../log/#logentry"
+    click Member href "../wirgarten/#member"
+    click ProductType href "../wirgarten/#producttype"
 ```
 
 ## Models

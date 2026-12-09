@@ -157,6 +157,16 @@ classDiagram
     LogEntry <|-- AssociationMembershipDeletedLogEntry
     AssociationMembershipTypePrice "*" --> "1" AssociationMembershipType : type CASCADE
     LogEntry <|-- AssociationMembershipUpdatedLogEntry
+    click AssociationDepositAgreedLogEntry href "#associationdepositagreedlogentry"
+    click AssociationDepositTransaction href "#associationdeposittransaction"
+    click AssociationMembership href "#associationmembership"
+    click AssociationMembershipCreatedLogEntry href "#associationmembershipcreatedlogentry"
+    click AssociationMembershipDeletedLogEntry href "#associationmembershipdeletedlogentry"
+    click AssociationMembershipType href "#associationmembershiptype"
+    click AssociationMembershipTypePrice href "#associationmembershiptypeprice"
+    click AssociationMembershipUpdatedLogEntry href "#associationmembershipupdatedlogentry"
+    click LogEntry href "../log/#logentry"
+    click Member href "../wirgarten/#member"
 ```
 
 ## Models

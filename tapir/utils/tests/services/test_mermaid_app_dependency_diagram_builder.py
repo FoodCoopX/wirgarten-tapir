@@ -25,7 +25,14 @@ class TestMermaidAppDependencyDiagramBuilder(TapirUnitTest):
             [apps.get_app_config("log")]
         )
 
-        self.assertEqual("flowchart LR\n    log", diagram)
+        self.assertEqual('flowchart LR\n    log\n    click log href "log/"', diagram)
+
+    def test_buildDiagram_default_linksEachAppToItsPage(self):
+        diagram = MermaidAppDependencyDiagramBuilder.build_diagram(
+            [apps.get_app_config("log")]
+        )
+
+        self.assertIn('    click log href "log/"', diagram)
 
     def test_formatRelationCounts_default_listsTheKindsSortedWithTheirCount(self):
         self.assertEqual(

@@ -284,6 +284,19 @@ classDiagram
     InternalRecipientCategoryRegistration "*" --> "1" MailCategory : mail_category CASCADE
     MailCategory "0..1" --> "1" StaticSegment : static_segment PROTECT
     StaticSegmentRecipient "*" --> "1" StaticSegment : segment CASCADE
+    click EmailConfiguration href "#emailconfiguration"
+    click EmailConfigurationDispatch href "#emailconfigurationdispatch"
+    click EmailConfigurationVersion href "#emailconfigurationversion"
+    click EmailDispatch href "#emaildispatch"
+    click EmailTemplate href "#emailtemplate"
+    click ExternalRecipient href "#externalrecipient"
+    click ExternalRecipientConfirmation href "#externalrecipientconfirmation"
+    click InternalRecipientCategoryRegistration href "#internalrecipientcategoryregistration"
+    click MailCategory href "#mailcategory"
+    click Member href "../wirgarten/#member"
+    click MemberExtraEmail href "../wirgarten/#memberextraemail"
+    click StaticSegment href "#staticsegment"
+    click StaticSegmentRecipient href "#staticsegmentrecipient"
 ```
 
 ## Models

@@ -126,6 +126,11 @@ classDiagram
     AutomatedCsvExportResult "*" --> "1" ExportedFile : file CASCADE
     AutomatedPdfExportResult "*" --> "1" PdfExport : export_definition CASCADE
     AutomatedPdfExportResult "*" --> "1" ExportedFile : file CASCADE
+    click AutomatedCsvExportResult href "#automatedcsvexportresult"
+    click AutomatedPdfExportResult href "#automatedpdfexportresult"
+    click CsvExport href "#csvexport"
+    click ExportedFile href "../wirgarten/#exportedfile"
+    click PdfExport href "#pdfexport"
 ```
 
 ## Models

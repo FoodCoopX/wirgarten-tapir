@@ -46,6 +46,8 @@ classDiagram
         +CharField list_id
         +TextField text
     }
+    click DatabaseWriteTest href "#databasewritetest"
+    click MailingListTemplate href "#mailinglisttemplate"
 ```
 
 ## Models

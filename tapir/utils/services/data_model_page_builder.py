@@ -2,6 +2,7 @@ from django.apps import AppConfig
 from django.db import models
 from django.template.loader import render_to_string
 
+from tapir.utils.services.data_model_docs_url_builder import DataModelDocsUrlBuilder
 from tapir.utils.services.data_model_introspector import DataModelIntrospector
 from tapir.utils.services.mermaid_app_dependency_diagram_builder import (
     MermaidAppDependencyDiagramBuilder,
@@ -60,7 +61,12 @@ class DataModelPageBuilder:
                     if target == app_config.label
                 ],
                 "er_diagram": MermaidErDiagramBuilder.build_diagram(app_models),
-                "class_diagram": MermaidClassDiagramBuilder.build_diagram(app_models),
+                "class_diagram": MermaidClassDiagramBuilder.build_diagram(
+                    app_models,
+                    lambda model: DataModelDocsUrlBuilder.build_model_url(
+                        model, app_config.label, documented_app_labels
+                    ),
+                ),
                 "models": [
                     cls._get_model_section(model, documented_app_labels)
                     for model in app_models
@@ -70,6 +76,7 @@ class DataModelPageBuilder:
 
     @classmethod
     def build_index_page(cls, app_configs: list[AppConfig]) -> str:
+        documented_app_labels = {app_config.label for app_config in app_configs}
         return cls._render(
             "utils/data_model/index_page.md",
             {
@@ -80,7 +87,10 @@ class DataModelPageBuilder:
                     app_configs
                 ),
                 "cross_app_class_diagram": MermaidClassDiagramBuilder.build_cross_app_diagram(
-                    app_configs
+                    app_configs,
+                    lambda model: DataModelDocsUrlBuilder.build_model_url(
+                        model, None, documented_app_labels
+                    ),
                 ),
                 "triggers": cls._get_trigger_rows(app_configs),
                 "timestamps": cls._get_timestamp_rows(app_configs),

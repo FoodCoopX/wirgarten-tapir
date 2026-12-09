@@ -1,15 +1,23 @@
+from collections.abc import Callable
+
 from django.apps import AppConfig
 from django.db import models
 
 from tapir.utils.services.data_model_introspector import DataModelIntrospector
 
+ModelUrlGetter = Callable[[type[models.Model]], str | None]
+
 
 class MermaidClassDiagramBuilder:
     """Draws the models as UML classes, the way Django sees them: inheritance, fields as
-    attributes and triggers (signal receivers, overridden save/delete) as methods."""
+    attributes and triggers (signal receivers, overridden save/delete) as methods.
+
+    get_model_url returns the link of a class, or None for a class without link."""
 
     @classmethod
-    def build_diagram(cls, app_models: list[type[models.Model]]) -> str:
+    def build_diagram(
+        cls, app_models: list[type[models.Model]], get_model_url: ModelUrlGetter
+    ) -> str:
         lines = ["classDiagram"]
         for model in app_models:
             fields = [
@@ -18,16 +26,22 @@ class MermaidClassDiagramBuilder:
                 if not DataModelIntrospector.is_parent_link(field)
             ]
             lines.extend(cls._build_class_block(model, fields=fields))
+        drawn_models = set(app_models)
         for model in app_models:
             for parent in model._meta.parents:
                 lines.append(f"    {parent.__name__} <|-- {model.__name__}")
+                drawn_models.add(parent)
             for field in DataModelIntrospector.get_relations(model):
                 if not DataModelIntrospector.is_parent_link(field):
                     lines.append(f"    {cls._build_relation(model, field)}")
+                    drawn_models.add(field.related_model)
+        lines.extend(cls._build_click_lines(drawn_models, get_model_url))
         return "\n".join(lines)
 
     @classmethod
-    def build_cross_app_diagram(cls, app_configs: list[AppConfig]) -> str:
+    def build_cross_app_diagram(
+        cls, app_configs: list[AppConfig], get_model_url: ModelUrlGetter
+    ) -> str:
         cross_app_relations = DataModelIntrospector.get_cross_app_relations(app_configs)
         models_by_app: dict[str, set[type[models.Model]]] = {}
         for model, field in cross_app_relations:
@@ -51,7 +65,21 @@ class MermaidClassDiagramBuilder:
                 )
             else:
                 lines.append(f"    {cls._build_relation(model, field)}")
+        lines.extend(
+            cls._build_click_lines(set().union(*models_by_app.values()), get_model_url)
+        )
         return "\n".join(lines)
+
+    @staticmethod
+    def _build_click_lines(
+        drawn_models: set[type[models.Model]], get_model_url: ModelUrlGetter
+    ) -> list[str]:
+        lines = []
+        for model in sorted(drawn_models, key=lambda m: m.__name__):
+            url = get_model_url(model)
+            if url is not None:
+                lines.append(f'    click {model.__name__} href "{url}"')
+        return lines
 
     @classmethod
     def _build_class_block(

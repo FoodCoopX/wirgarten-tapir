@@ -62,6 +62,11 @@ classDiagram
     LogEntry <|-- CoopSharesCancelledLogEntry
     LogEntry <|-- CoopSharesPurchasedLogEntry
     LogEntry <|-- CoopSharesRevokedLogEntry
+    click CoopSharesCancelledDuringTrialLogEntry href "#coopsharescancelledduringtriallogentry"
+    click CoopSharesCancelledLogEntry href "#coopsharescancelledlogentry"
+    click CoopSharesPurchasedLogEntry href "#coopsharespurchasedlogentry"
+    click CoopSharesRevokedLogEntry href "#coopsharesrevokedlogentry"
+    click LogEntry href "../log/#logentry"
 ```
 
 ## Models

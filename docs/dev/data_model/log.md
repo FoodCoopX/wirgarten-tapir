@@ -75,6 +75,10 @@ classDiagram
     LogEntry "*" --> "0..1" TapirUser : user PROTECT
     LogEntry "*" --> "1" ContentType : log_class_type PROTECT
     LogEntry <|-- TextLogEntry
+    click EmailLogEntry href "#emaillogentry"
+    click LogEntry href "#logentry"
+    click TapirUser href "../accounts/#tapiruser"
+    click TextLogEntry href "#textlogentry"
 ```
 
 ## Models

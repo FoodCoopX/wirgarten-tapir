@@ -156,6 +156,19 @@ classDiagram
     LogEntry <|-- PaymentExportExclusionPeriodCreatedLogEntry
     LogEntry <|-- PaymentExportExclusionPeriodDeletedLogEntry
     LogEntry <|-- PaymentExportExclusionPeriodUpdatedLogEntry
+    click Joker href "../deliveries/#joker"
+    click LogEntry href "../log/#logentry"
+    click Member href "../wirgarten/#member"
+    click MemberCredit href "#membercredit"
+    click MemberCreditCreatedLogEntry href "#membercreditcreatedlogentry"
+    click MemberCreditSettledLogEntry href "#membercreditsettledlogentry"
+    click MemberPaymentRhythm href "#memberpaymentrhythm"
+    click MemberPaymentRhythmChangeLogEntry href "#memberpaymentrhythmchangelogentry"
+    click PaymentExportExclusionPeriod href "#paymentexportexclusionperiod"
+    click PaymentExportExclusionPeriodCreatedLogEntry href "#paymentexportexclusionperiodcreatedlogentry"
+    click PaymentExportExclusionPeriodDeletedLogEntry href "#paymentexportexclusionperioddeletedlogentry"
+    click PaymentExportExclusionPeriodUpdatedLogEntry href "#paymentexportexclusionperiodupdatedlogentry"
+    click PickupLocation href "../wirgarten/#pickuplocation"
 ```
 
 ## Models

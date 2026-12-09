@@ -101,6 +101,14 @@ classDiagram
     LogEntry <|-- PickupLocationChangedLogEntry
     PickupLocationDeliveryCharge "*" --> "1" PickupLocation : pickup_location CASCADE
     ProductBasketSizeEquivalence "*" --> "1" Product : product CASCADE
+    click LogEntry href "../log/#logentry"
+    click MemberDeliveryAddressChangedLogEntry href "#memberdeliveryaddresschangedlogentry"
+    click PickupLocation href "../wirgarten/#pickuplocation"
+    click PickupLocationBasketCapacity href "#pickuplocationbasketcapacity"
+    click PickupLocationChangedLogEntry href "#pickuplocationchangedlogentry"
+    click PickupLocationDeliveryCharge href "#pickuplocationdeliverycharge"
+    click Product href "../wirgarten/#product"
+    click ProductBasketSizeEquivalence href "#productbasketsizeequivalence"
 ```
 
 ## Models

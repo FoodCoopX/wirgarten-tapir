@@ -103,6 +103,15 @@ classDiagram
     LogEntry <|-- SubscriptionTrialChangedLogEntry
     SubscriptionTrialChangedLogEntry "*" --> "0..1" Subscription : subscription SET_NULL
     LogEntry <|-- SubscriptionsRevokedLogEntry
+    click GrowingPeriod href "../wirgarten/#growingperiod"
+    click LogEntry href "../log/#logentry"
+    click NoticePeriod href "#noticeperiod"
+    click ProductType href "../wirgarten/#producttype"
+    click Subscription href "../wirgarten/#subscription"
+    click SubscriptionChangedLogEntry href "#subscriptionchangedlogentry"
+    click SubscriptionPriceChangedLogEntry href "#subscriptionpricechangedlogentry"
+    click SubscriptionTrialChangedLogEntry href "#subscriptiontrialchangedlogentry"
+    click SubscriptionsRevokedLogEntry href "#subscriptionsrevokedlogentry"
 ```
 
 ## Models

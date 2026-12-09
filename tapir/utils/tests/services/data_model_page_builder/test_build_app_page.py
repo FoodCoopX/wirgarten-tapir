@@ -50,3 +50,9 @@ class TestDataModelPageBuilder(TapirUnitTest):
 
         self.assertIn("| log.LogEntry | user | PROTECT |", page)
         self.assertIn("No references to other apps.", page)
+
+    def test_buildAppPage_otherAppsDocumented_linksTheClassesToTheirDocsPages(self):
+        page = self.build_accounts_page(["accounts", "log"])
+
+        self.assertIn('    click LogEntry href "../log/#logentry"', page)
+        self.assertIn('    click TapirUser href "#tapiruser"', page)

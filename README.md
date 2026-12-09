@@ -222,7 +222,8 @@ If the pages are outdated, re-generate them with:
 make data-model
 ```
 
-The documentation site (`docs.yml`) shows them too, the diagrams are drawn there with Mermaid.
+The documentation site (`docs.yml`) shows them too. There the classes and apps in the diagrams are links as well, GitHub
+ignores those.
 
 CI regenerates the pages and fails if they differ from the committed ones (`data-model.yml`). If you change a model,
 regenerate the pages and commit them with your change.

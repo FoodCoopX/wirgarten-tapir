@@ -42,6 +42,7 @@ classDiagram
         +BooleanField enabled
         +BooleanField debug
     }
+    click TapirParameter href "#tapirparameter"
 ```
 
 ## Models

@@ -28,6 +28,8 @@ erDiagram
 classDiagram
     class WaitingListChangeConfirmedLogEntry
     LogEntry <|-- WaitingListChangeConfirmedLogEntry
+    click LogEntry href "../log/#logentry"
+    click WaitingListChangeConfirmedLogEntry href "#waitinglistchangeconfirmedlogentry"
 ```
 
 ## Models

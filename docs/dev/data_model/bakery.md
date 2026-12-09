@@ -340,6 +340,23 @@ classDiagram
     PreferredBread "0..1" --> "1" Member : member CASCADE
     PreferredBread "*" --> "*" Bread : breads
     StoveSession "*" --> "0..1" Bread : bread CASCADE
+    click AvailableBreadsForDeliveryDay href "#availablebreadsfordeliveryday"
+    click Bread href "#bread"
+    click BreadCapacityPickupLocation href "#breadcapacitypickuplocation"
+    click BreadContent href "#breadcontent"
+    click BreadDelivery href "#breaddelivery"
+    click BreadGroup href "#breadgroup"
+    click BreadLabel href "#breadlabel"
+    click BreadSpecificsPerDeliveryDay href "#breadspecificsperdeliveryday"
+    click BreadsPerPickupLocationPerWeek href "#breadsperpickuplocationperweek"
+    click BreadsToBakePerWeek href "#breadstobakeperweek"
+    click Ingredient href "#ingredient"
+    click Member href "../wirgarten/#member"
+    click PickupLocation href "../wirgarten/#pickuplocation"
+    click PreferenceSatisfactionLogging href "#preferencesatisfactionlogging"
+    click PreferredBread href "#preferredbread"
+    click StoveSession href "#stovesession"
+    click Subscription href "../wirgarten/#subscription"
 ```
 
 ## Models
