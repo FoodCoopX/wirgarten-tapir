@@ -80,7 +80,6 @@ def create_payment(
     return PaymentFactory.create(**arguments)
 
 
-
 from tapir.invoice.tests.services.invoice_builder.helpers import (
     InvoiceBuilderTestBase,
 )
@@ -143,4 +142,3 @@ class TestBuildInvoicesForPeriod(InvoiceBuilderTestBase):
             next_value_after_first_run,
             InvoiceNumberSequence.objects.get(year=2026).next_value,
         )
-

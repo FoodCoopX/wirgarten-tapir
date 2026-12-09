@@ -80,8 +80,6 @@ def create_payment(
     return PaymentFactory.create(**arguments)
 
 
-
-
 class InvoiceBuilderTestBase(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
@@ -118,4 +116,3 @@ class InvoiceBuilderTestBase(TapirIntegrationTest):
             cache={},
             invoice_date=INVOICE_DATE,
         )
-

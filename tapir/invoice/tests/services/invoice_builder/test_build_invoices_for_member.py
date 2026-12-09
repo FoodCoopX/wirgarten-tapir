@@ -80,7 +80,6 @@ def create_payment(
     return PaymentFactory.create(**arguments)
 
 
-
 from tapir.invoice.tests.services.invoice_builder.helpers import (
     InvoiceBuilderTestBase,
 )
@@ -483,4 +482,3 @@ class TestBuildInvoicesForMember(InvoiceBuilderTestBase):
         self.assertEqual(Decimal("107.00"), item.amount_gross)
         self.assertEqual(Decimal("100.00"), item.amount_net)
         self.assertEqual("Ernteanteile, 01.01.2026 – 31.01.2026", item.description)
-

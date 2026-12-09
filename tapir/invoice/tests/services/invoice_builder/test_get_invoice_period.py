@@ -80,7 +80,6 @@ def create_payment(
     return PaymentFactory.create(**arguments)
 
 
-
 from tapir.invoice.tests.services.invoice_builder.helpers import (
     InvoiceBuilderTestBase,
 )
@@ -129,4 +128,3 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         self.assertEqual(day(3, 15), period.start)
         self.assertEqual(day(6, 30), period.end)
-

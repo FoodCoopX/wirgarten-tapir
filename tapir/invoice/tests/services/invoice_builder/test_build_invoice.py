@@ -80,7 +80,6 @@ def create_payment(
     return PaymentFactory.create(**arguments)
 
 
-
 from tapir.invoice.tests.services.invoice_builder.helpers import (
     InvoiceBuilderTestBase,
 )
@@ -138,4 +137,3 @@ class TestBuildInvoice(InvoiceBuilderTestBase):
         self.assertEqual(INVOICE_STATUS_DRAFT, existing_invoice.status)
         self.assertEqual(0, existing_invoice.items.count())
         self.assertEqual(0, InvoiceNumberSequence.objects.count())
-
