@@ -95,7 +95,6 @@ class InvoiceReissueService:
             raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_PURPOSE_CONFLICT)
         return cancelled, replacement
 
-
     @staticmethod
     def _get_linked_payments(invoice: Invoice) -> list[Payment]:
         return list(
