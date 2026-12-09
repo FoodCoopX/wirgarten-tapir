@@ -64,7 +64,6 @@ class MemberCreditSerializer(serializers.ModelSerializer):
     amount = serializers.FloatField()
 
 
-<<<<<<< HEAD
 class ExtendedMemberCreditSerializer(serializers.Serializer):
     credit = MemberCreditSerializer()
     member = MemberSerializer()
@@ -90,9 +89,12 @@ class PaymentsHelpTextSettingsSerializer(serializers.Serializer):
 
 
 class PastPaymentsResponseSerializer(serializers.Serializer):
-=======
+    payments = ExtendedPaymentSerializer(many=True)
+    credits = MemberCreditSerializer(many=True)
+    trial_period_enabled = serializers.BooleanField()
+
+
 class FuturePaymentsResponseSerializer(serializers.Serializer):
->>>>>>> 8a563eb2b (feat(payments): combine the payment and credit lists (#1327))
     payments = ExtendedPaymentSerializer(many=True)
     credits = MemberCreditSerializer(many=True)
     trial_period_enabled = serializers.BooleanField()
