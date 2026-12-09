@@ -123,10 +123,17 @@ function getBadgeBackground(payment: Payment) {
 
 function getBadgeText(payment: Payment) {
   if (payment.dueDate > toApiDate(new Date())) {
-    return "UPCOMING";
+    return "Geplant";
   }
 
-  return payment.status;
+  switch (payment.status) {
+    case "DUE":
+      return "Offen";
+    case "PAID":
+      return "Bezahlt";
+    default:
+      return payment.status;
+  }
 }
 
 function buildDeliveries(deliveryDates: string[]) {
