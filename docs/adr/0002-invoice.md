@@ -79,8 +79,8 @@ Korrekturen; sie dürfen nicht an einen längeren Zahlungsrhythmus gebunden werd
 
 ### E4 — Nummernkreis pro Jahr und Dokumenttyp
 
-Die Nummer entsteht aus einem Muster: `INVOICE_NUMBER_PREFIX` für Rechnungen (Default
-`RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`), `INVOICE_CREDIT_NOTE_NUMBER_PREFIX` für Gutschriften (Default
+Die Nummer entsteht aus einem Muster: `INVOICE_NUMBER_PATTERN` für Rechnungen (Default
+`RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`), `INVOICE_CREDIT_NOTE_NUMBER_PATTERN` für Gutschriften (Default
 `GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}`). Verfügbare Tokens sind `{YEAR}`, `{MONTH}`, `{DAY}` und
 `{INVOICE_NUMBER}`; `{INVOICE_NUMBER}` ist Pflicht, sonst würden Nummern doppelt vergeben. Das
 Rechnungsdatum liefert Jahr, Monat und Tag, der Zähler läuft pro Jahr und Dokumenttyp und wird mit
@@ -239,8 +239,8 @@ Produkthalter eine Doppelbelastung. Es ist eine Zahlungsregel, keine Preisänder
 
 ### E15 — Harte Feature-Flags und getrennte Rechte
 
+`INVOICE_MODULE_ENABLED=false` (env) versteckt die ganze Funktion, auch die Konfiguration.
 `INVOICE_ENABLED=false` liefert auf allen Seiten und Endpunkten 404 und lässt die Cron-Tasks
-nichts tun. Die Zahlungskontrolle hat mit `INVOICE_RECONCILIATION_ENABLED` ein eigenes Gate. Die
 E-Invoice-Pflichtfelder sind ein eigenes Gate für die ZUGFeRD-Ausgabe. Die Testsuite aktiviert
 Rechnungen und Zahlungskontrolle standardmäßig; ein Test, der sie aus braucht, setzt die Parameter
 selbst.

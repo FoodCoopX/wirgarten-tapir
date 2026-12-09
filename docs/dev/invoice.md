@@ -63,6 +63,7 @@ flowchart LR
         sepa_xml["pain.008.001.08 direct debits<br/>pain.001.001.09 credit transfers"]
     end
 
+    module_flag["INVOICE_MODULE_ENABLED (env)"]
     flag["INVOICE_ENABLED"]
     reconciliation_flag["INVOICE_RECONCILIATION_ENABLED"]
     settings["E-invoice settings<br/>VAT id, bank details, addresses"]
@@ -70,6 +71,7 @@ flowchart LR
     payments --> builder
     payouts --> builder
     credits --> builder
+    module_flag -.-> flag
     flag -.-> builder
     flag -.-> mail
     flag -.-> member
@@ -654,8 +656,9 @@ The demo data sets the tax category per product type: the Vierlande profile bill
 (`O`), the other profiles from `TaxRate`; every membership type, coop shares and the solidarity
 contribution without a contract are `O` in every profile.
 
-The test suite runs with `INVOICE_ENABLED` on (`TapirIntegrationTest.setUp`), so the feature is
-exercised by default; a test that needs it off sets the parameter itself.
+The suite enables `INVOICE_MODULE_ENABLED` and `INVOICE_ENABLED` in `TapirIntegrationTest.setUp`, so
+the feature is exercised by default; a test that needs it off sets the parameter itself. The env
+setting is the temporary outer kill switch and can hide the whole feature before it is ready.
 
 ## Test data profiles
 
