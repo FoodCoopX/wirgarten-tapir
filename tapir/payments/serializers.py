@@ -94,12 +94,6 @@ class PastPaymentsResponseSerializer(serializers.Serializer):
     trial_period_enabled = serializers.BooleanField()
 
 
-class FuturePaymentsResponseSerializer(serializers.Serializer):
-    payments = ExtendedPaymentSerializer(many=True)
-    credits = MemberCreditSerializer(many=True)
-    trial_period_enabled = serializers.BooleanField()
-
-
 class FuturePaymentsResponseSerializer(PastPaymentsResponseSerializer):
     help_text_settings = PaymentsHelpTextSettingsSerializer()
 
