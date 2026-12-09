@@ -31,14 +31,6 @@ class MockMailingListData:
     description: str = field(default="")
 
 
-class MockAddress:
-    def __init__(self, email: str):
-        self.email = email
-
-    def __str__(self):
-        return self.email
-
-
 class MockListSettings:
     def __init__(self, mock_list: Mock):
         self._settings = {}
@@ -108,8 +100,13 @@ class MailmanTestHelper:
         )
         mock_list.list_id = f"{mailing_list_data.name}.{settings.MAILING_LIST_DOMAIN}"
         mock_list.members = [
-            Mock(address=MockAddress(recipient))
+            Mock(email=recipient)
             for recipient in mailing_list_data.confirmed_recipients
+        ]
+        mock_list.find_members.side_effect = lambda address, role: [
+            member
+            for member in mock_list.members
+            if role == "member" and member.email == address
         ]
         mock_list.requests = [
             {"email": recipient, "token": generate_id()}

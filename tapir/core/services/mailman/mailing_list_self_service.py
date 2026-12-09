@@ -26,36 +26,38 @@ class MailingListSelfService:
         include_advertised_lists = (
             include_advertised_lists and not belongs_to_former_member
         )
-        relevant_lists = [
-            mailing_list
-            for mailing_list in TapirMailmanClient.get_domain(cache=cache).lists
-            if cls._should_show_list(
-                email=email,
-                mailing_list=mailing_list,
-                include_advertised_lists=include_advertised_lists,
+        available_lists = []
+        subscribed_lists = []
+        waiting_for_confirmation_lists = []
+        for mailing_list in TapirMailmanClient.get_domain(cache=cache).lists:
+            is_subscribed = MailingListSubscriptionChecker.is_member_subscribed_to_list(
+                email=email, mailing_list=mailing_list
             )
-        ]
+            is_waiting_for_confirmation = (
+                MailingListSubscriptionChecker.is_member_waiting_for_confirmation(
+                    email=email, mailing_list=mailing_list
+                )
+            )
+            if not (
+                is_subscribed
+                or is_waiting_for_confirmation
+                or (include_advertised_lists and mailing_list.advertised)
+            ):
+                continue
+
+            available_lists.append(
+                MailingListSerializerDataBuilder.build_serializer_data(mailing_list)
+            )
+            if is_subscribed:
+                subscribed_lists.append(mailing_list.fqdn_listname)
+            if is_waiting_for_confirmation:
+                waiting_for_confirmation_lists.append(mailing_list.fqdn_listname)
 
         return {
             "belongs_to_former_member": belongs_to_former_member,
-            "available_lists": [
-                MailingListSerializerDataBuilder.build_serializer_data(mailing_list)
-                for mailing_list in relevant_lists
-            ],
-            "subscribed_lists": [
-                mailing_list.fqdn_listname
-                for mailing_list in relevant_lists
-                if MailingListSubscriptionChecker.is_member_subscribed_to_list(
-                    email=email, mailing_list=mailing_list
-                )
-            ],
-            "waiting_for_confirmation_lists": [
-                mailing_list.fqdn_listname
-                for mailing_list in relevant_lists
-                if MailingListSubscriptionChecker.is_member_waiting_for_confirmation(
-                    email=email, mailing_list=mailing_list
-                )
-            ],
+            "available_lists": available_lists,
+            "subscribed_lists": subscribed_lists,
+            "waiting_for_confirmation_lists": waiting_for_confirmation_lists,
         }
 
     @staticmethod
@@ -108,18 +110,4 @@ class MailingListSelfService:
 
         raise ValidationError(
             f"Die Adresse {email} ist nicht zu {mailing_list.fqdn_listname} eingeladen"
-        )
-
-    @staticmethod
-    def _should_show_list(
-        email: str, mailing_list: MailingList, include_advertised_lists: bool
-    ) -> bool:
-        return (
-            (include_advertised_lists and mailing_list.settings["advertised"])
-            or MailingListSubscriptionChecker.is_member_subscribed_to_list(
-                email=email, mailing_list=mailing_list
-            )
-            or MailingListSubscriptionChecker.is_member_waiting_for_confirmation(
-                email=email, mailing_list=mailing_list
-            )
         )

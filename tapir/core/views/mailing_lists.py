@@ -55,6 +55,9 @@ from tapir.core.services.mailman.mailing_list_settings_updater import (
 from tapir.core.services.mailman.mailing_list_template_serializer_data_builder import (
     MailingListTemplateSerializerDataBuilder,
 )
+from tapir.core.services.mailman.mailing_list_subscription_checker import (
+    MailingListSubscriptionChecker,
+)
 from tapir.core.services.mailman.mailing_lists_enabled_checker import (
     MailingListsEnabledChecker,
 )
@@ -346,7 +349,7 @@ class MailingListRecipientListView(APIView):
         )
         recipients = [
             {
-                "address": str(recipient.address),
+                "address": recipient.email,
                 "user_confirmed": True,
             }
             for recipient in mailing_list.members
@@ -475,7 +478,9 @@ class MailingListUnsubscribeRecipientView(APIView):
             list_name=serializer.validated_data["list_name"], cache=cache
         )
         address = serializer.validated_data["address"]
-        if address in {str(member.address) for member in mailing_list.members}:
+        if MailingListSubscriptionChecker.is_member_subscribed_to_list(
+            email=address, mailing_list=mailing_list
+        ):
             mailing_list.unsubscribe(
                 email=serializer.validated_data["address"], pre_confirmed=True
             )
