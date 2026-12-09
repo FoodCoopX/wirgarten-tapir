@@ -26,12 +26,7 @@ const NON_MONTHLY_RHYTHMS: Partial<
   [PaymentRhythmEnum.Yearly]: { adverb: "jährlich", months: "zwölf" },
 };
 
-function joinNames(names: string[]) {
-  if (names.length <= 1) {
-    return names.join("");
-  }
-  return names.slice(0, -1).join(", ") + " und " + names[names.length - 1];
-}
+const namesListFormat = new Intl.ListFormat("de", { type: "conjunction" });
 
 function buildRhythmText(settings: PaymentsHelpTextSettings) {
   const dueDay = settings.paymentDueDay;
@@ -43,7 +38,7 @@ function buildRhythmText(settings: PaymentsHelpTextSettings) {
 
   let text = `Regelmäßige Beiträge zahlst du ${rhythm.adverb} im Voraus: Am ${dueDay}. des ersten Monats eines Zeitraums wird der Betrag für ${rhythm.months} Monate auf einmal abgebucht. Die Zeiträume richten sich nach der Vertragsperiode. Beginnt ein Vertrag mitten in einem Zeitraum oder kommt etwas dazu, wird der fehlende Betrag im jeweiligen Monat abgebucht.`;
   if (settings.productTypesPricedPerDelivery.length > 0) {
-    text += ` Für ${joinNames(settings.productTypesPricedPerDelivery)} wird immer monatlich abgebucht.`;
+    text += ` Für ${namesListFormat.format(settings.productTypesPricedPerDelivery)} wird immer monatlich abgebucht.`;
   }
   return text;
 }
@@ -56,11 +51,13 @@ function buildTrialText(
   if (deliveryChargeEnabled) {
     concerned.push("einen Lieferzuschlag");
   }
-  return `Monate, in denen deine Probezeit noch läuft, werden einzeln und erst im Folgemonat abgebucht, z. B. am ${settings.paymentDueDay}. Mai für April. Das gilt für ${joinNames(concerned)}. Im ersten Monat nach der Probezeit wird deshalb zweimal abgebucht: einmal nachträglich für den letzten Monat der Probezeit und einmal im Voraus.`;
+  return `Monate, in denen deine Probezeit noch läuft, werden einzeln und erst im Folgemonat abgebucht, z. B. am ${settings.paymentDueDay}. Mai für April. Das gilt für ${namesListFormat.format(concerned)}. Im ersten Monat nach der Probezeit wird deshalb zweimal abgebucht: einmal nachträglich für den letzten Monat der Probezeit und einmal im Voraus.`;
 }
 
 function buildPartialMonthText(settings: PaymentsHelpTextSettings) {
-  const withoutDelivery = joinNames(settings.productTypesWithoutDelivery);
+  const withoutDelivery = namesListFormat.format(
+    settings.productTypesWithoutDelivery,
+  );
   let text: string;
 
   if (settings.partialMonthProportionalModeActive) {
@@ -86,7 +83,7 @@ function buildPartialMonthText(settings: PaymentsHelpTextSettings) {
   }
 
   if (settings.productTypesPricedPerDelivery.length > 0) {
-    text += ` Für ${joinNames(settings.productTypesPricedPerDelivery)} zahlst du immer pro Lieferung.`;
+    text += ` Für ${namesListFormat.format(settings.productTypesPricedPerDelivery)} zahlst du immer pro Lieferung.`;
   }
 
   return (
