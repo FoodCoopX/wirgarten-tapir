@@ -56,11 +56,8 @@ from tapir.payments.models import (
 from tapir.payments.serializers import (
     MemberPaymentRhythmDataSerializer,
     FuturePaymentsResponseSerializer,
-<<<<<<< HEAD
     PastPaymentsResponseSerializer,
     ExtendedMemberCreditSerializer,
-=======
->>>>>>> 8a563eb2b (feat(payments): combine the payment and credit lists (#1327))
     MemberCreditCreateSerializer,
     MemberCreditUpdateSerializer,
     CabLoggedInUserChangeTargetsPaymentRhythmResponseSerializer,
