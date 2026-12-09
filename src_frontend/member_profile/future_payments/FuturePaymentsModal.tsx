@@ -4,7 +4,11 @@ import { Badge, Form, Modal, Table } from "react-bootstrap";
 
 import dayjs from "dayjs";
 import RelativeTime from "dayjs/plugin/relativeTime";
-import { MemberCredit, PaymentsApi } from "../../api-client";
+import {
+  MemberCredit,
+  PaymentsApi,
+  PaymentsHelpTextSettings,
+} from "../../api-client";
 import PlaceholderTableRows from "../../components/PlaceholderTableRows.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import "../../fixed_header.css";
@@ -18,6 +22,7 @@ import { handleRequestError } from "../../utils/handleRequestError.ts";
 import CalculationExplanation from "./CalculationExplanation.tsx";
 import { groupTransactionsByDueDate } from "./groupTransactionsByDueDate.ts";
 import PaymentComponent from "./PaymentComponent.tsx";
+import PaymentsHelpText from "./PaymentsHelpText.tsx";
 
 interface FuturePaymentsModalProps {
   transactionsByDueDate: TransactionsByDueDate;
@@ -28,59 +33,7 @@ interface FuturePaymentsModalProps {
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   trialPeriodEnabled: boolean;
   deliveryChargeEnabled: boolean;
-}
-
-function getExplanationText(deliveryChargeEnabled: boolean) {
-  return (
-    <div>
-      <p>
-        Die Zahlungsreihe zeigt dir an, wie sich der Betrag zusammensetzt, der
-        von deinem Konto abgebucht wird.
-      </p>
-      <p>
-        Sofern im Monat eine Abholung / Lieferung noch in eine ggf. vorhandene
-        Probezeit fällt, wird dieser Monat nachträglich, d. h. im nächsten Monat
-        bezahlt (z. B. am 5. Mai für April).
-      </p>
-      <p>
-        Erst sobald alle Abholungen / Lieferungen eines Monats außerhalb der
-        Probezeit liegen, wird der Monat vorschüssig, d. h. im Monat selbst für
-        den laufenden Monat bezahlt (z. B. am 5. April für April).
-      </p>
-      <p>
-        Im Übergang zahlst du daher in einem Monat einmal nachträglich für den
-        bereits abgelaufenen Monat und einmal vorschüssig für den nächsten
-        Monat.
-      </p>
-      <p>
-        In Monaten, in denen dein Vertrag nicht den ganzen Monat läuft, z. B.
-        bei Vertragsbeginn, Vertragsende oder einer Vertragsänderung, zahlst du
-        nur einen Teil des Monatspreises. Wie dieser Teil berechnet wurde,
-        siehst du bei jeder Zahlung und Gutschrift unter "Berechnung anzeigen".
-      </p>
-      <p>
-        Ein ggf. ausgewählter Solidarpreis wird taggenau auf den Monat
-        hochgerechnet.
-      </p>
-      {deliveryChargeEnabled && (
-        <p>
-          Wenn deine Verteilstation einen Lieferzuschlag erhebt, wird dieser pro
-          Lieferung berechnet (z. B. 2,00 € pro Lieferung, bei 4 Lieferungen im
-          Monat 8,00 €). Der Zuschlag fällt auch in Wochen an, in denen du einen
-          Joker einsetzt oder deine Kiste spendest, da die Kiste geliefert und
-          weitergegeben wird. Beim Joker wird der Zuschlag als Teil deiner
-          Joker-Gutschrift wieder verrechnet. Wenn du deine Kiste spendest,
-          bleibt der Zuschlag bestehen, da die Lieferung trotzdem bezahlt wird
-          (keine Erstattung).
-        </p>
-      )}
-      <p>
-        In der Zahlungsreihe werden nur die vorgesehenen Zahlungen für die
-        nächsten 12 Monate angezeigt. Sie passen sich automatisch je nach deinen
-        Aktionen (z. B. Zeichnung weiterer Anteile) an.
-      </p>
-    </div>
-  );
+  helpTextSettings: PaymentsHelpTextSettings | undefined;
 }
 
 const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
@@ -92,6 +45,7 @@ const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
   setToastDatas,
   trialPeriodEnabled,
   deliveryChargeEnabled,
+  helpTextSettings,
 }) => {
   dayjs.extend(RelativeTime);
   const api = useApi(PaymentsApi);
@@ -195,10 +149,18 @@ const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
           <Modal.Title>
             <h4 className={"mb-0"}>Zahlungen</h4>
           </Modal.Title>
-          <TapirHelpButton
-            text={getExplanationText(deliveryChargeEnabled)}
-            width={"700px"}
-          />
+          {helpTextSettings && (
+            <TapirHelpButton
+              text={
+                <PaymentsHelpText
+                  settings={helpTextSettings}
+                  trialPeriodEnabled={trialPeriodEnabled}
+                  deliveryChargeEnabled={deliveryChargeEnabled}
+                />
+              }
+              width={"700px"}
+            />
+          )}
         </span>
       </Modal.Header>
       <Modal.Body>

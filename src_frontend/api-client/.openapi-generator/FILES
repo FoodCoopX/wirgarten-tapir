@@ -227,6 +227,7 @@ models/PaginatedPaymentExportExclusionPeriodOverviewList.ts
 models/PaginatedPaymentTransactionList.ts
 models/PaginatedStoredUploadList.ts
 models/PaginatedWaitingListEntryDetailsList.ts
+models/PastPaymentsResponse.ts
 models/PatchedAssociationMembershipTypePriceRequest.ts
 models/PatchedAssociationMembershipTypeRequest.ts
 models/PatchedBreadContentRequest.ts
@@ -264,10 +265,12 @@ models/PaymentExportExclusionPeriodOverview.ts
 models/PaymentExportExclusionPeriodUpdateRequestRequest.ts
 models/PaymentIntendedUsePreviewResponse.ts
 models/PaymentList.ts
+models/PaymentRhythmEnum.ts
 models/PaymentRhythmSerializerRequest.ts
 models/PaymentStatusEnum.ts
 models/PaymentTransaction.ts
 models/PaymentTransactionDetails.ts
+models/PaymentsHelpTextSettings.ts
 models/PdfExportModel.ts
 models/PdfExportModelRequest.ts
 models/PdfExportTemplate.ts

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { PaymentsApi } from "../api-client";
+import { PaymentsApi, PaymentsHelpTextSettings } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
@@ -23,6 +23,8 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
   const [loading, setLoading] = useState(false);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [trialPeriodEnabled, setTrialPeriodEnabled] = useState(false);
+  const [helpTextSettings, setHelpTextSettings] =
+    useState<PaymentsHelpTextSettings>();
   const [transactionsByDueDate, setTransactionsByDueDate] =
     useState<TransactionsByDueDate>({});
 
@@ -41,6 +43,7 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
       .paymentsApiMemberFuturePaymentsRetrieve({ memberId: memberId })
       .then((response) => {
         setTrialPeriodEnabled(response.trialPeriodEnabled);
+        setHelpTextSettings(response.helpTextSettings);
 
         const extendedPayments = response.payments.toSorted((a, b) =>
           a.payment.dueDate.localeCompare(b.payment.dueDate),
@@ -87,6 +90,7 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
           trialPeriodEnabled={trialPeriodEnabled}
           transactionsByDueDate={transactionsByDueDate}
           deliveryChargeEnabled={deliveryChargeEnabled}
+          helpTextSettings={helpTextSettings}
         />
       )}
       <TapirToastContainer

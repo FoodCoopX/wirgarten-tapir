@@ -3,6 +3,7 @@ from django.urls import reverse
 from rest_framework import serializers
 
 from tapir.associations.serializers import AssociationMembershipSerializer
+from tapir.core.config import LEGAL_STATUS_OPTIONS
 from tapir.deliveries.serializers import SubscriptionSerializer
 from tapir.payments.models import (
     MemberPaymentRhythm,
@@ -70,10 +71,31 @@ class ExtendedMemberCreditSerializer(serializers.Serializer):
     mandate_ref = serializers.CharField()
 
 
-class FuturePaymentsResponseSerializer(serializers.Serializer):
+class PaymentsHelpTextSettingsSerializer(serializers.Serializer):
+    payment_due_day = serializers.IntegerField()
+    payment_rhythm = serializers.ChoiceField(choices=MemberPaymentRhythm.Rhythm.choices)
+    partial_month_proportional_mode_active = serializers.BooleanField()
+    partial_month_proportional_start_date = serializers.DateField()
+    joker_credits_enabled = serializers.BooleanField()
+    delivery_donation_enabled = serializers.BooleanField()
+    legal_status = serializers.ChoiceField(choices=LEGAL_STATUS_OPTIONS)
+    coop_share_instalment_amount = serializers.FloatField(allow_null=True)
+    product_types_priced_per_delivery = serializers.ListField(
+        child=serializers.CharField()
+    )
+    product_types_without_delivery = serializers.ListField(
+        child=serializers.CharField()
+    )
+
+
+class PastPaymentsResponseSerializer(serializers.Serializer):
     payments = ExtendedPaymentSerializer(many=True)
     credits = MemberCreditSerializer(many=True)
     trial_period_enabled = serializers.BooleanField()
+
+
+class FuturePaymentsResponseSerializer(PastPaymentsResponseSerializer):
+    help_text_settings = PaymentsHelpTextSettingsSerializer()
 
 
 class MemberPaymentRhythmSerializer(serializers.ModelSerializer):
