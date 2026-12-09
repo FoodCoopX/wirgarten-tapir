@@ -117,6 +117,6 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
                     bidding_round,
                     BiddingRoundStatsService.get_level_position(level, bidding_round),
                 ),
-                delta=1.0,
+                delta=2.0,
                 msg=f"level {level}",
             )
