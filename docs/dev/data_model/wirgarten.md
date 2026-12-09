@@ -201,6 +201,7 @@ erDiagram
         DateField end_date
         BooleanField show_details_in_basket_totals_export
         BooleanField is_home_delivery
+        BooleanField hidden_in_bestell_wizard
     }
     PickupLocationCapability {
         CharField id PK
@@ -327,6 +328,7 @@ erDiagram
         BooleanField trial_disabled
         DateField trial_end_date_override
         DecimalField price_override
+        CharField price_mode
         IntegerField notice_period_duration
         CharField notice_period_unit
         DateTimeField cancellation_admin_confirmed
@@ -641,6 +643,7 @@ classDiagram
         +DateField end_date
         +BooleanField show_details_in_basket_totals_export
         +BooleanField is_home_delivery
+        +BooleanField hidden_in_bestell_wizard
     }
     class PickupLocationCapability {
         +CharField id
@@ -765,6 +768,7 @@ classDiagram
         +BooleanField trial_disabled
         +DateField trial_end_date_override
         +DecimalField price_override
+        +CharField price_mode
         +IntegerField notice_period_duration
         +CharField notice_period_unit
         +DateTimeField cancellation_admin_confirmed

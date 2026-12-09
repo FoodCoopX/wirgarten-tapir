@@ -10,6 +10,8 @@ erDiagram
         CharField id PK
         DateTimeField created_at "auto_now_add"
         DateTimeField updated_at "auto_now"
+        DateTimeField admin_confirmed
+        DateTimeField auto_confirmed
         ForeignKey member FK
         DecimalField amount
         DateField start_date
@@ -41,6 +43,8 @@ classDiagram
         +CharField id
         +DateTimeField created_at auto_now_add
         +DateTimeField updated_at auto_now
+        +DateTimeField admin_confirmed
+        +DateTimeField auto_confirmed
         +ForeignKey member
         +DecimalField amount
         +DateField start_date

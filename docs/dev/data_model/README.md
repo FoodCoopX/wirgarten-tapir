@@ -12,6 +12,7 @@ flowchart LR
     associations
     bakery
     bestell_wizard
+    bidding_round
     configuration
     coop
     core
@@ -31,6 +32,7 @@ flowchart LR
     associations -->|"CASCADE 2"| wirgarten
     bakery -->|"CASCADE 5"| wirgarten
     bestell_wizard -->|"CASCADE 1"| wirgarten
+    bidding_round -->|"CASCADE 6"| wirgarten
     coop -->|"inherits 4"| log
     deliveries -->|"inherits 4"| log
     deliveries -->|"CASCADE 5"| wirgarten
@@ -72,6 +74,12 @@ erDiagram
     PickupLocation ||--o{ PreferenceSatisfactionLogging : "pickup_location CASCADE"
     Member ||--o| PreferredBread : "member CASCADE"
     ProductType ||--o{ ProductTypeAccordionInBestellWizard : "product_type CASCADE"
+    Member ||--o{ Bid : "member CASCADE"
+    Product ||--o{ Bid : "product CASCADE"
+    GrowingPeriod ||--o{ BiddingRound : "growing_period CASCADE"
+    ProductType ||--o{ BiddingRound : "product_type CASCADE"
+    Subscription ||--o{ BiddingRoundCreatedSubscription : "subscription CASCADE"
+    Product ||--o{ BiddingRoundProductPrice : "product CASCADE"
     LogEntry ||--o| CoopSharesCancelledDuringTrialLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| CoopSharesCancelledLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| CoopSharesPurchasedLogEntry : "logentry_ptr CASCADE"
@@ -164,6 +172,12 @@ classDiagram
     }
     namespace bestell_wizard {
         class ProductTypeAccordionInBestellWizard
+    }
+    namespace bidding_round {
+        class Bid
+        class BiddingRound
+        class BiddingRoundCreatedSubscription
+        class BiddingRoundProductPrice
     }
     namespace coop {
         class CoopSharesCancelledDuringTrialLogEntry
@@ -266,6 +280,12 @@ classDiagram
     PreferenceSatisfactionLogging "*" --> "1" PickupLocation : pickup_location CASCADE
     PreferredBread "0..1" --> "1" Member : member CASCADE
     ProductTypeAccordionInBestellWizard "*" --> "1" ProductType : product_type CASCADE
+    Bid "*" --> "1" Member : member CASCADE
+    Bid "*" --> "1" Product : product CASCADE
+    BiddingRound "*" --> "1" GrowingPeriod : growing_period CASCADE
+    BiddingRound "*" --> "1" ProductType : product_type CASCADE
+    BiddingRoundCreatedSubscription "*" --> "1" Subscription : subscription CASCADE
+    BiddingRoundProductPrice "*" --> "1" Product : product CASCADE
     LogEntry <|-- CoopSharesCancelledDuringTrialLogEntry
     LogEntry <|-- CoopSharesCancelledLogEntry
     LogEntry <|-- CoopSharesPurchasedLogEntry
@@ -343,8 +363,8 @@ Code that runs when an object is saved or deleted: signal receivers and overridd
 
 Timestamps that Django sets automatically:
 
-- `auto_now`: updated_at (76 models)
-- `auto_now_add`: created_at (77 models), created_date (1 model), timestamp (2 models)
+- `auto_now`: updated_at (80 models)
+- `auto_now_add`: created_at (81 models), created_date (1 model), timestamp (2 models)
 
 ## Pages per app
 
@@ -354,6 +374,7 @@ All fields of each model; relations to models of other apps are drawn too.
 - [associations](associations.md): AssociationDepositAgreedLogEntry, AssociationDepositTransaction, AssociationMembership, AssociationMembershipCreatedLogEntry, AssociationMembershipDeletedLogEntry, AssociationMembershipType, AssociationMembershipTypePrice, AssociationMembershipUpdatedLogEntry
 - [bakery](bakery.md): AvailableBreadsForDeliveryDay, Bread, BreadCapacityPickupLocation, BreadContent, BreadDelivery, BreadGroup, BreadLabel, BreadSpecificsPerDeliveryDay, BreadsPerPickupLocationPerWeek, BreadsToBakePerWeek, Ingredient, PreferenceSatisfactionLogging, PreferredBread, StoveSession
 - [bestell_wizard](bestell_wizard.md): ProductTypeAccordionInBestellWizard
+- [bidding_round](bidding_round.md): Bid, BiddingRound, BiddingRoundCreatedSubscription, BiddingRoundProductPrice
 - [configuration](configuration.md): TapirParameter
 - [coop](coop.md): CoopSharesCancelledDuringTrialLogEntry, CoopSharesCancelledLogEntry, CoopSharesPurchasedLogEntry, CoopSharesRevokedLogEntry
 - [core](core.md): DatabaseWriteTest, MailingListTemplate
