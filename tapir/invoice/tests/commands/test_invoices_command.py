@@ -163,7 +163,7 @@ class TestInvoicesCommand(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteil",
+            product_name="Ernteanteil",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),
             tax_rate=Decimal("7.00"),

@@ -14,7 +14,7 @@ class TestInvoiceItem(TapirIntegrationTest):
         invoice = build_invoice(MemberFactory.create())
         item = InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteil 1",
+            product_name="Ernteanteil 1",
             kind="product",
             quantity=1,
             unit_price_net=100,
@@ -24,7 +24,7 @@ class TestInvoiceItem(TapirIntegrationTest):
         )
 
         item.refresh_from_db()
-        self.assertEqual("Ernteanteil 1", item.description)
+        self.assertEqual("Ernteanteil 1", item.product_name)
         self.assertEqual("product", item.kind)
         self.assertEqual(1, item.quantity)
         self.assertEqual(100, item.unit_price_net)
@@ -39,7 +39,7 @@ class TestInvoiceItem(TapirIntegrationTest):
         item = InvoiceItem.objects.create(
             invoice=invoice,
             payment=payment,
-            description="Ernteanteil 1",
+            product_name="Ernteanteil 1",
             quantity=1,
             unit_price_net=100,
             tax_rate=7,

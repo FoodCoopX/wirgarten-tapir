@@ -19,7 +19,7 @@ class TestInvoiceMonthZipViewGet(InvoiceViewsTestBase):
         # Not assertStatusCode: the ZIP body is binary and that helper decodes it as UTF-8.
         self.assertEqual(200, response.status_code)
         self.assertEqual("application/zip", response["Content-Type"])
-        self.assertIn(b"PK", response.content)
+        self.assertIn(b"PK", b"".join(response.streaming_content))
 
     def test_get_asMember_returns403(self):
         self.client.force_login(MemberFactory.create(is_superuser=False))

@@ -112,10 +112,11 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
 
         self.assertEqual("Rechnung RE-20260001", context["pdf_title"])
 
-    def test_buildContext_splitsProductNameAndPeriod(self):
+    def test_buildContext_productNameAndPeriod_areSeparate(self):
         context = InvoicePdfRenderer.build_context(
             invoice=self._build_invoice(
-                description="Ernteanteile, klein, 01.01.2026 – 31.01.2026"
+                product_name="Ernteanteile, klein",
+                period_text="01.01.2026 – 31.01.2026",
             ),
             cache={},
         )
@@ -123,9 +124,11 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         self.assertEqual("Ernteanteile, klein", context["items"][0]["product_name"])
         self.assertEqual("01.01.2026 – 31.01.2026", context["items"][0]["period_text"])
 
-    def test_buildContext_descriptionWithoutPeriod_staysTheProductName(self):
+    def test_buildContext_itemWithoutPeriod_hasAnEmptyPeriod(self):
         context = InvoicePdfRenderer.build_context(
-            invoice=self._build_invoice(description="Gutschrift Joker"),
+            invoice=self._build_invoice(
+                product_name="Gutschrift Joker", period_text=""
+            ),
             cache={},
         )
 
@@ -179,7 +182,8 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
 
     def _build_invoice(
         self,
-        description: str = "Ernteanteile, 01.01.2026 – 31.01.2026",
+        product_name: str = "Ernteanteile",
+        period_text: str = "01.01.2026 – 31.01.2026",
     ) -> Invoice:
         invoice = Invoice.objects.create(
             member=MemberFactory.create(member_no=12345, first_name="Willie"),
@@ -191,7 +195,8 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description=description,
+            product_name=product_name,
+            period_text=period_text,
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),
             tax_rate=Decimal("7.00"),

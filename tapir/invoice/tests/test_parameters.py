@@ -15,7 +15,7 @@ class TestInvoiceParameters(TapirIntegrationTest):
         expected_keys = [
             ParameterKeys.INVOICE_ENABLED,
             ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
-            ParameterKeys.INVOICE_NUMBER_PREFIX,
+            ParameterKeys.INVOICE_NUMBER_PATTERN,
             ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH,
             ParameterKeys.INVOICE_NUMBER_START_VALUE,
             ParameterKeys.INVOICE_NUMBER_RESET_YEARLY,
@@ -50,10 +50,10 @@ class TestInvoiceParameters(TapirIntegrationTest):
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
         )
 
-    def test_invoiceNumberPrefix_defaultPattern(self):
+    def test_invoiceNumberPattern_defaultPattern(self):
         self.assertEqual(
             "RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
-            get_parameter_value(key=ParameterKeys.INVOICE_NUMBER_PREFIX, cache={}),
+            get_parameter_value(key=ParameterKeys.INVOICE_NUMBER_PATTERN, cache={}),
         )
 
     def test_invoiceNumberZeroPadLength_defaultIsFour(self):

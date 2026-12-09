@@ -2,11 +2,12 @@ import datetime
 import logging
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Iterable, Iterator
+from typing import Iterable
 
 from dateutil.relativedelta import relativedelta
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Q
+from django.utils.text import Truncator
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.exceptions import TapirImproperlyConfigured
@@ -22,13 +23,8 @@ from tapir.invoice.config import (
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_STATUS_CREATED,
 )
-from tapir.invoice.models import Invoice, InvoiceItem
-from tapir.invoice.services.invoice_item_description import format_item_description
-from tapir.invoice.services.invoice_item_quantity import (
-    get_quantity,
-    get_unit_price_net,
-)
-from tapir.invoice.services.invoice_log_service import InvoiceLogService
+from tapir.invoice.models import Invoice, InvoiceCreatedLogEntry, InvoiceItem
+from tapir.invoice.services.invoice_item_quantity import InvoiceItemQuantityService
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
 from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
 from tapir.payments.models import MemberPaymentRhythm
@@ -247,10 +243,11 @@ class InvoiceBuilder:
         # growing period can map two reference months to periods with the same start but different
         # ends, and the shorter one must not swallow the longer one.
         handled_periods: set[tuple[str, datetime.date, datetime.date]] = set()
-        for purpose in cls.get_purposes(cache=cache):
-            for first_of_month in cls._get_first_days_of_months(
-                range_start=period_start, range_end=period_end
-            ):
+        purposes = cls.get_purposes(cache=cache)
+        for first_of_month in cls._get_first_days_of_months(
+            range_start=period_start, range_end=period_end
+        ):
+            for purpose in purposes:
                 period = cls.get_invoice_period(
                     member=member,
                     reference_date=first_of_month,
@@ -263,7 +260,7 @@ class InvoiceBuilder:
                     continue
                 handled_periods.add(period_key)
 
-                invoice, created = cls.build_invoice(
+                invoice = cls.build_invoice(
                     member=member,
                     purpose=purpose,
                     period=period,
@@ -272,7 +269,7 @@ class InvoiceBuilder:
                     ),
                     cache=cache,
                 )
-                if created:
+                if invoice is not None:
                     created_invoices.append(invoice)
         return created_invoices
 
@@ -284,11 +281,11 @@ class InvoiceBuilder:
         period: InvoicePeriod,
         invoice_date: datetime.date,
         cache: dict,
-    ) -> tuple[Invoice | None, bool]:
+    ) -> Invoice | None:
         """
-        Returns ``(invoice, created)``. If an invoice for the member, the period and the purpose
-        exists, it is returned untouched with ``created=False`` and no number is used. If there is
-        nothing to bill, ``(None, False)`` is returned.
+        Returns the new invoice, or ``None`` when an invoice for the member, the period and the
+        purpose already exists (it is left untouched and no number is used) or when there is
+        nothing to bill.
         """
         existing_invoice = cls._get_existing_document(
             member=member,
@@ -296,13 +293,13 @@ class InvoiceBuilder:
             period_start=period.start,
         )
         if existing_invoice is not None:
-            return existing_invoice, False
+            return None
 
         items = cls._build_items(
             member=member, purpose=purpose, period=period, cache=cache
         )
         if len(items) == 0:
-            return None, False
+            return None
 
         growing_period = TapirCache.get_growing_period_at_date(
             reference_date=period.start, cache=cache
@@ -312,41 +309,33 @@ class InvoiceBuilder:
         )
         due_date = invoice_date + datetime.timedelta(days=payment_term_days)
 
-        try:
-            with transaction.atomic():
-                # The document is created first: the unique constraint then rejects a duplicate
-                # (e.g. from a parallel run) before a number is taken. The number and the items
-                # are written in the same transaction, so a failure leaves no gap behind.
-                invoice = Invoice.objects.create(
-                    member=member,
-                    growing_period=growing_period,
-                    purpose=purpose,
-                    period_start=period.start,
-                    period_end=period.end,
-                    invoice_date=invoice_date,
-                    due_date=due_date,
-                )
-                invoice.number = InvoiceNumberService.get_next_number(
-                    document_date=invoice_date, cache=cache
-                )
-                invoice.status = INVOICE_STATUS_CREATED
-                invoice.save(update_fields=["number", "status", "updated_at"])
-
-                for item in items:
-                    item.invoice = invoice
-                InvoiceItem.objects.bulk_create(items)
-                InvoiceLogService.log_created(invoice=invoice)
-        except IntegrityError:
-            existing_invoice = cls._get_existing_document(
+        with transaction.atomic():
+            # The document is created first: the unique constraint then rejects a duplicate
+            # (e.g. from a parallel run) before a number is taken. The number and the items
+            # are written in the same transaction, so a failure leaves no gap behind.
+            invoice = Invoice.objects.create(
                 member=member,
+                growing_period=growing_period,
                 purpose=purpose,
                 period_start=period.start,
+                period_end=period.end,
+                invoice_date=invoice_date,
+                due_date=due_date,
             )
-            if existing_invoice is None:
-                raise
-            return existing_invoice, False
+            invoice.number = InvoiceNumberService.get_next_number(
+                document_date=invoice_date, cache=cache
+            )
+            invoice.status = INVOICE_STATUS_CREATED
+            invoice.save(update_fields=["number", "status", "updated_at"])
 
-        return invoice, True
+            for item in items:
+                item.invoice = invoice
+            InvoiceItem.objects.bulk_create(items)
+            InvoiceCreatedLogEntry().populate(
+                model=invoice, user=invoice.member, actor=None
+            ).save()
+
+        return invoice
 
     @classmethod
     def get_invoice_date(cls, period: InvoicePeriod, cache: dict) -> datetime.date:
@@ -426,9 +415,9 @@ class InvoiceBuilder:
         purpose: str,
         period_start: datetime.date,
     ) -> Invoice | None:
-        # The start is the identity (see the model's unique constraint). The periods tile the
-        # timeline because ``get_invoice_period`` clips them to the rhythm's validity window, so a
-        # document with the same start is the document of this period.
+        # The start is the identity (see the model's unique constraint). The invoice periods
+        # follow each other without gaps and without overlaps because ``get_invoice_period`` clips
+        # them to the rhythm's validity window, so a document with the same start is this period.
         return Invoice.objects.filter(
             member=member,
             purpose=purpose,
@@ -438,11 +427,13 @@ class InvoiceBuilder:
     @classmethod
     def _get_first_days_of_months(
         cls, range_start: datetime.date, range_end: datetime.date
-    ) -> Iterator[datetime.date]:
+    ) -> list[datetime.date]:
+        first_days = []
         first_of_month = range_start.replace(day=1)
         while first_of_month <= range_end:
-            yield first_of_month
+            first_days.append(first_of_month)
             first_of_month += relativedelta(months=1)
+        return first_days
 
     @classmethod
     def _build_anchor_filter(
@@ -459,8 +450,10 @@ class InvoiceBuilder:
     def _get_members_with_billable_rows(
         cls, period_start: datetime.date, period_end: datetime.date
     ) -> list[Member]:
-        # An invoice period is at most as long as the longest payment rhythm, so every payment of
-        # a period that overlaps the range lies at most that far away from the range.
+        # An invoice period is at most as long as the longest payment rhythm. A payment belongs to
+        # the invoice period that contains its anchor date (its payment-range start or its due
+        # date), so a payment of a period overlapping the requested range lies at most one longest
+        # rhythm length outside that requested range.
         margin = relativedelta(
             months=MemberPaymentRhythmService.get_number_of_months_paid_in_advance(
                 rhythm=MemberPaymentRhythm.Rhythm.YEARLY
@@ -477,11 +470,7 @@ class InvoiceBuilder:
                 )
             ).values_list("mandate_ref__member_id", flat=True)
         )
-        return list(
-            Member.objects.filter(id__in=member_ids).order_by(
-                "member_no", "last_name", "first_name", "id"
-            )
-        )
+        return list(Member.objects.filter(id__in=member_ids).order_by("member_no"))
 
     @classmethod
     def _build_items(
@@ -525,16 +514,14 @@ class InvoiceBuilder:
             cache=cache,
             only_uninvoiced=only_uninvoiced,
         )
-        items = []
-        for payment in payments:
-            items.append(
-                cls._build_item_for_payment(
-                    payment=payment,
-                    member=member,
-                    cache=cache,
-                )
+        return [
+            cls._build_item_for_payment(
+                payment=payment,
+                member=member,
+                cache=cache,
             )
-        return items
+            for payment in payments
+        ]
 
     @classmethod
     def get_payments_for_period(
@@ -617,16 +604,19 @@ class InvoiceBuilder:
         item = cls._build_item(
             member=member,
             source=payment.type,
-            description=format_item_description(label=label, period_text=period_text),
+            product_name=label,
+            period_text=period_text,
             amount_gross=payment.amount,
             tax_range_start=tax_range_start,
             tax_range_end=tax_range_end,
             payment=payment,
             cache=cache,
         )
-        quantity = get_quantity(payment=payment, kind=item.kind)
+        quantity = InvoiceItemQuantityService.get_quantity(
+            payment=payment, kind=item.kind
+        )
         item.quantity = quantity
-        item.unit_price_net = get_unit_price_net(
+        item.unit_price_net = InvoiceItemQuantityService.get_unit_price_net(
             amount_net=item.amount_net, quantity=quantity
         )
         return item
@@ -636,7 +626,8 @@ class InvoiceBuilder:
         cls,
         member: Member,
         source: str,
-        description: str,
+        product_name: str,
+        period_text: str,
         amount_gross: Decimal,
         tax_range_start: datetime.date,
         tax_range_end: datetime.date,
@@ -655,7 +646,10 @@ class InvoiceBuilder:
         )
         return InvoiceItem(
             payment=payment,
-            description=cls._truncate(description),
+            product_name=Truncator(product_name).chars(
+                MAX_LENGTH_OF_ITEM_DESCRIPTION, truncate="…"
+            ),
+            period_text=period_text,
             kind=ITEM_KIND_BY_SOURCE.get(source, INVOICE_ITEM_KIND_PRODUCT),
             quantity=Decimal("1.00"),
             unit_price_net=amount_net,
@@ -668,12 +662,6 @@ class InvoiceBuilder:
     def _get_label(cls, source: str) -> str:
         # Every source that is not listed is the name of a product type.
         return LABEL_BY_SOURCE.get(source, source)
-
-    @classmethod
-    def _truncate(cls, text: str) -> str:
-        if len(text) <= MAX_LENGTH_OF_ITEM_DESCRIPTION:
-            return text
-        return text[: MAX_LENGTH_OF_ITEM_DESCRIPTION - 1] + "…"
 
     @classmethod
     def _get_net_amount(cls, amount_gross: Decimal, tax_rate_percent: Decimal):

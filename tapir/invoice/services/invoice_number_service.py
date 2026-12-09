@@ -13,7 +13,7 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 
 class InvoiceNumberService:
     """
-    Assigns the invoice numbers from the pattern in ``INVOICE_NUMBER_PREFIX``.
+    Assigns the invoice numbers from the pattern in ``INVOICE_NUMBER_PATTERN``.
 
     The pattern is read whenever a number is assigned; numbers that are already stored on a document
     never change. The counter lives in one :class:`InvoiceNumberSequence` row per year and is
@@ -64,7 +64,7 @@ class InvoiceNumberService:
     @classmethod
     def get_next_number(cls, document_date: datetime.date, cache: dict) -> str:
         pattern = get_parameter_value(
-            key=ParameterKeys.INVOICE_NUMBER_PREFIX, cache=cache
+            key=ParameterKeys.INVOICE_NUMBER_PATTERN, cache=cache
         )
         cls._validate_pattern(pattern)
         zero_pad_length = get_parameter_value(
@@ -92,24 +92,21 @@ class InvoiceNumberService:
         if sequence is not None:
             return sequence
 
-        start_value = get_parameter_value(
-            key=ParameterKeys.INVOICE_NUMBER_START_VALUE, cache=cache
-        )
-
         try:
             with transaction.atomic():
                 return InvoiceNumberSequence.objects.create(
                     year=year,
-                    next_value=cls._build_initial_next_value(
-                        year=year, start_value=start_value, cache=cache
-                    ),
+                    next_value=cls._build_initial_next_value(year=year, cache=cache),
                 )
         except IntegrityError:
             # Another process created the sequence for this year in the meantime.
             return InvoiceNumberSequence.objects.get(year=year)
 
     @classmethod
-    def _build_initial_next_value(cls, year: int, start_value: int, cache: dict) -> int:
+    def _build_initial_next_value(cls, year: int, cache: dict) -> int:
+        start_value = get_parameter_value(
+            key=ParameterKeys.INVOICE_NUMBER_START_VALUE, cache=cache
+        )
         if get_parameter_value(
             key=ParameterKeys.INVOICE_NUMBER_RESET_YEARLY, cache=cache
         ):

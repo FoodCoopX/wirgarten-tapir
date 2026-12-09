@@ -1,3 +1,4 @@
+import copy
 import datetime
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ from tapir.configuration.models import (
     TapirParameter,
 )
 from tapir.configuration.parameter import ParameterMeta, parameter_definition
+from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.parameter_definitions.parameter_definitions_association_deposit import (
     ParameterDefinitionsAssociationDeposit,
 )
@@ -130,6 +132,12 @@ class ParameterDefinitions(TapirParameterDefinitionImporter):
             options=None, validators=[], vars_hint=None, textarea=False
         ),
     ):
+        if category == ParameterCategory.INVOICE:
+            meta = copy.copy(meta)
+            previous = meta.show_only_when
+            meta.show_only_when = lambda cache: settings.INVOICE_MODULE_ENABLED and (
+                previous is None or previous(cache)
+            )
         parameter_to_create = parameter_definition(
             key=key,
             label=label,

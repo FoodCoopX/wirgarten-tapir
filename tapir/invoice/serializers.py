@@ -4,6 +4,8 @@ from tapir.invoice.models import Invoice, InvoiceItem
 
 
 class InvoiceItemSerializer(serializers.ModelSerializer):
+    description = serializers.CharField(read_only=True)
+
     class Meta:
         model = InvoiceItem
         fields = [

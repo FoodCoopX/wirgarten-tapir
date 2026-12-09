@@ -136,7 +136,11 @@ class Migration(migrations.Migration):
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
-                ("description", models.CharField(max_length=256)),
+                ("product_name", models.CharField(max_length=256)),
+                (
+                    "period_text",
+                    models.CharField(blank=True, default="", max_length=256),
+                ),
                 ("kind", models.CharField(blank=True, max_length=64)),
                 ("quantity", models.DecimalField(decimal_places=2, max_digits=10)),
                 (

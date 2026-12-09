@@ -26,7 +26,7 @@ class TestMemberDataDisclosureService(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Gemüseanteil",
+            product_name="Gemüseanteil",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("7.00"),

@@ -72,7 +72,7 @@ class TestInvoiceNumberService(TapirIntegrationTest):
         self,
     ):
         self._set_parameter(
-            ParameterKeys.INVOICE_NUMBER_PREFIX,
+            ParameterKeys.INVOICE_NUMBER_PATTERN,
             "{YEAR}/{MONTH}/{DAY}-{INVOICE_NUMBER}",
         )
         self._set_parameter(ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH, 5)
@@ -99,7 +99,7 @@ class TestInvoiceNumberService(TapirIntegrationTest):
             document_date=datetime.date(2026, 1, 1), cache={}
         )
         self._set_parameter(
-            ParameterKeys.INVOICE_NUMBER_PREFIX, "VR-{YEAR}-{INVOICE_NUMBER}"
+            ParameterKeys.INVOICE_NUMBER_PATTERN, "VR-{YEAR}-{INVOICE_NUMBER}"
         )
 
         result = InvoiceNumberService.get_next_number(
@@ -123,7 +123,7 @@ class TestInvoiceNumberService(TapirIntegrationTest):
     def test_getNextNumber_patternWithoutInvoiceNumberToken_raisesImproperlyConfigured(
         self,
     ):
-        self._set_parameter(ParameterKeys.INVOICE_NUMBER_PREFIX, "RE-{YEAR}-{MONTH}")
+        self._set_parameter(ParameterKeys.INVOICE_NUMBER_PATTERN, "RE-{YEAR}-{MONTH}")
 
         with self.assertRaises(TapirImproperlyConfigured):
             InvoiceNumberService.get_next_number(

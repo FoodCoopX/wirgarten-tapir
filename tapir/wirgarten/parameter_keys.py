@@ -27,6 +27,7 @@ class ParameterKeys:
     )
     SITE_NAME = f"{PREFIX}.site.name"
     SITE_STREET = f"{PREFIX}.site.street"
+    SITE_POSTCODE = f"{PREFIX}.site.postcode"
     SITE_CITY = f"{PREFIX}.site.city"
     SITE_EMAIL = f"{PREFIX}.site.email"
     SITE_ADMIN_EMAIL = f"{PREFIX}.site.admin_email"
@@ -91,7 +92,7 @@ class ParameterKeys:
     INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE = (
         f"{PREFIX}.invoice.association_membership_separate_invoice"
     )
-    INVOICE_NUMBER_PREFIX = f"{PREFIX}.invoice.number.prefix"
+    INVOICE_NUMBER_PATTERN = f"{PREFIX}.invoice.number.pattern"
     INVOICE_NUMBER_ZERO_PAD_LENGTH = f"{PREFIX}.invoice.number.zero_pad_length"
     INVOICE_NUMBER_START_VALUE = f"{PREFIX}.invoice.number.start_value"
     INVOICE_NUMBER_RESET_YEARLY = f"{PREFIX}.invoice.number.reset_yearly"

@@ -1,7 +1,7 @@
 from weasyprint.formatting_structure import boxes
 
+from tapir.invoice.tests.factories import create_invoice_with_item
 from tapir.invoice.tests.services.pdf_layout import (
-    create_invoice_with_item,
     margin_box,
     render_invoice_document,
     text_bottom,

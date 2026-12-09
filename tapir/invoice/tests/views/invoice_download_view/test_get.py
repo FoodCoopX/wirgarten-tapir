@@ -16,7 +16,7 @@ class TestInvoiceDownloadViewGet(InvoiceViewsTestBase):
 
         self.assertStatusCode(response, 200)
         self.assertEqual("application/pdf", response["Content-Type"])
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_foreignInvoiceAsMember_returns403(self):
         invoice = self.build_invoice(MemberFactory.create())

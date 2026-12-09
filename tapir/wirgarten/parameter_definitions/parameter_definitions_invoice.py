@@ -48,7 +48,7 @@ class ParameterDefinitionsInvoice:
         order_priority -= 1
 
         importer.parameter_definition(
-            key=ParameterKeys.INVOICE_NUMBER_PREFIX,
+            key=ParameterKeys.INVOICE_NUMBER_PATTERN,
             label="Rechnungsnummer-Muster",
             datatype=TapirParameterDatatype.STRING,
             initial_value="RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}",

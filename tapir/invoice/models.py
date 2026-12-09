@@ -70,13 +70,20 @@ class InvoiceItem(TapirModel):
         blank=True,
         related_name="invoice_items",
     )
-    description = models.CharField(max_length=256)
+    product_name = models.CharField(max_length=256)
+    period_text = models.CharField(max_length=256, blank=True, default="")
     kind = models.CharField(max_length=64, blank=True)
     quantity = models.DecimalField(decimal_places=2, max_digits=10)
     unit_price_net = models.DecimalField(decimal_places=2, max_digits=10)
     tax_rate = models.DecimalField(decimal_places=2, max_digits=5)
     amount_net = models.DecimalField(decimal_places=2, max_digits=10)
     amount_gross = models.DecimalField(decimal_places=2, max_digits=10)
+
+    @property
+    def description(self) -> str:
+        if self.period_text:
+            return f"{self.product_name}, {self.period_text}"
+        return self.product_name
 
     def __str__(self):
         return f"{self.description}: {self.amount_gross}"
@@ -95,7 +102,7 @@ class InvoiceNumberSequence(TapirModel):
     The number counter of one year.
 
     The sequence only stores the counter. The number itself is rendered from the parameter
-    ``INVOICE_NUMBER_PREFIX`` when a document is created, so changing the pattern affects only
+    ``INVOICE_NUMBER_PATTERN`` when a document is created, so changing the pattern affects only
     numbers that are assigned afterwards; numbers already stored on a document never change.
     """
 

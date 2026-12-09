@@ -9,7 +9,7 @@ from tapir.invoice.config import (
     INVOICE_ITEM_KIND_PRODUCT,
     INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION,
 )
-from tapir.invoice.services.invoice_item_quantity import get_quantity
+from tapir.invoice.services.invoice_item_quantity import InvoiceItemQuantityService
 from tapir.invoice.tests.services.invoice_item_quantity.helpers import (
     create_payment,
     day,
@@ -22,7 +22,9 @@ class TestGetQuantity(SimpleTestCase):
 
         self.assertEqual(
             Decimal("6.00"),
-            get_quantity(payment=payment, kind=INVOICE_ITEM_KIND_PRODUCT),
+            InvoiceItemQuantityService.get_quantity(
+                payment=payment, kind=INVOICE_ITEM_KIND_PRODUCT
+            ),
         )
 
     def test_getQuantity_solidarityHalfYear_isTheNumberOfMonths(self):
@@ -30,7 +32,7 @@ class TestGetQuantity(SimpleTestCase):
 
         self.assertEqual(
             Decimal("6.00"),
-            get_quantity(
+            InvoiceItemQuantityService.get_quantity(
                 payment=payment, kind=INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION
             ),
         )
@@ -45,7 +47,8 @@ class TestGetQuantity(SimpleTestCase):
         ]:
             with self.subTest(kind=kind):
                 self.assertEqual(
-                    Decimal("1.00"), get_quantity(payment=payment, kind=kind)
+                    Decimal("1.00"),
+                    InvoiceItemQuantityService.get_quantity(payment=payment, kind=kind),
                 )
 
     def test_getQuantity_productWithoutRange_isOne(self):
@@ -53,5 +56,7 @@ class TestGetQuantity(SimpleTestCase):
 
         self.assertEqual(
             Decimal("1.00"),
-            get_quantity(payment=payment, kind=INVOICE_ITEM_KIND_PRODUCT),
+            InvoiceItemQuantityService.get_quantity(
+                payment=payment, kind=INVOICE_ITEM_KIND_PRODUCT
+            ),
         )

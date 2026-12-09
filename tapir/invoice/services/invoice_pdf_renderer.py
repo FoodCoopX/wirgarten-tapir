@@ -8,8 +8,7 @@ from django.template.loader import render_to_string
 from tapir.configuration.parameter import get_parameter_value
 from tapir.generic_exports.services.tapir_url_fetcher import TapirUrlFetcher
 from tapir.invoice.models import Invoice, InvoiceItem
-from tapir.invoice.services.invoice_item_description import parse_item_description
-from tapir.invoice.services.invoice_settings_validator import split_postcode_and_city
+
 from tapir.wirgarten.models import ExportedFile
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.file_export import export_file
@@ -83,11 +82,10 @@ class InvoicePdfRenderer:
 
     @classmethod
     def _build_item_context(cls, item: InvoiceItem) -> dict:
-        product_name, period_text = parse_item_description(item.description)
         return {
             "description": item.description,
-            "product_name": product_name,
-            "period_text": period_text,
+            "product_name": item.product_name,
+            "period_text": item.period_text,
             "kind": item.kind,
             "quantity": item.quantity,
             "unit_price_net": item.unit_price_net,
@@ -139,7 +137,8 @@ class InvoicePdfRenderer:
         def parameter(key: str) -> str:
             return get_parameter_value(key=key, cache=cache) or ""
 
-        postcode, city = split_postcode_and_city(parameter(ParameterKeys.SITE_CITY))
+        postcode = parameter(ParameterKeys.SITE_POSTCODE)
+        city = parameter(ParameterKeys.SITE_CITY)
         return {
             "name": parameter(ParameterKeys.SITE_NAME),
             "street": parameter(ParameterKeys.SITE_STREET),
