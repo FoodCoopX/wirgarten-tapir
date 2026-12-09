@@ -184,7 +184,8 @@ def _add_payments_links(group, request, cache: dict):
     group.add_link(
         display_name=(
             _("Lastschriften & Überweisungen")
-            if get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
+            if settings.INVOICE_MODULE_ENABLED
+            and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
             else _("Lastschriften")
         ),
         material_icon="euro",

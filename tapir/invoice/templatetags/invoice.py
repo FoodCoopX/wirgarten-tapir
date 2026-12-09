@@ -5,6 +5,7 @@ data itself instead of requiring new context there.
 """
 
 from django import template
+from django.conf import settings
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
@@ -19,7 +20,10 @@ register = template.Library()
 
 @register.simple_tag
 def invoice_feature_enabled(cache) -> bool:
-    return bool(get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache))
+    return bool(
+        settings.INVOICE_MODULE_ENABLED
+        and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
+    )
 
 
 @register.simple_tag
