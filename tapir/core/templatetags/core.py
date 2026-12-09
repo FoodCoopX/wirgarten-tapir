@@ -5,10 +5,13 @@ from django.core.paginator import Paginator
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
+from tapir.bidding_round.services.bidding_round_view_service import (
+    BiddingRoundViewService,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.models import SidebarLinkGroup
-from tapir.subscriptions.views.confirmations import (
-    MemberDataToConfirmApiView,
+from tapir.subscriptions.services.unconfirmed_changes_provider import (
+    UnconfirmedChangesProvider,
 )
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
@@ -52,6 +55,18 @@ def get_sidebar_link_groups(request, cache: dict):
         add_admin_links(groups, request, cache=cache)
 
     return groups
+
+
+def add_bidding_round_link(admin_group, request, cache: dict):
+    if not request.user.has_perm(Permission.Coop.MANAGE):
+        return
+    if not BiddingRoundViewService.is_feature_flag_enabled(cache):
+        return
+    admin_group.add_link(
+        display_name=_("Beitragsrunden"),
+        material_icon="gavel",
+        url=reverse_lazy("bidding_rounds:bidding_rounds_config"),
+    )
 
 
 def add_admin_links(groups, request, cache: dict):
@@ -121,6 +136,8 @@ def add_admin_links(groups, request, cache: dict):
             url=reverse_lazy("wirgarten:pickup_locations"),
         )
 
+    add_bidding_round_link(admin_group, request, cache)
+
     if request.user.has_perm(Permission.Email.MANAGE):
         admin_group.add_link(
             display_name=_("E-Mail"),
@@ -176,7 +193,7 @@ def add_admin_links(groups, request, cache: dict):
             display_name=_("Zeichn. und Künd."),
             material_icon="contract_edit",
             url=reverse_lazy("wirgarten:contract_updates"),
-            notification_count=MemberDataToConfirmApiView.get_number_of_unconfirmed_changes(),
+            notification_count=UnconfirmedChangesProvider.get_number_of_members_with_pending_changes(),
         )
 
         waitlist_entries = WaitingListEntry.objects.count()

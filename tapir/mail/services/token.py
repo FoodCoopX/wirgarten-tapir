@@ -140,6 +140,7 @@ def resolve_dynamic_tokens(
 
 def replace_tokens(
     mjml: str,
+    source: str,
     recipient_tokens=None,
     transactional_tokens=None,
     strict_token_validation=None,
@@ -200,11 +201,11 @@ def replace_tokens(
     if matches:
         if strict_token_validation:
             raise ValueError(
-                f"Unknown Tokens: {matches}. To ignore unknown tokens, set EMAIL_TOKENS_STRICT_VALIDATION=False."
+                f"Unknown Tokens in {source}: {matches}. The email was not sent."
             )
         else:
             LOG.warning(
-                f"Unknown Tokens: {matches}. To abort sending, set EMAIL_TOKENS_STRICT_VALIDATION=True."
+                f"Unknown Tokens in {source}: {matches}. They were replaced with empty text and the email was rendered anyway."
             )
 
             # replace unknown tokens with empty string

@@ -22,6 +22,7 @@ import type {
   MailingListSubscribeInternalRecipientRequestRequest,
   MailingListTemplate,
   MailingListTemplateUpdateRequestRequest,
+  MailingListUnsubscribeRecipientRequestRequest,
   MemberDataDisclosure,
   MemberExtraEmailCreateRequestRequest,
   MemberExtraEmailSendManagementLinkRequestRequest,
@@ -45,6 +46,7 @@ import {
   MailingListSubscribeInternalRecipientRequestRequestToJSON,
   MailingListTemplateFromJSON,
   MailingListTemplateUpdateRequestRequestToJSON,
+  MailingListUnsubscribeRecipientRequestRequestToJSON,
   MemberDataDisclosureFromJSON,
   MemberExtraEmailCreateRequestRequestToJSON,
   MemberExtraEmailSendManagementLinkRequestRequestToJSON,
@@ -106,7 +108,7 @@ export interface CoreApiMailingListTemplatesListRequest {
 }
 
 export interface CoreApiMailingListUnsubscribeCreateRequest {
-  mailingListSubscribeExternalRecipientRequestRequest: MailingListSubscribeExternalRecipientRequestRequest;
+  mailingListUnsubscribeRecipientRequestRequest: MailingListUnsubscribeRecipientRequestRequest;
 }
 
 export interface CoreApiMemberDataDisclosurePdfRetrieveRequest {
@@ -205,55 +207,6 @@ export interface CoreApiSubscriptionManagementMailingListUnsubscribeCreateReques
  *
  */
 export class CoreApi extends runtime.BaseAPI {
-  /**
-   */
-  async coreApiGetThemeRetrieveRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<string>> {
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/core/api/get_theme`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    if (this.isJsonMime(response.headers.get("content-type"))) {
-      return new runtime.JSONApiResponse<string>(response);
-    } else {
-      return new runtime.TextApiResponse(response) as any;
-    }
-  }
-
-  /**
-   */
-  async coreApiGetThemeRetrieve(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<string> {
-    const response = await this.coreApiGetThemeRetrieveRaw(initOverrides);
-    return await response.value();
-  }
-
   /**
    */
   async coreApiMailingListCreateCreateRaw(
@@ -1026,13 +979,11 @@ export class CoreApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
     if (
-      requestParameters[
-        "mailingListSubscribeExternalRecipientRequestRequest"
-      ] == null
+      requestParameters["mailingListUnsubscribeRecipientRequestRequest"] == null
     ) {
       throw new runtime.RequiredError(
-        "mailingListSubscribeExternalRecipientRequestRequest",
-        'Required parameter "mailingListSubscribeExternalRecipientRequestRequest" was null or undefined when calling coreApiMailingListUnsubscribeCreate().',
+        "mailingListUnsubscribeRecipientRequestRequest",
+        'Required parameter "mailingListUnsubscribeRecipientRequestRequest" was null or undefined when calling coreApiMailingListUnsubscribeCreate().',
       );
     }
 
@@ -1062,10 +1013,8 @@ export class CoreApi extends runtime.BaseAPI {
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: MailingListSubscribeExternalRecipientRequestRequestToJSON(
-          requestParameters[
-            "mailingListSubscribeExternalRecipientRequestRequest"
-          ],
+        body: MailingListUnsubscribeRecipientRequestRequestToJSON(
+          requestParameters["mailingListUnsubscribeRecipientRequestRequest"],
         ),
       },
       initOverrides,

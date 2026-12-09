@@ -14,7 +14,6 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
-from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.mail.triggers.transactional_trigger import (
     TransactionalTrigger,
     TransactionalTriggerData,
@@ -43,20 +42,15 @@ from tapir.wirgarten.models import (
     ReceivedCoopSharesLogEntry,
     Subscription,
     TransferCoopSharesLogEntry,
-    WaitingListEntry,
     GrowingPeriod,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.get_next_delivery_date import get_next_delivery_date
-from tapir.wirgarten.service.products import (
-    get_active_and_future_subscriptions,
-)
 from tapir.wirgarten.service.tasks import schedule_task_unique
 from tapir.wirgarten.tasks import send_email_member_contract_end_reminder
 from tapir.wirgarten.utils import (
     format_date,
     format_subscription_list_html,
-    get_now,
     get_today,
     format_currency,
 )
@@ -169,34 +163,6 @@ def cancel_coop_shares(
                 ),
             },
         ),
-    )
-
-
-def create_wait_list_entry(
-    member: Member | None,
-    first_name: str,
-    last_name: str,
-    email: str,
-    phone_number: str,
-    street: str,
-    street_2: str,
-    postcode: str,
-    city: str,
-):
-    return WaitingListEntry.objects.create(
-        member=member,
-        first_name=first_name,
-        last_name=last_name,
-        email=EmailNormaliser.normalise(email),
-        privacy_consent=get_now(),
-        phone_number=phone_number,
-        street=street,
-        street_2=street_2,
-        postcode=postcode,
-        city=city,
-        country="DE",
-        comment="",
-        number_of_coop_shares=0,
     )
 
 

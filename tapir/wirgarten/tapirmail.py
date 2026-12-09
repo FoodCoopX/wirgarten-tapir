@@ -344,7 +344,8 @@ def _register_triggers():
         tokens={
             "Vertragsliste": "contract_list",
             "Anzahl an GenoAnteile": "number_of_coop_shares",
-        },
+        }
+        | TOKENS_SOLIDARITY_CONTRIBUTION,
         required=True,
     )
 
@@ -354,7 +355,8 @@ def _register_triggers():
         tokens={
             "Vertragsliste": "contract_list",
             "Anzahl an GenoAnteile": "number_of_coop_shares",
-        },
+        }
+        | TOKENS_SOLIDARITY_CONTRIBUTION,
         required=True,
     )
 

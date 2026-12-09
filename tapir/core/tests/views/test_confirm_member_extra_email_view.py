@@ -1,8 +1,9 @@
 import datetime
 from unittest.mock import ANY, MagicMock, patch
 
-from django.http import HttpResponse
 from django.contrib.messages import get_messages
+from django.http import HttpResponse
+from django.test import override_settings
 from django.urls import resolve, reverse
 from django.utils import timezone
 from rest_framework import status
@@ -18,11 +19,20 @@ from tapir.core.services.member_extra_email_registration_snapshotter import (
 from tapir.core.services.subscription_management_token_signer import (
     SubscriptionManagementTokenSigner,
 )
-from tapir.wirgarten.models import MemberExtraEmail, MemberExtraEmailConfirmedLogEntry
+from tapir.mail.tests.factories import MailCategoryFactory
+from tapir.wirgarten.models import (
+    MemberExtraEmail,
+    MemberExtraEmailConfirmedLogEntry,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tapirmail import Segments
+from tapir.wirgarten.tests.factories import (
+    MemberFactory,
+    SubscriptionFactory,
+)
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.utils import get_today
 
 
 @patch.object(MemberExtraEmailRegistrationSnapshotter, "snapshot", autospec=True)
@@ -158,10 +168,34 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
         self.assertEqual(extra_email.member_id, log_entry.user_id)
         mock_snapshot.assert_called_once_with(extra_email=extra_email, cache=ANY)
 
+    @override_settings(MAILING_LISTS_ENABLED=True)
     def test_post_extraDoesNotReceiveDirectMails_confirmsWithoutSnapshot(
         self, mock_snapshot: MagicMock
     ):
         extra_email = self._create_extra_email(receives_direct_mails=False)
+        MailCategoryFactory.create()
+
+        response = self.client.post(self._build_url(extra_email=extra_email))
+
+        self._assert_redirects_to_management_page(
+            response=response,
+            extra_email=extra_email,
+            message="Die Adresse extra@example.com ist bestätigt. Wähle hier die Mailinglisten, die sie bekommen soll.",
+        )
+        extra_email.refresh_from_db()
+        self.assertIsNotNone(extra_email.confirmed_on)
+        mock_snapshot.assert_not_called()
+
+    @override_settings(MAILING_LISTS_ENABLED=True)
+    def test_post_bothMailingListsAndMailCategoriesEnabled_confirmationMessageShowsBoth(
+        self, mock_snapshot: MagicMock
+    ):
+        extra_email = self._create_extra_email(receives_direct_mails=False)
+        SubscriptionFactory.create(
+            member=extra_email.member,
+            period__start_date=get_today() - datetime.timedelta(days=1),
+        )
+        MailCategoryFactory.create(dynamic_segment_name=Segments.ALL_USERS)
 
         response = self.client.post(self._build_url(extra_email=extra_email))
 
@@ -169,6 +203,28 @@ class TestConfirmMemberExtraEmailView(TapirIntegrationTest):
             response=response,
             extra_email=extra_email,
             message="Die Adresse extra@example.com ist bestätigt. Wähle hier die Mail-Kategorien und Mailinglisten, die sie bekommen soll.",
+        )
+        extra_email.refresh_from_db()
+        self.assertIsNotNone(extra_email.confirmed_on)
+        mock_snapshot.assert_not_called()
+
+    @override_settings(MAILING_LISTS_ENABLED=False)
+    def test_post_onlyMailCategoriesEnabled_confirmationMessageShowsOnlyMailCategories(
+        self, mock_snapshot: MagicMock
+    ):
+        extra_email = self._create_extra_email(receives_direct_mails=False)
+        SubscriptionFactory.create(
+            member=extra_email.member,
+            period__start_date=get_today() - datetime.timedelta(days=1),
+        )
+        MailCategoryFactory.create(dynamic_segment_name=Segments.ALL_USERS)
+
+        response = self.client.post(self._build_url(extra_email=extra_email))
+
+        self._assert_redirects_to_management_page(
+            response=response,
+            extra_email=extra_email,
+            message="Die Adresse extra@example.com ist bestätigt. Wähle hier die Mail-Kategorien, die sie bekommen soll.",
         )
         extra_email.refresh_from_db()
         self.assertIsNotNone(extra_email.confirmed_on)

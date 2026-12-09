@@ -3,7 +3,7 @@ import { FloatingLabel, Form } from "react-bootstrap";
 import { DeliveryAddressRequest } from "../../api-client";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { DROP_OFF_LOCATION_LABEL } from "../../utils/dropOffLocationLabel.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import TapirCheckbox from "../components/TapirCheckbox.tsx";
 import { isDeliveryAddressValid } from "../utils/isDeliveryAddressValid.ts";
 
@@ -21,7 +21,7 @@ const FIELDS: { field: AddressField; label: string; required: boolean }[] = [
   { field: "street", label: "Straße & Hausnummer", required: true },
   { field: "street2", label: "Adresszusatz (optional)", required: false },
   { field: "postcode", label: "Postleitzahl", required: true },
-  { field: "city", label: "Stadt", required: true },
+  { field: "city", label: "Ort", required: true },
 ];
 
 const Step8BDeliveryAddress: React.FC<Step8BDeliveryAddressProps> = ({

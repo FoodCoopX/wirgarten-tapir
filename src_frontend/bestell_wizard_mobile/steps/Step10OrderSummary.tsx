@@ -17,19 +17,21 @@ import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
 import { doesProductBelongsToProductType } from "../../bestell_wizard/utils/doesProductBelongToProductType.ts";
 import { isAtLeastOneProductOrdered } from "../../bestell_wizard/utils/isAtLeastOneProductOrdered.ts";
 import { isProductTypeOrdered } from "../../bestell_wizard/utils/isProductTypeOrdered.ts";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
+import AmountRow from "../../components/mobile_wizard/AmountRow.tsx";
+import { BUTTON_VARIANT } from "../../components/mobile_wizard/utils/BUTTON_VARIANT.ts";
 import TapirButton from "../../components/TapirButton.tsx";
 import { toApiDate } from "../../utils/apiDate.ts";
 import formatAddress from "../../utils/formatAddress.ts";
 import { formatCoopShareLabel } from "../../utils/formatCoopShareLabel.ts";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
 import { Step } from "../types/Step.ts";
 import { atLeastOneMonthlyPayment } from "../utils/atLeastOneMonthlyPayment.ts";
-import { buildDeliveryChargeBadge } from "../utils/buildDeliveryChargeBadge.tsx";
-import { BUTTON_VARIANT } from "../utils/BUTTON_VARIANT.ts";
 import { doesWaitingListHaveProductType } from "../utils/doesWaitingListHaveProductType.ts";
 import { getAssociationMembershipTypeMonthlyPriceFormatted } from "../utils/getAssociationMembershipTypeMonthlyPriceFormatted.ts";
+import { getDeliveriesPerMonthRange } from "../utils/getDeliveriesPerMonthRange.ts";
+import { getDisplayedAssociationMembershipTypes } from "../utils/getDisplayedAssociationMembershipTypes.ts";
 import { getFirstPickupLocationWithCapacity } from "../utils/getFirstPickupLocationWithCapacity.ts";
 import { getNumberOfCoopShareInstalments } from "../utils/getNumberOfCoopShareInstalments.ts";
 import {
@@ -38,7 +40,6 @@ import {
 } from "../utils/getProductByIdGlobal.ts";
 import { getProductTypeByProductId } from "../utils/getProductTypeByProductId.ts";
 import { getTotalPriceForProductType } from "../utils/getTotalPriceForProductType.ts";
-import { getVisibleAssociationMembershipTypes } from "../utils/getVisibleAssociationMembershipTypes.ts";
 import { scrollIntoView } from "../utils/scrollIntoView.ts";
 import { willBecomeMemberNow } from "../utils/willBecomeMemberNow.ts";
 
@@ -73,20 +74,20 @@ interface Step10OrderSummaryProps {
   stepActive: boolean;
   setCurrentStep: (step: Step) => void;
   deliveryAddress?: DeliveryAddressRequest;
+  investingMembership?: boolean;
 }
 
 const PaymentRow: React.FC<{
   label: string;
   amount: number;
-  perMonth?: boolean;
-}> = ({ label, amount, perMonth }) => (
-  <div className={"d-flex justify-content-between gap-3"}>
-    <span>{label}</span>
-    <span className={"text-nowrap"}>
-      {formatCurrency(amount)}
-      {perMonth && " / Monat"}
-    </span>
-  </div>
+  per?: "Monat" | "Lieferung";
+}> = ({ label, amount, per }) => (
+  <AmountRow
+    label={label}
+    amount={amount}
+    unit={per ? `€ / ${per}` : "€"}
+    muted={false}
+  />
 );
 
 const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
@@ -118,6 +119,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   stepActive,
   setCurrentStep,
   deliveryAddress,
+  investingMembership = false,
 }) => {
   let depositSummary = "Keine Einlage";
   if (
@@ -145,6 +147,9 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   }
 
   const activePickupLocation = getRelevantPickupLocation();
+  const deliveryCharge = activePickupLocation?.isHomeDelivery
+    ? Number.parseFloat(activePickupLocation.currentDeliveryCharge)
+    : 0;
 
   function getProductTypeTitle(productType: PublicProductType) {
     if (isProductTypeOrdered(productType, shoppingCart)) {
@@ -266,37 +271,52 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
     );
   }
 
-  function buildActivePickupLocationItems(
-    pickupLocation: PublicPickupLocation,
-  ) {
-    if (!pickupLocation.isHomeDelivery) {
-      return (
-        <li>
-          Aktive Verteilstation:{" "}
-          {pickupLocation.name +
-            " (" +
-            formatAddress(
-              pickupLocation.street,
-              pickupLocation.street2,
-              pickupLocation.postcode,
-              pickupLocation.city,
-            ) +
-            ")"}
-        </li>
-      );
+  function buildPickupLocationItem(pickupLocation: PublicPickupLocation) {
+    return (
+      <li>
+        {settings.strings.pickupLocationLabel}:{" "}
+        {pickupLocation.name +
+          " (" +
+          formatAddress(
+            pickupLocation.street,
+            pickupLocation.street2,
+            pickupLocation.postcode,
+            pickupLocation.city,
+          ) +
+          ")"}
+      </li>
+    );
+  }
+
+  function getHomeDeliveryTitle(homeDelivery: PublicPickupLocation) {
+    if (deliveryCharge > 0) {
+      return `Liefergebühr ${formatCurrency(deliveryCharge)} pro Lieferung`;
     }
 
-    const address = formatDeliveryAddress();
-    const deliveryChargeBadge = buildDeliveryChargeBadge(pickupLocation);
+    return `Hauslieferung: ${homeDelivery.name}`;
+  }
+
+  function buildDeliveriesPerMonthItem() {
+    const range = getDeliveriesPerMonthRange(
+      getProductTypeList().filter(
+        (productType) =>
+          isProductTypeOrdered(productType, shoppingCart) &&
+          !doesWaitingListHaveProductType(
+            productTypesInWaitingList,
+            productType,
+          ),
+      ),
+    );
+    if (deliveryCharge <= 0 || range === undefined) {
+      return undefined;
+    }
+
     return (
-      <>
-        <li>Hauslieferung: {pickupLocation.name}</li>
-        {address && <li>Lieferadresse: {address}</li>}
-        {address && deliveryAddress?.dropOffLocation && (
-          <li>Alternativer Ablageort: {deliveryAddress.dropOffLocation}</li>
-        )}
-        {deliveryChargeBadge && <li>Liefergebühr: {deliveryChargeBadge}</li>}
-      </>
+      <li>
+        Bei {range.min} oder {range.max} Liefertagen im Monat:{" "}
+        {formatCurrency(range.min * deliveryCharge)} oder{" "}
+        {formatCurrency(range.max * deliveryCharge)}
+      </li>
     );
   }
 
@@ -308,14 +328,14 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
 
   function getPickupLocationWishHeading() {
     if (activePickupLocation) {
-      return "Weitere Verteilstation-Wünsche auf Warteliste:";
+      return `Weitere ${settings.strings.pickupLocationLabel}-Wünsche auf Warteliste:`;
     }
 
     if (getLocationsNotActive().length === 1) {
-      return "Verteilstation auf der Warteliste:";
+      return `${settings.strings.pickupLocationLabel} auf der Warteliste:`;
     }
 
-    return "Verteilstationen auf der Warteliste:";
+    return `${settings.strings.pickupLocationLabel}-Wünsche auf der Warteliste:`;
   }
 
   function getEndOfTrialPeriod(productTypeId: string) {
@@ -400,6 +420,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
   }
 
   const monthlyPayments = getMonthlyPayments();
+  const formattedDeliveryAddress = formatDeliveryAddress();
 
   function getPaymentSegments() {
     const segments: React.ReactNode[] = [];
@@ -419,7 +440,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                 : " (Start wenn Platz frei)")
             }
             amount={settings.coopShareInstalmentAmount}
-            perMonth={true}
+            per={"Monat"}
           />
         </>,
       );
@@ -468,29 +489,55 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
     if (monthlyPayments.length > 0) {
       segments.push(
         <>
-          <strong>Wiederkehrend:</strong>
+          <strong>Monatlich:</strong>
           <ul className={"mb-0"}>
             {monthlyPayments.map((payment) => (
               <li key={payment.key}>
                 <PaymentRow
                   label={payment.label}
                   amount={payment.amount}
-                  perMonth
+                  per={"Monat"}
                 />
               </li>
             ))}
           </ul>
-          {atLeastOneMonthlyPayment(
-            shoppingCart,
-            productTypesInWaitingList,
-            solidarityContribution,
-          ) && (
-            <>
-              <hr />
-              Zahlungsintervall:{" "}
-              {getPaymentRhythmDisplay(personalData.paymentRhythm)}
-            </>
-          )}
+        </>,
+      );
+    }
+
+    if (deliveryCharge > 0) {
+      segments.push(
+        <>
+          <strong>Pro Lieferung:</strong>
+          <ul className={"mb-0"}>
+            <li>
+              <PaymentRow
+                label={"Liefergebühr Hauslieferung"}
+                amount={deliveryCharge}
+                per={"Lieferung"}
+              />
+            </li>
+          </ul>
+          <small className={"text-muted"}>
+            Die Gebühr fällt einmal pro Liefertag an, auch wenn an dem Tag
+            mehrere Anteile kommen. Sie wird zusammen mit den monatlichen
+            Beträgen eingezogen.
+          </small>
+        </>,
+      );
+    }
+
+    if (
+      atLeastOneMonthlyPayment(
+        shoppingCart,
+        productTypesInWaitingList,
+        solidarityContribution,
+      )
+    ) {
+      segments.push(
+        <>
+          Zahlungsintervall:{" "}
+          {getPaymentRhythmDisplay(personalData.paymentRhythm)}
         </>,
       );
     }
@@ -560,13 +607,12 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                                     getDateOfFirstDelivery(productType.id!),
                                   )}
                               </li>
-                              {activePickupLocation ? (
-                                buildActivePickupLocationItems(
-                                  activePickupLocation,
-                                )
-                              ) : (
-                                <li>Aktive Verteilstation:</li>
+                              {!activePickupLocation && (
+                                <li>{settings.strings.pickupLocationLabel}:</li>
                               )}
+                              {activePickupLocation &&
+                                !activePickupLocation.isHomeDelivery &&
+                                buildPickupLocationItem(activePickupLocation)}
                               {!hideTrialPeriod &&
                                 settings.trialPeriodLengthInWeeks > 0 && (
                                   <li>
@@ -607,6 +653,40 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
               </Accordion.Item>
             </Accordion>
           ))}
+          {activePickupLocation?.isHomeDelivery && (
+            <Accordion>
+              <Accordion.Item
+                eventKey={"home_delivery"}
+                onClick={scrollIntoView}
+              >
+                <Accordion.Header>
+                  {getHomeDeliveryTitle(activePickupLocation)}
+                </Accordion.Header>
+                <AccordionBody>
+                  <ul>
+                    {formattedDeliveryAddress && (
+                      <li>Lieferadresse: {formattedDeliveryAddress}</li>
+                    )}
+                    {formattedDeliveryAddress &&
+                      deliveryAddress?.dropOffLocation && (
+                        <li>
+                          Alternativer Ablageort:{" "}
+                          {deliveryAddress.dropOffLocation}
+                        </li>
+                      )}
+                    {buildDeliveriesPerMonthItem()}
+                  </ul>
+                  <TapirButton
+                    icon={"edit"}
+                    text={"Lieferung anpassen"}
+                    variant={BUTTON_VARIANT}
+                    size={"sm"}
+                    onClick={() => setCurrentStep("8b_delivery_address")}
+                  />
+                </AccordionBody>
+              </Accordion.Item>
+            </Accordion>
+          )}
           {!singleProductType &&
             settings.showCoopContent &&
             willBecomeMemberNow(settings, becomeMemberNow) &&
@@ -650,7 +730,7 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                     <TapirButton
                       variant={BUTTON_VARIANT}
                       size={"sm"}
-                      text={"Anteile anpassen"}
+                      text={"Mitgliedschaft anpassen"}
                       icon={"edit"}
                       onClick={() => {
                         setCurrentStep("6b_coop_shares");
@@ -696,8 +776,9 @@ const Step10OrderSummary: React.FC<Step10OrderSummaryProps> = ({
                       />
                     </li>
                   )}
-                  {getVisibleAssociationMembershipTypes(
+                  {getDisplayedAssociationMembershipTypes(
                     settings.associationMembershipTypes,
+                    investingMembership,
                   ).length > 1 && (
                     <li>
                       <TapirButton

@@ -44,14 +44,4 @@ urlpatterns = [
         views.PublicBestellWizardIsEmailAddressValidApiView.as_view(),
         name="is_email_address_valid",
     ),
-    path(
-        "api/earliest_contract_start_date",
-        views.GetEarliestContractStartDateApiView.as_view(),
-        name="earliest_contract_start_date",
-    ),
-    path(
-        "api/contract_start_date_waiting_list_entry",
-        views.GetContractStartDateForWaitingListEntryApiView.as_view(),
-        name="contract_start_date_waiting_list_entry",
-    ),
 ]

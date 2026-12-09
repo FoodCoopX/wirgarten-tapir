@@ -2608,45 +2608,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/BestellWizardBaseDataResponse'
           description: ''
-  /bestell_wizard/api/contract_start_date_waiting_list_entry:
-    get:
-      operationId: bestell_wizard_api_contract_start_date_waiting_list_entry_retrieve
-      parameters:
-      - in: query
-        name: waiting_list_entry_id
-        schema:
-          type: string
-      tags:
-      - bestell_wizard
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: date
-          description: ''
-  /bestell_wizard/api/earliest_contract_start_date:
-    get:
-      operationId: bestell_wizard_api_earliest_contract_start_date_retrieve
-      tags:
-      - bestell_wizard
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: date
-          description: ''
   /bestell_wizard/api/is_email_address_valid:
     get:
       operationId: bestell_wizard_api_is_email_address_valid_retrieve
@@ -2723,6 +2684,457 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderConfirmationResponse'
+          description: ''
+  /bidding_rounds/api:
+    get:
+      operationId: bidding_rounds_api_list
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Round'
+          description: ''
+    post:
+      operationId: bidding_rounds_api_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoundCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoundCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoundCreateRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+  /bidding_rounds/api/{round_id}:
+    get:
+      operationId: bidding_rounds_api_retrieve
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+    patch:
+      operationId: bidding_rounds_api_partial_update
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRoundConfigRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRoundConfigRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRoundConfigRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+    delete:
+      operationId: bidding_rounds_api_destroy
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+  /bidding_rounds/api/{round_id}/bid:
+    get:
+      operationId: bidding_rounds_api_bid_retrieve
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberBidResponse'
+          description: ''
+    post:
+      operationId: bidding_rounds_api_bid_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BidSubmitRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BidSubmitRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BidSubmitRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          description: No response body
+  /bidding_rounds/api/{round_id}/close:
+    post:
+      operationId: bidding_rounds_api_close_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+  /bidding_rounds/api/{round_id}/create_contracts:
+    post:
+      operationId: bidding_rounds_api_create_contracts_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContractsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateContractsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateContractsRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateContractsResponse'
+          description: ''
+  /bidding_rounds/api/{round_id}/reopen:
+    post:
+      operationId: bidding_rounds_api_reopen_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+  /bidding_rounds/api/{round_id}/results:
+    get:
+      operationId: bidding_rounds_api_results_retrieve
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundResultsResponse'
+          description: ''
+  /bidding_rounds/api/{round_id}/start:
+    post:
+      operationId: bidding_rounds_api_start_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+  /bidding_rounds/api/available_product_types:
+    get:
+      operationId: bidding_rounds_api_available_product_types_list
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      parameters:
+      - in: query
+        name: growing_period_id
+        schema:
+          type: string
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductTypeOption'
+          description: ''
+  /bidding_rounds/api/growing_periods:
+    get:
+      operationId: bidding_rounds_api_growing_periods_list
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GrowingPeriodOption'
+          description: ''
+  /bidding_rounds/api/public_data:
+    get:
+      operationId: bidding_rounds_api_public_data_retrieve
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
+        so the handlers reuse it instead of building their own.
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataResponse'
           description: ''
   /config/member-number-preview:
     get:
@@ -3006,27 +3418,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Member'
-          description: ''
-  /core/api/get_theme:
-    get:
-      operationId: core_api_get_theme_retrieve
-      tags:
-      - core
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                enum:
-                - l2g
-                - biotop
-                - wirgarten
-                - mm
-                type: string
           description: ''
   /core/api/mailing_list_create:
     post:
@@ -3345,13 +3736,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MailingListSubscribeExternalRecipientRequestRequest'
+              $ref: '#/components/schemas/MailingListUnsubscribeRecipientRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -5363,7 +5754,162 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentTransaction'
           description: ''
+  /pickup_locations/admin_pickup_locations/:
+    get:
+      operationId: pickup_locations_admin_pickup_locations_list
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PickupLocation'
+          description: ''
+    post:
+      operationId: pickup_locations_admin_pickup_locations_create
+      tags:
+      - pickup_locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /pickup_locations/admin_pickup_locations/{id}/:
+    get:
+      operationId: pickup_locations_admin_pickup_locations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+    put:
+      operationId: pickup_locations_admin_pickup_locations_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupLocation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: pickup_locations_admin_pickup_locations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der pickup location identifiziert.
+        required: true
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
   /pickup_locations/api/change_member_pickup_location:
+    get:
+      operationId: pickup_locations_api_change_member_pickup_location_retrieve
+      tags:
+      - pickup_locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberPickupLocationChangeDate'
+          description: ''
     post:
       operationId: pickup_locations_api_change_member_pickup_location_create
       tags:
@@ -5804,149 +6350,9 @@ paths:
       responses:
         '204':
           description: No response body
-  /pickup_locations/pickup_locations/:
+  /pickup_locations/member_pickup_locations/:
     get:
-      operationId: pickup_locations_pickup_locations_list
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PickupLocation'
-          description: ''
-    post:
-      operationId: pickup_locations_pickup_locations_create
-      tags:
-      - pickup_locations
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /pickup_locations/pickup_locations/{id}/:
-    get:
-      operationId: pickup_locations_pickup_locations_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-    put:
-      operationId: pickup_locations_pickup_locations_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PickupLocationSaveRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PickupLocation'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    delete:
-      operationId: pickup_locations_pickup_locations_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
-        required: true
-      tags:
-      - pickup_locations
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '204':
-          description: No response body
-        '400':
-          content:
-            application/json:
-              schema:
-                type: string
-          description: ''
-  /pickup_locations/public_pickup_locations/:
-    get:
-      operationId: pickup_locations_public_pickup_locations_list
+      operationId: pickup_locations_member_pickup_locations_list
       tags:
       - pickup_locations
       security:
@@ -5962,15 +6368,14 @@ paths:
                 items:
                   $ref: '#/components/schemas/PublicPickupLocation'
           description: ''
-  /pickup_locations/public_pickup_locations/{id}/:
+  /pickup_locations/member_pickup_locations/{id}/:
     get:
-      operationId: pickup_locations_public_pickup_locations_retrieve
+      operationId: pickup_locations_member_pickup_locations_retrieve
       parameters:
       - in: path
         name: id
         schema:
           type: string
-        description: Ein eindeutiger Wert, der pickup location identifiziert.
         required: true
       tags:
       - pickup_locations
@@ -6337,22 +6742,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/AdminSubscriptionChangeMemberSummary'
           description: ''
-  /subscriptions/api/confirm_subscription_changes:
+  /subscriptions/api/confirm_member_changes:
     post:
-      operationId: subscriptions_api_confirm_subscription_changes_create
+      operationId: subscriptions_api_confirm_member_changes_create
       tags:
       - subscriptions
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ConfirmSubscriptionChangesRequestRequest'
+              $ref: '#/components/schemas/ConfirmMemberChangesRequestRequest'
         required: true
       security:
       - tokenAuth: []
@@ -6360,6 +6765,12 @@ paths:
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -6438,6 +6849,10 @@ paths:
       operationId: subscriptions_api_extended_product_retrieve
       parameters:
       - in: query
+        name: growing_period_id
+        schema:
+          type: string
+      - in: query
         name: product_id
         schema:
           type: string
@@ -6498,34 +6913,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/MemberDataToConfirm'
           description: ''
-  /subscriptions/api/member_profile_capacity_check:
-    post:
-      operationId: subscriptions_api_member_profile_capacity_check_create
-      tags:
-      - subscriptions
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/MemberProfileCapacityCheckRequestRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BestellWizardCapacityCheckResponse'
-          description: ''
   /subscriptions/api/member_subscription_data:
     get:
       operationId: subscriptions_api_member_subscription_data_retrieve
@@ -6547,37 +6934,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/MemberSubscriptionData'
           description: ''
-  /subscriptions/api/revoke_changes:
+  /subscriptions/api/revoke_member_changes:
     post:
-      operationId: subscriptions_api_revoke_changes_create
-      parameters:
-      - in: query
-        name: coop_share_purchase_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
-      - in: query
-        name: put_on_waiting_list
-        schema:
-          type: boolean
-        required: true
-      - in: query
-        name: subscription_creation_ids
-        schema:
-          type: array
-          items:
-            type: string
-        required: true
+      operationId: subscriptions_api_revoke_member_changes_create
       tags:
       - subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RevokeMemberChangesRequestRequest'
+        required: true
       security:
       - tokenAuth: []
       - cookieAuth: []
       - DrfForwardAuthentication: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -6756,47 +7147,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Product'
-          description: ''
-  /subscriptions/public_product_types/:
-    get:
-      operationId: subscriptions_public_product_types_list
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PublicProductType'
-          description: ''
-  /subscriptions/public_product_types/{id}/:
-    get:
-      operationId: subscriptions_public_product_types_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der product type identifiziert.
-        required: true
-      tags:
-      - subscriptions
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PublicProductType'
           description: ''
   /subscriptions/subscriptions/:
     get:
@@ -8585,171 +8935,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /tapirmail/api/media_library/temporary_upload/:
-    get:
-      operationId: temporaryuploads_list
-      parameters:
-      - name: limit
-        required: false
-        in: query
-        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
-        schema:
-          type: integer
-      - name: offset
-        required: false
-        in: query
-        description: Der initiale Index, von dem die Ergebnisse zurückgegeben werden
-          sollen.
-        schema:
-          type: integer
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedTemporaryUploadList'
-          description: ''
-    post:
-      operationId: temporaryuploads_create
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-  /tapirmail/api/media_library/temporary_upload/{upload_id}/:
-    get:
-      operationId: temporaryuploads_retrieve
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    put:
-      operationId: temporaryuploads_update
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TemporaryUploadRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    patch:
-      operationId: temporaryuploads_partial_update
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedTemporaryUploadRequest'
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TemporaryUpload'
-          description: ''
-    delete:
-      operationId: temporaryuploads_destroy
-      parameters:
-      - in: path
-        name: upload_id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der temporary upload identifiziert.
-        required: true
-      tags:
-      - tapirmail
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '204':
-          description: No response body
   /tapirmail/api/missing_triggers:
     get:
       operationId: tapirmail_api_missing_triggers_list
@@ -9263,6 +9448,22 @@ paths:
               schema:
                 type: string
           description: ''
+  /waiting_list/api/legal_status:
+    get:
+      operationId: waiting_list_api_legal_status_retrieve
+      tags:
+      - waiting_list
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingListLegalStatus'
+          description: ''
   /waiting_list/api/list:
     get:
       operationId: waiting_list_api_list_list
@@ -9451,22 +9652,6 @@ paths:
             application/json:
               schema:
                 type: string
-          description: ''
-  /waiting_list/api/show_coop_content:
-    get:
-      operationId: waiting_list_api_show_coop_content_retrieve
-      tags:
-      - waiting_list
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: boolean
           description: ''
   /waiting_list/api/update_entry:
     post:
@@ -10054,6 +10239,8 @@ components:
           minimum: -2147483648
         hidden_in_bestell_wizard:
           type: boolean
+        is_supporting_membership:
+          type: boolean
       required:
       - can_be_hard_deleted
       - created_at
@@ -10138,6 +10325,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
       required:
       - description_in_bestell_wizard
@@ -10314,20 +10503,6 @@ components:
       - theme
       - trial_period_length_in_weeks
       - website_url
-    BestellWizardCapacityCheckResponse:
-      type: object
-      properties:
-        ids_of_products_over_capacity:
-          type: array
-          items:
-            type: string
-        ids_of_product_types_over_capacity:
-          type: array
-          items:
-            type: string
-      required:
-      - ids_of_product_types_over_capacity
-      - ids_of_products_over_capacity
     BestellWizardConfirmOrderRequestRequest:
       type: object
       properties:
@@ -10581,6 +10756,8 @@ components:
           type: string
         step3_supporting_membership_name:
           type: string
+        step3_supporting_membership_help_text:
+          type: string
         step3b_title:
           type: string
         step3b_text:
@@ -10639,6 +10816,8 @@ components:
           type: string
         step10_title:
           type: string
+        step10_title_waiting_list:
+          type: string
         step10_flag_student:
           type: string
         step10_text_student:
@@ -10678,13 +10857,17 @@ components:
           type: string
         student_checkbox_explanation_text:
           type: string
+        pickup_location_label:
+          type: string
       required:
       - home_delivery_choice_text
       - label_student_checkbox
+      - pickup_location_label
       - privacy_policy_url
       - step10_flag_student
       - step10_text_student
       - step10_title
+      - step10_title_waiting_list
       - step11_privacy_policy_label
       - step11_privacy_policy_text
       - step11_revocation_label
@@ -10704,6 +10887,7 @@ components:
       - step1b_title
       - step2_text
       - step2_title
+      - step3_supporting_membership_help_text
       - step3_supporting_membership_name
       - step3_text
       - step3_title
@@ -10736,6 +10920,143 @@ components:
       - step9_title
       - step_10_single_product_type_hint
       - student_checkbox_explanation_text
+    Bid:
+      type: object
+      properties:
+        id:
+          type: string
+        member_id:
+          type: string
+        pickup_location_id:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+        product_id:
+          type: string
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        amount_1:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        amount_per_year:
+          type: string
+          readOnly: true
+        total_per_year:
+          type: string
+          readOnly: true
+      required:
+      - amount_1
+      - amount_per_year
+      - id
+      - member_id
+      - pickup_location_id
+      - product_id
+      - product_name
+      - quantity
+      - total_per_year
+      - updated_at
+    BidProductVariant:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        reference_value:
+          type: string
+          nullable: true
+        min_amount:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
+        current_quantity:
+          type: integer
+          nullable: true
+      required:
+      - current_quantity
+      - id
+      - min_amount
+      - name
+      - reference_value
+      - size
+    BidSubmitRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          minLength: 1
+        quantity:
+          type: integer
+          maximum: 5
+          minimum: 1
+          default: 1
+        amount_1:
+          type: string
+          minLength: 1
+      required:
+      - amount_1
+      - product_id
+    BidTexts:
+      type: object
+      properties:
+        amount_label:
+          type: string
+        reference_value_hint:
+          type: string
+        simple_explanation:
+          type: string
+        live_yearly_label:
+          type: string
+        monthly_hint:
+          type: string
+        monthly_unit:
+          type: string
+        yearly_unit:
+          type: string
+        confirm_text:
+          type: string
+        success_text:
+          type: string
+        error_text:
+          type: string
+      required:
+      - amount_label
+      - confirm_text
+      - error_text
+      - live_yearly_label
+      - monthly_hint
+      - monthly_unit
+      - reference_value_hint
+      - simple_explanation
+      - success_text
+      - yearly_unit
+    BiddableProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        product_type_id:
+          type: string
+        product_type_name:
+          type: string
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/BidProductVariant'
+      required:
+      - id
+      - product_type_id
+      - product_type_name
+      - products
     BlankEnum:
       enum:
       - ''
@@ -11767,33 +12088,15 @@ components:
       required:
       - amount
       - confirmation
-    ConfirmSubscriptionChangesRequestRequest:
+    ConfirmMemberChangesRequestRequest:
       type: object
       properties:
-        confirm_cancellation_ids:
+        members:
           type: array
           items:
-            type: string
-            minLength: 1
-        confirm_creation_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_purchase_ids:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        confirm_deletion_ids:
-          type: array
-          items:
-            type: integer
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
       required:
-      - confirm_cancellation_ids
-      - confirm_creation_ids
-      - confirm_deletion_ids
-      - confirm_purchase_ids
+      - members
     ConvertWeekToDateForSubscriptionChangeResponse:
       type: object
       properties:
@@ -12387,6 +12690,57 @@ components:
         * `ZR` - Zaire
         * `ZW` - Zimbabwe
         * `ZZ` - Unknown or unspecified country
+    CreateContractsError:
+      type: object
+      properties:
+        bid_id:
+          type: string
+        member_id:
+          type: string
+        member_name:
+          type: string
+        error:
+          type: string
+      required:
+      - bid_id
+      - error
+      - member_id
+      - member_name
+    CreateContractsRequest:
+      type: object
+      properties:
+        bid_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+    CreateContractsResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateContractsError'
+        subscriptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateContractsSubscription'
+      required:
+      - errors
+      - subscriptions
+    CreateContractsSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+        member_id:
+          type: string
+        product_id:
+          type: string
+      required:
+      - id
+      - member_id
+      - product_id
     CreateMissingTriggerMailRequest:
       type: object
       properties:
@@ -13889,6 +14243,9 @@ components:
         show_min_coop_shares:
           type: boolean
           readOnly: true
+        price_locked:
+          type: boolean
+          readOnly: true
         price_per_delivery:
           type: boolean
           readOnly: true
@@ -13908,6 +14265,7 @@ components:
       - name
       - picking_mode
       - price
+      - price_locked
       - price_per_delivery
       - show_min_coop_shares
       - size
@@ -14236,6 +14594,21 @@ components:
       - end_date
       - start_date
       - updated_at
+    GrowingPeriodOption:
+      type: object
+      properties:
+        id:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+      required:
+      - end_date
+      - id
+      - start_date
     GrowingPeriodRequest:
       type: object
       properties:
@@ -14768,11 +15141,16 @@ components:
           type: string
           format: email
           minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
         list_name:
           type: string
           minLength: 1
       required:
       - address
+      - first_name
       - list_name
     MailingListSubscribeInternalRecipientRequestRequest:
       type: object
@@ -14827,6 +15205,19 @@ components:
       required:
       - template_name
       - text
+    MailingListUnsubscribeRecipientRequestRequest:
+      type: object
+      properties:
+        address:
+          type: string
+          format: email
+          minLength: 1
+        list_name:
+          type: string
+          minLength: 1
+      required:
+      - address
+      - list_name
     MandateReferencePreviewResponse:
       type: object
       properties:
@@ -15038,6 +15429,35 @@ components:
       - account_owner
       - iban
       - organisation_name
+    MemberBidResponse:
+      type: object
+      properties:
+        round:
+          $ref: '#/components/schemas/Round'
+        biddable_product:
+          allOf:
+          - $ref: '#/components/schemas/BiddableProduct'
+          nullable: true
+        bid:
+          allOf:
+          - $ref: '#/components/schemas/Bid'
+          nullable: true
+      required:
+      - bid
+      - biddable_product
+      - round
+    MemberChangesSelectionRequest:
+      type: object
+      properties:
+        member_id:
+          type: string
+          minLength: 1
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - fingerprint
+      - member_id
     MemberCredit:
       type: object
       properties:
@@ -15235,7 +15655,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChange'
-        subscriptions_deleted:
+        subscription_deletions:
           type: array
           items:
             $ref: '#/components/schemas/SubscriptionChangeLogEntry'
@@ -15249,17 +15669,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CoopShareTransaction'
+        solidarity_contributions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolidarityContribution'
+        fingerprint:
+          type: string
       required:
       - cancellation_types
+      - fingerprint
       - member
       - member_profile_url
       - pickup_location
       - share_purchases
       - show_warning
+      - solidarity_contributions
       - subscription_cancellations
       - subscription_changes
       - subscription_creations
-      - subscriptions_deleted
+      - subscription_deletions
     MemberDeliveryAddress:
       type: object
       properties:
@@ -15397,6 +15825,8 @@ components:
           type: boolean
         mailing_lists_enabled:
           type: boolean
+        receives_direct_mails_by_default:
+          type: boolean
       required:
       - confirmation_link_validity_days
       - explanation_text
@@ -15404,6 +15834,7 @@ components:
       - has_mail_categories
       - mailing_lists_enabled
       - management_link_validity_hours
+      - receives_direct_mails_by_default
     MemberJokerInformation:
       type: object
       properties:
@@ -15533,19 +15964,17 @@ components:
       - current_rhythm
       - date_of_next_rhythm_change
       - rhythm_history
-    MemberProfileCapacityCheckRequestRequest:
+    MemberPickupLocationChangeDate:
       type: object
       properties:
-        member_id:
+        valid_from:
           type: string
-          minLength: 1
-        shopping_cart:
-          type: object
-          additionalProperties:
-            type: integer
+          format: date
+        takes_effect_immediately:
+          type: boolean
       required:
-      - member_id
-      - shopping_cart
+      - takes_effect_immediately
+      - valid_from
     MemberProfilePersonalDataResponse:
       type: object
       properties:
@@ -15645,8 +16074,21 @@ components:
         bestell_wizard_url_template:
           type: string
           format: uri
+        is_supporting_member_at_next_contract_start:
+          type: boolean
+        next_contract_start_date:
+          type: string
+          format: date
+          nullable: true
+        next_non_supporting_membership_start_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - bestell_wizard_url_template
+      - is_supporting_member_at_next_contract_start
+      - next_contract_start_date
+      - next_non_supporting_membership_start_date
       - product_types
       - subscriptions
     MissingTrigger:
@@ -15955,29 +16397,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StoredUpload'
-    PaginatedTemporaryUploadList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?offset=400&limit=100
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?offset=200&limit=100
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/TemporaryUpload'
     PaginatedWaitingListEntryDetailsList:
       type: object
       required:
@@ -16039,6 +16458,8 @@ components:
           maximum: 2147483647
           minimum: -2147483648
         hidden_in_bestell_wizard:
+          type: boolean
+        is_supporting_membership:
           type: boolean
     PatchedBreadContentRequest:
       type: object
@@ -16575,6 +16996,30 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PickupLocationCapacityByShareRequest'
+    PatchedRoundConfigRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        comment:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        product_type_id:
+          type: string
+          minLength: 1
+        target_amount_per_year:
+          type: string
+          nullable: true
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundProductPriceInputRequest'
     PatchedSaveExtendedProductTypeRequest:
       type: object
       properties:
@@ -16640,33 +17085,6 @@ components:
         uploaded:
           type: string
           format: date-time
-        uploaded_by:
-          type: string
-          minLength: 1
-          nullable: true
-    PatchedTemporaryUploadRequest:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file_name:
-          type: string
-          minLength: 1
-        file_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file:
-          type: string
-          format: binary
-        upload_name:
-          type: string
-          minLength: 1
-          maxLength: 512
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
         uploaded_by:
           type: string
           minLength: 1
@@ -17412,6 +17830,9 @@ components:
         is_home_delivery:
           type: boolean
           title: Hauslieferung
+        hidden_in_bestell_wizard:
+          type: boolean
+          title: Im BestellWizard verstecken
         location_route:
           type: string
           nullable: true
@@ -17694,6 +18115,9 @@ components:
         is_home_delivery:
           type: boolean
           default: false
+        hidden_in_bestell_wizard:
+          type: boolean
+          default: false
         opening_times:
           type: array
           items:
@@ -17833,6 +18257,20 @@ components:
         * `standard` - standard
         * `personalised` - personalised
         * `exempt` - exempt
+    PriceModeEnum:
+      enum:
+      - standard
+      - custom
+      - free
+      - bidding_round_bid
+      - bidding_round_auto_renewed
+      type: string
+      description: |-
+        * `standard` - Standardbetrag
+        * `custom` - Personalisierter Betrag
+        * `free` - Beitragsbefreit
+        * `bidding_round_bid` - Bietrunde: Gebot
+        * `bidding_round_auto_renewed` - Bietrunde: Auto-Verlängert
     Product:
       type: object
       properties:
@@ -17936,6 +18374,30 @@ components:
       - notice_period_unit
       - post_trial_subscription_end_date
       - product
+    ProductOption:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 128
+        size:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,4})?$
+          readOnly: true
+        reference_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+      required:
+      - id
+      - name
+      - reference_value
+      - size
     ProductType:
       type: object
       properties:
@@ -18038,6 +18500,24 @@ components:
       - description
       - order
       - title
+    ProductTypeOption:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          title: Produkt Name
+          maxLength: 128
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductOption'
+          readOnly: true
+      required:
+      - id
+      - name
+      - products
     ProductTypesAndConfig:
       type: object
       properties:
@@ -18156,6 +18636,36 @@ components:
       - payment_rhythm
       - sepa_allowed
       - solidarity_contribution
+    PublicDataResponse:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        url_enabled:
+          type: boolean
+        url:
+          type: string
+          nullable: true
+        round:
+          allOf:
+          - $ref: '#/components/schemas/Round'
+          nullable: true
+        round_status:
+          type: string
+        texts:
+          $ref: '#/components/schemas/RoundTexts'
+        biddable_product:
+          allOf:
+          - $ref: '#/components/schemas/BiddableProduct'
+          nullable: true
+        is_authenticated:
+          type: boolean
+        bid:
+          allOf:
+          - $ref: '#/components/schemas/Bid'
+          nullable: true
+      required:
+      - enabled
     PublicPickupLocation:
       type: object
       properties:
@@ -18324,8 +18834,14 @@ components:
           type: number
           format: double
           readOnly: true
+        delivery_cycle:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryCycleEnum'
+          readOnly: true
+          title: Lieferzyklus
       required:
       - accordions
+      - delivery_cycle
       - name
       - no_delivery
       - price_per_delivery
@@ -18490,6 +19006,18 @@ components:
         * `available` - available
         * `before_notice_period_end` - before_notice_period_end
         * `not_available` - not_available
+    RevokeMemberChangesRequestRequest:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberChangesSelectionRequest'
+        put_on_waiting_list:
+          type: boolean
+      required:
+      - members
+      - put_on_waiting_list
     RhythmEnum:
       enum:
       - monthly
@@ -18502,6 +19030,227 @@ components:
         * `quarterly` - Vierteljährlich
         * `semiannually` - Halbjährlich
         * `yearly` - Jährlich
+    Round:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        contracts_created_at:
+          type: string
+          format: date-time
+          nullable: true
+        growing_period_id:
+          type: string
+        comment:
+          type: string
+        has_bids:
+          type: boolean
+          readOnly: true
+        product:
+          $ref: '#/components/schemas/RoundProduct'
+      required:
+      - comment
+      - contracts_created_at
+      - end_at
+      - growing_period_id
+      - has_bids
+      - id
+      - name
+      - product
+      - start_at
+      - status
+    RoundCreateRequest:
+      type: object
+      properties:
+        growing_period_id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        end_at:
+          type: string
+          format: date-time
+        start_at:
+          type: string
+          format: date-time
+          nullable: true
+        comment:
+          type: string
+        product_type_id:
+          type: string
+          minLength: 1
+        target_amount_per_year:
+          type: string
+          nullable: true
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundProductPriceInputRequest'
+      required:
+      - end_at
+      - growing_period_id
+      - name
+      - product_type_id
+    RoundProduct:
+      type: object
+      properties:
+        product_type_id:
+          type: string
+        product_type_name:
+          type: string
+        target_amount_per_year:
+          type: string
+          nullable: true
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundProductPrice'
+          readOnly: true
+      required:
+      - prices
+      - product_type_id
+      - product_type_name
+      - target_amount_per_year
+    RoundProductPrice:
+      type: object
+      properties:
+        product_id:
+          type: string
+        product_name:
+          type: string
+        reference_value:
+          type: string
+          nullable: true
+        min_amount:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
+      required:
+      - min_amount
+      - product_id
+      - product_name
+      - reference_value
+      - size
+    RoundProductPriceInputRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          minLength: 1
+        min_amount:
+          type: string
+          nullable: true
+        size:
+          type: string
+          minLength: 1
+      required:
+      - product_id
+      - size
+    RoundResultsResponse:
+      type: object
+      properties:
+        target_per_year:
+          type: string
+        reached_per_year:
+          type: string
+        coverage_percent:
+          type: number
+          format: double
+        bidder_count:
+          type: integer
+        bidder_average_per_month:
+          type: string
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundStatsBid'
+      required:
+      - bidder_average_per_month
+      - bidder_count
+      - bids
+      - coverage_percent
+      - reached_per_year
+      - target_per_year
+    RoundStatsBid:
+      type: object
+      properties:
+        bid_id:
+          type: string
+        member_id:
+          type: string
+        member_name:
+          type: string
+        email:
+          type: string
+        product_id:
+          type: string
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        amount_1:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        amount_per_month:
+          type: string
+          readOnly: true
+        amount_per_year:
+          type: string
+          readOnly: true
+      required:
+      - amount_1
+      - amount_per_month
+      - amount_per_year
+      - bid_id
+      - email
+      - member_id
+      - member_name
+      - product_id
+      - product_name
+      - quantity
+    RoundTexts:
+      type: object
+      properties:
+        intro_title:
+          type: string
+        intro_text:
+          type: string
+        ended_text:
+          type: string
+        login_title:
+          type: string
+        login_text:
+          type: string
+        summary_title:
+          type: string
+        submit_label:
+          type: string
+        bid:
+          $ref: '#/components/schemas/BidTexts'
+      required:
+      - bid
+      - ended_text
+      - intro_text
+      - intro_title
+      - login_text
+      - login_title
+      - submit_label
+      - summary_title
     SaveExtendedProductTypeRequest:
       type: object
       properties:
@@ -18634,6 +19383,14 @@ components:
           type: string
           format: date-time
           readOnly: true
+        admin_confirmed:
+          type: string
+          format: date-time
+          nullable: true
+        auto_confirmed:
+          type: string
+          format: date-time
+          nullable: true
         amount:
           type: string
           format: decimal
@@ -19181,6 +19938,8 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        price_mode:
+          $ref: '#/components/schemas/PriceModeEnum'
         notice_period_duration:
           type: integer
           maximum: 2147483647
@@ -19361,6 +20120,8 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        price_mode:
+          $ref: '#/components/schemas/PriceModeEnum'
         notice_period_duration:
           type: integer
           maximum: 2147483647
@@ -19538,6 +20299,9 @@ components:
           type: number
           format: double
           nullable: true
+        price_mode:
+          type: string
+          minLength: 1
       required:
       - price_override
       - subscription_id
@@ -19564,76 +20328,6 @@ components:
       description: |-
         * `start` - Start-Vorlage
         * `layout` - Layout-Vorlage
-    TemporaryUpload:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          maxLength: 22
-          minLength: 22
-        file_name:
-          type: string
-        file_id:
-          type: string
-          maxLength: 22
-          minLength: 22
-        file:
-          type: string
-          format: uri
-        upload_name:
-          type: string
-          maxLength: 512
-        uploaded:
-          type: string
-          format: date-time
-          readOnly: true
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          nullable: true
-      required:
-      - file
-      - file_id
-      - file_name
-      - upload_id
-      - upload_name
-      - upload_type
-      - uploaded
-    TemporaryUploadRequest:
-      type: object
-      properties:
-        upload_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file_name:
-          type: string
-          minLength: 1
-        file_id:
-          type: string
-          minLength: 22
-          maxLength: 22
-        file:
-          type: string
-          format: binary
-        upload_name:
-          type: string
-          minLength: 1
-          maxLength: 512
-        upload_type:
-          $ref: '#/components/schemas/UploadTypeEnum'
-        uploaded_by:
-          type: string
-          minLength: 1
-          nullable: true
-      required:
-      - file
-      - file_id
-      - file_name
-      - upload_id
-      - upload_name
-      - upload_type
     ToggleBreadRequestRequest:
       type: object
       properties:
@@ -19889,14 +20583,6 @@ components:
       - product_type_id
       - sepa_allowed
       - shopping_cart
-    UploadTypeEnum:
-      enum:
-      - F
-      - U
-      type: string
-      description: |-
-        * `F` - Uploaded file data
-        * `U` - Remote file URL
     UsedJokerInGrowingPeriod:
       type: object
       properties:
@@ -20297,6 +20983,13 @@ components:
       - shopping_cart
       - street
       - street_2
+    WaitingListLegalStatus:
+      type: object
+      properties:
+        legal_status:
+          $ref: '#/components/schemas/LegalStatusEnum'
+      required:
+      - legal_status
     WaitingListPickupLocationWish:
       type: object
       properties:

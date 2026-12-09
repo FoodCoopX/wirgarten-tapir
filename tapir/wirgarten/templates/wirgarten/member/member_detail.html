@@ -207,7 +207,9 @@
               {% endif %}
               <a class="card-text text-reset text-decoration-none d-flex align-items-center gap-2 text-break"
                  href="mailto:{% get_parameter_value_tag 'wirgarten.site.email' cache %}"
-                 target="_blank"><span class="material-icons" aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}</a>
+                 target="_blank"><span class="material-icons"
+                                       aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
+              </a>
             </div>
             <img src="{% get_parameter_value_tag 'wirgarten.site.admin_image' cache %}"
                  alt="{% get_parameter_value_tag 'wirgarten.site.admin_name' cache %}"
@@ -240,7 +242,9 @@
       <div id="member-payment-data" class="card">
         <h5 class="card-header d-flex justify-content-between align-items-center">
           {% translate "Bankverbindung" %}
-          <span id="bank_data_button" data-member-id="{{ object.id }}"></span>
+          <span id="bank_data_button"
+                data-member-id="{{ object.id }}"
+                data-show-coop-shares="{{ show_coop_shares }}"></span>
         </h5>
         <div class="card-body">
           <dl class="mb-0">

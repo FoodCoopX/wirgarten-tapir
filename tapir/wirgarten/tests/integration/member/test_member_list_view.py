@@ -5,12 +5,20 @@ from django.urls import reverse
 from rest_framework import status
 
 from tapir.associations.models import AssociationDepositTransaction
-from tapir.associations.tests.factories import AssociationMembershipFactory
-from tapir.core.config import LEGAL_STATUS_ASSOCIATION
+from tapir.associations.tests.factories import (
+    AssociationMembershipFactory,
+    AssociationMembershipTypeFactory,
+)
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
 from tapir.solidarity_contribution.tests.factories import SolidarityContributionFactory
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.factories import (
+    CoopShareTransactionFactory,
+    GrowingPeriodFactory,
+    MemberFactory,
+    SubscriptionFactory,
+)
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
@@ -194,3 +202,119 @@ class TestMemberListView(TapirIntegrationTest):
 
         self.assertStatusCode(response, 200)
         self.assertQuerySetEqual(response.context["object_list"], [outstanding])
+
+    def test_get_cooperativeSupportingMemberFilter_returnsShareholdersWithoutActiveOrFutureSubscription(
+        self,
+    ):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_COOPERATIVE
+        )
+        mock_timezone(self, datetime.datetime(year=2026, month=6, day=15))
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        supporting_member = MemberFactory.create()
+        member_with_subscription = MemberFactory.create()
+        member_with_past_subscription = MemberFactory.create()
+        member_with_future_subscription = MemberFactory.create()
+        for member in (
+            supporting_member,
+            member_with_subscription,
+            member_with_past_subscription,
+            member_with_future_subscription,
+        ):
+            CoopShareTransactionFactory.create(
+                member=member, valid_at=datetime.date(year=2026, month=1, day=1)
+            )
+        SubscriptionFactory.create(
+            member=member_with_subscription,
+            period=GrowingPeriodFactory.create(
+                start_date=datetime.date(year=2026, month=1, day=1),
+                end_date=datetime.date(year=2026, month=12, day=31),
+            ),
+        )
+        SubscriptionFactory.create(
+            member=member_with_past_subscription,
+            period=GrowingPeriodFactory.create(
+                start_date=datetime.date(year=2025, month=1, day=1),
+                end_date=datetime.date(year=2025, month=12, day=31),
+            ),
+        )
+        SubscriptionFactory.create(
+            member=member_with_future_subscription,
+            period=GrowingPeriodFactory.create(
+                start_date=datetime.date(year=2027, month=1, day=1),
+                end_date=datetime.date(year=2027, month=12, day=31),
+            ),
+        )
+        MemberFactory.create()
+
+        response = self.client.get(
+            reverse("wirgarten:member_list"), {"membership_type": "foerdermitglied"}
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertCountEqual(
+            [supporting_member, member_with_past_subscription],
+            response.context["object_list"],
+        )
+
+    def test_get_associationWithoutSupportingTypeAndSupportingMemberFilter_returnsMembersWithoutActiveOrFutureSubscription(
+        self,
+    ):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        mock_timezone(self, datetime.datetime(year=2026, month=6, day=15))
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        supporting_membership = AssociationMembershipFactory.create(
+            start_date=datetime.date(year=2026, month=1, day=1)
+        )
+        membership_with_subscription = AssociationMembershipFactory.create(
+            start_date=datetime.date(year=2026, month=1, day=1)
+        )
+        SubscriptionFactory.create(
+            member=membership_with_subscription.member,
+            period=GrowingPeriodFactory.create(
+                start_date=datetime.date(year=2026, month=1, day=1),
+                end_date=datetime.date(year=2026, month=12, day=31),
+            ),
+        )
+        membership_with_future_subscription = AssociationMembershipFactory.create(
+            start_date=datetime.date(year=2026, month=1, day=1)
+        )
+        SubscriptionFactory.create(
+            member=membership_with_future_subscription.member,
+            period=GrowingPeriodFactory.create(
+                start_date=datetime.date(year=2027, month=1, day=1),
+                end_date=datetime.date(year=2027, month=12, day=31),
+            ),
+        )
+        MemberFactory.create()
+
+        response = self.client.get(
+            reverse("wirgarten:member_list"), {"membership_type": "foerdermitglied"}
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertQuerySetEqual(
+            response.context["object_list"], [supporting_membership.member]
+        )
+
+    def test_get_associationWithSupportingType_supportingMemberChoiceNotOffered(
+        self,
+    ):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_ASSOCIATION
+        )
+        supporting_type = AssociationMembershipTypeFactory.create(
+            is_supporting_membership=True
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("wirgarten:member_list"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        choices = dict(
+            response.context["filter"].form.fields["membership_type"].choices
+        )
+        self.assertIn(supporting_type.id, choices)
+        self.assertNotIn("foerdermitglied", choices)

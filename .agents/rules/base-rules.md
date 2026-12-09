@@ -73,6 +73,10 @@ Routing: [tapir/urls.py](tapir/urls.py) includes per-app `urls.py`; apps mix DRF
 - `src_frontend_mail/` is a separate pnpm package on React 18 (easy-email doesn't support React 19). Never upgrade
   React there together with the root package, and don't import React code from `src_frontend` into it. Details in
   [docs/dev/mail_module.md](docs/dev/mail_module.md).
+- Buttons: always [`TapirButton`](src_frontend/components/TapirButton.tsx), never react-bootstrap's `Button` directly
+  (it brings the shared layout, loading spinner and tooltip). Give every button an `icon` (a
+  [Material Icons](https://fonts.google.com/icons?icon.set=Material+Icons) name) that shows its action; leave it out
+  only when no icon would fit.
 - Button variants by what the button does:
     - `outline-secondary`: no effect (close a modal, cancel, go back, navigate to another page).
     - `outline-primary`: no effect yet, but leads to a button that has one (open a form, go to a confirmation step).
@@ -146,13 +150,20 @@ Services: `web` (8000), `vite` (5173), `keycloak` (8080), `db` (5432), `redis` (
   from [tapir/wirgarten/tests/test_utils.py](tapir/wirgarten/tests/test_utils.py), which mocks Keycloak in `setUp`;
   `setUpTestData` runs earlier, so **users cannot be created in `setUpTestData`**. Run via `make test-fast` /
   `make test-app APP=<app>`.
-- **Test naming**: one file per tested class/function, `test_<snake_case_name>.py`, class `Test<ClassOrFunctionName>`.
-  **Only one test class per file**: never add a second class to an existing file. To split a service's tests by method,
-  use a directory named after the service with one file per method
-  (e.g. `tests/services/member_pickup_location_cleaner/test_should_clean_pickup_location.py`).
-  Methods follow `test_<method>_<condition>_<expectedResult>`, each part in camelCase, e.g.
+- **Test file layout**: one file per tested class/function, `test_<snake_case_name>.py`, class `Test<ClassOrFunctionName>`.
+  **Only one test class per file**: never add a second class to an existing file. Prefer one test class per tested
+  method: a directory named after the service, with one `test_<method_name>.py` file and `Test<MethodName>` class per
+  method (e.g. [products_without_free_capacity_provider/](tapir/bestell_wizard/tests/services/products_without_free_capacity_provider/)).
+  A single class covering several methods is fine only when each method has just a few short tests.
+- **Test method naming**: `test_<method>_<condition>_<expectedResult>`, each part in camelCase, e.g.
   `test_validateInstalments_moreSharesThanTheMinimum_raisesError`. Use `default` as condition for the nominal case
-  (`test_patch_default_callsProductUpdated`); for views, `<method>` is the HTTP verb (`test_get_loggedInAsNormalMember_returns403`).
+  (`test_get_default_returnsCurrentAndFuturePeriodsSortedByStartDate`); for views, `<method>` is the HTTP verb
+  (`test_get_loggedInAsNormalMember_returns403`). Condition and expected result describe the behaviour, ideally in
+  business terms ([glossary](docs/dev/glossary.md) vocabulary), not the implementation: name the situation and outcome
+  a member or admin would recognise, not flags or variables. E.g.
+  `test_post_subscriptionAlreadyCancelled_subscriptionEndDateUnchanged` rather than
+  `test_post_isCancelledTrue_saveNotCalled`. In unit tests, the expected result may name a collaborator call when that
+  call is the tested behaviour.
 - **Mock parameter naming**: the test parameter receiving a patched function or method is named
   `mock_<name_of_the_function>`, e.g. `mock_get_payment_export_exclusion_periods_for_member` for
   `@patch.object(TapirCache, "get_payment_export_exclusion_periods_for_member", ...)`.

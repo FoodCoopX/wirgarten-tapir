@@ -29,6 +29,12 @@ export interface MailingListSubscribeExternalRecipientRequestRequest {
    * @type {string}
    * @memberof MailingListSubscribeExternalRecipientRequestRequest
    */
+  firstName: string;
+  /**
+   *
+   * @type {string}
+   * @memberof MailingListSubscribeExternalRecipientRequestRequest
+   */
   listName: string;
 }
 
@@ -39,6 +45,7 @@ export function instanceOfMailingListSubscribeExternalRecipientRequestRequest(
   value: object,
 ): value is MailingListSubscribeExternalRecipientRequestRequest {
   if (!("address" in value) || value["address"] === undefined) return false;
+  if (!("firstName" in value) || value["firstName"] === undefined) return false;
   if (!("listName" in value) || value["listName"] === undefined) return false;
   return true;
 }
@@ -61,6 +68,7 @@ export function MailingListSubscribeExternalRecipientRequestRequestFromJSONTyped
   }
   return {
     address: json["address"],
+    firstName: json["first_name"],
     listName: json["list_name"],
   };
 }
@@ -84,6 +92,7 @@ export function MailingListSubscribeExternalRecipientRequestRequestToJSONTyped(
 
   return {
     address: value["address"],
+    first_name: value["firstName"],
     list_name: value["listName"],
   };
 }

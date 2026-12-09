@@ -10,7 +10,16 @@ from tapir.pickup_locations.services.pickup_location_segment_provider import (
 class TemplateLocationRoutes:
     ID = "location_routes"
     NAME = "Abhakzettel"
-    DESCRIPTION = "Erzeugt eine einzige PDF-Datei mit alle Ausfahrrunden drin."
+    DESCRIPTION = (
+        "Erzeugt eine einzige PDF-Datei mit allen Ausfahrrunden. "
+        "Hoch- oder Querformat im Template einstellbar."
+    )
+    EXPORT_DESCRIPTION = (
+        "Erzeugt eine einzige PDF-Datei mit allen Ausfahrrunden. "
+        "Voreingestellt ist Hochformat. "
+        "Wenn mehr Platz in der Breite gebraucht wird, im Feld „Template“ ganz oben "
+        "„size: A4 portrait;“ durch „size: A4 landscape;“ ersetzen (Querformat)."
+    )
 
     @classmethod
     def create_exports(cls):
@@ -26,6 +35,7 @@ class TemplateLocationRoutes:
         ) as file:
             PdfExport.objects.create(
                 name=export_name,
+                description=cls.EXPORT_DESCRIPTION,
                 export_segment_id=PickupLocationSegmentProvider.SEGMENT_ID_ALL_LOCATION_ROUTES,
                 file_name="Ausfahrrunden.pdf",
                 automated_export_cycle=AutomatedExportCycle.WEEKLY,

@@ -8,11 +8,11 @@ import {
 } from "../../bestell_wizard/utils/emailsMatch.ts";
 import { isEmailValid } from "../../bestell_wizard/utils/isEmailValid.ts";
 import { isPhoneNumberValid } from "../../bestell_wizard/utils/isPhoneNumberValid.ts";
+import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
-import NextStepButton from "../components/NextStepButton.tsx";
 import PersonalDataFormControl from "../components/PersonalDataFormControl.tsx";
 import TapirCheckbox from "../components/TapirCheckbox.tsx";
 import { isPersonalDataValidShort } from "../utils/isPersonalDataValidShort.ts";
@@ -50,7 +50,7 @@ const PSEUDONYM_MAX_LENGTH = 150;
 
 const PSEUDONYM_HELP_TEXT =
   "Wenn du ein Pseudonym angibst, steht es auf der Abholliste für die Brote " +
-  "an deiner Verteilstation anstelle deines Namens. Überall sonst wird " +
+  "anstelle deines Namens. Überall sonst wird " +
   "weiterhin dein echter Name verwendet. Du kannst das Pseudonym auch später " +
   "im Mitgliederbereich eintragen, ändern oder entfernen.";
 
@@ -155,7 +155,7 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
       case "postcode":
         return "Postleitzahl";
       case "city":
-        return "Stadt";
+        return "Ort";
       case "email":
         return emailAddressAlreadyInUseLoading
           ? "Wird geprüft..."
@@ -164,8 +164,8 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
         return "E-Mail-Adresse wiederholen";
       case "phoneNumber":
         return settings.phoneNumberRequired
-          ? "Telefon-Nr"
-          : "Telefon-Nr (optional)";
+          ? "Telefonnummer"
+          : "Telefonnummer (optional)";
       case "pseudonym":
         return "Pseudonym (optional)";
       default:
@@ -202,9 +202,13 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
   function getExtraText(key: keyof PersonalData) {
     switch (key) {
       case "email":
-        return emailAddressAlreadyInUse && !emailAddressAlreadyInUseLoading
-          ? "Diese Email-Adresse ist schon vergeben"
-          : "";
+        return stepActive &&
+          emailAddressAlreadyInUse &&
+          !emailAddressAlreadyInUseLoading ? (
+          <>
+            Diese E-Mail-Adresse ist schon vergeben. <a href="/">Anmelden</a>
+          </>
+        ) : null;
       case "emailConfirm":
         return shouldShowEmailMismatchWarning(
           personalData.email,
@@ -294,7 +298,7 @@ const Step8PersonalData: React.FC<Step8PersonalDataProps> = ({
       <TapirCheckbox
         onChange={setIsOver18}
         checked={isOver18}
-        label={"Ich bin über 18 Jahre alt"}
+        label={"Ich bin mindestens 18 Jahre alt"}
         controlId={"over18"}
         showError={showValidation && !isOver18}
         disabled={changesDisabled}

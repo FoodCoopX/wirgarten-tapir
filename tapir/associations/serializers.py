@@ -35,6 +35,7 @@ class AssociationMembershipTypeSerializer(ModelSerializer):
     class Meta:
         model = AssociationMembershipType
         fields = "__all__"
+        validators = []
 
     prices = SerializerMethodField()
     can_be_hard_deleted = SerializerMethodField()

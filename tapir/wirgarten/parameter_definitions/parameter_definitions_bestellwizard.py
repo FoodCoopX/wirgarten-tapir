@@ -232,11 +232,26 @@ class ParameterDefinitionsBestellwizard:
             label="Seite 3: Produktauswahl - Name für Fördermitgliedschaften",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Fördermitgliedschaft",
-            description="In der Produktauswahl-Seite (soll sie aktiviert sein), kann die interessierte Person ggf. kein "
-            "Produkt auswählen und nur eine Fördermitgliedschaft zeichnen. "
-            "Die Name für dieser Auswahl kann ich personalisiert werden.",
+            description="Wird auf Seite 3 als Fördermitgliedschaft angezeigt, wenn keine "
+            "Vereins-Mitgliedschaftstypen mit „Ist Fördermitgliedschaft“ markiert sind oder die "
+            "Rechtsform keine Vereinsmitgliedschaftstypen hat (z. B. Genossenschaft). Sind bei der "
+            "Rechtsform Verein Typen markiert, werden stattdessen deren Namen angezeigt.",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP,
+            label="Seite 3: Produktauswahl - Hilfetext für Fördermitgliedschaften",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Du unterstützt uns ohne Ernteanteil",
+            description="Wird angezeigt, wenn man auf Seite 3 auf das Fragezeichen neben der "
+            "Fördermitgliedschaft klickt. Ist das Feld leer, wird kein Fragezeichen angezeigt. "
+            + HTML_ALLOWED_TEXT,
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+            meta=ParameterMeta(textarea=True),
         )
         bestellwizard_parameter_order -= 1
 
@@ -701,6 +716,18 @@ class ParameterDefinitionsBestellwizard:
             datatype=TapirParameterDatatype.STRING,
             initial_value="{vorname}, hier nochmal deine Bestellung auf einen Blick",
             description="",
+            category=ParameterCategory.BESTELLWIZARD,
+            order_priority=bestellwizard_parameter_order,
+            meta=ParameterMeta(vars_hint=["vorname"]),
+        )
+        bestellwizard_parameter_order -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.BESTELLWIZARD_STEP10_TITLE_WAITING_LIST,
+            label="Seite 10: Zusammenfassung - Titel bei Wartelisteneintrag",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="{vorname}, hier nochmal dein Eintrag auf der Warteliste auf einen Blick",
+            description="Wird statt des normalen Titels angezeigt, wenn nur ein Wartelisteneintrag erzeugt wird.",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,
             meta=ParameterMeta(vars_hint=["vorname"]),

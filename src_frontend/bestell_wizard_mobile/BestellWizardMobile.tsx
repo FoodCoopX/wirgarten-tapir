@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Spinner } from "react-bootstrap";
 import { v4 as uuidv4 } from "uuid";
-import "../../tapir/core/static/core/bootstrap/5.3.8/css/bootstrap.min.css";
-import "../../tapir/core/static/core/css/base.css";
 import {
   AssociationDepositPaymentOptionEnum,
   AssociationMembershipType,
@@ -67,13 +65,13 @@ import { Phase } from "./types/Phase.ts";
 import { PickupLocationTab } from "./types/PickupLocationTab.ts";
 import { Step } from "./types/Step.ts";
 import { buildSteps } from "./utils/buildSteps.ts";
+import { getDisplayedAssociationMembershipTypes } from "./utils/getDisplayedAssociationMembershipTypes.ts";
 import { getGrowingPeriodForWaitingListEntry } from "./utils/getGrowingPeriodForWaitingListEntry.ts";
 import { getPhase } from "./utils/getPhase.ts";
 import { getPickupLocationsForDeliveryMode } from "./utils/getPickupLocationsForDeliveryMode.ts";
 import { getProductTypeByProductId } from "./utils/getProductTypeByProductId.ts";
 import { getProductTypeFromStep } from "./utils/getProductTypeFromStep.ts";
 import { getPublicPickupLocationById } from "./utils/getPublicPickupLocationById.ts";
-import { getVisibleAssociationMembershipTypes } from "./utils/getVisibleAssociationMembershipTypes.ts";
 import { isOrderWaitingListOnly } from "./utils/isOrderWaitingListOnly.ts";
 import { isSolidarityContributionSkipped } from "./utils/isSolidarityContributionSkipped.ts";
 import { updateWaitingList } from "./utils/updateWaitingList.ts";
@@ -525,8 +523,9 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
         break;
       case "association":
         setSelectedAssociationMembershipType(
-          getVisibleAssociationMembershipTypes(
+          getDisplayedAssociationMembershipTypes(
             settings.associationMembershipTypes,
+            investingMembership,
           )[0],
         );
     }
@@ -560,6 +559,13 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
     }
     return solidarityContribution;
   }
+
+  const isWaitingListOnly = isOrderWaitingListOnly(
+    settings,
+    shoppingCart,
+    productTypesInWaitingList,
+    becomeMemberNow,
+  );
 
   function onConfirmOrder() {
     setConfirmOrderLoading(true);
@@ -677,14 +683,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       return;
     }
 
-    if (
-      isOrderWaitingListOnly(
-        settings,
-        shoppingCart,
-        productTypesInWaitingList,
-        becomeMemberNow,
-      )
-    ) {
+    if (isWaitingListOnly) {
       setCurrentStep("14b_confirmation_waiting_list");
     } else {
       setCurrentStep("14_confirmation");
@@ -905,6 +904,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             contractStartDate={contractStartDate}
             stepActive={currentStep === step}
             isOrderStep={false}
+            investingMembership={investingMembership}
           />
         );
       case "6c_coop_member_now":
@@ -1010,6 +1010,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             stepActive={step === currentStep}
             setCurrentStep={setCurrentStep}
             deliveryAddress={deliveryAddress}
+            investingMembership={investingMembership}
           />
         );
       case "11_legal":
@@ -1041,6 +1042,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             confirmOrderLoading={
               settings.feedbackStepEnabled ? false : confirmOrderLoading
             }
+            isWaitingListOnly={isWaitingListOnly}
             stepActive={step === currentStep}
           />
         );
@@ -1053,6 +1055,7 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
             confirmOrderLoading={confirmOrderLoading}
             feedback={feedback}
             setFeedback={setFeedback}
+            isWaitingListOnly={isWaitingListOnly}
             stepActive={step === currentStep}
           />
         );
@@ -1146,6 +1149,8 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       associationMembershipType={selectedAssociationMembershipType}
       contractStartDate={contractStartDate}
       selectedGrowingPeriod={selectedGrowingPeriod}
+      investingMembership={investingMembership}
+      isWaitingListOnly={isWaitingListOnly}
     />
   );
 };

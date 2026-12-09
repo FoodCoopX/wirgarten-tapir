@@ -1,6 +1,8 @@
 import csv
 import datetime
 import io
+import re
+from decimal import Decimal
 
 from apps.commissioning.errors import ShareImportFileAlreadyUsed
 from apps.commissioning.models import (
@@ -12,10 +14,10 @@ from apps.commissioning.models import (
     SharesDeliveryDay,
     ShareType,
     ShareTypeVariation,
+    ShareTypeVariationGrossPrice,
 )
 from apps.commissioning.models.choices import (
     DeliveryCycleOptions,
-    ShareOptions,
     ShareTypeVariationSizeOptions,
 )
 from apps.commissioning.models.managers import active_on_date_q
@@ -32,7 +34,15 @@ from apps.commissioning.viewsets.shares_viewsets import (
     ShareTypeVariationViewSet,
     ShareTypeViewSet,
 )
+from apps.commissioning.viewsets.variation_prices_and_weights_viewsets import (
+    ShareTypeVariationGrossPriceViewSet,
+)
+from apps.shared.tenants.models import Tenant
+from apps.shared.tenants.viewsets import TenantViewSet
+from django.db import connection
 from django.utils import timezone
+
+from tapir.configuration.parameter import get_parameter_value
 
 from tapir.deliveries.services.pick_list_builder import PickListBuilder
 from tapir.jasmin_integration.exceptions import JasminSynchronisationException
@@ -40,6 +50,11 @@ from tapir.jasmin_integration.jasmin_api_client import JasminApiClient
 from tapir.pickup_locations.services.pickup_location_delivery_day_service import (
     PickupLocationDeliveryDayService,
 )
+from tapir.products.services.tax_rate_service import TaxRateService
+from tapir.subscriptions.services.delivery_price_calculator import (
+    DeliveryPriceCalculator,
+)
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.shortcuts import get_monday
 from tapir.wirgarten.constants import (
     NO_DELIVERY,
@@ -55,7 +70,9 @@ from tapir.wirgarten.models import (
     ProductType,
     Product,
 )
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.get_next_delivery_date import get_next_delivery_date
+from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_now
 
 __all__ = ["JasminSynchronisationService", "JasminSynchronisationException"]
@@ -69,13 +86,6 @@ class JasminSynchronisationService:
         EVERY_FOUR_WEEKS[0]: DeliveryCycleOptions.ALL_FOUR_WEEKS,
     }
 
-    KEYWORD_TO_JASMIN_SHARE_OPTION_MAP = {
-        "ernte": ShareOptions.HARVEST_SHARE,
-        "obst": ShareOptions.HARVEST_SHARE_FRUITS_ONLY,
-        "hühn": ShareOptions.CHICKEN_SHARE,
-        "eier": ShareOptions.CHICKEN_SHARE,
-    }
-
     KEYWORD_TO_JASMIN_SIZE_MAP = {
         "klein": ShareTypeVariationSizeOptions.S,
         "mittel": ShareTypeVariationSizeOptions.M,
@@ -84,6 +94,19 @@ class JasminSynchronisationService:
         "groß": ShareTypeVariationSizeOptions.L,
         "ganz": ShareTypeVariationSizeOptions.FULL,
         "halb": ShareTypeVariationSizeOptions.HALF,
+    }
+
+    # Matched as whole, case-sensitive words of the product name: "L-Ernteanteil"
+    SIZE_TOKEN_TO_JASMIN_SIZE = {
+        size.value: size
+        for size in [
+            ShareTypeVariationSizeOptions.XS,
+            ShareTypeVariationSizeOptions.S,
+            ShareTypeVariationSizeOptions.M,
+            ShareTypeVariationSizeOptions.L,
+            ShareTypeVariationSizeOptions.XL,
+            ShareTypeVariationSizeOptions.XXL,
+        ]
     }
 
     NUMBER_OF_DELIVERIES_TO_SYNCHRONISE = 6
@@ -102,9 +125,11 @@ class JasminSynchronisationService:
             get_monday(get_next_delivery_date(cache=cache))
         )
 
+        cls.synchronise_tenant(api, cache=cache)
         cls.synchronise_pickup_locations(api)
         cls.synchronise_product_types(api, changes_monday=changes_monday)
         cls.synchronise_products(api, changes_monday=changes_monday)
+        cls.synchronise_product_prices(api, cache=cache)
         warnings = cls.synchronize_deliveries(api, cache=cache)
         # After the deliveries: Jasmin only lets a delivery day end once its
         # station days have ended.
@@ -268,6 +293,7 @@ class JasminSynchronisationService:
 
     @classmethod
     def build_jasmin_product_type_data(cls, tapir_product_type: ProductType) -> dict:
+        # No share_option: the office picks it in Jasmin, syncs must not overwrite it.
         return {
             "name": tapir_product_type.name,
             "short_name": tapir_product_type.name,
@@ -275,7 +301,6 @@ class JasminSynchronisationService:
                 tapir_product_type.delivery_cycle
             ),
             "valid_from": get_monday(tapir_product_type.created_at.date()),
-            "share_option": cls.get_jasmin_share_option(tapir_product_type.name),
         }
 
     @classmethod
@@ -286,15 +311,6 @@ class JasminSynchronisationService:
             )
 
         return cls.TAPIR_TO_JASMIN_DELIVERY_CYCLE_MAP[tapir_delivery_cycle]
-
-    @classmethod
-    def get_jasmin_share_option(cls, product_type_name: str):
-        for keyword, share_option in cls.KEYWORD_TO_JASMIN_SHARE_OPTION_MAP.items():
-            if keyword.casefold() in product_type_name.casefold():
-                return share_option
-
-        # Harvest share as default so that the share type is shown on the frontend
-        return ShareOptions.HARVEST_SHARE
 
     @classmethod
     def synchronise_products(cls, api: JasminApiClient, changes_monday: datetime.date):
@@ -355,9 +371,211 @@ class JasminSynchronisationService:
             if keyword.casefold() in product_name.casefold():
                 return size
 
+        sizes_in_name = {
+            cls.SIZE_TOKEN_TO_JASMIN_SIZE[token]
+            for token in re.split(r"[\W_]+", product_name)
+            if token in cls.SIZE_TOKEN_TO_JASMIN_SIZE
+        }
+        if len(sizes_in_name) == 1:
+            return sizes_in_name.pop()
+
         raise JasminSynchronisationException(
             f"Folgende Produktgröße wird von Jasmin nicht unterstützt: {product_name}"
         )
+
+    @classmethod
+    def synchronise_product_prices(cls, api: JasminApiClient, cache: dict):
+        jasmin_product_by_key = {
+            (product.share_type.name, product.description): product
+            for product in ShareTypeVariation.objects.select_related(
+                "share_type"
+            ).order_by("valid_from")
+        }
+        for tapir_product in Product.objects.select_related("type").exclude(
+            type__delivery_cycle=NO_DELIVERY[0]
+        ):
+            jasmin_product = jasmin_product_by_key[
+                (tapir_product.type.name, tapir_product.name)
+            ]
+            cls.synchronise_variation_prices(
+                api=api,
+                jasmin_product=jasmin_product,
+                price_windows=cls.build_price_windows(
+                    tapir_product=tapir_product,
+                    jasmin_product=jasmin_product,
+                    cache=cache,
+                ),
+            )
+
+    @classmethod
+    def build_price_windows(
+        cls,
+        tapir_product: Product,
+        jasmin_product: ShareTypeVariation,
+        cache: dict,
+    ) -> list[dict]:
+        """The product's gross prices per delivery in Jasmin's whole-week validity
+        periods, from the start of the Jasmin product on. A price or tax rate
+        that changes during a week applies to the whole week."""
+        change_dates = {jasmin_product.valid_from}
+        change_dates.update(
+            price.valid_from
+            for price in TapirCache.get_product_prices_by_product_id(
+                cache=cache, product_id=tapir_product.id
+            )
+        )
+        change_dates.update(
+            tax_rate.valid_from
+            for tax_rate in TapirCache.get_product_type_tax_rates(
+                product_type=tapir_product.type, cache=cache
+            )
+        )
+
+        values_by_monday = {}
+        for change_date in sorted(change_dates):
+            if change_date < jasmin_product.valid_from:
+                continue
+            monday = get_monday(change_date)
+            if (
+                jasmin_product.valid_until is not None
+                and monday > jasmin_product.valid_until
+            ):
+                continue
+            values = cls.build_price_values(
+                tapir_product=tapir_product, at_date=change_date, cache=cache
+            )
+            if values is not None:
+                values_by_monday[monday] = values
+
+        windows = []
+        for monday, values in sorted(values_by_monday.items()):
+            if windows and windows[-1]["values"] == values:
+                continue
+            windows.append({"valid_from": monday, "values": values})
+
+        return [
+            {
+                "valid_from": window["valid_from"],
+                "valid_until": (
+                    windows[index + 1]["valid_from"] - datetime.timedelta(days=1)
+                    if index + 1 < len(windows)
+                    else None
+                ),
+                **window["values"],
+            }
+            for index, window in enumerate(windows)
+        ]
+
+    @classmethod
+    def build_price_values(
+        cls, tapir_product: Product, at_date: datetime.date, cache: dict
+    ) -> dict | None:
+        product_price = get_product_price(
+            product=tapir_product, reference_date=at_date, cache=cache
+        )
+        if product_price is None:
+            return None
+
+        price_per_delivery = (
+            DeliveryPriceCalculator.get_price_of_single_delivery_from_monthly_price(
+                monthly_price=product_price.price,
+                delivery_cycle=tapir_product.type.delivery_cycle,
+                at_date=at_date,
+            )
+        )
+        tax_rate = TaxRateService.get_tax_rate(
+            product_type=tapir_product.type, at_date=at_date, cache=cache
+        )
+        return {
+            "price_per_delivery": round(price_per_delivery, 2),
+            # Tapir stores 0.07 for 7 %, Jasmin 7.00
+            "tax_rate": round(Decimal(str(tax_rate)) * 100, 2),
+        }
+
+    @classmethod
+    def synchronise_variation_prices(
+        cls,
+        api: JasminApiClient,
+        jasmin_product: ShareTypeVariation,
+        price_windows: list[dict],
+    ):
+        """Existing prices are updated rather than replaced where possible, so that
+        what the office entered on them in Jasmin stays.
+
+        Jasmin refuses overlapping prices and a new price that starts before the
+        open one, so only the existing prices that start like the first windows
+        are kept: the others get deleted before the missing windows are created
+        in order."""
+        jasmin_prices = list(
+            ShareTypeVariationGrossPrice.objects.filter(
+                share_type_variation=jasmin_product
+            ).order_by("valid_from")
+        )
+        number_of_kept_prices = 0
+        while (
+            number_of_kept_prices < min(len(jasmin_prices), len(price_windows))
+            and jasmin_prices[number_of_kept_prices].valid_from
+            == price_windows[number_of_kept_prices]["valid_from"]
+        ):
+            number_of_kept_prices += 1
+
+        for jasmin_price in jasmin_prices[number_of_kept_prices:]:
+            api.destroy(ShareTypeVariationGrossPriceViewSet, jasmin_price.id)
+
+        for jasmin_price, window in zip(
+            jasmin_prices[:number_of_kept_prices],
+            price_windows[:number_of_kept_prices],
+        ):
+            changed_fields = {
+                field: value
+                for field, value in window.items()
+                if getattr(jasmin_price, field) != value
+            }
+            if changed_fields:
+                api.update(
+                    ShareTypeVariationGrossPriceViewSet, jasmin_price.id, changed_fields
+                )
+
+        for window in price_windows[number_of_kept_prices:]:
+            api.create(
+                ShareTypeVariationGrossPriceViewSet,
+                {"share_type_variation": jasmin_product.id, **window},
+            )
+
+    @classmethod
+    def synchronise_tenant(cls, api: JasminApiClient, cache: dict):
+        zip_code, city = cls.split_zip_code_and_city(
+            get_parameter_value(key=ParameterKeys.SITE_CITY, cache=cache)
+        )
+        tapir_data = {
+            "name": get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache),
+            "address": get_parameter_value(key=ParameterKeys.SITE_STREET, cache=cache),
+            "zip_code": zip_code,
+            "city": city,
+            "email": get_parameter_value(key=ParameterKeys.SITE_EMAIL, cache=cache),
+            "phone_number": get_parameter_value(
+                key=ParameterKeys.SITE_ADMIN_TELEPHONE, cache=cache
+            ),
+            "website": get_parameter_value(
+                key=ParameterKeys.SITE_WEBSITE_LINK, cache=cache
+            ),
+        }
+        # The connection keeps the tenant it loaded first, possibly outdated
+        tenant = Tenant.objects.get(pk=connection.tenant.pk)
+        changed_fields = {
+            field: value
+            for field, value in tapir_data.items()
+            if getattr(tenant, field) != value
+        }
+        if changed_fields:
+            api.update(TenantViewSet, tenant.pk, changed_fields)
+
+    @staticmethod
+    def split_zip_code_and_city(zip_code_and_city: str) -> tuple[str, str]:
+        match = re.fullmatch(r"(\d+)\s+(.+)", zip_code_and_city.strip())
+        if match is None:
+            return "", zip_code_and_city.strip()
+        return match.group(1), match.group(2)
 
     @classmethod
     def synchronize_deliveries(cls, api: JasminApiClient, cache: dict) -> list[str]:
@@ -456,6 +674,7 @@ class JasminSynchronisationService:
                 opening_time,
             )
         shares_delivery_day_id_by_day_number = {}
+        shares_delivery_day_valid_until_by_day_number = {}
         wanted_fields_by_station_and_day_id = {}
         for pickup_location in PickupLocation.objects.all():
             day_number = PickupLocationDeliveryDayService.get_delivery_day(
@@ -465,10 +684,18 @@ class JasminSynchronisationService:
                 continue
 
             if day_number not in shares_delivery_day_id_by_day_number:
+                shares_delivery_day_id = cls.get_or_create_shares_delivery_day_id(
+                    api, day_number=day_number, week_monday=week_monday
+                )
                 shares_delivery_day_id_by_day_number[day_number] = (
-                    cls.get_or_create_shares_delivery_day_id(
-                        api, day_number=day_number, week_monday=week_monday
-                    )
+                    shares_delivery_day_id
+                )
+                # Only set if the delivery day got restarted in Jasmin, see
+                # get_or_create_shares_delivery_day_id
+                shares_delivery_day_valid_until_by_day_number[day_number] = (
+                    SharesDeliveryDay.objects.filter(id=shares_delivery_day_id)
+                    .values_list("valid_until", flat=True)
+                    .first()
                 )
             shares_delivery_day_id = shares_delivery_day_id_by_day_number[day_number]
             opening_time = first_opening_time_by_pickup_location_and_day.get(
@@ -484,8 +711,12 @@ class JasminSynchronisationService:
                 "pickup_time_end": opening_time.close_time if opening_time else None,
                 "tour_number": tour_number,
                 "stop_order": stop_order,
-                # Reopens a station day that got closed while it was referenced
-                "valid_until": None,
+                # Reopens a station day that got closed while it was referenced, as
+                # far as its delivery day allows: Jasmin refuses station days
+                # outliving it.
+                "valid_until": shares_delivery_day_valid_until_by_day_number[
+                    day_number
+                ],
             }
 
         existing_station_days_by_station_and_day_id = {
@@ -513,6 +744,13 @@ class JasminSynchronisationService:
             if station_day is None:
                 if day_id is None:
                     # The delivery day itself only starts after this week
+                    continue
+                if (
+                    wanted_fields["valid_until"] is not None
+                    and wanted_fields["valid_until"] < changes_monday
+                ):
+                    # The delivery day ends before the first week Jasmin allows
+                    # creating a station day for.
                     continue
                 later_station_day = cls.get_station_day_starting_later(
                     station_id, day_id, week_monday
@@ -681,9 +919,12 @@ class JasminSynchronisationService:
             active_on_date_q(week_monday), day_number=day_number
         ).first()
         if shares_delivery_day is not None:
-            if shares_delivery_day.valid_until is not None:
+            if shares_delivery_day.valid_until is not None and not cls.has_successor(
+                shares_delivery_day
+            ):
                 # Ended while no pickup location used it. Reopening instead of
                 # creating a new one: Jasmin refuses overlapping validity periods.
+                # One with a successor got restarted in Jasmin and stays as is.
                 api.update(
                     SharesDeliveryDayViewSet,
                     shares_delivery_day.id,
@@ -715,6 +956,13 @@ class JasminSynchronisationService:
         return cls.move_start_back(
             api, SharesDeliveryDayViewSet, shares_delivery_day_id, week_monday
         )
+
+    @staticmethod
+    def has_successor(shares_delivery_day: SharesDeliveryDay) -> bool:
+        return SharesDeliveryDay.objects.filter(
+            day_number=shares_delivery_day.day_number,
+            valid_from__gt=shares_delivery_day.valid_until,
+        ).exists()
 
     @classmethod
     def build_deliveries_csv(cls, rows: list[dict], note: str | None = None) -> bytes:

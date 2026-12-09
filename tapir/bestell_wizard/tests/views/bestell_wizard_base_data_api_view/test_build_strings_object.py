@@ -54,6 +54,11 @@ class TestBuildStringsObject(TapirUnitTest):
             cache=cache,
         )
         mock_parameter_value(
+            key=ParameterKeys.BESTELLWIZARD_STEP3_HELP_TEXT_SUPPORTING_MEMBERSHIP,
+            value="test_step3_supporting_membership_help_text",
+            cache=cache,
+        )
+        mock_parameter_value(
             key=ParameterKeys.BESTELLWIZARD_STEP3B_TITLE,
             value="test_step3b_title",
             cache=cache,
@@ -199,6 +204,11 @@ class TestBuildStringsObject(TapirUnitTest):
             cache=cache,
         )
         mock_parameter_value(
+            key=ParameterKeys.BESTELLWIZARD_STEP10_TITLE_WAITING_LIST,
+            value="test_step10_title_waiting_list",
+            cache=cache,
+        )
+        mock_parameter_value(
             key=ParameterKeys.BESTELLWIZARD_STEP10_SINGLE_PRODUCT_TYPE_HINT,
             value="test_step_10_single_product_type_hint",
             cache=cache,
@@ -293,6 +303,11 @@ class TestBuildStringsObject(TapirUnitTest):
             value="test_step10_text_student",
             cache=cache,
         )
+        mock_parameter_value(
+            key=ParameterKeys.MEMBER_DASHBOARD_PICKUP_LOCATION_LABEL,
+            value="test_pickup_location_label",
+            cache=cache,
+        )
 
         result = BestellWizardBaseDataApiView.build_strings_object(cache=cache)
 
@@ -307,6 +322,7 @@ class TestBuildStringsObject(TapirUnitTest):
                 "step3_title": "test_step3_title",
                 "step3_text": "test_step3_text",
                 "step3_supporting_membership_name": "test_step3_supporting_membership_name",
+                "step3_supporting_membership_help_text": "test_step3_supporting_membership_help_text",
                 "step3b_title": "test_step3b_title",
                 "step3b_text": "test_step3b_text",
                 "step4b_waiting_list_modal_title": "test_step4b_waiting_list_modal_title",
@@ -336,6 +352,7 @@ class TestBuildStringsObject(TapirUnitTest):
                 "step9_title": "test_step9_title",
                 "step9_payment_rhythm_modal_text": "test_step9_payment_rhythm_modal_text",
                 "step10_title": "test_step10_title",
+                "step10_title_waiting_list": "test_step10_title_waiting_list",
                 "step_10_single_product_type_hint": "test_step_10_single_product_type_hint",
                 "step11_title": "test_step11_title",
                 "step11_privacy_policy_label": "test_step11_privacy_policy_label",
@@ -355,6 +372,7 @@ class TestBuildStringsObject(TapirUnitTest):
                 "student_checkbox_explanation_text": "test_student_checkbox_explanation_text",
                 "step10_flag_student": "test_step10_flag_student",
                 "step10_text_student": "test_step10_text_student",
+                "pickup_location_label": "test_pickup_location_label",
             },
             result,
         )

@@ -5,29 +5,39 @@ import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import AssociationMembershipTypeSupportingMembershipField from "./AssociationMembershipTypeSupportingMembershipField.tsx";
 
 interface AssociationMembershipTypeCreateModalProps {
   show: boolean;
   onHide: () => void;
   onCreated: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+  otherSupportingMembershipTypeName?: string;
 }
 
 const AssociationMembershipTypeCreateModal: React.FC<
   AssociationMembershipTypeCreateModalProps
-> = ({ onCreated, onHide, show, setToastDatas }) => {
+> = ({
+  onCreated,
+  onHide,
+  show,
+  setToastDatas,
+  otherSupportingMembershipTypeName,
+}) => {
   const api = useApi(AssociationsApi);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [order, setOrder] = useState(1);
   const [hiddenInBestellWizard, setHiddenInBestellWizard] = useState(false);
+  const [isSupportingMembership, setIsSupportingMembership] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     setName("");
     setDescription("");
     setOrder(1);
+    setIsSupportingMembership(false);
   }, [show]);
 
   function onSave() {
@@ -48,6 +58,7 @@ const AssociationMembershipTypeCreateModal: React.FC<
           orderInBestellWizard: order,
           descriptionInBestellWizard: description,
           hiddenInBestellWizard: hiddenInBestellWizard,
+          isSupportingMembership: isSupportingMembership,
         },
       })
       .then(onCreated)
@@ -125,6 +136,13 @@ const AssociationMembershipTypeCreateModal: React.FC<
               Mitgliederliste verteilt werden .
             </Form.Text>
           </Form.Group>
+          <AssociationMembershipTypeSupportingMembershipField
+            checked={isSupportingMembership}
+            onChange={setIsSupportingMembership}
+            otherSupportingMembershipTypeName={
+              otherSupportingMembershipTypeName
+            }
+          />
           <Form.Text className={"d-block mt-2"}>
             Der Preis wird nach dem Erzeugen über das €-Symbol in der Liste
             festgelegt. Ohne Preis kostet die Mitgliedschaft 0,00 €.

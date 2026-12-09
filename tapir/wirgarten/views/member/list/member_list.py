@@ -164,6 +164,7 @@ class MemberFilter(FilterSet):
         method="filter_membership_type",
         choices=[
             ("mitglied", "Reguläre Mitglieder"),
+            ("foerdermitglied", "Fördermitglieder (ohne Produktverträge)"),
             ("student", "Befreit (u.a. Student*innen)"),
             ("nicht-mitglied", "Weder Mitglied noch befreit"),
         ],
@@ -255,6 +256,10 @@ class MemberFilter(FilterSet):
                     "name"
                 )
             }
+            if not AssociationMembershipType.objects.filter(
+                is_supporting_membership=True, deleted=False
+            ).exists():
+                choices["foerdermitglied"] = "Fördermitglieder (ohne Produktverträge)"
             choices["no_membership"] = "Nicht Mitglied"
             self.form.fields["membership_type"].choices = choices
         if legal_status_is_company(cache=self.cache):
@@ -312,6 +317,10 @@ class MemberFilter(FilterSet):
         if legal_status_is_cooperative(cache=self.cache):
             if value == "mitglied":
                 return queryset.filter(coop_shares_total_value__gt=0)
+            if value == "foerdermitglied":
+                return queryset.filter(coop_shares_total_value__gt=0).exclude(
+                    id__in=self._get_ids_of_members_with_active_or_future_subscription()
+                )
 
             queryset = queryset.filter(coop_shares_total_value__lte=0)
             if value == "student":
@@ -319,6 +328,10 @@ class MemberFilter(FilterSet):
             if value == "nicht-mitglied":
                 return queryset.filter(is_student=False)
         elif legal_status_is_association(cache=self.cache):
+            if value == "foerdermitglied":
+                queryset = queryset.exclude(
+                    id__in=self._get_ids_of_members_with_active_or_future_subscription()
+                )
             included_member_ids = set()
             for member in queryset:
                 membership = TapirCache.get_member_association_membership_at_date(
@@ -330,11 +343,18 @@ class MemberFilter(FilterSet):
                     value == "no_membership"
                     and membership is None
                     or membership is not None
-                    and membership.type_id == value
+                    and value in ("foerdermitglied", membership.type_id)
                 ):
                     included_member_ids.add(member.id)
 
             return queryset.filter(id__in=included_member_ids)
+
+    def _get_ids_of_members_with_active_or_future_subscription(self) -> set[str]:
+        return set(
+            TapirCache.get_active_and_future_subscriptions_by_member_id(
+                cache=self.cache, reference_date=get_today(cache=self.cache)
+            ).keys()
+        )
 
 
 class MemberListView(PermissionRequiredMixin, FilterView):
