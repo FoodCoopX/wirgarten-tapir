@@ -81,7 +81,7 @@ class InvoiceReissueService:
             invoice=invoice, create_credit_note=create_credit_note, cache=cache
         )
 
-        replacement, created = InvoiceBuilder.build_invoice(
+        replacement = InvoiceBuilder.build_invoice(
             member=member,
             purpose=purpose,
             period=period,
@@ -91,10 +91,10 @@ class InvoiceReissueService:
             items=items,
             ignore_invoice=invoice,
         )
-        if replacement is None or not created:
+        if replacement is None:
             raise InvoiceReissueBlocked(REISSUE_BLOCK_REASON_PURPOSE_CONFLICT)
-
         return cancelled, replacement
+
 
     @staticmethod
     def _get_linked_payments(invoice: Invoice) -> list[Payment]:
