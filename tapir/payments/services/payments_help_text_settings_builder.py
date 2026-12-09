@@ -1,8 +1,6 @@
 import datetime
 from decimal import Decimal
 
-from django.db.models import Q
-
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.config import LEGAL_STATUS_COOPERATIVE
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
@@ -13,7 +11,8 @@ from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
 from tapir.wirgarten.constants import CUSTOM_CYCLE, NO_DELIVERY
-from tapir.wirgarten.models import Member, Subscription
+from tapir.utils.services.tapir_cache import TapirCache
+from tapir.wirgarten.models import Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_today
 
@@ -53,10 +52,10 @@ class PaymentsHelpTextSettingsBuilder:
                 cache=cache
             ),
             "product_types_priced_per_delivery": cls._get_product_type_names_of_current_and_future_subscriptions(
-                member=member, delivery_cycle=CUSTOM_CYCLE[0], today=today
+                member=member, delivery_cycle=CUSTOM_CYCLE[0], today=today, cache=cache
             ),
             "product_types_without_delivery": cls._get_product_type_names_of_current_and_future_subscriptions(
-                member=member, delivery_cycle=NO_DELIVERY[0], today=today
+                member=member, delivery_cycle=NO_DELIVERY[0], today=today, cache=cache
             ),
         }
 
@@ -74,14 +73,16 @@ class PaymentsHelpTextSettingsBuilder:
 
     @classmethod
     def _get_product_type_names_of_current_and_future_subscriptions(
-        cls, member: Member, delivery_cycle: str, today: datetime.date
+        cls, member: Member, delivery_cycle: str, today: datetime.date, cache: dict
     ) -> list[str]:
         return sorted(
-            set(
-                Subscription.objects.filter(
-                    Q(end_date__isnull=True) | Q(end_date__gte=today),
-                    member=member,
-                    product__type__delivery_cycle=delivery_cycle,
-                ).values_list("product__type__name", flat=True)
-            )
+            {
+                subscription.product.type.name
+                for subscription in TapirCache.get_active_and_future_subscriptions_by_member_id(
+                    cache=cache, reference_date=today
+                ).get(
+                    member.id, []
+                )
+                if subscription.product.type.delivery_cycle == delivery_cycle
+            }
         )
