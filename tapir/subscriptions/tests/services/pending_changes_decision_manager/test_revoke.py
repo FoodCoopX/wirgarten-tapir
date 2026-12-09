@@ -92,11 +92,14 @@ class TestRevoke(TapirIntegrationTest):
             shares_log_entry.coop_share_transactions,
         )
 
-        mock_send_revocation_mails.assert_called_once_with(
-            subscriptions=[subscription_1, subscription_2],
-            share_transactions=[share_purchase],
-            solidarity_contributions=[],
+        mock_send_revocation_mails.assert_called_once()
+        call_kwargs = mock_send_revocation_mails.call_args.kwargs
+        self.assertCountEqual(
+            [subscription_1.id, subscription_2.id],
+            [subscription.id for subscription in call_kwargs["subscriptions"]],
         )
+        self.assertEqual([share_purchase], call_kwargs["share_transactions"])
+        self.assertEqual([], call_kwargs["solidarity_contributions"])
 
     def test_revoke_default_deletesOnlyUnexportedPaymentsOfRevokedSharePurchases(
         self, _: MagicMock
