@@ -1,0 +1,26 @@
+name: Check data model pages
+
+# Regenerates docs/dev/data_model and fails if the pages differ from the committed ones.
+# Called by tests.yml, can also be started by hand.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  data-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Regenerate the data model pages
+        run: docker compose run web make data-model
+      - name: Fail if the pages are outdated
+        run: |
+          if [ -n "$(git status --porcelain -- docs/dev/data_model)" ]; then
+            git status --short -- docs/dev/data_model
+            git diff --stat -- docs/dev/data_model
+            echo "::error::The data model pages are outdated. Run 'make data-model' and commit docs/dev/data_model."
+            exit 1
+          fi

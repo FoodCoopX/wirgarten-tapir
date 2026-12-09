@@ -219,30 +219,13 @@ Relations show their `on_delete` behaviour. GitHub renders the diagrams directly
 If the pages are outdated, re-generate them with:
 
 ```shell
-make manage ARGS="mermaid_model_diagrams"
+make data-model
 ```
 
-The MkDocs documentation (`docs.yml`) shows the pages too, but the readthedocs theme draws the diagrams only as code
-blocks. To render them, for now by hand:
+The documentation site (`docs.yml`) shows them too, the diagrams are drawn there with Mermaid.
 
-1. Add `pymdown-extensions==13.1.2` to `requirements-docs.txt`.
-2. In `mkdocs.yml`, add the Mermaid fence and load Mermaid:
-
-   ```yaml
-   markdown_extensions:
-     - pymdownx.superfences:
-         custom_fences:
-           - name: mermaid
-             class: mermaid
-             format: !!python/name:pymdownx.superfences.fence_div_format
-
-   extra_javascript:
-     - https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js
-     - javascripts/mermaid-init.js
-   ```
-
-3. Create `docs/javascripts/mermaid-init.js` with `mermaid.initialize({ startOnLoad: true });`.
-4. Check with `mkdocs build --strict` and `mkdocs serve`.
+CI regenerates the pages and fails if they differ from the committed ones (`data-model.yml`). If you change a model,
+regenerate the pages and commit them with your change.
 
 ## The other Tapir
 
