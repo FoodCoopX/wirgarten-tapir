@@ -1,0 +1,206 @@
+"""Guards the contract between the renderer and the PDF template.
+
+The template reads a fixed set of context keys. The behaviour of the values it prints as text (the
+split of the frozen item description, the gross unit price, the payment sentence, the salutation)
+is asserted here as well.
+"""
+
+import datetime
+from decimal import Decimal
+
+from tapir.invoice.config import INVOICE_PURPOSE_PRODUCT_CONTRACTS
+from tapir.invoice.models import Invoice, InvoiceItem
+from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
+from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.parameters import ParameterDefinitions
+from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+
+CONTEXT_KEYS = [
+    "invoice",
+    "items",
+    "tax_groups",
+    "totals",
+    "company",
+    "member",
+    "title",
+    "pdf_title",
+    "intro_text",
+    "footer_text",
+    "legal_footer_text",
+    "payment_terms",
+]
+COMPANY_KEYS = [
+    "name",
+    "street",
+    "postcode",
+    "city",
+    "email",
+    "website",
+    "contact_name",
+    "contact_phone",
+    "vat_id",
+    "tax_number",
+    "iban",
+    "bic",
+    "bank_name",
+]
+MEMBER_KEYS = [
+    "name",
+    "street",
+    "street_2",
+    "postcode",
+    "city",
+    "member_number",
+]
+ITEM_KEYS = [
+    "description",
+    "product_name",
+    "period_text",
+    "kind",
+    "quantity",
+    "unit_price_net",
+    "unit_price_gross",
+    "tax_rate",
+    "amount_net",
+    "amount_gross",
+]
+TOTAL_KEYS = ["net", "tax", "gross"]
+
+
+class TestInvoicePdfRendererContext(TapirIntegrationTest):
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
+    def test_buildContext_containsEveryKeyTheBuilderAndTheTemplateRead(self):
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(), cache={}
+        )
+
+        for key in CONTEXT_KEYS:
+            self.assertIn(key, context)
+        for key in COMPANY_KEYS:
+            self.assertIn(key, context["company"])
+        for key in MEMBER_KEYS:
+            self.assertIn(key, context["member"])
+        for key in ITEM_KEYS:
+            self.assertIn(key, context["items"][0])
+        for key in TOTAL_KEYS:
+            self.assertIn(key, context["totals"])
+
+    def test_buildContext_withoutItems_hasZeroTotals(self):
+        invoice = Invoice.objects.create(
+            member=MemberFactory.create(member_no=12345),
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            period_start=datetime.date(year=2026, month=1, day=1),
+            period_end=datetime.date(year=2026, month=1, day=31),
+            invoice_date=datetime.date(year=2026, month=1, day=1),
+            number="RE-20269999",
+        )
+
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        self.assertEqual(Decimal("0.00"), context["totals"]["net"])
+        self.assertEqual(Decimal("0.00"), context["totals"]["tax"])
+        self.assertEqual(Decimal("0.00"), context["totals"]["gross"])
+
+    def test_buildContext_pdfTitle_isTitlePlusInvoiceNumber(self):
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(), cache={}
+        )
+
+        self.assertEqual("Rechnung RE-20260001", context["pdf_title"])
+
+    def test_buildContext_productNameAndPeriod_areSeparate(self):
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(
+                product_name="Ernteanteile, klein",
+                period_text="01.01.2026 – 31.01.2026",
+            ),
+            cache={},
+        )
+
+        self.assertEqual("Ernteanteile, klein", context["items"][0]["product_name"])
+        self.assertEqual("01.01.2026 – 31.01.2026", context["items"][0]["period_text"])
+
+    def test_buildContext_itemWithoutPeriod_hasAnEmptyPeriod(self):
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(
+                product_name="Gutschrift Joker", period_text=""
+            ),
+            cache={},
+        )
+
+        self.assertEqual("Gutschrift Joker", context["items"][0]["product_name"])
+        self.assertEqual("", context["items"][0]["period_text"])
+
+    def test_buildContext_unitPriceGross_includesTheTaxRate(self):
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(), cache={}
+        )
+
+        self.assertEqual(Decimal("107.00"), context["items"][0]["unit_price_gross"])
+
+    def test_buildContext_introText_replacesTheFirstNameToken(self):
+        self._set_parameter(
+            ParameterKeys.INVOICE_PDF_INTRO_TEXT,
+            "Moin {vorname},\nanbei erhältst du die Rechnung.",
+        )
+
+        context = InvoicePdfRenderer.build_context(
+            invoice=self._build_invoice(), cache={}
+        )
+
+        self.assertEqual(
+            "Moin Willie,\nanbei erhältst du die Rechnung.", context["intro_text"]
+        )
+
+    def test_buildContext_paymentTerms_pointAtThePaymentTermsWithoutRepeatingTheDate(
+        self,
+    ):
+        self._set_parameter(ParameterKeys.PAYMENT_DUE_DAY, 15)
+        invoice = self._build_invoice()
+
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        self.assertEqual(
+            "Der Betrag wird zum vereinbarten Zahlungsziel per SEPA-Lastschriftmandat von uns "
+            "eingezogen.",
+            context["payment_terms"],
+        )
+        self.assertNotIn("15", context["payment_terms"])
+
+    def test_renderInvoice_storesThePdf(self):
+        invoice = self._build_invoice()
+
+        pdf_file = InvoicePdfRenderer.render_invoice(invoice=invoice, cache={})
+
+        self.assertIsNotNone(pdf_file)
+        invoice.refresh_from_db()
+        self.assertEqual(pdf_file, invoice.pdf_file)
+
+    def _build_invoice(
+        self,
+        product_name: str = "Ernteanteile",
+        period_text: str = "01.01.2026 – 31.01.2026",
+    ) -> Invoice:
+        invoice = Invoice.objects.create(
+            member=MemberFactory.create(member_no=12345, first_name="Willie"),
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            period_start=datetime.date(year=2026, month=1, day=1),
+            period_end=datetime.date(year=2026, month=1, day=31),
+            invoice_date=datetime.date(year=2026, month=1, day=1),
+            number="RE-20260001",
+        )
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            product_name=product_name,
+            period_text=period_text,
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("100.00"),
+            tax_rate=Decimal("7.00"),
+            amount_net=Decimal("100.00"),
+            amount_gross=Decimal("107.00"),
+        )
+        return invoice

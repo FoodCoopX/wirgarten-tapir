@@ -1,0 +1,173 @@
+"""The batch command: it must reach the same services as the API.
+
+The assertions check the resulting database state and, where the command is about reporting, the
+captured output - the same way the other command tests in this repository work.
+"""
+
+import datetime
+import io
+from decimal import Decimal
+from unittest.mock import patch
+
+from django.core.management import CommandError, call_command
+
+from tapir.invoice.config import (
+    INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_STATUS_CREATED,
+)
+from tapir.invoice.models import Invoice, InvoiceItem
+from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoiceBatchResult
+from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.parameters import ParameterDefinitions
+from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+
+JANUARY_2026 = datetime.date(year=2026, month=1, day=1)
+
+
+class TestInvoicesCommand(TapirIntegrationTest):
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
+    def setUp(self):
+        super().setUp()
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
+
+    @patch.object(InvoiceBuilder, "build_invoices_for_period", autospec=True)
+    def test_create_withReferenceDate_buildsThatPeriod(
+        self, mock_build_invoices_for_period
+    ):
+        output = io.StringIO()
+        mock_build_invoices_for_period.return_value = InvoiceBatchResult(
+            created_invoices=[], errors=["member 1 has no data"]
+        )
+
+        call_command(
+            "invoices",
+            "create",
+            "--reference-date",
+            "2026-01-01",
+            stdout=output,
+        )
+
+        mock_build_invoices_for_period.assert_called_once()
+        self.assertEqual(
+            JANUARY_2026,
+            mock_build_invoices_for_period.call_args.kwargs["period_start"],
+        )
+        self.assertEqual(
+            JANUARY_2026, mock_build_invoices_for_period.call_args.kwargs["period_end"]
+        )
+        self.assertIn("member 1 has no data", output.getvalue())
+
+    @patch.object(InvoiceBuilder, "build_invoices_for_period", autospec=True)
+    def test_create_featureFlagOff_warnsButStillBuilds(
+        self, mock_build_invoices_for_period
+    ):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, False)
+        output = io.StringIO()
+        mock_build_invoices_for_period.return_value = InvoiceBatchResult()
+
+        call_command(
+            "invoices", "create", "--reference-date", "2026-01-01", stdout=output
+        )
+
+        mock_build_invoices_for_period.assert_called_once()
+        self.assertIn(ParameterKeys.INVOICE_ENABLED, output.getvalue())
+
+    def test_list_printsTheInvoicesOfThatPeriod(self):
+        self.build_invoice()
+        self.build_invoice(
+            number="RE-20260002", period_start=datetime.date(year=2026, month=3, day=1)
+        )
+        output = io.StringIO()
+
+        call_command(
+            "invoices", "list", "--reference-date", "2026-01-15", stdout=output
+        )
+
+        self.assertIn("RE-20260001", output.getvalue())
+        self.assertNotIn("RE-20260002", output.getvalue())
+
+    def test_delete_dryRun_changesNothing(self):
+        invoice = self.build_invoice()
+        output = io.StringIO()
+
+        call_command(
+            "invoices",
+            "delete",
+            "--reference-date",
+            "2026-01-01",
+            "--dry-run",
+            stdout=output,
+        )
+
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertIn("Dry run", output.getvalue())
+
+    def test_delete_noConfirm_deletesTheInvoicesOfThatPeriod(self):
+        invoice = self.build_invoice()
+        other_invoice = self.build_invoice(
+            number="RE-20260002", period_start=datetime.date(year=2026, month=3, day=1)
+        )
+        output = io.StringIO()
+
+        call_command(
+            "invoices",
+            "delete",
+            "--reference-date",
+            "2026-01-01",
+            "--no-confirm",
+            stdout=output,
+        )
+
+        self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertTrue(Invoice.objects.filter(id=other_invoice.id).exists())
+        self.assertIn("Deleted 1 invoices", output.getvalue())
+
+    @patch("builtins.input")
+    def test_delete_withoutConfirmation_aborts(self, mock_input):
+        invoice = self.build_invoice()
+        output = io.StringIO()
+        mock_input.return_value = "n"
+
+        call_command(
+            "invoices", "delete", "--reference-date", "2026-01-01", stdout=output
+        )
+
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertIn("Aborting", output.getvalue())
+
+    def test_unknownAction_raisesCommandError(self):
+        with self.assertRaises(CommandError):
+            call_command("invoices", "nonsense")
+
+    def test_invalidReferenceDate_raisesCommandError(self):
+        with self.assertRaises(CommandError):
+            call_command("invoices", "list", "--reference-date", "01.01.2026")
+
+    def build_invoice(
+        self,
+        period_start: datetime.date = JANUARY_2026,
+        number: str = "RE-20260001",
+    ) -> Invoice:
+        invoice = Invoice.objects.create(
+            member=MemberFactory.create(),
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            period_start=period_start,
+            period_end=period_start.replace(day=28),
+            invoice_date=period_start,
+            number=number,
+            status=INVOICE_STATUS_CREATED,
+        )
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            product_name="Ernteanteil",
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("100.00"),
+            tax_rate=Decimal("7.00"),
+            amount_net=Decimal("100.00"),
+            amount_gross=Decimal("107.00"),
+        )
+        return invoice

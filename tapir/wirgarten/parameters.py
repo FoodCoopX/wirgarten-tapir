@@ -1,3 +1,4 @@
+import copy
 import datetime
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ from tapir.configuration.models import (
     TapirParameter,
 )
 from tapir.configuration.parameter import ParameterMeta, parameter_definition
+from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.parameter_definitions.parameter_definitions_association_deposit import (
     ParameterDefinitionsAssociationDeposit,
 )
@@ -29,6 +31,9 @@ from tapir.wirgarten.parameter_definitions.parameter_definitions_delivery import
 )
 from tapir.wirgarten.parameter_definitions.parameter_definitions_emails import (
     ParameterDefinitionsEmails,
+)
+from tapir.wirgarten.parameter_definitions.parameter_definitions_invoice import (
+    ParameterDefinitionsInvoice,
 )
 from tapir.wirgarten.parameter_definitions.parameter_definitions_jokers import (
     ParameterDefinitionsJokers,
@@ -87,6 +92,7 @@ class ParameterDefinitions(TapirParameterDefinitionImporter):
         ParameterDefinitionsBusiness.define_all_member_business(importer=self)
         ParameterDefinitionsDelivery.define_all_parameters_delivery(importer=self)
         ParameterDefinitionsEmails.define_all_parameters_emails(importer=self)
+        ParameterDefinitionsInvoice.define_all_parameters_invoice(importer=self)
         ParameterDefinitionsJokers.define_all_parameters_jokers(importer=self)
         ParameterDefinitionsMemberDashboard.define_all_parameters_member_dashboard(
             importer=self
@@ -126,6 +132,12 @@ class ParameterDefinitions(TapirParameterDefinitionImporter):
             options=None, validators=[], vars_hint=None, textarea=False
         ),
     ):
+        if category == ParameterCategory.INVOICE:
+            meta = copy.copy(meta)
+            previous = meta.show_only_when
+            meta.show_only_when = lambda cache: settings.INVOICE_MODULE_ENABLED and (
+                previous is None or previous(cache)
+            )
         parameter_to_create = parameter_definition(
             key=key,
             label=label,

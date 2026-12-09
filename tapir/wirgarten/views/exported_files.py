@@ -18,6 +18,9 @@ class ExportedFilesListView(PermissionRequiredMixin, ListView):
     paginate_by = 50
     permission_required = Permission.Coop.VIEW
 
+    def get_queryset(self):
+        return super().get_queryset().exclude(invoice_pdf_files__isnull=False)
+
 
 @require_GET
 @csrf_protect

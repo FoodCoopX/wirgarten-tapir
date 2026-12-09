@@ -12,7 +12,9 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
+from tapir.configuration.models import TapirParameter
 from tapir.utils.shortcuts import get_monday, get_next_sunday
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tapirmail import configure_mail_module
 from tapir.wirgarten.tests.factories import MemberFactory
 
@@ -31,6 +33,9 @@ class TapirFactoryMixin:
 
 
 @override_settings(
+    # The invoice module is an env-only kill switch around the whole feature; tests exercise the
+    # feature itself, so they enable the module and leave INVOICE_ENABLED as the product switch.
+    INVOICE_MODULE_ENABLED=True,
     # This disables the ViteManifestStaticFilesStorage from the settings: with the manifest storage, collectstatic must be run before tests can work
     STORAGES={
         **settings.STORAGES,
@@ -51,18 +56,27 @@ class TapirIntegrationTest(TapirFactoryMixin, TestCase):
         self.mock_get_keycloak_client = None
         self.mock_keycloak_client = None
         mock_keycloak(self)
+        # Invoicing is on for every integration test: the feature is only interesting when it runs.
+        # A test that needs it off sets the parameter itself.
+
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
 
     @staticmethod
     def _set_parameter(key: str, value) -> None:
-        from tapir.configuration.models import TapirParameter
 
         TapirParameter.objects.filter(key=key).update(value=str(value))
 
     def assertStatusCode(self, response, expected_status_code):
-        self.assertEqual(
-            expected_status_code,
-            response.status_code,
-            f"Unexpected status code, response content : {response.content.decode()}",
+        if response.status_code == expected_status_code:
+            return
+        content = (
+            response.content
+            if hasattr(response, "content")
+            else b"".join(response.streaming_content)
+        )
+        self.fail(
+            f"Unexpected status code {response.status_code}, expected "
+            f"{expected_status_code}, response content: {content.decode()}"
         )
 
     def assert_order_confirmed(self, response_content: dict):

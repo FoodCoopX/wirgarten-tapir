@@ -5179,6 +5179,69 @@ paths:
       responses:
         '204':
           description: No response body
+  /invoices/{invoice_id}:
+    post:
+      operationId: invoices_create
+      description: The server rendered admin table posts a form, the frontend uses
+        DELETE.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: invoices_destroy
+      description: While the feature flag is off, the invoice pages and endpoints
+        do not exist.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+  /invoices/{invoice_id}/recreate:
+    post:
+      operationId: invoices_recreate_create
+      description: 'Admin "neu erstellen": re-render with the current data, the number
+        stays the same.'
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
   /payments/api/can_logged_in_user_change_targets_payment_rhythm:
     get:
       operationId: payments_api_can_logged_in_user_change_targets_payment_rhythm_retrieve
@@ -14741,6 +14804,104 @@ components:
           type: boolean
       required:
       - name
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 10
+        number:
+          type: string
+          nullable: true
+          maxLength: 64
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        status:
+          $ref: '#/components/schemas/InvoiceStatusEnum'
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        invoice_date:
+          type: string
+          format: date
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+          readOnly: true
+      required:
+      - created_at
+      - invoice_date
+      - items
+      - period_end
+      - period_start
+      - purpose
+    InvoiceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 10
+        description:
+          type: string
+          maxLength: 256
+        kind:
+          type: string
+          maxLength: 64
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        unit_price_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        amount_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        amount_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - amount_gross
+      - amount_net
+      - description
+      - quantity
+      - tax_rate
+      - unit_price_net
+    InvoiceStatusEnum:
+      enum:
+      - draft
+      - created
+      - sent
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Entwurf
+        * `created` - Erstellt
+        * `sent` - Versendet
+        * `cancelled` - Storniert
     Joker:
       type: object
       properties:
@@ -19058,6 +19219,16 @@ components:
       required:
       - product
       - quantity
+    PurposeEnum:
+      enum:
+      - product_contracts
+      - association_membership
+      - coop_shares
+      type: string
+      description: |-
+        * `product_contracts` - Produktverträge und laufende Beiträge
+        * `association_membership` - Vereinsbeiträge
+        * `coop_shares` - Genossenschaftsanteile
     RecipientRequest:
       type: object
       properties:

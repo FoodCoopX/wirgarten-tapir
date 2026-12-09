@@ -38,11 +38,21 @@ class ParameterDefinitionsSite:
         )
 
         importer.parameter_definition(
-            key=ParameterKeys.SITE_CITY,
-            label="Postleitzahl u. Ort",
+            key=ParameterKeys.SITE_POSTCODE,
+            label="Postleitzahl",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="12345 Stadtville",
-            description="Die PLZ und Ort des Standorts. Beispiel: '21339 Lüneburg'",
+            initial_value="12345",
+            description="Die Postleitzahl des Standorts. Beispiel: '21339'",
+            category=ParameterCategory.SITE,
+            order_priority=850,
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.SITE_CITY,
+            label="Ort",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Stadtville",
+            description="Der Ort des Standorts. Beispiel: 'Lüneburg'",
             category=ParameterCategory.SITE,
             order_priority=800,
         )

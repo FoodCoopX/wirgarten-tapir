@@ -1,0 +1,88 @@
+from tapir.configuration.models import TapirParameter
+from tapir.configuration.parameter import get_parameter_value
+from tapir.wirgarten.constants import ParameterCategory
+from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.parameters import ParameterDefinitions
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+
+
+class TestInvoiceParameters(TapirIntegrationTest):
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
+    def test_importDefinitions_createsAllInvoiceParametersInTheInvoiceCategory(self):
+        expected_keys = [
+            ParameterKeys.INVOICE_ENABLED,
+            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
+            ParameterKeys.INVOICE_NUMBER_PATTERN,
+            ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH,
+            ParameterKeys.INVOICE_NUMBER_START_VALUE,
+            ParameterKeys.INVOICE_NUMBER_RESET_YEARLY,
+            ParameterKeys.INVOICE_PAYMENT_TERM_DAYS,
+            ParameterKeys.INVOICE_PDF_TITLE,
+            ParameterKeys.INVOICE_PDF_INTRO_TEXT,
+            ParameterKeys.INVOICE_PDF_FOOTER_TEXT,
+            ParameterKeys.INVOICE_PDF_PAYMENT_TERMS_TEXT,
+            ParameterKeys.INVOICE_VAT_ID,
+            ParameterKeys.INVOICE_TAX_NUMBER,
+        ]
+
+        for key in expected_keys:
+            parameter = TapirParameter.objects.get(key=key)
+            self.assertEqual(
+                ParameterCategory.INVOICE,
+                parameter.category,
+                f"Parameter {key} is in the wrong category.",
+            )
+
+    def test_invoiceEnabled_isOnInTests_andCanBeTurnedOff(self):
+        # The parameter's own initial value stays False (see parameter_definitions_invoice, so that a
+        # fresh installation does not start invoicing); TapirIntegrationTest turns it on so the
+        # feature is exercised by default. This asserts both halves.
+        self.assertTrue(
+            get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
+        )
+
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, False)
+
+        self.assertFalse(
+            get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
+        )
+
+    def test_invoiceNumberPattern_defaultPattern(self):
+        self.assertEqual(
+            "RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
+            get_parameter_value(key=ParameterKeys.INVOICE_NUMBER_PATTERN, cache={}),
+        )
+
+    def test_invoiceNumberZeroPadLength_defaultIsFour(self):
+        self.assertEqual(
+            4,
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_NUMBER_ZERO_PAD_LENGTH, cache={}
+            ),
+        )
+
+    def test_invoiceNumberStartValue_defaultIsOne(self):
+        self.assertEqual(
+            1,
+            get_parameter_value(key=ParameterKeys.INVOICE_NUMBER_START_VALUE, cache={}),
+        )
+
+    def test_invoiceNumberResetYearly_defaultIsTrue(self):
+        self.assertTrue(
+            get_parameter_value(key=ParameterKeys.INVOICE_NUMBER_RESET_YEARLY, cache={})
+        )
+
+    def test_invoicePaymentTermDays_defaultIsFourteen(self):
+        self.assertEqual(
+            14,
+            get_parameter_value(key=ParameterKeys.INVOICE_PAYMENT_TERM_DAYS, cache={}),
+        )
+
+    def test_invoicePdfTitle_defaultIsRechnung(self):
+        self.assertEqual(
+            "Rechnung",
+            get_parameter_value(key=ParameterKeys.INVOICE_PDF_TITLE, cache={}),
+        )
