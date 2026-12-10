@@ -34,9 +34,17 @@ from decimal import Decimal
 
 from lxml import etree
 
-from tapir.invoice.config import INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+from tapir.core.exceptions import TapirImproperlyConfigured
+from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_TAX_CATEGORY_EXEMPT,
+    INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
+    INVOICE_TAX_CATEGORY_STANDARD,
+    INVOICE_TAX_CATEGORY_ZERO_RATED,
+    VATEX_EU_O,
+)
 from tapir.invoice.models import Invoice
-from tapir.invoice.services.invoice_item_quantity import MONTH_BASED_ITEM_KINDS
+from tapir.invoice.services.invoice_item_quantity import InvoiceItemQuantityService
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +57,10 @@ CURRENCY = "EUR"
 UNIT_CODE_PIECE = "C62"
 UNIT_CODE_MONTH = "MON"
 TAX_TYPE_CODE_VAT = "VAT"
-TAX_CATEGORY_STANDARD = "S"
-TAX_CATEGORY_ZERO = "Z"
+TAX_CATEGORY_STANDARD = INVOICE_TAX_CATEGORY_STANDARD
+TAX_CATEGORY_ZERO = INVOICE_TAX_CATEGORY_ZERO_RATED
+TAX_CATEGORY_EXEMPT = INVOICE_TAX_CATEGORY_EXEMPT
+TAX_CATEGORY_OUT_OF_SCOPE = INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
 PAYMENT_MEANS_TYPE_DIRECT_DEBIT = "59"
 GUIDELINE_EN16931 = "urn:cen.eu:en16931:2017"
 COUNTRY_CODE = "DE"
@@ -66,6 +76,7 @@ RAM_TYPE_CODE = "ram:TypeCode"
 RAM_NAME = "ram:Name"
 RAM_CATEGORY_CODE = "ram:CategoryCode"
 RAM_RATE_APPLICABLE_PERCENT = "ram:RateApplicablePercent"
+RAM_SPECIFIED_TAX_REGISTRATION = "ram:SpecifiedTaxRegistration"
 NAMESPACES = {
     "rsm": "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
     "ram": "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100",
@@ -103,11 +114,17 @@ class ZugferdMetadataBuilder:
             "{%s}CrossIndustryInvoice" % NAMESPACES["rsm"], nsmap=NAMESPACES
         )
         cls._add_document_context(root)
-        cls._add_exchanged_document(root, invoice=invoice)
+        cls._add_exchanged_document(root, invoice=invoice, context=context)
 
         transaction = cls._sub_element(root, "rsm:SupplyChainTradeTransaction")
         # CII fixes this sequence: all line items, then agreement, delivery, settlement.
         lines, allowances = cls._split_items(invoice=invoice, items=context["items"])
+        categories = {item["tax_category"] for item in context["items"]}
+        if INVOICE_TAX_CATEGORY_OUT_OF_SCOPE in categories and len(categories) > 1:
+            raise TapirImproperlyConfigured(
+                "A ZUGFeRD invoice must not mix category O with another VAT category "
+                "(BR-O-11/12)."
+            )
         for line_id, item in enumerate(lines, start=1):
             cls._add_line_item(transaction, line_id=line_id, item=item)
         cls._add_header_agreement(transaction, context=context)
@@ -231,7 +248,7 @@ class ZugferdMetadataBuilder:
         )
 
     @classmethod
-    def _add_exchanged_document(cls, root, invoice: Invoice) -> None:
+    def _add_exchanged_document(cls, root, invoice: Invoice, context: dict) -> None:
         document = cls._sub_element(root, "rsm:ExchangedDocument")
         cls._text(document, RAM_ID, invoice.number or "", required=True)
         type_code = (
@@ -245,6 +262,13 @@ class ZugferdMetadataBuilder:
         )
         date_time_string.set("format", "102")
         date_time_string.text = invoice.invoice_date.strftime("%Y%m%d")
+        if context.get("tax_note"):
+            cls._text(
+                cls._sub_element(document, "ram:IncludedNote"),
+                "ram:Content",
+                context["tax_note"],
+                required=True,
+            )
 
     @classmethod
     def _add_header_agreement(cls, transaction, context: dict) -> None:
@@ -260,20 +284,27 @@ class ZugferdMetadataBuilder:
             )
 
         seller = cls._sub_element(agreement, "ram:SellerTradeParty")
+        if (
+            context.get("is_out_of_scope_document", False)
+            or context.get("is_section_19_document", False)
+            or not context["company"]["vat_id"]
+        ) and context["company"]["tax_number"]:
+            # BR-CO-26 needs a seller identifier (BT-29), a legal registration identifier
+            # (BT-30) or a VAT identifier (BT-31). An out-of-scope invoice has no VAT id, so the
+            # tax number doubles as the local seller identifier.
+            cls._text(
+                seller,
+                RAM_ID,
+                context["company"]["tax_number"],
+                required=True,
+            )
         cls._text(seller, RAM_NAME, context["company"]["name"], required=True)
         cls._add_contact(seller, context=context)
         # CII fixes the child order of a trade party: contact, address, electronic address, tax
         # registration — the other order is rejected by the schema.
         cls._add_address(seller, data=context["company"])
         cls._add_electronic_address(seller, address=context["company"]["email"])
-        if context["company"]["vat_id"]:
-            registration_id = cls._text(
-                cls._sub_element(seller, "ram:SpecifiedTaxRegistration"),
-                RAM_ID,
-                context["company"]["vat_id"],
-                required=True,
-            )
-            registration_id.set("schemeID", "VA")
+        cls._add_seller_tax_registration(seller, context=context)
 
         buyer = cls._sub_element(agreement, "ram:BuyerTradeParty")
         cls._text(buyer, RAM_NAME, context["member"]["name"], required=True)
@@ -287,6 +318,38 @@ class ZugferdMetadataBuilder:
             legal_id.set("schemeID", "0002")
         cls._add_address(buyer, data=context["member"])
         cls._add_electronic_address(buyer, address=context["member"]["email"])
+
+    @classmethod
+    def _add_seller_tax_registration(cls, seller, context: dict) -> None:
+        company = context["company"]
+        if context.get("is_out_of_scope_document", False) or context.get(
+            "is_section_19_document", False
+        ):
+            if company["tax_number"]:
+                registration_id = cls._text(
+                    cls._sub_element(seller, RAM_SPECIFIED_TAX_REGISTRATION),
+                    RAM_ID,
+                    company["tax_number"],
+                    required=True,
+                )
+                registration_id.set("schemeID", "FC")
+            return
+        if company["vat_id"]:
+            registration_id = cls._text(
+                cls._sub_element(seller, RAM_SPECIFIED_TAX_REGISTRATION),
+                RAM_ID,
+                company["vat_id"],
+                required=True,
+            )
+            registration_id.set("schemeID", "VA")
+        elif company["tax_number"]:
+            registration_id = cls._text(
+                cls._sub_element(seller, RAM_SPECIFIED_TAX_REGISTRATION),
+                RAM_ID,
+                company["tax_number"],
+                required=True,
+            )
+            registration_id.set("schemeID", "FC")
 
     @classmethod
     def _add_header_settlement(
@@ -306,22 +369,7 @@ class ZugferdMetadataBuilder:
         cls._add_payment_means(settlement, context=context)
 
         for tax_group in context["tax_groups"]:
-            tax = cls._sub_element(settlement, "ram:ApplicableTradeTax")
-            cls._decimal(tax, "ram:CalculatedAmount", tax_group["tax"], required=True)
-            cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
-            cls._decimal(tax, "ram:BasisAmount", tax_group["net"], required=True)
-            cls._text(
-                tax,
-                RAM_CATEGORY_CODE,
-                cls._tax_category(tax_group["tax_rate"]),
-                required=True,
-            )
-            cls._text(
-                tax,
-                RAM_RATE_APPLICABLE_PERCENT,
-                f"{tax_group['tax_rate']:.2f}",
-                required=True,
-            )
+            cls._add_trade_tax(settlement, tax_group)
 
         cls._add_billing_period(settlement, context=context)
 
@@ -331,7 +379,44 @@ class ZugferdMetadataBuilder:
             cls._add_allowance_charge(settlement, allowance=allowance)
 
         cls._add_payment_terms(settlement, context=context)
+        cls._add_monetary_summation(
+            settlement=settlement, lines=lines, allowances=allowances, context=context
+        )
+        cls._add_reference_invoice(settlement=settlement, context=context)
 
+    @classmethod
+    def _add_trade_tax(cls, settlement, tax_group: dict) -> None:
+        tax = cls._sub_element(settlement, "ram:ApplicableTradeTax")
+        cls._decimal(tax, "ram:CalculatedAmount", tax_group["tax"], required=True)
+        cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
+        category = tax_group["tax_category"]
+        if category == TAX_CATEGORY_EXEMPT:
+            if not tax_group["reason"] and not tax_group["reason_code"]:
+                raise TapirImproperlyConfigured(
+                    "Category E needs an exemption reason (BT-120/121)."
+                )
+            if tax_group["reason"]:
+                cls._text(tax, "ram:ExemptionReason", tax_group["reason"])
+        elif category == TAX_CATEGORY_OUT_OF_SCOPE and tax_group["reason"]:
+            cls._text(tax, "ram:ExemptionReason", tax_group["reason"])
+        cls._decimal(tax, "ram:BasisAmount", tax_group["net"], required=True)
+        cls._text(tax, RAM_CATEGORY_CODE, category, required=True)
+        if category == TAX_CATEGORY_EXEMPT and tax_group["reason_code"]:
+            cls._text(tax, "ram:ExemptionReasonCode", tax_group["reason_code"])
+        elif category == TAX_CATEGORY_OUT_OF_SCOPE:
+            cls._text(tax, "ram:ExemptionReasonCode", VATEX_EU_O)
+        if category != TAX_CATEGORY_OUT_OF_SCOPE:
+            cls._text(
+                tax,
+                RAM_RATE_APPLICABLE_PERCENT,
+                f"{tax_group['tax_rate']:.2f}",
+                required=True,
+            )
+
+    @classmethod
+    def _add_monetary_summation(
+        cls, settlement, lines: list[dict], allowances: list[dict], context: dict
+    ) -> None:
         line_total = sum((item["amount_net"] for item in lines), start=Decimal(0))
         allowance_total = sum(
             (-item["amount_net"] for item in allowances), start=Decimal(0)
@@ -364,24 +449,27 @@ class ZugferdMetadataBuilder:
             summation, "ram:DuePayableAmount", context["totals"]["gross"], required=True
         )
 
+    @classmethod
+    def _add_reference_invoice(cls, settlement, context: dict) -> None:
         # BT-25 (preceding invoice): a credit note corrects the invoice it references. The CII
         # sequence puts InvoiceReferencedDocument after the monetary summation.
         reference_invoice = context.get("reference_invoice")
-        if reference_invoice is not None:
-            referenced = cls._sub_element(settlement, "ram:InvoiceReferencedDocument")
-            cls._text(
-                referenced,
-                "ram:IssuerAssignedID",
-                reference_invoice.number or "",
-                required=True,
-            )
-            # BT-25 is a FormattedDateTimeType, unlike the other date times in the document.
-            cls._add_date_time(
-                referenced,
-                "ram:FormattedIssueDateTime",
-                reference_invoice.invoice_date,
-                string_prefix="qdt",
-            )
+        if reference_invoice is None:
+            return
+        referenced = cls._sub_element(settlement, "ram:InvoiceReferencedDocument")
+        cls._text(
+            referenced,
+            "ram:IssuerAssignedID",
+            reference_invoice.number or "",
+            required=True,
+        )
+        # BT-25 is a FormattedDateTimeType, unlike the other date times in the document.
+        cls._add_date_time(
+            referenced,
+            "ram:FormattedIssueDateTime",
+            reference_invoice.invoice_date,
+            string_prefix="qdt",
+        )
 
     @classmethod
     def _split_items(
@@ -440,18 +528,15 @@ class ZugferdMetadataBuilder:
         cls._text(allowance_charge, "ram:Reason", allowance["description"])
         tax = cls._sub_element(allowance_charge, "ram:CategoryTradeTax")
         cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
-        cls._text(
-            tax,
-            RAM_CATEGORY_CODE,
-            cls._tax_category(allowance["tax_rate"]),
-            required=True,
-        )
-        cls._text(
-            tax,
-            RAM_RATE_APPLICABLE_PERCENT,
-            f"{allowance['tax_rate']:.2f}",
-            required=True,
-        )
+        category = allowance["tax_category"]
+        cls._text(tax, RAM_CATEGORY_CODE, category, required=True)
+        if category != TAX_CATEGORY_OUT_OF_SCOPE:
+            cls._text(
+                tax,
+                RAM_RATE_APPLICABLE_PERCENT,
+                f"{allowance['tax_rate']:.2f}",
+                required=True,
+            )
 
     @classmethod
     def _add_electronic_address(cls, party, address: str) -> None:
@@ -587,12 +672,15 @@ class ZugferdMetadataBuilder:
         line_settlement = cls._sub_element(line, "ram:SpecifiedLineTradeSettlement")
         tax = cls._sub_element(line_settlement, "ram:ApplicableTradeTax")
         cls._text(tax, RAM_TYPE_CODE, TAX_TYPE_CODE_VAT, required=True)
-        cls._text(
-            tax, RAM_CATEGORY_CODE, cls._tax_category(item["tax_rate"]), required=True
-        )
-        cls._text(
-            tax, RAM_RATE_APPLICABLE_PERCENT, f"{item['tax_rate']:.2f}", required=True
-        )
+        category = item["tax_category"]
+        cls._text(tax, RAM_CATEGORY_CODE, category, required=True)
+        if category != TAX_CATEGORY_OUT_OF_SCOPE:
+            cls._text(
+                tax,
+                RAM_RATE_APPLICABLE_PERCENT,
+                f"{item['tax_rate']:.2f}",
+                required=True,
+            )
         cls._decimal(
             cls._sub_element(
                 line_settlement, "ram:SpecifiedTradeSettlementLineMonetarySummation"
@@ -605,7 +693,11 @@ class ZugferdMetadataBuilder:
     @classmethod
     def _get_unit_code(cls, kind: str) -> str:
         """MON for the positions whose quantity is a number of months, C62 for everything else."""
-        return UNIT_CODE_MONTH if kind in MONTH_BASED_ITEM_KINDS else UNIT_CODE_PIECE
+        return (
+            UNIT_CODE_MONTH
+            if kind in InvoiceItemQuantityService.MONTH_BASED_ITEM_KINDS
+            else UNIT_CODE_PIECE
+        )
 
     @classmethod
     def _add_address(cls, party, data: dict) -> None:
@@ -626,10 +718,6 @@ class ZugferdMetadataBuilder:
             data.get("country_code", COUNTRY_CODE),
             required=True,
         )
-
-    @classmethod
-    def _tax_category(cls, tax_rate) -> str:
-        return TAX_CATEGORY_ZERO if tax_rate == 0 else TAX_CATEGORY_STANDARD
 
     @classmethod
     def _sub_element(cls, parent, qualified_name: str) -> etree.Element:

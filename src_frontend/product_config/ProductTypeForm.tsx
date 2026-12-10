@@ -1,11 +1,12 @@
 import dayjs from "dayjs";
 import React, { useState } from "react";
-import { Accordion, Col, Form, Nav, Row } from "react-bootstrap";
+import { Accordion, Col, Form, InputGroup, Nav, Row } from "react-bootstrap";
 import {
   DeliveryCycleEnum,
   GrowingPeriod,
   NoticePeriodUnitEnum,
   type ProductTypeAccordionInBestellWizard,
+  type TaxCategoryF2bEnum,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import { CustomCycleDeliveryWeeks } from "../types/CustomCycleDeliveryWeeks.ts";
@@ -32,8 +33,10 @@ interface ProductTypeFormProps {
   showNoticePeriod: boolean;
   noticePeriodDuration: number | undefined;
   setNoticePeriodDuration: (noticePeriod: number) => void;
-  taxRate: number;
-  setTaxRate: (taxRate: number) => void;
+  taxCategory: TaxCategoryF2bEnum;
+  setTaxCategory: (taxCategory: TaxCategoryF2bEnum) => void;
+  taxRatePercent: number | undefined;
+  setTaxRatePercent: (taxRatePercent: number | undefined) => void;
   taxRateChangeDate: Date;
   setTaxRateChangeDate: (date: Date) => void;
   singleSubscriptionOnly: boolean;
@@ -87,8 +90,10 @@ const ProductTypeForm: React.FC<ProductTypeFormProps> = ({
   showNoticePeriod,
   noticePeriodDuration,
   setNoticePeriodDuration,
-  taxRate,
-  setTaxRate,
+  taxCategory,
+  setTaxCategory,
+  taxRatePercent,
+  setTaxRatePercent,
   taxRateChangeDate,
   setTaxRateChangeDate,
   singleSubscriptionOnly,
@@ -344,31 +349,71 @@ const ProductTypeForm: React.FC<ProductTypeFormProps> = ({
                 </Row>
               )}
               <Row className={"mt-4"}>
-                <Form.Group controlId={"tax_rate"}>
-                  <Form.Label>Mehrwertsteuersatz</Form.Label>
-                  <Form.Control
-                    type={"number"}
+                <Form.Group controlId={"tax_category"}>
+                  <Form.Label>Steuerkategorie</Form.Label>
+                  <Form.Select
                     onChange={(event) =>
-                      setTaxRate(Number.parseFloat(event.target.value))
+                      setTaxCategory(event.target.value as TaxCategoryF2bEnum)
                     }
                     required={true}
-                    value={taxRate}
-                  />
+                    value={taxCategory}
+                  >
+                    <option value={"TAX_RATE"}>S – steuerpflichtig</option>
+                    <option value={"O"}>O – nicht steuerbar</option>
+                  </Form.Select>
+                  S = steuerpflichtig, O = nicht steuerbar. Bei S wird der
+                  Prozentsatz darunter gesetzt; die Auswahl der üblichen Sätze
+                  trifft der Admin.
                 </Form.Group>
               </Row>
-              <Row className={"mt-2"}>
-                <Form.Group controlId={"tax_rate_change_date"}>
-                  <Form.Label>Neuer Mehrwertsteuersatz gültig ab</Form.Label>
-                  <Form.Control
-                    type={"date"}
-                    onChange={(event) =>
-                      setTaxRateChangeDate(fromApiDate(event.target.value))
-                    }
-                    required={true}
-                    value={dayjs(taxRateChangeDate).format("YYYY-MM-DD")}
-                  />
-                </Form.Group>
-              </Row>
+              {taxCategory === "TAX_RATE" && (
+                <>
+                  <Row className={"mt-2"}>
+                    <Form.Group controlId={"tax_rate_percent"}>
+                      <Form.Label>Steuersatz in %</Form.Label>
+                      <InputGroup>
+                        <Form.Control
+                          type={"number"}
+                          step={"0.01"}
+                          min={"0"}
+                          max={"100"}
+                          onChange={(event) =>
+                            setTaxRatePercent(
+                              event.target.value === ""
+                                ? undefined
+                                : Number.parseFloat(event.target.value),
+                            )
+                          }
+                          required={true}
+                          value={taxRatePercent ?? ""}
+                        />
+                        <InputGroup.Text>%</InputGroup.Text>
+                      </InputGroup>
+                      <Form.Text>
+                        Prozentsatz, z. B. 7 oder 7,8. Übliche Sätze: 7 %
+                        (Lebensmittel), 19 % (Regelsatz), 7,8 %/5,5 % (§ 24).
+                        Die Auswahl trifft der Admin; Tapir prüft nur, ob es
+                        eine gültige Prozentzahl zwischen 0 und 100 ist.
+                      </Form.Text>
+                    </Form.Group>
+                  </Row>
+                  <Row className={"mt-2"}>
+                    <Form.Group controlId={"tax_rate_change_date"}>
+                      <Form.Label>
+                        Neuer Mehrwertsteuersatz gültig ab
+                      </Form.Label>
+                      <Form.Control
+                        type={"date"}
+                        onChange={(event) =>
+                          setTaxRateChangeDate(fromApiDate(event.target.value))
+                        }
+                        required={true}
+                        value={dayjs(taxRateChangeDate).format("YYYY-MM-DD")}
+                      />
+                    </Form.Group>
+                  </Row>
+                </>
+              )}
             </Col>
             <Col>
               <Row className={"mt-2"}>

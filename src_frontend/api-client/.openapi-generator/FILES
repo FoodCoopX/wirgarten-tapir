@@ -40,6 +40,7 @@ models/AssociationMembershipType.ts
 models/AssociationMembershipTypePrice.ts
 models/AssociationMembershipTypePriceRequest.ts
 models/AssociationMembershipTypeRequest.ts
+models/AssociationMembershipTypeTaxCategoryEnum.ts
 models/AutomatedExportCycleEnum.ts
 models/AvailableBreadsForDeliveryListResponse.ts
 models/AvailableSegmentsResponse.ts
@@ -150,6 +151,8 @@ models/IngredientRequest.ts
 models/Invoice.ts
 models/InvoiceCancelRequestRequest.ts
 models/InvoiceItem.ts
+models/InvoiceItemTaxCategory.ts
+models/InvoiceItemTaxCategoryEnum.ts
 models/InvoiceStatusEnum.ts
 models/Joker.ts
 models/JokerCreditIntendedUsePreviewResponse.ts
@@ -394,6 +397,7 @@ models/SubscriptionPriceOverrideChangeRequestRequest.ts
 models/SubscriptionTrialChangeRequestRequest.ts
 models/TapirmailApiSegmentCombineCreate200Response.ts
 models/TapirmailApiSegmentCombineCreate200ResponseRecipientsInner.ts
+models/TaxCategoryF2bEnum.ts
 models/TemplateTypeEnum.ts
 models/ToggleBreadRequestRequest.ts
 models/ToggleBreadResponse.ts

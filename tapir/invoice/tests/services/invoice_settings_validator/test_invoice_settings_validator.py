@@ -43,6 +43,43 @@ class TestInvoiceSettingsValidator(TapirIntegrationTest):
         self.assertEqual(1, len(missing))
         self.assertIn("vat_id", missing[0])
 
+    def test_getMissingZugferdSettings_missingVatIdAndTaxNumber_reportsTheAlternative(
+        self,
+    ):
+        self._set_parameter(ParameterKeys.INVOICE_VAT_ID, "")
+        self._set_parameter(ParameterKeys.INVOICE_TAX_NUMBER, "")
+
+        missing = InvoiceSettingsValidator.get_missing_zugferd_settings(
+            cache={}, member=self._build_complete_member()
+        )
+
+        self.assertEqual(1, len(missing))
+        self.assertIn("USt-IdNr. oder Steuernummer", missing[0])
+
+    def test_getMissingZugferdSettings_outOfScopeWithTaxNumber_returnsNothing(self):
+        self._set_parameter(ParameterKeys.INVOICE_VAT_ID, "")
+        self._set_parameter(ParameterKeys.INVOICE_TAX_NUMBER, "123/45678")
+
+        missing = InvoiceSettingsValidator.get_missing_zugferd_settings(
+            cache={},
+            member=self._build_complete_member(),
+            tax_categories={"O"},
+        )
+
+        self.assertEqual([], missing)
+
+    def test_getMissingZugferdSettings_outOfScopeWithoutTaxNumber_reportsIt(self):
+        self._set_parameter(ParameterKeys.INVOICE_TAX_NUMBER, "")
+
+        missing = InvoiceSettingsValidator.get_missing_zugferd_settings(
+            cache={},
+            member=self._build_complete_member(),
+            tax_categories={"O"},
+        )
+
+        self.assertEqual(1, len(missing))
+        self.assertIn("tax_number", missing[0])
+
     def test_getMissingZugferdSettings_missingCreditorIdentifier_reportsIt(self):
         self._set_parameter(ParameterKeys.PAYMENT_CREDITOR_IDENTIFIER, "")
 

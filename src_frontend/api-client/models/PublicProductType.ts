@@ -123,6 +123,12 @@ export interface PublicProductType {
   readonly pricePerDelivery: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof PublicProductType
+   */
+  readonly pricesIncludeVat: boolean;
+  /**
+   *
    * @type {number}
    * @memberof PublicProductType
    */
@@ -148,6 +154,8 @@ export function instanceOfPublicProductType(
   if (!("accordions" in value) || value["accordions"] === undefined)
     return false;
   if (!("pricePerDelivery" in value) || value["pricePerDelivery"] === undefined)
+    return false;
+  if (!("pricesIncludeVat" in value) || value["pricesIncludeVat"] === undefined)
     return false;
   if (!("taxRate" in value) || value["taxRate"] === undefined) return false;
   if (!("deliveryCycle" in value) || value["deliveryCycle"] === undefined)
@@ -212,6 +220,7 @@ export function PublicProductTypeFromJSONTyped(
         ? undefined
         : json["background_image_in_bestellwizard"],
     pricePerDelivery: json["price_per_delivery"],
+    pricesIncludeVat: json["prices_include_vat"],
     taxRate: json["tax_rate"],
     deliveryCycle: DeliveryCycleEnumFromJSON(json["delivery_cycle"]),
   };
@@ -228,6 +237,7 @@ export function PublicProductTypeToJSONTyped(
     | "no_delivery"
     | "accordions"
     | "price_per_delivery"
+    | "prices_include_vat"
     | "tax_rate"
     | "delivery_cycle"
   > | null,

@@ -10,6 +10,7 @@ from tapir.utils.config import Organization
 from tapir.utils.services.test_data_generation.product_generator import (
     BREAD_PRODUCT_TYPE_NAME,
 )
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -29,6 +30,10 @@ from tapir.wirgarten.tests.factories import (
 class PickupLocationGenerator:
     @classmethod
     def generate_pickup_locations(cls, organization: Organization):
+        profile = SurveyProfile.get(organization)
+        organization = (
+            profile.base_organization if profile is not None else organization
+        )
         match organization:
             case Organization.WIRGARTEN:
                 cls.generate_pickup_locations_for_wirgarten()

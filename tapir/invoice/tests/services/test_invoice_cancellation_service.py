@@ -4,6 +4,7 @@ from decimal import Decimal
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_ITEM_KIND_PRODUCT,
+    INVOICE_TAX_CATEGORY_EXEMPT,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_STATUS_CANCELLED,
@@ -190,6 +191,23 @@ class TestInvoiceCancellationService(TapirIntegrationTest):
         self.assertIsNone(item.payment)
         self.assertIsNone(item.member_credit)
         self.assertEqual(0, MemberCredit.objects.count())
+
+    def test_cancel_withCreditNote_copiesTheVatClassification(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_CREATED)
+        original_item = invoice.items.get()
+        original_item.tax_category = INVOICE_TAX_CATEGORY_EXEMPT
+        original_item.tax_exemption_reason = "Steuerfreie Leistung"
+        original_item.tax_exemption_reason_code = "VATEX-EU-132"
+        original_item.save()
+
+        credit_note = InvoiceCancellationService.cancel(
+            invoice=invoice, create_credit_note=True, cache={}
+        )
+
+        copied_item = credit_note.items.get()
+        self.assertEqual(INVOICE_TAX_CATEGORY_EXEMPT, copied_item.tax_category)
+        self.assertEqual("Steuerfreie Leistung", copied_item.tax_exemption_reason)
+        self.assertEqual("VATEX-EU-132", copied_item.tax_exemption_reason_code)
 
     def test_cancel_withCreditNote_usesTheCreditNoteNumberCircle(self):
         today = get_today(cache={})

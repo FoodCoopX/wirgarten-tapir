@@ -40,6 +40,7 @@ CONTEXT_KEYS = [
     "member",
     "title",
     "is_credit_note",
+    "show_vat",
     "reference_invoice",
     "pdf_title",
     "producer",
@@ -66,6 +67,7 @@ COMPANY_KEYS = [
     "bic",
     "bank_name",
     "creditor_identifier",
+    "show_vat_id",
 ]
 MEMBER_KEYS = [
     "name",
@@ -87,7 +89,11 @@ ITEM_KEYS = [
     "quantity",
     "unit_price_net",
     "unit_price_gross",
+    "tax_category",
     "tax_rate",
+    "tax_rate_label",
+    "tax_exemption_reason",
+    "tax_exemption_reason_code",
     "amount_net",
     "amount_gross",
 ]
@@ -390,10 +396,46 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         self.assertIsNotNone(invoice.pdf_file)
         self.assertIsNone(invoice.zugferd_file)
 
+    def test_buildContext_outOfScopeDocument_hidesTheVatIdAndLabelsTheItem(self):
+        invoice = self._build_invoice(
+            tax_rate=Decimal("0.00"),
+            tax_category="O",
+            tax_exemption_reason="Nicht steuerbar (ideeller Bereich)",
+        )
+
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        self.assertTrue(context["is_out_of_scope_document"])
+        self.assertFalse(context["show_vat"])
+        self.assertFalse(context["company"]["show_vat_id"])
+        self.assertEqual("nicht steuerbar", context["items"][0]["tax_rate_label"])
+        self.assertEqual(
+            "Nicht steuerbar (ideeller Bereich)",
+            context["tax_groups"][0]["label"],
+        )
+
+    def test_buildContext_exemptDocument_showsTheExemptionReason(self):
+        invoice = self._build_invoice(
+            tax_rate=Decimal("0.00"),
+            tax_category="E",
+            tax_exemption_reason="Steuerfrei nach § 4 UStG",
+        )
+
+        context = InvoicePdfRenderer.build_context(invoice=invoice, cache={})
+
+        self.assertFalse(context["is_out_of_scope_document"])
+        self.assertTrue(context["show_vat"])
+        self.assertEqual("steuerfrei", context["items"][0]["tax_rate_label"])
+        self.assertEqual("steuerfrei", context["tax_groups"][0]["label"])
+        self.assertEqual("Steuerfrei nach § 4 UStG", context["tax_groups"][0]["reason"])
+
     def _build_invoice(
         self,
         product_name: str = "Ernteanteile",
         period_text: str = "01.01.2026 – 31.01.2026",
+        tax_rate: Decimal = Decimal("7.00"),
+        tax_category: str = "S",
+        tax_exemption_reason: str = "",
     ) -> Invoice:
         invoice = Invoice.objects.create(
             member=MemberFactory.create(member_no=12345, first_name="Willie"),
@@ -409,7 +451,9 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
             period_text=period_text,
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),
-            tax_rate=Decimal("7.00"),
+            tax_rate=tax_rate,
+            tax_category=tax_category,
+            tax_exemption_reason=tax_exemption_reason,
             amount_net=Decimal("100.00"),
             amount_gross=Decimal("107.00"),
         )

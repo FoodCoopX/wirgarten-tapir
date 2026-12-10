@@ -27,6 +27,13 @@ class TestPublicProductTypeSerializer(TapirIntegrationTest):
             valid_from=datetime.date(year=2027, month=1, day=1),
         )
 
+    def serialize(self):
+        product_type = ProductTypeFactory.create(name="Ernteanteile")
+        return (
+            product_type,
+            PublicProductTypeSerializer(product_type, context={"cache": {}}).data,
+        )
+
     def test_taxRate_referenceDateInContext_returnsTaxRateAtReferenceDate(self):
         data = PublicProductTypeSerializer(
             instance=self.product_type,
@@ -44,3 +51,34 @@ class TestPublicProductTypeSerializer(TapirIntegrationTest):
         ).data
 
         self.assertEqual(0.07, data["tax_rate"])
+
+    def test_pricesIncludeVat_productCategoryO_returnsFalse(self):
+        product_type = ProductTypeFactory.create(name="Ernteanteile", tax_category="O")
+
+        data = PublicProductTypeSerializer(product_type, context={"cache": {}}).data
+
+        self.assertFalse(data["prices_include_vat"])
+
+    def test_pricesIncludeVat_taxRateZero_returnsFalse(self):
+        product_type = ProductTypeFactory.create(name="Ernteanteile")
+        TaxRate.objects.create(
+            product_type=product_type,
+            tax_rate=0,
+            valid_from=datetime.date(year=2025, month=1, day=1),
+        )
+
+        data = PublicProductTypeSerializer(product_type, context={"cache": {}}).data
+
+        self.assertFalse(data["prices_include_vat"])
+
+    def test_pricesIncludeVat_taxRateSeven_returnsTrue(self):
+        product_type = ProductTypeFactory.create(name="Ernteanteile")
+        TaxRate.objects.create(
+            product_type=product_type,
+            tax_rate=0.07,
+            valid_from=datetime.date(year=2025, month=1, day=1),
+        )
+
+        data = PublicProductTypeSerializer(product_type, context={"cache": {}}).data
+
+        self.assertTrue(data["prices_include_vat"])

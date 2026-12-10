@@ -1,17 +1,43 @@
-from decimal import Decimal
-
 INVOICE_PURPOSE_PRODUCT_CONTRACTS = "product_contracts"
-# Recurring association membership fee. Only used as its own purpose while the parameter
-# INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE is on, otherwise it is billed with the contracts.
+# The out-of-scope products of a member. A document with category O must not contain any
+# taxable position, so these products get their own invoice next to the taxable products.
+INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE = "product_contracts_out_of_scope"
+# Recurring association membership fee. The membership types are out of scope (O), so this is
+# always its own invoice while the invoice feature is on.
 INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP = "association_membership"
 # Coop shares are one-time capital contributions and always get their own invoice.
 INVOICE_PURPOSE_COOP_SHARES = "coop_shares"
+# The part of a solidarity contribution billed while the member has no product contract. It is
+# out of scope (O), so it cannot share a document with a taxable invoice.
+INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT = "solidarity_without_product"
 INVOICE_PURPOSE_CREDITS = "credits"
 OPTIONS_INVOICE_PURPOSE = [
     (INVOICE_PURPOSE_PRODUCT_CONTRACTS, "Produktverträge und laufende Beiträge"),
+    (
+        INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
+        "Produktverträge (nicht steuerbar)",
+    ),
     (INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP, "Vereinsbeiträge"),
     (INVOICE_PURPOSE_COOP_SHARES, "Genossenschaftsanteile"),
+    (
+        INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT,
+        "Solidarbeitrag ohne Produktvertrag",
+    ),
     (INVOICE_PURPOSE_CREDITS, "Rechnungsgutschriften"),
+]
+INVOICE_TAX_REGIME_STANDARD = "STANDARD"
+INVOICE_TAX_REGIME_SECTION_24 = "SECTION_24"
+INVOICE_TAX_REGIME_SECTION_19 = "SECTION_19"
+OPTIONS_INVOICE_TAX_REGIME = [
+    (INVOICE_TAX_REGIME_STANDARD, "Regelbesteuerung (§ 12 UStG, 7 %/19 %)"),
+    (
+        INVOICE_TAX_REGIME_SECTION_24,
+        "Durchschnittssätze (§ 24 UStG, 7,8 %/5,5 %/19 %)",
+    ),
+    (
+        INVOICE_TAX_REGIME_SECTION_19,
+        "Kleinunternehmer (§ 19 UStG, E / 0 %)",
+    ),
 ]
 
 # A document is either a regular invoice or a credit note (Rechnungsgutschrift). A credit note
@@ -51,9 +77,29 @@ INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP = "association_membership"
 INVOICE_ITEM_KIND_COOP_SHARES = "coop_shares"
 INVOICE_ITEM_KIND_CREDIT = "credit"
 
-# Tax rate in percent that is used when no product type (and therefore no TaxRate) can be
-# determined for a position. 0 % means "no VAT is claimed on the invoice", which is the safe
-# direction: an invoice must never show more VAT than is actually owed (§ 14c UStG).
-# Gap, to be confirmed with the tax advisor: coop shares and association memberships have no
-# product type and always end up here.
-INVOICE_FALLBACK_TAX_RATE_PERCENT = Decimal("0.00")
+# EN 16931 VAT categories. ``S`` is standard rated (7 %/19 %), ``Z`` is zero rated (0 %
+# taxable), ``E`` is exempt (§ 4 UStG, 0 % with an exemption reason) and ``O`` is not subject
+# to VAT (no rate, exclusive on a document).
+INVOICE_TAX_CATEGORY_STANDARD = "S"
+INVOICE_TAX_CATEGORY_ZERO_RATED = "Z"
+INVOICE_TAX_CATEGORY_EXEMPT = "E"
+INVOICE_TAX_CATEGORY_OUT_OF_SCOPE = "O"
+OPTIONS_INVOICE_TAX_CATEGORY = [
+    (INVOICE_TAX_CATEGORY_STANDARD, "Regelsteuersatz"),
+    (INVOICE_TAX_CATEGORY_ZERO_RATED, "Nullsatz"),
+    (INVOICE_TAX_CATEGORY_EXEMPT, "Steuerfrei"),
+    (INVOICE_TAX_CATEGORY_OUT_OF_SCOPE, "Nicht steuerbar"),
+]
+VATEX_EU_O = "VATEX-EU-O"
+
+# How the delivery charge is taxed. FOLLOW_PRODUCTS follows the products: the highest rate
+# of the member's taxable product contracts (O when all contracts are O, E in the § 19 regime).
+# TAX_RATE and O make the delivery charge independent of the products, like a product type.
+DELIVERY_CHARGE_TAX_CATEGORY_FOLLOW_PRODUCTS = "FOLLOW_PRODUCTS"
+DELIVERY_CHARGE_TAX_CATEGORY_TAX_RATE = "TAX_RATE"
+DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE = "O"
+OPTIONS_DELIVERY_CHARGE_TAX_CATEGORY = [
+    (DELIVERY_CHARGE_TAX_CATEGORY_FOLLOW_PRODUCTS, "Wie die Produkte"),
+    (DELIVERY_CHARGE_TAX_CATEGORY_TAX_RATE, "S – steuerpflichtig"),
+    (DELIVERY_CHARGE_TAX_CATEGORY_OUT_OF_SCOPE, "O – nicht steuerbar"),
+]

@@ -10460,6 +10460,10 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
       required:
       - can_be_hard_deleted
       - created_at
@@ -10547,10 +10551,19 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
       required:
       - description_in_bestell_wizard
       - name
       - order_in_bestell_wizard
+    AssociationMembershipTypeTaxCategoryEnum:
+      enum:
+      - O
+      type: string
+      description: '* `O` - Nicht steuerbar'
     AutomatedExportCycleEnum:
       enum:
       - yearly
@@ -14497,9 +14510,14 @@ components:
           type: integer
         notice_period_unit:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
-        tax_rate:
+        tax_category:
+          $ref: '#/components/schemas/TaxCategoryF2bEnum'
+        tax_rate_percent:
           type: number
           format: double
+          maximum: 100
+          minimum: 0
+          nullable: true
         tax_rate_change_date:
           type: string
           format: date
@@ -14539,7 +14557,7 @@ components:
       - name
       - order_in_bestellwizard
       - single_subscription_only
-      - tax_rate
+      - tax_category
       - tax_rate_change_date
       - title_bestellwizard_intro
       - title_bestellwizard_product_choice
@@ -14588,9 +14606,14 @@ components:
           type: integer
         notice_period_unit:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
-        tax_rate:
+        tax_category:
+          $ref: '#/components/schemas/TaxCategoryF2bEnum'
+        tax_rate_percent:
           type: number
           format: double
+          maximum: 100
+          minimum: 0
+          nullable: true
         tax_rate_change_date:
           type: string
           format: date
@@ -14630,7 +14653,7 @@ components:
       - name
       - order_in_bestellwizard
       - single_subscription_only
-      - tax_rate
+      - tax_category
       - tax_rate_change_date
       - title_bestellwizard_intro
       - title_bestellwizard_product_choice
@@ -15021,6 +15044,16 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        tax_category:
+          oneOf:
+          - $ref: '#/components/schemas/InvoiceItemTaxCategoryEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        tax_exemption_reason:
+          type: string
+          maxLength: 256
+        tax_exemption_reason_code:
+          type: string
+          maxLength: 64
         amount_net:
           type: string
           format: decimal
@@ -15036,6 +15069,18 @@ components:
       - quantity
       - tax_rate
       - unit_price_net
+    InvoiceItemTaxCategoryEnum:
+      enum:
+      - S
+      - Z
+      - E
+      - O
+      type: string
+      description: |-
+        * `S` - Regelsteuersatz
+        * `Z` - Nullsatz
+        * `E` - Steuerfrei
+        * `O` - Nicht steuerbar
     InvoiceStatusEnum:
       enum:
       - draft
@@ -15151,7 +15196,7 @@ components:
       description: |-
         * `association` - Verein
         * `coop` - Genossenschaft
-        * `company` - Einzelunternehmen
+        * `company` - Unternehmen (Einzel/GbR)
     LevelEnum:
       enum:
       - info
@@ -16860,6 +16905,10 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
     PatchedBreadContentRequest:
       type: object
       properties:
@@ -18926,6 +18975,10 @@ components:
         background_image_in_bestellwizard:
           type: string
           maxLength: 512
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/TaxCategoryF2bEnum'
+          title: Steuerkategorie
       required:
       - created_at
       - name
@@ -19288,6 +19341,9 @@ components:
         price_per_delivery:
           type: boolean
           readOnly: true
+        prices_include_vat:
+          type: boolean
+          readOnly: true
         tax_rate:
           type: number
           format: double
@@ -19303,6 +19359,7 @@ components:
       - name
       - no_delivery
       - price_per_delivery
+      - prices_include_vat
       - products
       - tax_rate
     PublicSubscription:
@@ -19446,14 +19503,18 @@ components:
     PurposeEnum:
       enum:
       - product_contracts
+      - product_contracts_out_of_scope
       - association_membership
       - coop_shares
+      - solidarity_without_product
       - credits
       type: string
       description: |-
         * `product_contracts` - Produktverträge und laufende Beiträge
+        * `product_contracts_out_of_scope` - Produktverträge (nicht steuerbar)
         * `association_membership` - Vereinsbeiträge
         * `coop_shares` - Genossenschaftsanteile
+        * `solidarity_without_product` - Solidarbeitrag ohne Produktvertrag
         * `credits` - Rechnungsgutschriften
     RecipientRequest:
       type: object
@@ -20790,6 +20851,14 @@ components:
       required:
       - subscription_id
       - trial_disabled
+    TaxCategoryF2bEnum:
+      enum:
+      - TAX_RATE
+      - O
+      type: string
+      description: |-
+        * `TAX_RATE` - Satz aus Steuersatz
+        * `O` - Nicht steuerbar
     TemplateTypeEnum:
       enum:
       - start

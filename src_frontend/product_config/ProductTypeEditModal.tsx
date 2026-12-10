@@ -7,6 +7,7 @@ import {
   GrowingPeriod,
   NoticePeriodUnitEnum,
   ProductsApi,
+  TaxCategoryF2bEnum,
   type ProductTypeAccordionInBestellWizard,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
@@ -60,7 +61,12 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
   const [noticePeriodDuration, setNoticePeriodDuration] = useState<number>(2);
   const [noticePeriodUnit, setNoticePeriodUnit] =
     useState<NoticePeriodUnitEnum>(NoticePeriodUnitEnum.Months);
-  const [taxRate, setTaxRate] = useState(0);
+  const [taxCategory, setTaxCategory] = useState<TaxCategoryF2bEnum>(
+    TaxCategoryF2bEnum.TaxRate,
+  );
+  const [taxRatePercent, setTaxRatePercent] = useState<number | undefined>(
+    undefined,
+  );
   const [taxRateChangeDate, setTaxRateChangeDate] = useState(new Date());
   const [singleSubscriptionOnly, setSingleSubscriptionOnly] = useState(false);
   const [isAffectedByJokers, setIsAffectedByJokers] = useState(false);
@@ -126,7 +132,12 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
           result.extendedProductType.noticePeriodUnit ??
             NoticePeriodUnitEnum.Months,
         );
-        setTaxRate(result.extendedProductType.taxRate);
+        setTaxCategory(
+          result.extendedProductType.taxCategory ?? TaxCategoryF2bEnum.TaxRate,
+        );
+        setTaxRatePercent(
+          result.extendedProductType.taxRatePercent ?? undefined,
+        );
         setTaxRateChangeDate(
           fromApiDate(result.extendedProductType.taxRateChangeDate),
         );
@@ -200,7 +211,8 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
             noticePeriodUnit: customNoticePeriodEnabled
               ? noticePeriodUnit
               : undefined,
-            taxRate: taxRate,
+            taxCategory: taxCategory,
+            taxRatePercent: taxRatePercent,
             taxRateChangeDate: toApiDate(taxRateChangeDate),
             singleSubscriptionOnly: singleSubscriptionOnly,
             mustBeSubscribedTo: mustBeSubscribedTo,
@@ -276,8 +288,10 @@ const ProductTypeEditModal: React.FC<ProductTypeEditModalProps> = ({
           setNoticePeriodEnabled={setCustomNoticePeriodEnabled}
           noticePeriodUnit={noticePeriodUnit}
           setNoticePeriodUnit={setNoticePeriodUnit}
-          taxRate={taxRate}
-          setTaxRate={setTaxRate}
+          taxCategory={taxCategory}
+          setTaxCategory={setTaxCategory}
+          taxRatePercent={taxRatePercent}
+          setTaxRatePercent={setTaxRatePercent}
           taxRateChangeDate={taxRateChangeDate}
           setTaxRateChangeDate={setTaxRateChangeDate}
           singleSubscriptionOnly={singleSubscriptionOnly}
