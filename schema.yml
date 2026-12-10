@@ -5391,38 +5391,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/CabLoggedInUserChangeTargetsPaymentRhythmResponse'
           description: ''
-  /payments/api/credit_list_filtered:
-    get:
-      operationId: payments_api_credit_list_filtered_list
-      parameters:
-      - in: query
-        name: month_filter
-        schema:
-          type: integer
-      - in: query
-        name: show_all
-        schema:
-          type: boolean
-        description: Show all credits
-      - in: query
-        name: year_filter
-        schema:
-          type: integer
-      tags:
-      - payments
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ExtendedMemberCredit'
-          description: ''
   /payments/api/intended_use_preview_contracts:
     get:
       operationId: payments_api_intended_use_preview_contracts_retrieve
@@ -5557,22 +5525,82 @@ paths:
               schema:
                 type: string
           description: ''
-  /payments/api/member_credit_settle:
+  /payments/api/member_credit_delete:
     post:
-      operationId: payments_api_member_credit_settle_create
+      operationId: payments_api_member_credit_delete_create
+      description: Delete a credit while its payout is still open and no credit note
+        documents it.
       tags:
       - payments
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MemberCreditSettleRequest'
+              $ref: '#/components/schemas/MemberCreditDeleteRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MemberCreditSettleRequest'
+              $ref: '#/components/schemas/MemberCreditDeleteRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MemberCreditSettleRequest'
+              $ref: '#/components/schemas/MemberCreditDeleteRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+  /payments/api/member_credit_mark_paid:
+    post:
+      operationId: payments_api_member_credit_mark_paid_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreditMarkPaidRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberCreditMarkPaidRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberCreditMarkPaidRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+  /payments/api/member_credit_update:
+    post:
+      operationId: payments_api_member_credit_update_create
+      description: Change a credit while its payout is still open and no credit note
+        documents it.
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreditUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberCreditUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberCreditUpdateRequest'
         required: true
       security:
       - tokenAuth: []
@@ -14333,23 +14361,6 @@ components:
       - description
       - display_name
       - id
-    ExtendedMemberCredit:
-      type: object
-      properties:
-        credit:
-          $ref: '#/components/schemas/MemberCredit'
-        member:
-          $ref: '#/components/schemas/Member'
-        member_url:
-          type: string
-          format: uri
-        mandate_ref:
-          type: string
-      required:
-      - credit
-      - mandate_ref
-      - member
-      - member_url
     ExtendedPayment:
       type: object
       properties:
@@ -15826,13 +15837,11 @@ components:
       - purpose
     MemberCreditCreateRequest:
       type: object
+      description: Shared fields and validation for credit create and update requests.
       properties:
         due_date:
           type: string
           format: date
-        member_id:
-          type: string
-          minLength: 1
         amount:
           type: number
           format: double
@@ -15842,13 +15851,24 @@ components:
         comment:
           type: string
           minLength: 1
+        member_id:
+          type: string
+          minLength: 1
       required:
       - amount
       - comment
       - due_date
       - member_id
       - purpose
-    MemberCreditSettleRequest:
+    MemberCreditDeleteRequest:
+      type: object
+      properties:
+        credit_id:
+          type: string
+          minLength: 1
+      required:
+      - credit_id
+    MemberCreditMarkPaidRequest:
       type: object
       properties:
         credit_ids:
@@ -15858,6 +15878,31 @@ components:
             minLength: 1
       required:
       - credit_ids
+    MemberCreditUpdateRequest:
+      type: object
+      description: Shared fields and validation for credit create and update requests.
+      properties:
+        due_date:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+        purpose:
+          type: string
+          minLength: 1
+        comment:
+          type: string
+          minLength: 1
+        credit_id:
+          type: string
+          minLength: 1
+      required:
+      - amount
+      - comment
+      - credit_id
+      - due_date
+      - purpose
     MemberDataDisclosure:
       type: object
       properties:
@@ -17581,6 +17626,10 @@ components:
           format: date
         status:
           $ref: '#/components/schemas/PaymentStatusEnum'
+        paid_on:
+          type: string
+          format: date
+          nullable: true
         excluded_from_export:
           type: boolean
         type:

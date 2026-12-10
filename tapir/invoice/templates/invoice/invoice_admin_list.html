@@ -53,7 +53,7 @@
     <th scope="col" class="sort-header" data-sort="item_count" style="text-align: center">{% translate "Positionen" %}</th>
     <th scope="col" class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Rechnungsbetrag" %}</th>
     <th scope="col" class="sort-header" data-sort="credit_note_total" style="text-align: right">{% translate "Gutschriftsbetrag" %}</th>
-    <th scope="col">{% translate "Verträge" %}</th>
+    <th scope="col" class="sort-header" data-sort="member__last_name">{% translate "Verträge" %}</th>
   </tr>
 {% endblock %}
 {% block table_body %}
@@ -70,8 +70,8 @@
                  data-has-credit-note="{% if has_credit_note %}true{% else %}false{% endif %}"
                  onchange="handleSelectionChanged()">
         </td>
-        <td>{{ row.invoice.number|default_if_none:"–" }}</td>
-        <td>{{ row.invoice.member.get_display_name }}</td>
+        <td><a href="{% url 'invoice:invoice_preview' row.invoice.id %}" target="_blank">{{ row.invoice.number|default_if_none:"–" }}</a></td>
+        <td><a href="{{ row.invoice.member.get_absolute_url }}">{{ row.invoice.member.get_display_name }}</a></td>
         <td class="email-column" style="display: none">{{ row.invoice.member.email }}</td>
         <td style="text-align: center">{{ row.invoice.invoice_date|format_date }}</td>
         <td style="text-align: center">
@@ -82,10 +82,17 @@
           {% endif %}
         </td>
         <td style="text-align: center">{{ row.invoice.get_status_display }}</td>
-        <td style="text-align: center">{{ row.invoice.period_start|format_date }} - {{ row.invoice.period_end|format_date }}</td>
+        <td style="text-align: center">
+          {% if row.invoice.purpose == "coop_shares" %}
+            {# A coop share is a capital contribution, not a service: no service period. #}
+            –
+          {% else %}
+            {{ row.invoice.period_start|format_date }} - {{ row.invoice.period_end|format_date }}
+          {% endif %}
+        </td>
         <td>
           {% for item in row.items %}
-            <div>{{ item.quantity|floatformat:"-2" }} × {{ item.unit_price_gross|floatformat:2 }} € {{ item.description }}</div>
+            <div>{{ item.quantity|floatformat:"-2" }} × {{ item.unit_price_gross|floatformat:2 }} € <a href="{{ item.payments_url }}">{{ item.description }}</a></div>
           {% endfor %}
         </td>
         <td style="text-align: right">
