@@ -224,6 +224,7 @@ def send_investing_membership_confirmation(
             key=Events.REGISTER_MEMBERSHIP_ONLY,
             recipient_id_in_base_queryset=member_id,
             token_data=TokenBuilderCoopEntry.build_mail_tokens_for_coop_entry(
+                member=member,
                 coop_share_transaction=coop_share_transaction,
                 association_membership=association_membership,
                 cache=cache,
@@ -278,6 +279,7 @@ def send_product_order_confirmation(
 
     if event != Events.REGISTER_SUBSCRIPTION_WITHOUT_COOP_SHARES:
         token_data |= TokenBuilderCoopEntry.build_mail_tokens_for_coop_entry(
+            member=member,
             coop_share_transaction=coop_share_transaction,
             association_membership=association_membership,
             cache=cache,

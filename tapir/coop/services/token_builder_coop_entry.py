@@ -2,25 +2,33 @@ from tapir.associations.models import AssociationMembership
 from tapir.associations.services.association_membership_price_type_getter import (
     AssociationMembershipTypePriceGetter,
 )
+from tapir.core.services.organisation_entry_date_annotator import (
+    OrganisationEntryDateAnnotator,
+)
 from tapir.solidarity_contribution.models import SolidarityContribution
-from tapir.wirgarten.models import CoopShareTransaction
-from tapir.wirgarten.utils import format_currency, format_date
+from tapir.wirgarten.models import CoopShareTransaction, Member
+from tapir.wirgarten.utils import format_currency, format_date, get_today
 
 
 class TokenBuilderCoopEntry:
+    NO_NEW_COOP_SHARES = "Du hast keine neuen Genossenschaftsanteile gezeichnet"
+
     @classmethod
     def build_mail_tokens_for_coop_entry(
         cls,
+        member: Member,
         coop_share_transaction: CoopShareTransaction | None,
         association_membership: AssociationMembership | None,
         cache: dict,
     ):
         tokens = {
-            "number_of_coop_shares": "0",
-            "price_of_a_coop_share": format_currency(0),
-            "total_cost": format_currency(0),
-            "coop_shares_payment_method": "",
-            "membership_start_date": "Keine Datum",
+            "number_of_coop_shares": cls.NO_NEW_COOP_SHARES,
+            "price_of_a_coop_share": cls.NO_NEW_COOP_SHARES,
+            "total_cost": cls.NO_NEW_COOP_SHARES,
+            "coop_shares_payment_method": cls.NO_NEW_COOP_SHARES,
+            "membership_start_date": cls.build_membership_start_date(
+                member=member, cache=cache
+            ),
             "membership_monthly_price": format_currency(0),
         }
         if coop_share_transaction is not None:
@@ -33,12 +41,10 @@ class TokenBuilderCoopEntry:
                 "coop_shares_payment_method": cls.build_payment_method(
                     coop_share_transaction
                 ),
-                "membership_start_date": format_date(coop_share_transaction.valid_at),
             }
 
         if association_membership is not None:
             tokens |= {
-                "membership_start_date": format_date(association_membership.start_date),
                 "membership_monthly_price": format_currency(
                     AssociationMembershipTypePriceGetter.get_price(
                         membership_type=association_membership.type,
@@ -49,6 +55,24 @@ class TokenBuilderCoopEntry:
             }
 
         return tokens
+
+    @staticmethod
+    def build_membership_start_date(member: Member, cache: dict) -> str:
+        entry_date = (
+            OrganisationEntryDateAnnotator.annotate_with_organisation_entry_date(
+                queryset=Member.objects.filter(id=member.id), cache=cache
+            )
+            .values_list(
+                OrganisationEntryDateAnnotator.ANNOTATION_ORGANISATION_ENTRY_DATE,
+                flat=True,
+            )
+            .get()
+        )
+        if entry_date is None:
+            return "Kein Datum"
+        if entry_date < get_today(cache=cache):
+            return f"Du bist bereits seit dem {format_date(entry_date)} Mitglied"
+        return format_date(entry_date)
 
     @classmethod
     def build_mail_tokens_for_solidarity_contribution(
