@@ -27,10 +27,10 @@ def create_tax_invoice(state):
     )
 
 
-def create_tax_item(state, invoice, description: str, tax_rate: Decimal):
+def create_tax_item(state, invoice, product_name: str, tax_rate: Decimal):
     return state.apps.get_model("invoice", "InvoiceItem").objects.create(
         invoice_id=invoice.id,
-        description=description,
+        product_name=product_name,
         kind="product",
         quantity=Decimal("1.00"),
         unit_price_net=Decimal("100.00"),
@@ -68,7 +68,7 @@ class TestInvoiceTaxCategoryBackward(InvoiceTaxCategoryMigratorTestCase):
         item_class = self.old_state.apps.get_model("invoice", "InvoiceItem")
         self.item = item_class.objects.create(
             invoice_id=invoice.id,
-            description="categorized",
+            product_name="categorized",
             kind="product",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),

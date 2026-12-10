@@ -211,7 +211,8 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"Dry run: {len(cancellable)} invoices would be cancelled{with_credit_note} "
                 f"for the period containing {reference_date}; {skipped} already cancelled or "
-                f"credited invoices would be skipped."
+                f"credited invoices would be skipped. Cancelling can create a payout for "
+                f"already exported payments."
             )
             return
 
@@ -245,8 +246,8 @@ class Command(BaseCommand):
         raise CommandError(
             f"{len(blocked)} of {len(invoices)} invoices of the period containing "
             f"{reference_date} cannot be deleted ({numbers}). Sent invoices, invoices with a "
-            f"credit note and cancellation credit notes cannot be deleted; use "
-            f"'invoices cancel' to cancel a sent invoice."
+            f"credit note, cancellation credit notes and invoices with exported payments "
+            f"cannot be deleted; use 'invoices cancel' to cancel a sent invoice."
         )
 
     def _get_invoices_of_the_period(

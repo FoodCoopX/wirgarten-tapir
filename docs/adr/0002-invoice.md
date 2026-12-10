@@ -79,8 +79,8 @@ Korrekturen; sie dürfen nicht an einen längeren Zahlungsrhythmus gebunden werd
 
 ### E4 — Nummernkreis pro Jahr und Dokumenttyp
 
-Die Nummer entsteht aus einem Muster: `INVOICE_NUMBER_PREFIX` für Rechnungen (Default
-`RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`), `INVOICE_CREDIT_NOTE_NUMBER_PREFIX` für Gutschriften (Default
+Die Nummer entsteht aus einem Muster: `INVOICE_NUMBER_PATTERN` für Rechnungen (Default
+`RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`), `INVOICE_CREDIT_NOTE_NUMBER_PATTERN` für Gutschriften (Default
 `GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}`). Verfügbare Tokens sind `{YEAR}`, `{MONTH}`, `{DAY}` und
 `{INVOICE_NUMBER}`; `{INVOICE_NUMBER}` ist Pflicht, sonst würden Nummern doppelt vergeben. Das
 Rechnungsdatum liefert Jahr, Monat und Tag, der Zähler läuft pro Jahr und Dokumenttyp und wird mit
@@ -239,8 +239,8 @@ Produkthalter eine Doppelbelastung. Es ist eine Zahlungsregel, keine Preisänder
 
 ### E15 — Harte Feature-Flags und getrennte Rechte
 
+`INVOICE_MODULE_ENABLED=false` (env) versteckt die ganze Funktion, auch die Konfiguration.
 `INVOICE_ENABLED=false` liefert auf allen Seiten und Endpunkten 404 und lässt die Cron-Tasks
-nichts tun. Die Zahlungskontrolle hat mit `INVOICE_RECONCILIATION_ENABLED` ein eigenes Gate. Die
 E-Invoice-Pflichtfelder sind ein eigenes Gate für die ZUGFeRD-Ausgabe. Die Testsuite aktiviert
 Rechnungen und Zahlungskontrolle standardmäßig; ein Test, der sie aus braucht, setzt die Parameter
 selbst.
@@ -295,8 +295,8 @@ werden. Nur reguläre Rechnungen sind stornierbar; Gutschriften bleiben Steuerdo
 kann beim Stornieren eine Storno-Gutschrift erzeugen lassen; eine bereits vorhandene Gutschrift
 verhindert eine zweite und blockiert das Stornieren. Die Storno-Gutschrift ist eine Gutschrift mit
 `references_invoice`, invertierten Positionen, eigener Nummer und dem Storno-Datum als
-Rechnungsdatum; in der Dokument-Schicht erzeugt sie weder `MemberCredit` noch Auszahlung. Ein
-Audit-Log gibt es nicht. Hart gelöscht wird nur im Datenreset.
+Rechnungsdatum; die Zahlungsseite regelt E23. Ein Audit-Log gibt es nicht. Hart gelöscht wird nur
+im Datenreset.
 
 _Begründung:_ Eine versendete Rechnung ist ein Beleg, der nicht verschwinden darf; der
 Storno-Status und die Gutschrift dokumentieren die Korrektur. Die Bestätigung verhindert, dass eine
@@ -431,6 +431,26 @@ Geldfluss erklären.
 _Begründung:_ Die drei Aktionen trennen Belegbereinigung, endgültige Stornierung und Korrektur mit
 aktuellen Steuerparametern. Der aktive-only-Constraint verhindert Doppelrechnungen, ohne den
 stornierten Beleg zu verlieren; der Abbruch bei Konflikten schützt vor stillen Positionsverlusten.
+
+### E23 — Storno gleicht die Zahlungsseite aus
+
+Beim Stornieren (nicht beim Neu-Erzeugen) wird die Zahlungsseite ausgeglichen. Noch nicht
+exportierte Zahlungen werden um den stornierten Anteil reduziert oder gelöscht; bereits exportierte
+oder bezahlte Zahlungen bleiben und erzeugen einen `MemberCredit` mit Quelle „Storno“ und eine
+negative `Payment` „Auszahlung“. Die Storno-Gutschrift verknüpft den Refund-Credit über
+`InvoiceItem.member_credit`; `InvoiceBuilder._build_items_for_credits` überspringt bereits
+dokumentierte Credits, damit kein zweiter Beleg entsteht.
+
+Eine Auszahlung erfordert die Storno-Gutschrift; ohne sie antwortet der Endpunkt 409
+`invoice_refund_requires_credit_note`. Zahlungen, die mit einem weiteren aktiven Beleg geteilt sind,
+blockieren mit `invoice_payment_shared`; Löschen blockiert bereits exportierte Zahlungen mit
+`invoice_payment_exported`. Der Reissue-Pfad ruft den Ausgleich nicht auf, damit der Ersatz denselben
+Geldfluss behält. Die Zahlungskontrolle schließt stornierte Rechnungen und Storno-Gutschriften aus,
+damit Debit und Auszahlung den Geldfluss erklären.
+
+_Begründung:_ Eine Stornierung soll den Geldfluss korrigieren, ohne bereits ausgezahltes Geld erneut
+einzuziehen. Der statusabhängige Ausgleich trennt den noch beeinflussbaren Einzug vom bereits
+geflossenen Geld und verhindert Doppelbelege.
 
 Zwei Festlegungen sind vorläufig und bleiben unverändert, bis das Steuerbüro entscheidet:
 

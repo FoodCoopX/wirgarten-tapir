@@ -89,7 +89,7 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
         two_items = self.build_invoice(number="RE-20260002")
         InvoiceItem.objects.create(
             invoice=two_items,
-            description="Zweite Position",
+            product_name="Zweite Position",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("0.00"),

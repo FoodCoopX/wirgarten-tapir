@@ -18,7 +18,7 @@ class TestInvoiceTokenDownloadViewGet(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     @patch.object(token_service, "TOKEN_MAX_AGE_SECONDS", -1)
     def test_get_expiredToken_returnsHintInsteadOfPdf(self):

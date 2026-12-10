@@ -267,7 +267,7 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=credit_note,
-            description="Gutschrift Joker",
+            product_name="Gutschrift Joker",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("-10.00"),
             tax_rate=Decimal("0.00"),
@@ -289,7 +289,7 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         invoice = self._build_invoice()
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Solidaritätsbeitrag",
+            product_name="Solidaritätsbeitrag",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("-10.00"),
             tax_rate=Decimal("0.00"),
@@ -309,7 +309,8 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         invoice = self._build_invoice()
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteile, 01.01.2026 – 30.06.2026",
+            product_name="Ernteanteile",
+            period_text="01.01.2026 – 30.06.2026",
             kind=INVOICE_ITEM_KIND_PRODUCT,
             quantity=Decimal("6.00"),
             unit_price_net=Decimal("33.33"),
@@ -332,7 +333,7 @@ class TestInvoicePdfRendererContext(TapirIntegrationTest):
         invoice = self._build_invoice()
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Lieferzuschlag",
+            product_name="Lieferzuschlag",
             kind=INVOICE_ITEM_KIND_DELIVERY_CHARGE,
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("5.00"),

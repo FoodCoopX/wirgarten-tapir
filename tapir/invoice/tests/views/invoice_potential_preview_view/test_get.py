@@ -29,7 +29,8 @@ class TestInvoicePotentialPreviewViewGet(InvoiceViewsTestBase):
         )
         self.preview_items = [
             InvoiceItem(
-                description="Ernteanteile, 01.02.2026 – 28.02.2026",
+                product_name="Ernteanteile",
+                period_text="01.02.2026 – 28.02.2026",
                 kind="product",
                 quantity=Decimal("1.00"),
                 unit_price_net=Decimal("100.00"),

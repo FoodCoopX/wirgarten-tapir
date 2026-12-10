@@ -70,7 +70,7 @@ def create_payment(
         "mandate_ref__member": member,
         "type": payment_type,
         "amount": Decimal(amount),
-        "status": Payment.PaymentStatus.DUE,
+        "status": Payment.PaymentStatus.OPEN,
         "transaction": None,
         "due_date": range_start,
         "subscription_payment_range_start": range_start,
@@ -92,6 +92,7 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(2, 17),
             cache={},
         )
@@ -105,6 +106,7 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(5, 2),
             cache={},
         )
@@ -122,6 +124,7 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(5, 2),
             cache={},
         )

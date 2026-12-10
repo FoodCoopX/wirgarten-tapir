@@ -53,6 +53,7 @@ from tapir.invoice.services.invoice_cancellation_service import (
     InvoiceCannotBeCancelled,
     InvoiceCannotBeDeleted,
     InvoiceCancellationService,
+    InvoiceRefundRequiresCreditNote,
 )
 from tapir.invoice.services.invoice_reissue_service import (
     InvoiceReissueBlocked,
@@ -534,7 +535,7 @@ class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
         responses={
             200: InvoiceSerializer,
             409: OpenApiResponse(
-                description="The document is a credit note, already cancelled or already has a credit note."
+                description="The document is a credit note, already cancelled, already has a credit note, shares a payment or needs a credit note for its refund."
             ),
         },
     )
@@ -555,6 +556,11 @@ class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
                 ),
                 cache=self.cache,
                 actor=request.user,
+            )
+        except InvoiceRefundRequiresCreditNote:
+            return Response(
+                {"code": InvoiceRefundRequiresCreditNote.code},
+                status=status.HTTP_409_CONFLICT,
             )
         except InvoiceCannotBeCancelled as error:
             return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
@@ -591,6 +597,7 @@ class InvoiceReissueView(InvoiceFeatureFlagMixin, APIView):
                     request=request, key="create_credit_note"
                 ),
                 cache=self.cache,
+                actor=request.user,
             )
         except InvoiceReissueBlocked as error:
             return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)

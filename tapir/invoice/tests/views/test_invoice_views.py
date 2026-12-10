@@ -42,6 +42,11 @@ from tapir.invoice.services.invoice_reissue_service import (
     InvoiceReissueService,
     REISSUE_BLOCK_REASON_PURPOSE_CONFLICT,
 )
+from tapir.payments.config import (
+    CREDIT_SOURCE_CANCELLATION,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
+)
+from tapir.payments.models import MemberCredit
 from tapir.wirgarten.models import ExportedFile, Payment
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -89,7 +94,7 @@ class InvoiceViewsTestBase(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteil",
+            product_name="Ernteanteil",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),
             tax_rate=Decimal("7.00"),
@@ -306,7 +311,7 @@ class TestInvoiceDownloadView(InvoiceViewsTestBase):
 
         self.assertStatusCode(response, 200)
         self.assertEqual("application/pdf", response["Content-Type"])
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_cancelledInvoice_returnsPdf(self):
         member = MemberFactory.create(is_superuser=False)
@@ -318,7 +323,7 @@ class TestInvoiceDownloadView(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_ownInvoice_membersMayNotSeePayments_returns403(self):
         member = MemberFactory.create(is_superuser=False)
@@ -382,7 +387,7 @@ class TestInvoiceTokenDownloadView(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_expiredToken_returnsHintInsteadOfPdf(self):
         invoice = self.build_invoice()
@@ -485,7 +490,7 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         two_items = self.build_invoice(number="RE-20260002")
         InvoiceItem.objects.create(
             invoice=two_items,
-            description="Zweite Position",
+            product_name="Zweite Position",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("0.00"),
@@ -984,6 +989,46 @@ class TestInvoiceAdminActions(InvoiceViewsTestBase):
         self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
         self.assertEqual(1, invoice.credit_notes.count())
 
+    def test_delete_exportedPayment_returns409AndKeepsBoth(self):
+        invoice = self.build_invoice(
+            number="RE-DELETE-EXPORTED", status=INVOICE_STATUS_CREATED
+        )
+        payment = PaymentFactory.create(
+            mandate_ref__member=invoice.member, amount=Decimal("107.00")
+        )
+        invoice.items.update(payment=payment)
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.delete(
+            reverse("invoice:invoice_delete", args=[invoice.id])
+        )
+
+        self.assertStatusCode(response, 409)
+        self.assertEqual({"code": "invoice_payment_exported"}, response.json())
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertTrue(Payment.objects.filter(id=payment.id).exists())
+
+    def test_delete_unexportedPayment_returns204AndDeletesBoth(self):
+        invoice = self.build_invoice(
+            number="RE-DELETE-UNEXPORTED", status=INVOICE_STATUS_CREATED
+        )
+        payment = PaymentFactory.create(
+            mandate_ref__member=invoice.member,
+            amount=Decimal("107.00"),
+            transaction=None,
+            status=Payment.PaymentStatus.OPEN,
+        )
+        invoice.items.update(payment=payment)
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.delete(
+            reverse("invoice:invoice_delete", args=[invoice.id])
+        )
+
+        self.assertStatusCode(response, 204)
+        self.assertFalse(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertFalse(Payment.objects.filter(id=payment.id).exists())
+
 
 class TestInvoiceCancelView(InvoiceViewsTestBase):
     def test_post_default_cancelsWithoutCreditNote(self):
@@ -1111,6 +1156,78 @@ class TestInvoiceCancelView(InvoiceViewsTestBase):
         invoice.refresh_from_db()
         self.assertEqual(INVOICE_STATUS_CREATED, invoice.status)
 
+    def _make_invoice_with_payment(self, exported: bool, number: str):
+        invoice = self.build_invoice(number=number, status=INVOICE_STATUS_CREATED)
+        if exported:
+            payment = PaymentFactory.create(
+                mandate_ref__member=invoice.member,
+                amount=Decimal("107.00"),
+            )
+        else:
+            payment = PaymentFactory.create(
+                mandate_ref__member=invoice.member,
+                amount=Decimal("107.00"),
+                transaction=None,
+                status=Payment.PaymentStatus.OPEN,
+            )
+        invoice.items.update(payment=payment)
+        return invoice, payment
+
+    def test_post_exportedPayment_createsRefundCreditAndPayout(self):
+        invoice, payment = self._make_invoice_with_payment(
+            exported=True, number="RE-PAYOUT"
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.post(
+            reverse("invoice:invoice_cancel", args=[invoice.id])
+            + "?create_credit_note=true"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual(1, MemberCredit.objects.count())
+        credit = MemberCredit.objects.get()
+        self.assertEqual(CREDIT_SOURCE_CANCELLATION, credit.source)
+        self.assertEqual(Decimal("107.00"), credit.amount)
+        self.assertEqual(PAYMENT_TYPE_CREDIT_PAYOUT, credit.payout_payment.type)
+        self.assertEqual(Decimal("-107.00"), credit.payout_payment.amount)
+        self.assertTrue(Payment.objects.filter(id=payment.id).exists())
+
+    def test_post_unexportedPayment_deletesPaymentAndCreatesNoPayout(self):
+        invoice, payment = self._make_invoice_with_payment(
+            exported=False, number="RE-NO-PAYOUT"
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.post(
+            reverse("invoice:invoice_cancel", args=[invoice.id])
+            + "?create_credit_note=true"
+        )
+
+        self.assertStatusCode(response, 200)
+        self.assertFalse(Payment.objects.filter(id=payment.id).exists())
+        self.assertEqual(0, MemberCredit.objects.count())
+
+    def test_post_exportedPaymentWithoutCreditNote_returns409(self):
+        invoice, payment = self._make_invoice_with_payment(
+            exported=True, number="RE-NO-CREDIT-NOTE"
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.post(
+            reverse("invoice:invoice_cancel", args=[invoice.id])
+        )
+
+        self.assertStatusCode(response, 409)
+        self.assertEqual(
+            {"code": "invoice_refund_requires_credit_note"}, response.json()
+        )
+        invoice.refresh_from_db()
+        payment.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CREATED, invoice.status)
+        self.assertEqual(Decimal("107.00"), payment.amount)
+        self.assertEqual(0, MemberCredit.objects.count())
+
 
 class TestInvoiceReissueView(InvoiceViewsTestBase):
     def _make_reissuable(self, number="RE-REISSUABLE"):
@@ -1226,7 +1343,7 @@ class TestInvoiceExportViews(InvoiceViewsTestBase):
         # Not assertStatusCode: the ZIP body is binary and that helper decodes it as UTF-8.
         self.assertEqual(200, response.status_code)
         self.assertEqual("application/zip", response["Content-Type"])
-        self.assertIn(b"PK", response.content)
+        self.assertIn(b"PK", b"".join(response.streaming_content))
 
     def test_csv_asAdmin_containsTheInvoiceNumber(self):
         self.build_invoice()
@@ -1260,7 +1377,7 @@ class TestInvoicePreviewView(InvoiceViewsTestBase):
         self.assertStatusCode(response, 200)
         self.assertEqual("application/pdf", response["Content-Type"])
         self.assertIn("inline", response["Content-Disposition"])
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_ownInvoice_membersMayNotSeePayments_returns403(self):
         member = MemberFactory.create(is_superuser=False)
@@ -1311,7 +1428,8 @@ class TestInvoicePotentialPreviewView(InvoiceViewsTestBase):
         )
         self.preview_items = [
             InvoiceItem(
-                description="Ernteanteile, 01.02.2026 – 28.02.2026",
+                product_name="Ernteanteile",
+                period_text="01.02.2026 – 28.02.2026",
                 kind="product",
                 quantity=Decimal("1.00"),
                 unit_price_net=Decimal("100.00"),

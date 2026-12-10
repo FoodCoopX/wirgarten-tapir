@@ -54,7 +54,7 @@ class TestInvoiceReconciliationService(TapirIntegrationTest):
         invoice = Invoice.objects.create(**values)
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteil",
+            product_name="Ernteanteil",
             quantity=Decimal("1.00"),
             unit_price_net=amount_gross,
             tax_rate=Decimal("0.00"),
