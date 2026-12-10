@@ -3990,6 +3990,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/MemberMailingListDataResponse'
           description: ''
+  /core/api/member_mailing_list_summary:
+    get:
+      operationId: core_api_member_mailing_list_summary_retrieve
+      parameters:
+      - in: query
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailingListSummary'
+          description: ''
   /core/api/member_self_confirm:
     post:
       operationId: core_api_member_self_confirm_create
@@ -4250,6 +4272,28 @@ paths:
             application/json:
               schema:
                 type: boolean
+          description: ''
+  /core/api/subscription_management/mailing_list_data:
+    get:
+      operationId: core_api_subscription_management_mailing_list_data_retrieve
+      parameters:
+      - in: query
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberMailingListDataResponse'
           description: ''
   /core/api/subscription_management/mailing_list_reject_invitation:
     post:
@@ -14859,7 +14903,7 @@ components:
           maxLength: 10
         description:
           type: string
-          maxLength: 256
+          readOnly: true
         kind:
           type: string
           maxLength: 64
@@ -15164,8 +15208,6 @@ components:
       properties:
         name:
           type: string
-        nb_recipients:
-          type: integer
         advertised:
           type: boolean
         moderated:
@@ -15177,20 +15219,19 @@ components:
       - description
       - moderated
       - name
-      - nb_recipients
     MailingListAdmin:
       type: object
       properties:
         name:
           type: string
-        nb_recipients:
-          type: integer
         advertised:
           type: boolean
         moderated:
           type: boolean
         description:
           type: string
+        nb_recipients:
+          type: integer
         nb_held_messages:
           type: integer
       required:
@@ -15253,6 +15294,16 @@ components:
       - sender
       - sender_name
       - subject
+    MailingListInvitation:
+      type: object
+      properties:
+        name:
+          type: string
+        advertised:
+          type: boolean
+      required:
+      - advertised
+      - name
     MailingListModerateHeldMessageRequestRequest:
       type: object
       properties:
@@ -15328,6 +15379,26 @@ components:
       required:
       - list_name
       - member_id
+    MailingListSummary:
+      type: object
+      properties:
+        belongs_to_former_member:
+          type: boolean
+        nb_available_lists:
+          type: integer
+        subscribed_lists:
+          type: array
+          items:
+            type: string
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailingListInvitation'
+      required:
+      - belongs_to_former_member
+      - invitations
+      - nb_available_lists
+      - subscribed_lists
     MailingListTemplate:
       type: object
       properties:
@@ -20443,7 +20514,7 @@ components:
           nullable: true
         mailing_lists:
           allOf:
-          - $ref: '#/components/schemas/MemberMailingListDataResponse'
+          - $ref: '#/components/schemas/MailingListSummary'
           nullable: true
       required:
       - address

@@ -168,11 +168,13 @@ models/MailingList.ts
 models/MailingListAdmin.ts
 models/MailingListCreateRequest.ts
 models/MailingListHeldMessage.ts
+models/MailingListInvitation.ts
 models/MailingListModerateHeldMessageRequestRequest.ts
 models/MailingListRecipient.ts
 models/MailingListRecipientExtraEmailMember.ts
 models/MailingListSubscribeExternalRecipientRequestRequest.ts
 models/MailingListSubscribeInternalRecipientRequestRequest.ts
+models/MailingListSummary.ts
 models/MailingListTemplate.ts
 models/MailingListTemplateUpdateRequestRequest.ts
 models/MailingListUnsubscribeRecipientRequestRequest.ts

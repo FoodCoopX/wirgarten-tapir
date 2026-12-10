@@ -40,13 +40,13 @@ class MemberExtraEmailSendManagementLinkRequest(serializers.Serializer):
 
 class MailingListSerializer(serializers.Serializer):
     name = serializers.CharField()
-    nb_recipients = serializers.IntegerField()
     advertised = serializers.BooleanField()
     moderated = serializers.BooleanField()
     description = serializers.CharField()
 
 
 class MailingListAdminSerializer(MailingListSerializer):
+    nb_recipients = serializers.IntegerField()
     nb_held_messages = serializers.IntegerField()
 
 
@@ -110,6 +110,18 @@ class MemberMailingListDataResponseSerializer(serializers.Serializer):
     waiting_for_confirmation_lists = serializers.ListField(
         child=serializers.CharField()
     )
+
+
+class MailingListInvitationSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    advertised = serializers.BooleanField()
+
+
+class MailingListSummarySerializer(serializers.Serializer):
+    belongs_to_former_member = serializers.BooleanField()
+    nb_available_lists = serializers.IntegerField()
+    subscribed_lists = serializers.ListField(child=serializers.CharField())
+    invitations = MailingListInvitationSerializer(many=True)
 
 
 class MemberDataFieldSerializer(serializers.Serializer):
@@ -182,7 +194,7 @@ class SubscriptionManagementDataSerializer(serializers.Serializer):
     address = serializers.CharField()
     extra = SubscriptionManagementExtraPartSerializer(allow_null=True)
     external = SubscriptionManagementExternalPartSerializer(allow_null=True)
-    mailing_lists = MemberMailingListDataResponseSerializer(allow_null=True)
+    mailing_lists = MailingListSummarySerializer(allow_null=True)
 
 
 class SubscriptionManagementCategoriesRequest(serializers.Serializer):

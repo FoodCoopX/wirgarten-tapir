@@ -20,6 +20,7 @@ import type {
   MailingListRecipient,
   MailingListSubscribeExternalRecipientRequestRequest,
   MailingListSubscribeInternalRecipientRequestRequest,
+  MailingListSummary,
   MailingListTemplate,
   MailingListTemplateUpdateRequestRequest,
   MailingListUnsubscribeRecipientRequestRequest,
@@ -44,6 +45,7 @@ import {
   MailingListRecipientFromJSON,
   MailingListSubscribeExternalRecipientRequestRequestToJSON,
   MailingListSubscribeInternalRecipientRequestRequestToJSON,
+  MailingListSummaryFromJSON,
   MailingListTemplateFromJSON,
   MailingListTemplateUpdateRequestRequestToJSON,
   MailingListUnsubscribeRecipientRequestRequestToJSON,
@@ -151,6 +153,10 @@ export interface CoreApiMemberMailingListDataRetrieveRequest {
   memberId: string;
 }
 
+export interface CoreApiMemberMailingListSummaryRetrieveRequest {
+  memberId: string;
+}
+
 export interface CoreApiMemberSelfConfirmCreateRequest {
   mailingListSubscribeInternalRecipientRequestRequest: MailingListSubscribeInternalRecipientRequestRequest;
 }
@@ -189,6 +195,10 @@ export interface CoreApiSubscriptionManagementExtraDestroyRequest {
 
 export interface CoreApiSubscriptionManagementMailingListAcceptInvitationCreateRequest {
   subscriptionManagementMailingListRequestRequest: SubscriptionManagementMailingListRequestRequest;
+}
+
+export interface CoreApiSubscriptionManagementMailingListDataRetrieveRequest {
+  token: string;
 }
 
 export interface CoreApiSubscriptionManagementMailingListRejectInvitationCreateRequest {
@@ -1646,6 +1656,69 @@ export class CoreApi extends runtime.BaseAPI {
 
   /**
    */
+  async coreApiMemberMailingListSummaryRetrieveRaw(
+    requestParameters: CoreApiMemberMailingListSummaryRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MailingListSummary>> {
+    if (requestParameters["memberId"] == null) {
+      throw new runtime.RequiredError(
+        "memberId",
+        'Required parameter "memberId" was null or undefined when calling coreApiMemberMailingListSummaryRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["memberId"] != null) {
+      queryParameters["member_id"] = requestParameters["memberId"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/member_mailing_list_summary`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MailingListSummaryFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async coreApiMemberMailingListSummaryRetrieve(
+    requestParameters: CoreApiMemberMailingListSummaryRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MailingListSummary> {
+    const response = await this.coreApiMemberMailingListSummaryRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
   async coreApiMemberSelfConfirmCreateRaw(
     requestParameters: CoreApiMemberSelfConfirmCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
@@ -2327,6 +2400,70 @@ export class CoreApi extends runtime.BaseAPI {
   ): Promise<boolean> {
     const response =
       await this.coreApiSubscriptionManagementMailingListAcceptInvitationCreateRaw(
+        requestParameters,
+        initOverrides,
+      );
+    return await response.value();
+  }
+
+  /**
+   */
+  async coreApiSubscriptionManagementMailingListDataRetrieveRaw(
+    requestParameters: CoreApiSubscriptionManagementMailingListDataRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MemberMailingListDataResponse>> {
+    if (requestParameters["token"] == null) {
+      throw new runtime.RequiredError(
+        "token",
+        'Required parameter "token" was null or undefined when calling coreApiSubscriptionManagementMailingListDataRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["token"] != null) {
+      queryParameters["token"] = requestParameters["token"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/subscription_management/mailing_list_data`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MemberMailingListDataResponseFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async coreApiSubscriptionManagementMailingListDataRetrieve(
+    requestParameters: CoreApiSubscriptionManagementMailingListDataRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MemberMailingListDataResponse> {
+    const response =
+      await this.coreApiSubscriptionManagementMailingListDataRetrieveRaw(
         requestParameters,
         initOverrides,
       );

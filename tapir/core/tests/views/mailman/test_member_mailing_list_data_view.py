@@ -100,7 +100,6 @@ class TestMemberMailingListDataView(TapirIntegrationTest):
                         "moderated": False,
                         "description": "",
                         "name": "test_name@example.com",
-                        "nb_recipients": 0,
                     }
                 ],
                 "subscribed_lists": [],
@@ -166,7 +165,6 @@ class TestMemberMailingListDataView(TapirIntegrationTest):
                         "moderated": False,
                         "description": "",
                         "name": "test_name@example.com",
-                        "nb_recipients": 1,
                     }
                 ],
                 "subscribed_lists": ["test_name@example.com"],
@@ -205,7 +203,6 @@ class TestMemberMailingListDataView(TapirIntegrationTest):
                         "moderated": False,
                         "description": "",
                         "name": "test_name@example.com",
-                        "nb_recipients": 1,
                     }
                 ],
                 "subscribed_lists": [],
@@ -246,7 +243,6 @@ class TestMemberMailingListDataView(TapirIntegrationTest):
                         "moderated": False,
                         "description": "",
                         "name": "test_name@example.com",
-                        "nb_recipients": 1,
                     }
                 ],
                 "subscribed_lists": ["test_name@example.com"],
@@ -287,7 +283,6 @@ class TestMemberMailingListDataView(TapirIntegrationTest):
                         "moderated": False,
                         "description": "",
                         "name": "test_name@example.com",
-                        "nb_recipients": 1,
                     }
                 ],
                 "subscribed_lists": [],

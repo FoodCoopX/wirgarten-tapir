@@ -71,7 +71,23 @@ class MailmanTestHelper:
             return created_list
 
         domain.create_list.side_effect = create_list
+        client.get_address.side_effect = lambda email: cls.build_mock_address(
+            domain=domain, email=email
+        )
         return domain
+
+    @staticmethod
+    def build_mock_address(domain: Mock, email: str) -> Mock:
+        return Mock(
+            user=Mock(
+                subscriptions=[
+                    Mock(email=member.email, list_id=mock_list.list_id, role="member")
+                    for mock_list in domain.lists
+                    for member in mock_list.members
+                    if member.email == email
+                ]
+            )
+        )
 
     @classmethod
     def moderate_mock_message(cls, mock_list: Mock, request_id: int):

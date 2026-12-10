@@ -32,6 +32,7 @@ from tapir.core.serializers import (
     MailingListUnsubscribeRecipientRequestSerializer,
     MailingListSubscribeInternalRecipientRequestSerializer,
     MemberMailingListDataResponseSerializer,
+    MailingListSummarySerializer,
 )
 from tapir.core.services.mailman.held_message_serializer_data_builder import (
     HeldMessageSerializerDataBuilder,
@@ -579,6 +580,27 @@ class MemberMailingListDataView(APIView):
         return Response(
             MemberMailingListDataResponseSerializer(
                 MailingListSelfService.build_list_data(
+                    email=member.email, include_advertised_lists=True, cache={}
+                )
+            ).data
+        )
+
+
+class MemberMailingListSummaryView(APIView):
+    @extend_schema(
+        parameters=[OpenApiParameter(name="member_id", type=str, required=True)],
+        responses={200: MailingListSummarySerializer()},
+    )
+    def get(self, request):
+        MailingListsEnabledChecker.check_mailing_lists_enabled()
+
+        member_id = request.query_params.get("member_id")
+        check_permission_or_self(pk=member_id, request=request)
+        member = get_object_or_404(Member, id=member_id)
+
+        return Response(
+            MailingListSummarySerializer(
+                MailingListSelfService.build_summary(
                     email=member.email, include_advertised_lists=True, cache={}
                 )
             ).data

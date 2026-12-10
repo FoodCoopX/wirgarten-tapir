@@ -51,6 +51,11 @@ urlpatterns = [
         name="subscription_management_data",
     ),
     path(
+        "api/subscription_management/mailing_list_data",
+        subscription_management_api.SubscriptionManagementMailingListDataApiView.as_view(),
+        name="subscription_management_mailing_list_data",
+    ),
+    path(
         "api/subscription_management/extra_categories",
         subscription_management_api.SubscriptionManagementExtraCategoriesApiView.as_view(),
         name="subscription_management_extra_categories",
@@ -164,6 +169,11 @@ urlpatterns = [
         "api/member_mailing_list_data",
         mailing_lists.MemberMailingListDataView.as_view(),
         name="member_mailing_list_data",
+    ),
+    path(
+        "api/member_mailing_list_summary",
+        mailing_lists.MemberMailingListSummaryView.as_view(),
+        name="member_mailing_list_summary",
     ),
     path(
         "api/member_self_subscribe",

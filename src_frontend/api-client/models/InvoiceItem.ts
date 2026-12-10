@@ -29,7 +29,7 @@ export interface InvoiceItem {
    * @type {string}
    * @memberof InvoiceItem
    */
-  description: string;
+  readonly description: string;
   /**
    *
    * @type {string}
@@ -112,7 +112,7 @@ export function InvoiceItemToJSON(json: any): InvoiceItem {
 }
 
 export function InvoiceItemToJSONTyped(
-  value?: InvoiceItem | null,
+  value?: Omit<InvoiceItem, "description"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -121,7 +121,6 @@ export function InvoiceItemToJSONTyped(
 
   return {
     id: value["id"],
-    description: value["description"],
     kind: value["kind"],
     quantity: value["quantity"],
     unit_price_net: value["unitPriceNet"],

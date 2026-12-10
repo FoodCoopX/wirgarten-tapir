@@ -173,12 +173,17 @@ class TestSubscriptionManagementDataApiView(TapirIntegrationTest):
         )
 
     @override_settings(MAILING_LISTS_ENABLED=True)
-    def test_get_mailingListsEnabled_returnsTheListsOfTheAddress(self, _: MagicMock):
+    def test_get_mailingListsEnabled_returnsTheListSummaryOfTheAddress(
+        self, _: MagicMock
+    ):
         MailmanTestHelper.mock_domain(
             test=self,
             mailing_list_datas=[
                 MockMailingListData(
                     name="subscribed", confirmed_recipients=["address@example.com"]
+                ),
+                MockMailingListData(
+                    name="invited", unconfirmed_recipients=["address@example.com"]
                 ),
                 MockMailingListData(name="hidden"),
             ],
@@ -186,12 +191,15 @@ class TestSubscriptionManagementDataApiView(TapirIntegrationTest):
 
         response = self._get()
 
-        mailing_lists = response.json()["mailing_lists"]
         self.assertEqual(
-            ["subscribed@example.com"],
-            [mailing_list["name"] for mailing_list in mailing_lists["available_lists"]],
+            {
+                "belongs_to_former_member": False,
+                "nb_available_lists": 2,
+                "subscribed_lists": ["subscribed@example.com"],
+                "invitations": [{"name": "invited@example.com", "advertised": False}],
+            },
+            response.json()["mailing_lists"],
         )
-        self.assertEqual(["subscribed@example.com"], mailing_lists["subscribed_lists"])
 
     @override_settings(MAILING_LISTS_ENABLED=True)
     def test_get_addressCannotSubscribe_hidesTheAdvertisedListsItIsNotOn(
@@ -206,7 +214,7 @@ class TestSubscriptionManagementDataApiView(TapirIntegrationTest):
 
         response = self._get()
 
-        self.assertEqual([], response.json()["mailing_lists"]["available_lists"])
+        self.assertEqual(0, response.json()["mailing_lists"]["nb_available_lists"])
 
     @override_settings(MAILING_LISTS_ENABLED=True)
     def test_get_addressIsAnExternalRecipient_showsTheAdvertisedLists(
@@ -222,13 +230,7 @@ class TestSubscriptionManagementDataApiView(TapirIntegrationTest):
 
         response = self._get()
 
-        self.assertEqual(
-            ["advertised@example.com"],
-            [
-                mailing_list["name"]
-                for mailing_list in response.json()["mailing_lists"]["available_lists"]
-            ],
-        )
+        self.assertEqual(1, response.json()["mailing_lists"]["nb_available_lists"])
 
     def _get(self):
         return self.client.get(

@@ -28,7 +28,10 @@ const MemberMailingListsCard: React.FC<MemberMailingListsCardProps> = ({
     <>
       <MailingListsCard
         addressLabel={"der E-Mail-Adresse aus deinem Profil"}
-        loadListData={() =>
+        loadSummary={() =>
+          api.coreApiMemberMailingListSummaryRetrieve({ memberId: memberId })
+        }
+        loadAllLists={() =>
           api.coreApiMemberMailingListDataRetrieve({ memberId: memberId })
         }
         subscribe={(listName) =>

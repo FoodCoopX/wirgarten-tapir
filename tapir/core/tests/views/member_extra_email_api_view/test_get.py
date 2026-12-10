@@ -36,6 +36,7 @@ class TestMemberExtraEmailApiViewGet(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
 
+    @override_settings(MAILING_LISTS_ENABLED=False)
     def test_get_default_returnsCorrectData(self):
         member = MemberFactory.create()
         self.client.force_login(member)
