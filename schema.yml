@@ -5245,8 +5245,6 @@ paths:
           description: No response body
     delete:
       operationId: invoices_destroy
-      description: While the feature flag is off, the invoice pages and endpoints
-        do not exist.
       parameters:
       - in: path
         name: invoice_id
@@ -5323,6 +5321,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Invoice'
           description: ''
+  /invoices/{invoice_id}/send:
+    post:
+      operationId: invoices_send_create
+      description: |-
+        Admin "per E-Mail senden": send the invoice mail for one invoice.
+
+        The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled
+        for documents outside the retry window.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '400':
+          description: The document date is outside the retry window.
   /payments/api/can_logged_in_user_change_targets_payment_rhythm:
     get:
       operationId: payments_api_can_logged_in_user_change_targets_payment_rhythm_retrieve
