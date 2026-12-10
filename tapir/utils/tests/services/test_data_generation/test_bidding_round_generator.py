@@ -10,7 +10,7 @@ from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-@override_settings(BIDDING_ROUND_FEATURE_ENABLED=True)
+@override_settings(BIDDING_ROUND_FEATURE_ENABLED=True, MAILING_LISTS_ENABLED=False)
 @patch.object(UserGenerator, "get_user_count", return_value=25, autospec=True)
 class TestBiddingRoundGenerator(TapirIntegrationTest):
     @classmethod

@@ -26,6 +26,12 @@ export interface MailingListAdmin {
   name: string;
   /**
    *
+   * @type {string}
+   * @memberof MailingListAdmin
+   */
+  displayName: string;
+  /**
+   *
    * @type {boolean}
    * @memberof MailingListAdmin
    */
@@ -63,6 +69,8 @@ export function instanceOfMailingListAdmin(
   value: object,
 ): value is MailingListAdmin {
   if (!("name" in value) || value["name"] === undefined) return false;
+  if (!("displayName" in value) || value["displayName"] === undefined)
+    return false;
   if (!("advertised" in value) || value["advertised"] === undefined)
     return false;
   if (!("moderated" in value) || value["moderated"] === undefined) return false;
@@ -88,6 +96,7 @@ export function MailingListAdminFromJSONTyped(
   }
   return {
     name: json["name"],
+    displayName: json["display_name"],
     advertised: json["advertised"],
     moderated: json["moderated"],
     description: json["description"],
@@ -110,6 +119,7 @@ export function MailingListAdminToJSONTyped(
 
   return {
     name: value["name"],
+    display_name: value["displayName"],
     advertised: value["advertised"],
     moderated: value["moderated"],
     description: value["description"],

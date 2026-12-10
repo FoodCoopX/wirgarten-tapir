@@ -6,6 +6,7 @@ import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import { DISPLAY_NAME_HELP_TEXT } from "./DISPLAY_NAME_HELP_TEXT.ts";
 import { MODERATED_CHECKBOX_LABEL } from "./MODERATED_CHECKBOX_LABEL.tsx";
 
 interface MailingListEditModalProps {
@@ -28,6 +29,7 @@ const MailingListEditModal: React.FC<MailingListEditModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [advertised, setAdvertised] = useState(false);
   const [moderated, setModerated] = useState(false);
+  const [displayName, setDisplayName] = useState("");
   const [description, setDescription] = useState("");
 
   useEffect(() => {
@@ -36,6 +38,7 @@ const MailingListEditModal: React.FC<MailingListEditModalProps> = ({
     }
 
     setListName(mailingList.name);
+    setDisplayName(mailingList.displayName);
     setDescription(mailingList.description);
     setAdvertised(mailingList.advertised);
     setModerated(mailingList.moderated);
@@ -48,6 +51,7 @@ const MailingListEditModal: React.FC<MailingListEditModalProps> = ({
       .coreApiMailingListEditUpdate({
         mailingListCreateRequest: {
           name: mailingList.name,
+          displayName: displayName,
           advertised: advertised,
           moderated: moderated,
           description: description,
@@ -84,13 +88,21 @@ const MailingListEditModal: React.FC<MailingListEditModalProps> = ({
             <Form.Control value={listName} disabled={true} />
           </Form.Group>
           <Form.Group>
+            <Form.Label>Anzeigename</Form.Label>
+            <Form.Control
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder={"Anzeigename"}
+            />
+            <Form.Text>{DISPLAY_NAME_HELP_TEXT}</Form.Text>
+          </Form.Group>
+          <Form.Group>
             <Form.Label>Beschreibung</Form.Label>
             <Form.Control
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder={"Beschreibung"}
               as={"textarea"}
-              required={true}
             />
           </Form.Group>
           <Form.Group controlId={"advertised"} className={"mt-2"}>

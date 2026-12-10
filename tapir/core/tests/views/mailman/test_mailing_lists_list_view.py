@@ -44,6 +44,7 @@ class TestMailingListListView(TapirIntegrationTest):
             mailing_list_datas=[
                 MockMailingListData(
                     name="list_A",
+                    display_name="List A",
                     confirmed_recipients=["1", "2", "3"],
                     unconfirmed_recipients=["4", "5"],
                     description="description A",
@@ -74,6 +75,7 @@ class TestMailingListListView(TapirIntegrationTest):
             [
                 {
                     "name": "list_A@example.com",
+                    "display_name": "List A",
                     "nb_recipients": 5,
                     "nb_held_messages": 3,
                     "description": "description A",
@@ -82,6 +84,7 @@ class TestMailingListListView(TapirIntegrationTest):
                 },
                 {
                     "name": "list_B@example.com",
+                    "display_name": "List_b",
                     "nb_recipients": 2,
                     "nb_held_messages": 0,
                     "description": "",

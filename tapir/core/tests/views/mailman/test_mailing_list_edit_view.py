@@ -26,6 +26,7 @@ class TestMailingListEditView(TapirIntegrationTest):
             reverse("core:mailing_list_edit"),
             data={
                 "name": "test@example.com",
+                "display_name": "Display name after",
                 "advertised": True,
                 "moderated": False,
                 "description": "Description after",
@@ -51,6 +52,7 @@ class TestMailingListEditView(TapirIntegrationTest):
             reverse("core:mailing_list_edit"),
             data={
                 "name": "test@example.com",
+                "display_name": "Display name after",
                 "advertised": True,
                 "moderated": False,
                 "description": "Description after",
@@ -81,6 +83,7 @@ class TestMailingListEditView(TapirIntegrationTest):
             reverse("core:mailing_list_edit"),
             data={
                 "name": "test@example.com",
+                "display_name": "Display name after",
                 "advertised": True,
                 "moderated": True,
                 "description": "Description after",
@@ -93,10 +96,69 @@ class TestMailingListEditView(TapirIntegrationTest):
         )
 
         self.assertTrue(mailing_list.settings["advertised"])
+        self.assertEqual("Display name after", mailing_list.settings["display_name"])
+        self.assertEqual(
+            "[Display name after] ", mailing_list.settings["subject_prefix"]
+        )
         self.assertEqual("Description after", mailing_list.settings["description"])
         self.assertEqual("hold", mailing_list.settings["default_member_action"])
         self.assertEqual("de", mailing_list.settings["preferred_language"])
         mailing_list.settings.save.assert_called_once_with()
+
+    def test_post_descriptionIsEmpty_listUpdated(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        domain = MailmanTestHelper.mock_domain(
+            test=self,
+            mailing_list_datas=[
+                MockMailingListData(name="test", description="Description before")
+            ],
+        )
+        mailing_list = domain.lists[0]
+
+        response = self.client.put(
+            reverse("core:mailing_list_edit"),
+            data={
+                "name": "test@example.com",
+                "display_name": "Display name",
+                "advertised": False,
+                "moderated": False,
+                "description": "",
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(
+            response=response, expected_status_code=status.HTTP_200_OK
+        )
+        self.assertEqual("", mailing_list.settings["description"])
+
+    def test_post_displayNameIsEmpty_usesListNameAsDisplayName(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        domain = MailmanTestHelper.mock_domain(
+            test=self,
+            mailing_list_datas=[
+                MockMailingListData(name="test", display_name="Display name before")
+            ],
+        )
+        mailing_list = domain.lists[0]
+
+        response = self.client.put(
+            reverse("core:mailing_list_edit"),
+            data={
+                "name": "test@example.com",
+                "display_name": "",
+                "advertised": False,
+                "moderated": False,
+                "description": "",
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(
+            response=response, expected_status_code=status.HTTP_200_OK
+        )
+        self.assertEqual("test", mailing_list.settings["display_name"])
+        self.assertEqual("[test] ", mailing_list.settings["subject_prefix"])
 
     def test_post_listNotFound_returns404(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
@@ -110,6 +172,7 @@ class TestMailingListEditView(TapirIntegrationTest):
             reverse("core:mailing_list_edit"),
             data={
                 "name": "other@example.com",
+                "display_name": "Display name after",
                 "advertised": True,
                 "moderated": False,
                 "description": "Description after",

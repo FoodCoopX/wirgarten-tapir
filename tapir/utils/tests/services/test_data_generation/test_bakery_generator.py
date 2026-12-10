@@ -41,7 +41,7 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-@override_settings(BAKERY_ENABLED=True)
+@override_settings(BAKERY_ENABLED=True, MAILING_LISTS_ENABLED=False)
 class TestBakeryGenerator(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):

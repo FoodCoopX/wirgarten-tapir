@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Badge, Card, ListGroup, Spinner } from "react-bootstrap";
 import {
-  MailingListInvitation,
   MailingListSummary,
+  MailingListSummaryEntry,
   MemberMailingListDataResponse,
 } from "../../api-client";
 import TapirButton from "../../components/TapirButton.tsx";
 import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
-import { getDomain, getLocalPart } from "./groupMailingLists.ts";
+import MailingListName from "./MailingListName.tsx";
 import MailingListsModal from "./MailingListsModal.tsx";
 
 interface MailingListsCardProps {
@@ -54,7 +54,7 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
   }
 
   function onInvitationAction(
-    invitation: MailingListInvitation,
+    invitation: MailingListSummaryEntry,
     action: (listName: string) => Promise<unknown>,
     errorMessage: string,
   ) {
@@ -110,7 +110,7 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
       </>
     );
   }
-  function buildInvitationHelpText(invitation: MailingListInvitation) {
+  function buildInvitationHelpText(invitation: MailingListSummaryEntry) {
     return (
       <>
         <p>
@@ -127,7 +127,7 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
     );
   }
 
-  function buildInvitation(invitation: MailingListInvitation) {
+  function buildInvitation(invitation: MailingListSummaryEntry) {
     return (
       <ListGroup.Item
         key={invitation.name}
@@ -136,7 +136,10 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
         }
       >
         <span className={"d-flex gap-2 align-items-center text-break"}>
-          <span title={invitation.name}>{getLocalPart(invitation.name)}</span>
+          <MailingListName
+            name={invitation.name}
+            displayName={invitation.displayName}
+          />
           <Badge bg={"warning"} text={"dark"}>
             Eingeladen
           </Badge>
@@ -181,14 +184,14 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
     );
   }
 
-  function buildSubscribedList(listName: string) {
+  function buildSubscribedList(list: MailingListSummaryEntry) {
     return (
       <ListGroup.Item
-        key={listName}
+        key={list.name}
         className={"d-flex justify-content-between align-items-center gap-2"}
       >
-        <span className={"text-break"} title={listName}>
-          {getLocalPart(listName)}
+        <span className={"text-break"}>
+          <MailingListName name={list.name} displayName={list.displayName} />
         </span>
         <Badge bg={"success"}>Angemeldet</Badge>
       </ListGroup.Item>
@@ -199,11 +202,6 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
     if (summary.nbAvailableLists === 0) {
       return <Card.Body>Es gibt zur Zeit keine Mailing-Listen.</Card.Body>;
     }
-
-    const domain = getDomain([
-      ...summary.invitations.map((invitation) => invitation.name),
-      ...summary.subscribedLists,
-    ]);
 
     return (
       <>
@@ -217,11 +215,6 @@ const MailingListsCard: React.FC<MailingListsCardProps> = ({
           <ListGroup.Item>
             Du bist in {summary.subscribedLists.length} von{" "}
             {summary.nbAvailableLists} Listen angemeldet.
-            {domain && (
-              <div className={"text-muted small"}>
-                Alle Adressen enden auf @{domain}
-              </div>
-            )}
           </ListGroup.Item>
           {summary.invitations.map(buildInvitation)}
           {summary.subscribedLists.map(buildSubscribedList)}

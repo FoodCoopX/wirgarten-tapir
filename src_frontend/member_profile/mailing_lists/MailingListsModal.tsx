@@ -4,12 +4,8 @@ import { MailingList, MemberMailingListDataResponse } from "../../api-client";
 import TapirButton from "../../components/TapirButton.tsx";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
-import {
-  getDomain,
-  getLocalPart,
-  groupMailingLists,
-  MailingListGroup,
-} from "./groupMailingLists.ts";
+import { groupMailingLists, MailingListGroup } from "./groupMailingLists.ts";
+import MailingListName from "./MailingListName.tsx";
 
 const LONG_DESCRIPTION_LENGTH = 100;
 
@@ -215,8 +211,12 @@ const MailingListsModal: React.FC<MailingListsModalProps> = ({
         className={"d-flex justify-content-between align-items-center gap-3"}
       >
         <div className={"text-break"}>
-          <div title={list.name}>
-            {getLocalPart(list.name).slice(group.prefix.length)}
+          <div>
+            <MailingListName
+              name={list.name}
+              displayName={list.displayName}
+              prefix={group.prefix}
+            />
           </div>
           {buildDescription(list)}
           {buildModerationWarning(list)}
@@ -277,12 +277,13 @@ const MailingListsModal: React.FC<MailingListsModalProps> = ({
     const visibleGroups = groups
       .map((group) => ({
         group: group,
-        visibleLists: group.lists.filter((list) =>
-          getLocalPart(list.name).toLowerCase().includes(normalizedSearch),
+        visibleLists: group.lists.filter(
+          (list) =>
+            list.name.toLowerCase().includes(normalizedSearch) ||
+            list.displayName.toLowerCase().includes(normalizedSearch),
         ),
       }))
       .filter(({ visibleLists }) => visibleLists.length > 0);
-    const domain = getDomain(data.availableLists.map((list) => list.name));
 
     return (
       <div className={"d-flex flex-column gap-2"}>
@@ -298,11 +299,6 @@ const MailingListsModal: React.FC<MailingListsModalProps> = ({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        {domain && (
-          <div className={"text-muted small"}>
-            Alle Adressen enden auf @{domain}
-          </div>
-        )}
         {visibleGroups.length === 0 && <div>Keine Liste gefunden.</div>}
         {visibleGroups.map(({ group, visibleLists }) =>
           buildGroup(group, visibleLists, groups.length > 1),

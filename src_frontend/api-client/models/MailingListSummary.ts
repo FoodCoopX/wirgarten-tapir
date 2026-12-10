@@ -12,11 +12,11 @@
  * Do not edit the class manually.
  */
 
-import type { MailingListInvitation } from "./MailingListInvitation";
+import type { MailingListSummaryEntry } from "./MailingListSummaryEntry";
 import {
-  MailingListInvitationFromJSON,
-  MailingListInvitationToJSON,
-} from "./MailingListInvitation";
+  MailingListSummaryEntryFromJSON,
+  MailingListSummaryEntryToJSON,
+} from "./MailingListSummaryEntry";
 
 /**
  *
@@ -38,16 +38,16 @@ export interface MailingListSummary {
   nbAvailableLists: number;
   /**
    *
-   * @type {Array<string>}
+   * @type {Array<MailingListSummaryEntry>}
    * @memberof MailingListSummary
    */
-  subscribedLists: Array<string>;
+  subscribedLists: Array<MailingListSummaryEntry>;
   /**
    *
-   * @type {Array<MailingListInvitation>}
+   * @type {Array<MailingListSummaryEntry>}
    * @memberof MailingListSummary
    */
-  invitations: Array<MailingListInvitation>;
+  invitations: Array<MailingListSummaryEntry>;
 }
 
 /**
@@ -84,9 +84,11 @@ export function MailingListSummaryFromJSONTyped(
   return {
     belongsToFormerMember: json["belongs_to_former_member"],
     nbAvailableLists: json["nb_available_lists"],
-    subscribedLists: json["subscribed_lists"],
+    subscribedLists: (json["subscribed_lists"] as Array<any>).map(
+      MailingListSummaryEntryFromJSON,
+    ),
     invitations: (json["invitations"] as Array<any>).map(
-      MailingListInvitationFromJSON,
+      MailingListSummaryEntryFromJSON,
     ),
   };
 }
@@ -106,9 +108,11 @@ export function MailingListSummaryToJSONTyped(
   return {
     belongs_to_former_member: value["belongsToFormerMember"],
     nb_available_lists: value["nbAvailableLists"],
-    subscribed_lists: value["subscribedLists"],
+    subscribed_lists: (value["subscribedLists"] as Array<any>).map(
+      MailingListSummaryEntryToJSON,
+    ),
     invitations: (value["invitations"] as Array<any>).map(
-      MailingListInvitationToJSON,
+      MailingListSummaryEntryToJSON,
     ),
   };
 }

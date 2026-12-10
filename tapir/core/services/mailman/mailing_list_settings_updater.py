@@ -10,10 +10,14 @@ class MailingListSettingsUpdater:
         cls,
         mailing_list: MailingList,
         advertised: bool,
+        display_name: str,
         description: str,
         moderated: bool,
     ):
+        display_name = display_name or mailing_list.list_name
         mailing_list.settings["advertised"] = advertised
+        mailing_list.settings["display_name"] = display_name
+        mailing_list.settings["subject_prefix"] = f"[{display_name}] "
         mailing_list.settings["description"] = description
         mailing_list.settings["default_member_action"] = (
             cls.MODERATED_MEMBER_ACTION if moderated else cls.UNMODERATED_MEMBER_ACTION

@@ -26,6 +26,7 @@ class MockMailingListData:
     confirmed_recipients: list[str] = field(default_factory=list)
     unconfirmed_recipients: list[str] = field(default_factory=list)
     advertised: bool = field(default=False)
+    display_name: str | None = field(default=None)
     moderated: bool = field(default=False)
     held_messages: list[MockHeldMessageData] = field(default_factory=list)
     description: str = field(default="")
@@ -38,6 +39,7 @@ class MockListSettings:
 
     def apply_to_list(self, mock_list: Mock):
         mock_list.advertised = self._settings.get("advertised")
+        mock_list.display_name = self._settings.get("display_name")
         mock_list.description = self._settings.get("description")
 
     def __getitem__(self, key):
@@ -114,6 +116,7 @@ class MailmanTestHelper:
         mock_list.fqdn_listname = (
             f"{mailing_list_data.name}@{settings.MAILING_LIST_DOMAIN}"
         )
+        mock_list.list_name = mailing_list_data.name
         mock_list.list_id = f"{mailing_list_data.name}.{settings.MAILING_LIST_DOMAIN}"
         mock_list.members = [
             Mock(email=recipient)
@@ -140,6 +143,9 @@ class MailmanTestHelper:
         )
         mock_list.settings = MockListSettings(mock_list)
         mock_list.settings["advertised"] = mailing_list_data.advertised
+        mock_list.settings["display_name"] = (
+            mailing_list_data.display_name or mailing_list_data.name.capitalize()
+        )
         mock_list.settings["description"] = mailing_list_data.description
         mock_list.settings["default_member_action"] = (
             "hold" if mailing_list_data.moderated else "defer"

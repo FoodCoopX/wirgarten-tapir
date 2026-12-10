@@ -8,12 +8,8 @@ export interface MailingListGroup {
   lists: MailingList[];
 }
 
-export function getLocalPart(listName: string) {
+function getLocalPart(listName: string) {
   return listName.split("@")[0];
-}
-
-export function getDomain(listNames: string[]) {
-  return listNames.length > 0 ? listNames[0].split("@")[1] : undefined;
 }
 
 function getPrefix(listName: string) {

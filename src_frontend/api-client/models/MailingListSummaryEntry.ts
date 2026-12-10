@@ -15,60 +15,71 @@
 /**
  *
  * @export
- * @interface MailingListInvitation
+ * @interface MailingListSummaryEntry
  */
-export interface MailingListInvitation {
+export interface MailingListSummaryEntry {
   /**
    *
    * @type {string}
-   * @memberof MailingListInvitation
+   * @memberof MailingListSummaryEntry
    */
   name: string;
   /**
    *
+   * @type {string}
+   * @memberof MailingListSummaryEntry
+   */
+  displayName: string;
+  /**
+   *
    * @type {boolean}
-   * @memberof MailingListInvitation
+   * @memberof MailingListSummaryEntry
    */
   advertised: boolean;
 }
 
 /**
- * Check if a given object implements the MailingListInvitation interface.
+ * Check if a given object implements the MailingListSummaryEntry interface.
  */
-export function instanceOfMailingListInvitation(
+export function instanceOfMailingListSummaryEntry(
   value: object,
-): value is MailingListInvitation {
+): value is MailingListSummaryEntry {
   if (!("name" in value) || value["name"] === undefined) return false;
+  if (!("displayName" in value) || value["displayName"] === undefined)
+    return false;
   if (!("advertised" in value) || value["advertised"] === undefined)
     return false;
   return true;
 }
 
-export function MailingListInvitationFromJSON(
+export function MailingListSummaryEntryFromJSON(
   json: any,
-): MailingListInvitation {
-  return MailingListInvitationFromJSONTyped(json, false);
+): MailingListSummaryEntry {
+  return MailingListSummaryEntryFromJSONTyped(json, false);
 }
 
-export function MailingListInvitationFromJSONTyped(
+export function MailingListSummaryEntryFromJSONTyped(
   json: any,
   ignoreDiscriminator: boolean,
-): MailingListInvitation {
+): MailingListSummaryEntry {
   if (json == null) {
     return json;
   }
   return {
     name: json["name"],
+    displayName: json["display_name"],
     advertised: json["advertised"],
   };
 }
 
-export function MailingListInvitationToJSON(json: any): MailingListInvitation {
-  return MailingListInvitationToJSONTyped(json, false);
+export function MailingListSummaryEntryToJSON(
+  json: any,
+): MailingListSummaryEntry {
+  return MailingListSummaryEntryToJSONTyped(json, false);
 }
 
-export function MailingListInvitationToJSONTyped(
-  value?: MailingListInvitation | null,
+export function MailingListSummaryEntryToJSONTyped(
+  value?: MailingListSummaryEntry | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -77,6 +88,7 @@ export function MailingListInvitationToJSONTyped(
 
   return {
     name: value["name"],
+    display_name: value["displayName"],
     advertised: value["advertised"],
   };
 }

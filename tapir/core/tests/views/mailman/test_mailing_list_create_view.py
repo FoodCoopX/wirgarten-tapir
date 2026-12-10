@@ -21,6 +21,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
 
         post_data = {
             "name": "test_name",
+            "display_name": "Display name",
             "description": "test_description",
             "advertised": False,
             "moderated": False,
@@ -37,6 +38,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
 
         post_data = {
             "name": "test_name",
+            "display_name": "Display name",
             "description": "test_description",
             "advertised": False,
             "moderated": False,
@@ -54,6 +56,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
 
         post_data = {
             "name": "test_name",
+            "display_name": "Display name",
             "description": "test_description",
             "advertised": False,
             "moderated": False,
@@ -70,6 +73,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
         self.assertEqual(
             {
                 "name": "test_name@example.com",
+                "display_name": "Display name",
                 "nb_recipients": 0,
                 "nb_held_messages": 0,
                 "description": "test_description",
@@ -79,6 +83,26 @@ class TestMailingListCreateView(TapirIntegrationTest):
             response_content,
         )
 
+    def test_post_displayNameIsEmpty_usesListNameAsDisplayName(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        domain = MailmanTestHelper.mock_domain(test=self, mailing_list_datas=[])
+
+        post_data = {
+            "name": "test_name",
+            "display_name": "",
+            "description": "",
+            "advertised": False,
+            "moderated": False,
+        }
+        response = self.client.post(reverse("core:mailing_list_create"), data=post_data)
+
+        self.assertStatusCode(
+            response=response, expected_status_code=status.HTTP_200_OK
+        )
+        self.assertEqual("test_name", domain.lists[0].settings["display_name"])
+        self.assertEqual("[test_name] ", domain.lists[0].settings["subject_prefix"])
+
     def test_post_inputListNameContainsDomain_callsCreateListWithoutDomain(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
@@ -86,6 +110,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
 
         post_data = {
             "name": "prefix",
+            "display_name": "Display name",
             "description": "test_description",
             "advertised": False,
             "moderated": False,
@@ -101,6 +126,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
         self.assertEqual(
             {
                 "name": "prefix@example.com",
+                "display_name": "Display name",
                 "nb_recipients": 0,
                 "nb_held_messages": 0,
                 "description": "test_description",
@@ -117,6 +143,7 @@ class TestMailingListCreateView(TapirIntegrationTest):
 
         post_data = {
             "name": "test_name",
+            "display_name": "Display name",
             "description": "test_description",
             "advertised": False,
             "moderated": True,

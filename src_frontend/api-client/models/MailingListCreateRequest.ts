@@ -26,6 +26,12 @@ export interface MailingListCreateRequest {
   name: string;
   /**
    *
+   * @type {string}
+   * @memberof MailingListCreateRequest
+   */
+  displayName: string;
+  /**
+   *
    * @type {boolean}
    * @memberof MailingListCreateRequest
    */
@@ -51,6 +57,8 @@ export function instanceOfMailingListCreateRequest(
   value: object,
 ): value is MailingListCreateRequest {
   if (!("name" in value) || value["name"] === undefined) return false;
+  if (!("displayName" in value) || value["displayName"] === undefined)
+    return false;
   if (!("advertised" in value) || value["advertised"] === undefined)
     return false;
   if (!("moderated" in value) || value["moderated"] === undefined) return false;
@@ -74,6 +82,7 @@ export function MailingListCreateRequestFromJSONTyped(
   }
   return {
     name: json["name"],
+    displayName: json["display_name"],
     advertised: json["advertised"],
     moderated: json["moderated"],
     description: json["description"],
@@ -96,6 +105,7 @@ export function MailingListCreateRequestToJSONTyped(
 
   return {
     name: value["name"],
+    display_name: value["displayName"],
     advertised: value["advertised"],
     moderated: value["moderated"],
     description: value["description"],

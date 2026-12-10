@@ -156,6 +156,7 @@ class MailingListCreateView(APIView):
         MailingListSettingsUpdater.update_settings(
             mailing_list=created_list,
             advertised=create_serializer.validated_data["advertised"],
+            display_name=create_serializer.validated_data["display_name"],
             description=create_serializer.validated_data["description"],
             moderated=create_serializer.validated_data["moderated"],
         )
@@ -189,6 +190,7 @@ class MailingListEditView(APIView):
         MailingListSettingsUpdater.update_settings(
             mailing_list=mailing_list,
             advertised=serializer.validated_data["advertised"],
+            display_name=serializer.validated_data["display_name"],
             description=serializer.validated_data["description"],
             moderated=serializer.validated_data["moderated"],
         )

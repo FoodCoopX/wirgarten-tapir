@@ -55,18 +55,23 @@ class MailingListSelfService:
             "belongs_to_former_member": belongs_to_former_member,
             "nb_available_lists": len(visible_lists),
             "subscribed_lists": [
-                visible_list.mailing_list.fqdn_listname
+                cls._build_summary_entry(visible_list.mailing_list)
                 for visible_list in visible_lists
                 if visible_list.is_subscribed
             ],
             "invitations": [
-                {
-                    "name": visible_list.mailing_list.fqdn_listname,
-                    "advertised": visible_list.mailing_list.advertised,
-                }
+                cls._build_summary_entry(visible_list.mailing_list)
                 for visible_list in visible_lists
                 if visible_list.is_invited
             ],
+        }
+
+    @staticmethod
+    def _build_summary_entry(mailing_list: MailingList) -> dict:
+        return {
+            "name": mailing_list.fqdn_listname,
+            "display_name": mailing_list.display_name,
+            "advertised": mailing_list.advertised,
         }
 
     @classmethod

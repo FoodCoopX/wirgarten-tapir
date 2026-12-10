@@ -15208,6 +15208,8 @@ components:
       properties:
         name:
           type: string
+        display_name:
+          type: string
         advertised:
           type: boolean
         moderated:
@@ -15217,12 +15219,15 @@ components:
       required:
       - advertised
       - description
+      - display_name
       - moderated
       - name
     MailingListAdmin:
       type: object
       properties:
         name:
+          type: string
+        display_name:
           type: string
         advertised:
           type: boolean
@@ -15237,6 +15242,7 @@ components:
       required:
       - advertised
       - description
+      - display_name
       - moderated
       - name
       - nb_held_messages
@@ -15247,16 +15253,18 @@ components:
         name:
           type: string
           minLength: 1
+        display_name:
+          type: string
         advertised:
           type: boolean
         moderated:
           type: boolean
         description:
           type: string
-          minLength: 1
       required:
       - advertised
       - description
+      - display_name
       - moderated
       - name
     MailingListHeldMessage:
@@ -15294,16 +15302,6 @@ components:
       - sender
       - sender_name
       - subject
-    MailingListInvitation:
-      type: object
-      properties:
-        name:
-          type: string
-        advertised:
-          type: boolean
-      required:
-      - advertised
-      - name
     MailingListModerateHeldMessageRequestRequest:
       type: object
       properties:
@@ -15389,16 +15387,29 @@ components:
         subscribed_lists:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/MailingListSummaryEntry'
         invitations:
           type: array
           items:
-            $ref: '#/components/schemas/MailingListInvitation'
+            $ref: '#/components/schemas/MailingListSummaryEntry'
       required:
       - belongs_to_former_member
       - invitations
       - nb_available_lists
       - subscribed_lists
+    MailingListSummaryEntry:
+      type: object
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+        advertised:
+          type: boolean
+      required:
+      - advertised
+      - display_name
+      - name
     MailingListTemplate:
       type: object
       properties:

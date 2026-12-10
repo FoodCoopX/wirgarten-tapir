@@ -39,6 +39,7 @@ class MailingListGenerator:
                 MailingListSettingsUpdater.update_settings(
                     mailing_list=mailing_list,
                     advertised=advertised,
+                    display_name=list_name.replace("-", " ").capitalize(),
                     description=f"Testliste: {'moderiert' if moderated else 'nicht moderiert'}, "
                     f"{'Selbstanmeldung möglich' if advertised else 'keine Selbstanmeldung'}",
                     moderated=moderated,

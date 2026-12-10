@@ -60,6 +60,7 @@ class TestSubscriptionManagementMailingListDataApiView(TapirIntegrationTest):
                 "available_lists": [
                     {
                         "name": "subscribed@example.com",
+                        "display_name": "Subscribed",
                         "advertised": False,
                         "moderated": False,
                         "description": "Description",

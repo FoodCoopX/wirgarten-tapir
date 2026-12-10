@@ -29,7 +29,9 @@ class TestBuildSummary(TapirUnitTest):
                 MockMailingListData(name="advertised", advertised=True),
                 MockMailingListData(name="hidden"),
                 MockMailingListData(
-                    name="subscribed", confirmed_recipients=[self.ADDRESS]
+                    name="subscribed",
+                    display_name="Subscribed list",
+                    confirmed_recipients=[self.ADDRESS],
                 ),
                 MockMailingListData(
                     name="invited",
@@ -50,8 +52,20 @@ class TestBuildSummary(TapirUnitTest):
             {
                 "belongs_to_former_member": False,
                 "nb_available_lists": 3,
-                "subscribed_lists": ["subscribed@example.com"],
-                "invitations": [{"name": "invited@example.com", "advertised": True}],
+                "subscribed_lists": [
+                    {
+                        "name": "subscribed@example.com",
+                        "display_name": "Subscribed list",
+                        "advertised": False,
+                    }
+                ],
+                "invitations": [
+                    {
+                        "name": "invited@example.com",
+                        "display_name": "Invited",
+                        "advertised": True,
+                    }
+                ],
             },
             result,
         )

@@ -26,6 +26,12 @@ export interface MailingList {
   name: string;
   /**
    *
+   * @type {string}
+   * @memberof MailingList
+   */
+  displayName: string;
+  /**
+   *
    * @type {boolean}
    * @memberof MailingList
    */
@@ -49,6 +55,8 @@ export interface MailingList {
  */
 export function instanceOfMailingList(value: object): value is MailingList {
   if (!("name" in value) || value["name"] === undefined) return false;
+  if (!("displayName" in value) || value["displayName"] === undefined)
+    return false;
   if (!("advertised" in value) || value["advertised"] === undefined)
     return false;
   if (!("moderated" in value) || value["moderated"] === undefined) return false;
@@ -70,6 +78,7 @@ export function MailingListFromJSONTyped(
   }
   return {
     name: json["name"],
+    displayName: json["display_name"],
     advertised: json["advertised"],
     moderated: json["moderated"],
     description: json["description"],
@@ -90,6 +99,7 @@ export function MailingListToJSONTyped(
 
   return {
     name: value["name"],
+    display_name: value["displayName"],
     advertised: value["advertised"],
     moderated: value["moderated"],
     description: value["description"],

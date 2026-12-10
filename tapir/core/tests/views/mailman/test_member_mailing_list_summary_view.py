@@ -50,8 +50,20 @@ class TestMemberMailingListSummaryView(TapirIntegrationTest):
             {
                 "belongs_to_former_member": False,
                 "nb_available_lists": 3,
-                "subscribed_lists": ["subscribed@example.com"],
-                "invitations": [{"name": "invited@example.com", "advertised": False}],
+                "subscribed_lists": [
+                    {
+                        "name": "subscribed@example.com",
+                        "display_name": "Subscribed",
+                        "advertised": False,
+                    }
+                ],
+                "invitations": [
+                    {
+                        "name": "invited@example.com",
+                        "display_name": "Invited",
+                        "advertised": False,
+                    }
+                ],
             },
             response.json(),
         )
