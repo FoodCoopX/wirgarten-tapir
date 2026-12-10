@@ -31,5 +31,10 @@ urlpatterns = [
         views.InvoiceRecreateView.as_view(),
         name="invoice_recreate",
     ),
+    path(
+        "<str:invoice_id>/cancel",
+        views.InvoiceCancelView.as_view(),
+        name="invoice_cancel",
+    ),
     path("<str:invoice_id>", views.InvoiceDeleteView.as_view(), name="invoice_delete"),
 ]

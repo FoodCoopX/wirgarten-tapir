@@ -1,9 +1,8 @@
 import datetime
 import random
 
-from django.utils import timezone
-
 from tapir.payments.models import MemberCredit
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.wirgarten.models import Member
 from tapir.wirgarten.utils import get_today
 
@@ -21,7 +20,7 @@ class MemberCreditGenerator:
             print("No members found, skipping credit generation")
             return
 
-        credits_to_create = []
+        credits_to_create: list[tuple[MemberCredit, bool]] = []
         today = get_today({})
 
         for member in members:
@@ -39,23 +38,22 @@ class MemberCreditGenerator:
                         ]
                     )
                     comment = f"Test-Gutschrift {random.randint(1000, 9999)}"
-                    settled_on = (
-                        timezone.make_aware(
-                            datetime.datetime.combine(today, datetime.time(0, 0))
-                            + datetime.timedelta(days=random.randint(1, 30))
-                        )
-                        if random.random() < 0.25
-                        else None
-                    )
+                    settle = random.random() < 0.25
                     credits_to_create.append(
-                        MemberCredit(
-                            due_date=due_date,
-                            member=member,
-                            amount=amount,
-                            purpose=purpose,
-                            comment=comment,
-                            settled_on=settled_on,
+                        (
+                            MemberCredit(
+                                due_date=due_date,
+                                member=member,
+                                amount=amount,
+                                purpose=purpose,
+                                comment=comment,
+                                settled_on=None,
+                            ),
+                            settle,
                         )
                     )
 
-        MemberCredit.objects.bulk_create(credits_to_create)
+        MemberCredit.objects.bulk_create([credit for credit, _ in credits_to_create])
+        for credit, settle in credits_to_create:
+            if settle:
+                CreditPayoutService.create_payout(credit=credit, cache={})

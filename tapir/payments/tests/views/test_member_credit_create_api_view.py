@@ -47,3 +47,8 @@ class TestMemberCreditListApiView(TapirIntegrationTest):
         )
         self.assertEqual("test purpose", member_credit.purpose)
         self.assertEqual("test comment", member_credit.comment)
+        self.assertEqual("Admin", member_credit.source)
+        self.assertIsNotNone(member_credit.settled_on)
+        self.assertIsNotNone(member_credit.payout_payment)
+        self.assertEqual(Decimal("-127.76"), member_credit.payout_payment.amount)
+        self.assertEqual("Auszahlung", member_credit.payout_payment.type)

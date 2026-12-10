@@ -49,10 +49,13 @@ class TestMemberCreditSettleApiView(TapirIntegrationTest):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertIn("1 gebucht", response.json())
+        self.assertIn("1 ausgezahlt", response.json())
 
         credit.refresh_from_db()
         self.assertIsNotNone(credit.settled_on)
+        self.assertIsNotNone(credit.payout_payment)
+        self.assertEqual(Decimal("-50.00"), credit.payout_payment.amount)
+        self.assertEqual("Auszahlung", credit.payout_payment.type)
 
         log_entries = MemberCreditSettledLogEntry.objects.all()
         self.assertEqual(1, log_entries.count())

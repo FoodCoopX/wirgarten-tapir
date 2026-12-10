@@ -1,4 +1,7 @@
-"""Renders an invoice to a plain PDF."""
+"""Renders an invoice to a plain PDF.
+
+The PDF is produced from the frozen invoice snapshot and the INVOICE/SITE parameters.
+"""
 
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -7,8 +10,8 @@ from django.template.loader import render_to_string
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.generic_exports.services.tapir_url_fetcher import TapirUrlFetcher
+from tapir.invoice.config import INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
 from tapir.invoice.models import Invoice, InvoiceItem
-
 from tapir.wirgarten.models import ExportedFile
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.file_export import export_file
@@ -25,8 +28,13 @@ class InvoicePdfRenderer:
         html = render_to_string(INVOICE_PDF_TEMPLATE_NAME, context)
         document = weasyprint.HTML(string=html, url_fetcher=TapirUrlFetcher()).render()
 
+        document_name = (
+            "Gutschrift"
+            if invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+            else "Rechnung"
+        )
         pdf_file = export_file(
-            filename=f"Rechnung {invoice.number}.pdf",
+            filename=f"{document_name} {invoice.number}.pdf",
             filetype=ExportedFile.FileType.PDF,
             content=document.write_pdf(),
             send_email=False,
@@ -45,9 +53,13 @@ class InvoicePdfRenderer:
         cache: dict,
     ) -> dict:
         items = list(invoice.items.all())
-        item_contexts = [cls._build_item_context(item=item) for item in items]
+        is_credit_note = invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+        item_contexts = [
+            cls._build_item_context(item=item, is_credit_note=is_credit_note)
+            for item in items
+        ]
         tax_groups = cls._build_tax_groups(items=item_contexts)
-        title = cls._build_title(cache=cache)
+        title = cls._build_title(invoice=invoice, cache=cache)
         return {
             "invoice": invoice,
             "items": item_contexts,
@@ -56,7 +68,13 @@ class InvoicePdfRenderer:
             "company": cls._build_company(cache=cache),
             "member": cls._build_member(invoice=invoice),
             "title": title,
+            "is_credit_note": is_credit_note,
+            # The corrected invoice (BT-25), only set on a credit note.
+            "reference_invoice": invoice.references_invoice,
+            # PDF/A requires the info dictionary and the XMP to agree, so the template writes
+            # this into <title> and the XMP into dc:title.
             "pdf_title": f"{title} {invoice.number or ''}".strip(),
+            # Mirror what WeasyPrint puts into the info dictionary, for the same reason.
             "intro_text": cls._build_intro_text(invoice=invoice, cache=cache),
             "footer_text": get_parameter_value(
                 key=ParameterKeys.INVOICE_PDF_FOOTER_TEXT, cache=cache
@@ -64,37 +82,45 @@ class InvoicePdfRenderer:
             "legal_footer_text": get_parameter_value(
                 key=ParameterKeys.INVOICE_PDF_LEGAL_FOOTER_TEXT, cache=cache
             ),
-            "payment_terms": cls._build_payment_terms(cache=cache),
+            "payment_terms": cls._build_payment_terms(invoice=invoice, cache=cache),
         }
 
     @classmethod
-    def _build_title(cls, cache: dict) -> str:
-        return get_parameter_value(key=ParameterKeys.INVOICE_PDF_TITLE, cache=cache)
-
-    @classmethod
-    def _build_payment_terms(cls, cache: dict) -> str:
-        return (
-            get_parameter_value(
-                key=ParameterKeys.INVOICE_PDF_PAYMENT_TERMS_TEXT, cache=cache
-            )
-            or ""
+    def _build_title(cls, invoice: Invoice, cache: dict) -> str:
+        key = (
+            ParameterKeys.INVOICE_PDF_CREDIT_TITLE
+            if invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+            else ParameterKeys.INVOICE_PDF_TITLE
         )
+        return get_parameter_value(key=key, cache=cache)
 
     @classmethod
-    def _build_item_context(cls, item: InvoiceItem) -> dict:
+    def _build_payment_terms(cls, invoice: Invoice, cache: dict) -> str:
+        key = (
+            ParameterKeys.INVOICE_PDF_CREDIT_PAYMENT_TERMS_TEXT
+            if invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+            else ParameterKeys.INVOICE_PDF_PAYMENT_TERMS_TEXT
+        )
+        return get_parameter_value(key=key, cache=cache) or ""
+
+    @classmethod
+    def _build_item_context(cls, item: InvoiceItem, is_credit_note: bool) -> dict:
+        # A credit note is printed as a positive amount (a Kaufpreisminderung), while its stored
+        # positions are negative; the sign flips the snapshot for the document.
+        sign = -1 if is_credit_note else 1
         return {
             "description": item.description,
             "product_name": item.product_name,
             "period_text": item.period_text,
             "kind": item.kind,
             "quantity": item.quantity,
-            "unit_price_net": item.unit_price_net,
+            "unit_price_net": sign * item.unit_price_net,
             "unit_price_gross": (
-                item.unit_price_net * (1 + item.tax_rate / 100)
+                sign * (item.unit_price_net * (1 + item.tax_rate / 100))
             ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP),
             "tax_rate": item.tax_rate,
-            "amount_net": item.amount_net,
-            "amount_gross": item.amount_gross,
+            "amount_net": sign * item.amount_net,
+            "amount_gross": sign * item.amount_gross,
         }
 
     @classmethod
@@ -170,9 +196,30 @@ class InvoicePdfRenderer:
 
     @classmethod
     def _build_intro_text(cls, invoice: Invoice, cache: dict) -> str:
-        """The intro above the items; the tokens are filled from the member."""
+        """The intro above the items; the tokens are filled from the member and the reference."""
+        is_credit_note = invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
         intro_text = (
-            get_parameter_value(key=ParameterKeys.INVOICE_PDF_INTRO_TEXT, cache=cache)
+            get_parameter_value(
+                key=(
+                    ParameterKeys.INVOICE_PDF_CREDIT_INTRO_TEXT
+                    if is_credit_note
+                    else ParameterKeys.INVOICE_PDF_INTRO_TEXT
+                ),
+                cache=cache,
+            )
             or ""
         )
-        return intro_text.replace("{vorname}", invoice.member.first_name or "").strip()
+        reference = invoice.references_invoice
+        replacements = {"{vorname}": invoice.member.first_name or ""}
+        if is_credit_note:
+            replacements["{rechnungsnummer}"] = (
+                reference.number or "" if reference is not None else ""
+            )
+            replacements["{rechnungsdatum}"] = (
+                reference.invoice_date.strftime("%d.%m.%Y")
+                if reference is not None
+                else ""
+            )
+        for token, value in replacements.items():
+            intro_text = intro_text.replace(token, value)
+        return intro_text.strip()

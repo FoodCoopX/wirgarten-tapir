@@ -12,25 +12,42 @@ import zipfile
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
 from django.views.generic import TemplateView, View
-from drf_spectacular.utils import extend_schema
-from rest_framework import permissions
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.invoice.models import Invoice, InvoiceDeletedLogEntry
-from tapir.invoice.serializers import InvoiceSerializer
+from tapir.invoice.models import Invoice
+from tapir.invoice.serializers import (
+    InvoiceCancelRequestSerializer,
+    InvoiceSerializer,
+)
+from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
+from tapir.invoice.services.invoice_cancellation_service import (
+    InvoiceCancellationService,
+)
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
 from tapir.wirgarten.constants import Permission
 
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 PDF_CONTENT_TYPE = "application/pdf"
+
+TRUE_REQUEST_VALUES = {"1", "true", "yes", "y"}
+
+
+def get_boolean_request_value(request, key: str) -> bool:
+    value = request.data.get(key)
+    if value is None:
+        value = request.query_params.get(key)
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in TRUE_REQUEST_VALUES
 
 
 class InvoiceFeatureFlagMixin:
@@ -120,22 +137,54 @@ class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):
 class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(responses={204: None})
+    @extend_schema(
+        responses={
+            204: None,
+            409: OpenApiResponse(
+                description="The document is sent or has a credit note; cancel it instead."
+            ),
+        }
+    )
     def delete(self, request, invoice_id):
         if not request.user.has_perm(Permission.Payments.MANAGE):
             raise PermissionDenied
 
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        with transaction.atomic():
-            InvoiceDeletedLogEntry().populate(
-                model=invoice, user=invoice.member, actor=request.user
-            ).save()
-            invoice.delete()
+        block_reason = InvoiceCancellationService.get_deletion_block_reason(invoice)
+        if block_reason is not None:
+            return Response({"code": block_reason}, status=status.HTTP_409_CONFLICT)
+
+        InvoiceDeletionService.delete_invoice(invoice=invoice, actor=request.user)
         return Response(status=204)
 
     def post(self, request, invoice_id):
         """The server rendered admin table posts a form, the frontend uses DELETE."""
         return self.delete(request, invoice_id)
+
+
+class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
+    """Cancels a document, optionally with the credit note that corrects it."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        request=InvoiceCancelRequestSerializer,
+        responses={200: InvoiceSerializer},
+    )
+    def post(self, request, invoice_id):
+        if not request.user.has_perm(Permission.Payments.MANAGE):
+            raise PermissionDenied
+
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        InvoiceCancellationService.cancel(
+            invoice=invoice,
+            create_credit_note=get_boolean_request_value(
+                request=request, key="create_credit_note"
+            ),
+            cache=self.cache,
+            actor=request.user,
+        )
+        return Response(InvoiceSerializer(invoice).data)
 
 
 class InvoiceMonthZipView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View):

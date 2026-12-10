@@ -8,6 +8,7 @@ from tapir.payments.tests.factories import MemberCreditFactory
 from tapir.utils.tests_utils import mock_parameter_value
 from tapir.wirgarten.constants import WEEKLY
 from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.models import Payment
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     ProductFactory,
@@ -49,6 +50,9 @@ class TestJokerCreditCreator(TapirIntegrationTest):
             reference_date=datetime.date.today(), cache={}
         )
 
+        self.assertEqual(0, MemberCredit.objects.count())
+        self.assertEqual(0, Payment.objects.count())
+
     def test_createCreditsForJokers_jokerHasNoCreditAndCantBeCancelled_createsCredit(
         self,
     ):
@@ -77,6 +81,12 @@ class TestJokerCreditCreator(TapirIntegrationTest):
             credit.comment,
         )
         self.assertEqual("Joker", credit.source)
+        self.assertIsNotNone(credit.settled_on)
+        self.assertEqual(1, Payment.objects.count())
+        payout = Payment.objects.get()
+        self.assertEqual(Decimal("-4.53"), payout.amount)
+        self.assertEqual("Auszahlung", payout.type)
+        self.assertEqual(credit.due_date, payout.due_date)
 
     def test_createCreditsForJokers_jokerAlreadyHasCredit_dontCreateCredit(
         self,

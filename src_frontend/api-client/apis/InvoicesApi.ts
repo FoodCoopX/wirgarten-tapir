@@ -12,9 +12,17 @@
  * Do not edit the class manually.
  */
 
-import type { Invoice } from "../models/index";
-import { InvoiceFromJSON } from "../models/index";
+import type { Invoice, InvoiceCancelRequestRequest } from "../models/index";
+import {
+  InvoiceCancelRequestRequestToJSON,
+  InvoiceFromJSON,
+} from "../models/index";
 import * as runtime from "../runtime";
+
+export interface InvoicesCancelCreateRequest {
+  invoiceId: string;
+  invoiceCancelRequestRequest?: InvoiceCancelRequestRequest;
+}
 
 export interface InvoicesCreateRequest {
   invoiceId: string;
@@ -32,6 +40,75 @@ export interface InvoicesRecreateCreateRequest {
  *
  */
 export class InvoicesApi extends runtime.BaseAPI {
+  /**
+   * Cancels a document, optionally with the credit note that corrects it.
+   */
+  async invoicesCancelCreateRaw(
+    requestParameters: InvoicesCancelCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<Invoice>> {
+    if (requestParameters["invoiceId"] == null) {
+      throw new runtime.RequiredError(
+        "invoiceId",
+        'Required parameter "invoiceId" was null or undefined when calling invoicesCancelCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/{invoice_id}/cancel`.replace(
+          `{${"invoice_id"}}`,
+          encodeURIComponent(String(requestParameters["invoiceId"])),
+        ),
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: InvoiceCancelRequestRequestToJSON(
+          requestParameters["invoiceCancelRequestRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * Cancels a document, optionally with the credit note that corrects it.
+   */
+  async invoicesCancelCreate(
+    requestParameters: InvoicesCancelCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<Invoice> {
+    const response = await this.invoicesCancelCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
   /**
    * The server rendered admin table posts a form, the frontend uses DELETE.
    */

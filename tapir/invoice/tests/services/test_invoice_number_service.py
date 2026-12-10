@@ -1,6 +1,7 @@
 import datetime
 
 from tapir.core.exceptions import TapirImproperlyConfigured
+from tapir.invoice.config import INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
 from tapir.invoice.models import InvoiceNumberSequence
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -129,6 +130,48 @@ class TestInvoiceNumberService(TapirIntegrationTest):
             InvoiceNumberService.get_next_number(
                 document_date=datetime.date(2026, 1, 1), cache={}
             )
+
+    def test_getNextNumber_creditNote_usesItsOwnPatternAndSequence(self):
+        result = InvoiceNumberService.get_next_number(
+            document_date=datetime.date(2026, 1, 1),
+            cache={},
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+        )
+
+        self.assertEqual("GU-2026-01-0001", result)
+        self.assertEqual(
+            1,
+            InvoiceNumberSequence.objects.filter(
+                year=2026, document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+            ).count(),
+        )
+
+    def test_getNextNumber_invoiceAndCreditNote_doNotShareTheCounter(self):
+        InvoiceNumberService.get_next_number(
+            document_date=datetime.date(2026, 1, 1), cache={}
+        )
+
+        result = InvoiceNumberService.get_next_number(
+            document_date=datetime.date(2026, 1, 1),
+            cache={},
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+        )
+
+        self.assertEqual("GU-2026-01-0001", result)
+
+    def test_getNextNumber_creditNoteUsesItsOwnPattern(self):
+        self._set_parameter(
+            ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
+            "GS-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
+        )
+
+        result = InvoiceNumberService.get_next_number(
+            document_date=datetime.date(2026, 1, 1),
+            cache={},
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+        )
+
+        self.assertEqual("GS-2026-01-0001", result)
 
     def test_buildFormattedNumber_rendersAllTokensAndPadsTheCounter(self):
         result = InvoiceNumberService.build_formatted_number(
