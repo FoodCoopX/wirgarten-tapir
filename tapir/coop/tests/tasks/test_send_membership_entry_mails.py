@@ -9,7 +9,10 @@ from tapir.mail.triggers.transactional_trigger import (
 
 from tapir.associations.mail_tokens import ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN
 from tapir.associations.models import AssociationDepositTransaction
-from tapir.associations.tests.factories import AssociationMembershipFactory
+from tapir.associations.tests.factories import (
+    AssociationMembershipFactory,
+    AssociationMembershipTypePriceFactory,
+)
 from tapir.coop.tasks import send_membership_entry_mails
 from tapir.core.config import (
     LEGAL_STATUS_COOPERATIVE,
@@ -172,6 +175,11 @@ class TestSendMembershipEntryMail(TapirIntegrationTest):
             amount=Decimal("200.00"),
             valid_at=membership.start_date,
         )
+        AssociationMembershipTypePriceFactory.create(
+            type=membership.type,
+            valid_from=datetime.date(year=2009, month=1, day=1),
+            price=Decimal("12.50"),
+        )
 
         send_membership_entry_mails()
 
@@ -188,6 +196,7 @@ class TestSendMembershipEntryMail(TapirIntegrationTest):
         self.assertEqual(
             "200,00", trigger_data.token_data[ASSOCIATION_DEPOSIT_AGREED_AMOUNT_TOKEN]
         )
+        self.assertEqual("12,50", trigger_data.token_data["membership_monthly_price"])
         member.refresh_from_db()
         self.assertTrue(member.has_received_membership_started_mail)
 
