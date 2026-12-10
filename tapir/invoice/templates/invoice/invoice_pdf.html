@@ -136,10 +136,26 @@
       table.page-footer td.right { text-align: right; }
       table.page-footer .name { font-weight: bold; }
 
+      /* An invoice that is still to come (not stored yet) is marked on every page. */
+      .preview-watermark {
+        position: fixed;
+        top: 38%;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 70pt;
+        font-weight: bold;
+        letter-spacing: 0.15em;
+        color: rgba(190, 0, 0, 0.3);
+        transform: rotate(-28deg);
+      }
+
 
     </style>
   </head>
   <body>
+
+    {% if is_preview %}<div class="preview-watermark">VORSCHAU</div>{% endif %}
 
     <table class="page-footer" role="presentation">
       <tr>

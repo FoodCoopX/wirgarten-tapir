@@ -639,14 +639,22 @@ class InvoiceBuilder:
         purpose: str,
         period: InvoicePeriod,
         cache: dict,
+        payments: Iterable[Payment] | None = None,
         only_uninvoiced: bool = False,
     ) -> list[InvoiceItem]:
-        """The positions of the payments that belong on this invoice period."""
+        """The positions of the payments that belong on this invoice period.
+
+        Without ``payments`` they are read from the database. A caller that already has them passes
+        them in: the invoice preview uses the payments ``MonthPaymentBuilder`` estimates for future
+        months, which are not stored in the database. ``only_uninvoiced`` skips payments that an
+        existing invoice already bills, so overlapping invoice periods cannot bill a payment twice.
+        """
         payments_result = cls.get_payments_for_period(
             member=member,
             purpose=purpose,
             period=period,
             cache=cache,
+            payments=payments,
             only_uninvoiced=only_uninvoiced,
         )
         return [
@@ -665,20 +673,51 @@ class InvoiceBuilder:
         purpose: str,
         period: InvoicePeriod,
         cache: dict,
+        payments: Iterable[Payment] | None = None,
         only_uninvoiced: bool = False,
     ) -> list[Payment]:
-        """The payments whose anchor date lies in the period, split by purpose."""
-        queryset = Payment.objects.filter(
-            cls._build_anchor_filter(range_start=period.start, range_end=period.end),
-            mandate_ref__member=member,
-        )
-        if only_uninvoiced:
-            queryset = queryset.exclude(invoice_items__isnull=False)
-        payments = list(
-            queryset.select_related("pickup_location").order_by(
-                "subscription_payment_range_start", "due_date", "type", "id"
+        """The payments whose anchor date lies in the period, split by purpose.
+
+        ``only_uninvoiced`` leaves out payments that an invoice item already bills. For an explicit
+        ``payments`` list that contains unsaved estimates the filter uses the invoice-items of the
+        real payments that share the same mandate reference and type as each estimate.
+        """
+        if payments is None:
+            queryset = Payment.objects.filter(
+                cls._build_anchor_filter(
+                    range_start=period.start, range_end=period.end
+                ),
+                mandate_ref__member=member,
             )
-        )
+            if only_uninvoiced:
+                queryset = queryset.exclude(invoice_items__isnull=False)
+            payments = list(
+                queryset.select_related("pickup_location").order_by(
+                    "subscription_payment_range_start", "due_date", "type", "id"
+                )
+            )
+        else:
+            payments = [
+                payment
+                for payment in payments
+                if payment.mandate_ref.member_id == member.id
+                and period.start
+                <= cls.get_payment_anchor_date(payment=payment)
+                <= period.end
+            ]
+            if only_uninvoiced:
+                already_invoiced = set(
+                    InvoiceItem.objects.filter(
+                        invoice__member=member,
+                        invoice__period_start__gte=period.start,
+                        payment__isnull=False,
+                    ).values_list("payment__mandate_ref_id", "payment__type")
+                )
+                payments = [
+                    payment
+                    for payment in payments
+                    if (payment.mandate_ref_id, payment.type) not in already_invoiced
+                ]
         # Payouts are the refund side of a credit, documented by the credit note.
         payments = [
             payment
@@ -704,6 +743,34 @@ class InvoiceBuilder:
         ):
             excluded.add(PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP)
         return [payment for payment in payments if payment.type not in excluded]
+
+    @classmethod
+    def get_payment_anchor_date(cls, payment: Payment) -> datetime.date:
+        """The date that assigns a payment to an invoice period."""
+        return payment.subscription_payment_range_start or payment.due_date
+
+    @classmethod
+    def build_preview_items(
+        cls,
+        member: Member,
+        purpose: str,
+        period: InvoicePeriod,
+        cache: dict,
+        payments: Iterable[Payment],
+    ) -> list[InvoiceItem]:
+        """The positions an invoice of this period would have, from payments that may be unsaved."""
+        if purpose == INVOICE_PURPOSE_CREDITS:
+            return cls._build_items_for_credits(
+                member=member, period=period, cache=cache
+            )
+        return cls.build_items_for_payments(
+            member=member,
+            purpose=purpose,
+            period=period,
+            cache=cache,
+            payments=payments,
+            only_uninvoiced=True,
+        )
 
     @classmethod
     def _build_item_for_payment(
