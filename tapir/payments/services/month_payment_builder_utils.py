@@ -261,7 +261,7 @@ class MonthPaymentBuilderUtils:
             due_date=payments_due_date,
             amount=new_payment_amount,
             mandate_ref=mandate_ref,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             type=payment_type,
             subscription_payment_range_start=subscription_payment_range_start,
             subscription_payment_range_end=subscription_payment_range_end,

@@ -332,7 +332,7 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
         PaymentFactory.create(
             mandate_ref=mandate_ref,
             amount=12.5,
-            status="PAID",
+            status="EXPORTED",
             due_date=datetime.date(year=2020, month=10, day=6),
             subscription_payment_range_start=datetime.date(year=2020, month=10, day=1),
             subscription_payment_range_end=datetime.date(year=2020, month=10, day=31),
@@ -342,7 +342,7 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
         PaymentFactory.create(
             mandate_ref=mandate_ref,
             amount=30,
-            status="DUE",
+            status="OPEN",
             due_date=datetime.date(year=2021, month=1, day=6),
             subscription_payment_range_start=datetime.date(year=2021, month=1, day=1),
             subscription_payment_range_end=datetime.date(year=2021, month=3, day=31),
@@ -604,7 +604,7 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
         )
         PaymentFactory.create(
             mandate_ref__member=member,
-            status="DUE",
+            status="OPEN",
             due_date=datetime.date(year=2020, month=2, day=15),
             amount=15,
         )
@@ -684,7 +684,7 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
         )
         PaymentFactory.create(
             mandate_ref__member=member,
-            status="DUE",
+            status="OPEN",
             due_date=datetime.date(year=2020, month=10, day=15),
             amount=50,
             type="Genossenschaftsanteile",
@@ -728,7 +728,7 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
         for instalment_number in [1, 2, 3]:
             PaymentFactory.create(
                 mandate_ref__member=member,
-                status="DUE",
+                status="OPEN",
                 due_date=datetime.date(year=2020, month=7 + instalment_number, day=15),
                 amount=20,
                 type="Genossenschaftsanteile",
@@ -1001,7 +1001,7 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
                 mandate_ref=mandate_ref,
                 due_date=due_date,
                 type=payment_type,
-                status=Payment.PaymentStatus.DUE,
+                status=Payment.PaymentStatus.OPEN,
                 transaction=None,
             )
         return mandate_ref.member

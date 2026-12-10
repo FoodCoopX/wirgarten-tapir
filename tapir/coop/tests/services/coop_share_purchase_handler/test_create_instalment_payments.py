@@ -58,7 +58,7 @@ class TestCreateInstalmentPayments(TapirIntegrationTest):
             self.assertEqual(Decimal(20), payment.amount)
             self.assertEqual(transaction, payment.coop_share_transaction)
             self.assertEqual(transaction.mandate_ref, payment.mandate_ref)
-            self.assertEqual(Payment.PaymentStatus.DUE, payment.status)
+            self.assertEqual(Payment.PaymentStatus.OPEN, payment.status)
             self.assertEqual(PAYMENT_TYPE_COOP_SHARES, payment.type)
         mock_get_first_due_date_on_or_after.assert_called_once_with(
             earliest_date=transaction.valid_at, cache=cache

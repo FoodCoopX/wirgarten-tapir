@@ -76,7 +76,7 @@ class TestCancelCoopMembership(TapirIntegrationTest):
             mandate_ref__member=member,
             coop_share_transaction=cancelled_transaction,
             transaction=None,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
         )
         transaction_of_other_member = CoopShareTransactionFactory.create(
             valid_at=datetime.datetime(year=2024, month=9, day=28),
@@ -85,7 +85,7 @@ class TestCancelCoopMembership(TapirIntegrationTest):
             mandate_ref__member=transaction_of_other_member.member,
             coop_share_transaction=transaction_of_other_member,
             transaction=None,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
         )
 
         CoopMembershipCancellationManager.cancel_coop_membership(member)
@@ -106,11 +106,11 @@ class TestCancelCoopMembership(TapirIntegrationTest):
         exported_payment = PaymentFactory.create(
             mandate_ref__member=member,
             coop_share_transaction=cancelled_transaction,
-            status=Payment.PaymentStatus.PAID,
+            status=Payment.PaymentStatus.EXPORTED,
         )
 
         CoopMembershipCancellationManager.cancel_coop_membership(member)
 
         exported_payment.refresh_from_db()
         self.assertIsNone(exported_payment.coop_share_transaction)
-        self.assertEqual(Payment.PaymentStatus.PAID, exported_payment.status)
+        self.assertEqual(Payment.PaymentStatus.EXPORTED, exported_payment.status)
