@@ -62,3 +62,10 @@ class TestInvoiceFeatureFlag(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 404)
+
+    def test_reissue_featureFlagOff_returns404(self):
+        response = self.client.post(
+            reverse("invoice:invoice_reissue", args=[self.invoice.id])
+        )
+
+        self.assertStatusCode(response, 404)

@@ -5261,12 +5261,13 @@ paths:
         '204':
           description: No response body
         '409':
-          description: The document is sent or has a credit note; cancel it instead.
+          description: The document is sent, has a credit note, is a cancellation
+            credit note or contains exported payments; cancel it instead.
   /invoices/{invoice_id}/cancel:
     post:
       operationId: invoices_cancel_create
-      description: Cancels a document, optionally with the credit note that corrects
-        it.
+      description: Cancels a regular invoice, optionally with the credit note that
+        corrects it.
       parameters:
       - in: path
         name: invoice_id
@@ -5297,6 +5298,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Invoice'
           description: ''
+        '409':
+          description: The document is a credit note, already cancelled or already
+            has a credit note.
   /invoices/{invoice_id}/recreate:
     post:
       operationId: invoices_recreate_create
@@ -5321,6 +5325,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/Invoice'
           description: ''
+  /invoices/{invoice_id}/reissue:
+    post:
+      operationId: invoices_reissue_create
+      description: 'Admin "stornieren und neu erzeugen": rebuild the selected document.'
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceReissueResponse'
+          description: ''
+        '409':
+          description: The document cannot be reissued; the code names the reason.
   /invoices/{invoice_id}/send:
     post:
       operationId: invoices_send_create
@@ -15081,6 +15121,17 @@ components:
         * `Z` - Nullsatz
         * `E` - Steuerfrei
         * `O` - Nicht steuerbar
+    InvoiceReissueResponse:
+      type: object
+      properties:
+        cancelled:
+          allOf:
+          - $ref: '#/components/schemas/Invoice'
+          nullable: true
+        replacement:
+          $ref: '#/components/schemas/Invoice'
+      required:
+      - replacement
     InvoiceStatusEnum:
       enum:
       - draft

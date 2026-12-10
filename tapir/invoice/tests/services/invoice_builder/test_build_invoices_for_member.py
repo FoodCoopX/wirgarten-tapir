@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from tapir.core.exceptions import TapirImproperlyConfigured
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP,
     INVOICE_ITEM_KIND_COOP_SHARES,
@@ -14,10 +15,11 @@ from tapir.invoice.config import (
     INVOICE_PURPOSE_COOP_SHARES,
     INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
     INVOICE_STATUS_DRAFT,
 )
-from tapir.invoice.models import Invoice, InvoiceNumberSequence
+from tapir.invoice.models import Invoice, InvoiceItem, InvoiceNumberSequence
 from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoicePeriod
 from tapir.payments.config import (
     CREDIT_SOURCE_ADMIN,
@@ -969,3 +971,91 @@ class TestInvoiceBuilder(TapirIntegrationTest):
         self.assertEqual(Decimal("107.00"), item.amount_gross)
         self.assertEqual(Decimal("100.00"), item.amount_net)
         self.assertEqual("Ernteanteile, 01.01.2026 – 31.01.2026", item.description)
+
+    # --- existing documents and reissue support ---
+
+    def _create_invoice(
+        self, member, number, status, purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS
+    ):
+        return Invoice.objects.create(
+            member=member,
+            purpose=purpose,
+            period_start=day(1),
+            period_end=day(1, 31),
+            invoice_date=day(1),
+            number=number,
+            status=status,
+        )
+
+    def test_getExistingDocument_activeAndCancelled_returnsActive(self):
+        member = MemberFactory.create()
+        self._create_invoice(member, "RE-CANCELLED", INVOICE_STATUS_CANCELLED)
+        active = self._create_invoice(member, "RE-ACTIVE", INVOICE_STATUS_CREATED)
+
+        result = InvoiceBuilder._get_existing_document(
+            member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            period_start=day(1),
+            document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
+            references_invoice=None,
+        )
+
+        self.assertEqual(active, result)
+
+    def test_getExistingDocument_onlyCancelled_returnsCancelled(self):
+        member = MemberFactory.create()
+        cancelled = self._create_invoice(
+            member, "RE-CANCELLED", INVOICE_STATUS_CANCELLED
+        )
+
+        result = InvoiceBuilder._get_existing_document(
+            member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            period_start=day(1),
+            document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
+            references_invoice=None,
+        )
+
+        self.assertEqual(cancelled, result)
+
+    def test_buildInvoice_dueDateOverride_usesGivenDate(self):
+        member = MemberFactory.create()
+        item = InvoiceItem(
+            product_name="test",
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("10.00"),
+            tax_rate=Decimal("0.00"),
+            amount_net=Decimal("10.00"),
+            amount_gross=Decimal("10.00"),
+        )
+        invoice = InvoiceBuilder.build_invoice(
+            member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            period=InvoicePeriod(start=day(1), end=day(1, 31)),
+            invoice_date=day(2),
+            due_date=day(2, 15),
+            cache={},
+            items=[item],
+        )
+
+        self.assertIsNotNone(invoice)
+        self.assertEqual(day(2, 15), invoice.due_date)
+
+    def test_buildInvoicesForMember_cancelledInvoiceExists_createsNoReplacement(
+        self,
+    ):
+        member = MemberFactory.create()
+        product_type = self.create_product_type()
+        create_payment(member, product_type.name, "107.00", day(1), day(1, 31))
+        invoice = self.build_for_member(member, day(1), day(1, 31))[0]
+        invoice.status = INVOICE_STATUS_CANCELLED
+        invoice.save(update_fields=["status"])
+
+        created = self.build_for_member(member, day(1), day(1, 31))
+
+        self.assertEqual([], created)
+        self.assertEqual(1, Invoice.objects.filter(member=member).count())
+        self.assertEqual(
+            INVOICE_STATUS_CANCELLED,
+            Invoice.objects.get(member=member).status,
+        )

@@ -6,6 +6,7 @@ from tapir.log.models import ModelLogEntry
 from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
     INVOICE_DOCUMENT_TYPE_INVOICE,
+    INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_DRAFT,
     INVOICE_TAX_CATEGORY_STANDARD,
     INVOICE_TAX_CATEGORY_ZERO_RATED,
@@ -83,11 +84,12 @@ class Invoice(TapirModel):
 
     class Meta:
         constraints = [
-            # Regular invoices stay unique per member, period and purpose; a credit note is
-            # grouped by the invoice it corrects, or once per period when it has no reference.
+            # Only active regular invoices are unique per member, period and purpose. A cancelled
+            # invoice and its replacement may coexist; the replacement is the only active one.
             models.UniqueConstraint(
                 fields=["member", "period_start", "purpose"],
-                condition=Q(document_type=INVOICE_DOCUMENT_TYPE_INVOICE),
+                condition=Q(document_type=INVOICE_DOCUMENT_TYPE_INVOICE)
+                & ~Q(status=INVOICE_STATUS_CANCELLED),
                 name="unique_invoice_member_period_start_purpose",
             ),
             models.UniqueConstraint(
