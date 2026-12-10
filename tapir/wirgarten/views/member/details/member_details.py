@@ -230,7 +230,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
         )
 
-        invoice_enabled = get_parameter_value(
+        invoice_enabled = settings.INVOICE_MODULE_ENABLED and get_parameter_value(
             key=ParameterKeys.INVOICE_ENABLED, cache=cache
         )
         members_can_see_own_payments = get_parameter_value(

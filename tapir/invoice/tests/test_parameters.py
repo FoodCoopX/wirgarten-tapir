@@ -14,6 +14,7 @@ class TestInvoiceParameters(TapirIntegrationTest):
     def test_importDefinitions_createsAllInvoiceParametersInTheInvoiceCategory(self):
         expected_keys = [
             ParameterKeys.INVOICE_ENABLED,
+            ParameterKeys.INVOICE_RECONCILIATION_ENABLED,
             ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
             ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PATTERN,
             ParameterKeys.INVOICE_NUMBER_PATTERN,
@@ -52,6 +53,23 @@ class TestInvoiceParameters(TapirIntegrationTest):
 
         self.assertFalse(
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
+        )
+
+    def test_reconciliationEnabled_isOnInTests_andCanBeTurnedOff(self):
+        # The parameter's own initial value stays False (see parameter_definitions_invoice); the
+        # test base turns it on so the admin page and its sidebar entry are exercised by default.
+        self.assertTrue(
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache={}
+            )
+        )
+
+        self._set_parameter(ParameterKeys.INVOICE_RECONCILIATION_ENABLED, False)
+
+        self.assertFalse(
+            get_parameter_value(
+                key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache={}
+            )
         )
 
     def test_validateRenderedPdf_isOnInTests_andCanBeTurnedOff(self):

@@ -184,7 +184,8 @@ def _add_payments_links(group, request, cache: dict):
     group.add_link(
         display_name=(
             _("Lastschriften & Überweisungen")
-            if get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
+            if settings.INVOICE_MODULE_ENABLED
+            and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
             else _("Lastschriften")
         ),
         material_icon="euro",
@@ -199,10 +200,18 @@ def _add_payments_links(group, request, cache: dict):
         key=ParameterKeys.INVOICE_ENABLED, cache=cache
     ):
         group.add_link(
-            display_name=_("Rechnungen"),
+            display_name=_("Rechnungen & Gutschriften"),
             material_icon="receipt_long",
             url=reverse_lazy("invoice:invoice_admin_list"),
         )
+        if get_parameter_value(
+            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
+        ):
+            group.add_link(
+                display_name=_("Zahlungskontrolle"),
+                material_icon="balance",
+                url=reverse_lazy("invoice:invoice_reconciliation"),
+            )
 
 
 def _add_export_links(group, request):

@@ -1,113 +1,259 @@
-{% extends "core/base.html" %}
+{% extends 'wirgarten/generic/filter-list.html' %}
 {% load i18n %}
+{% load wirgarten %}
 {% load invoice %}
-{% block title %}{% translate "Rechnungen" %} - {{ block.super }}{% endblock title %}
-{% block content %}
-  <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <h4 class="mb-0">{% translate "Zahlungen / Rechnungen" %}</h4>
-      <div>
-        <a class="btn btn-sm btn-outline-secondary"
-           href="{% url 'invoice:invoice_export_csv' %}?month_filter={{ month_filter }}&year_filter={{ year_filter }}">{% translate "CSV" %}</a>
-        <a class="btn btn-sm btn-outline-secondary"
-           href="{% url 'invoice:invoice_month_zip' %}?month_filter={{ month_filter }}&year_filter={{ year_filter }}">{% translate "Alle als ZIP" %}</a>
-      </div>
+{% block title %}{% translate "Rechnungen & Gutschriften" %} - {{ block.super }}{% endblock title %}
+{% block card_header %}
+  <h4 class="mb-0">
+    {% blocktranslate with count=invoice_count invoices=invoice_total_sum|floatformat:2 credits=credit_note_total_sum|floatformat:2 %}{{ count }} Rechnungen & Gutschriften · Rechnungen: {{ invoices }} € · Gutschriften: {{ credits }} €{% endblocktranslate %}
+  </h4>
+  <span style="display: flex; flex-direction: row; align-items: center;">
+    <div class="form-check form-switch mx-2"
+         data-bs-toggle="tooltip"
+         title="{% translate 'Spalte E-Mail-Adresse einblenden' %}">
+      <input class="form-check-input"
+             type="checkbox"
+             id="show_email"
+             onchange="toggleEmailColumn(this.checked)">
+      <label class="form-check-label" for="show_email">{% translate "E-Mail-Adresse" %}</label>
     </div>
-    <div class="card-body">
-      <form method="get" class="row g-2 mb-3">
-        <div class="col-auto">
-          <label class="form-label" for="month_filter">{% translate "Monat" %}</label>
-          <select name="month_filter" id="month_filter" class="form-select">
-            <option value="">–</option>
-            {% for value, label in month_options %}
-              <option value="{{ value }}" {% if value == month_filter %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-auto">
-          <label class="form-label" for="year_filter">{% translate "Jahr" %}</label>
-          <select name="year_filter" id="year_filter" class="form-select">
-            <option value="">–</option>
-            {% for year in year_options %}
-              <option value="{{ year }}" {% if year|stringformat:"s" == year_filter %}selected{% endif %}>{{ year }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-auto align-self-end">
-          <button type="submit" class="btn btn-primary">{% translate "Filtern" %}</button>
-        </div>
-      </form>
+    <div style="width: 1em"></div>
+    {% include 'wirgarten/generic/action-button.html' with id='invoice_send_button' onclick='handleSendSelected()' title='Ausgewählte Rechnungen per E-Mail senden' icon='send' disabled=True %}
+    {% include 'wirgarten/generic/action-button.html' with id='invoice_recreate_button' onclick='handleRecreateSelected()' title='Ausgewählte Rechnungen neu erstellen' icon='refresh' disabled=True %}
+    {% include 'wirgarten/generic/action-button.html' with id='invoice_cancel_button' onclick='handleCancelSelected()' title='Ausgewählte Rechnungen stornieren' icon='cancel' type='warning' disabled=True %}
+    {% include 'wirgarten/generic/action-button.html' with id='invoice_delete_button' onclick='handleDeleteSelected()' title='Ausgewählte Rechnungen löschen' icon='delete' type='danger' disabled=True %}
+    <div style="width: 1em"></div>
+    <a class="btn btn-outline-success d-flex mx-1"
+       href="{% url 'invoice:invoice_month_zip' %}?{{ filter_query }}"
+       data-bs-toggle="tooltip"
+       title="{% translate 'Gefilterte Liste als ZIP herunterladen' %}"><span class="material-icons">folder_zip</span></a>
+    <a class="btn btn-outline-success d-flex mx-1"
+       href="{% url 'invoice:invoice_export_csv' %}?{{ filter_query }}"
+       data-bs-toggle="tooltip"
+       title="{% translate 'Gefilterte Liste als CSV exportieren' %}"><span class="material-icons">download</span></a>
+  </span>
+{% endblock %}
+{% block table_head %}
+  <tr>
+    <th scope="col" style="width: 2em">
+      <input type="checkbox"
+             id="select_all"
+             aria-label="{% translate 'Alle auswählen' %}"
+             onchange="handleSelectAll(this.checked)"
+             data-bs-toggle="tooltip"
+             title="{% translate 'Alle auswählen' %}">
+    </th>
+    <th scope="col" class="sort-header" data-sort="number">#</th>
+    <th scope="col" class="sort-header" data-sort="member__last_name">{% translate "Mitglied" %}</th>
+    <th scope="col" class="sort-header email-column" data-sort="member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
+    <th scope="col" class="sort-header" data-sort="invoice_date" style="text-align: center">{% translate "Rechnungsdatum" %}</th>
+    <th scope="col" class="sort-header" data-sort="sent_at" style="text-align: center">{% translate "Versendet am" %}</th>
+    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
+    <th scope="col" class="sort-header" data-sort="period_start" style="text-align: center">{% translate "Leistungszeitraum" %}</th>
+    <th scope="col" class="sort-header" data-sort="item_count" style="text-align: center">{% translate "Positionen" %}</th>
+    <th scope="col" class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Rechnungsbetrag" %}</th>
+    <th scope="col" class="sort-header" data-sort="credit_note_total" style="text-align: right">{% translate "Gutschriftsbetrag" %}</th>
+    <th scope="col">{% translate "Verträge" %}</th>
+  </tr>
+{% endblock %}
+{% block table_body %}
+  {% for row in invoice_rows %}
+    {% with has_credit_note=row.invoice.credit_notes.exists %}
+      <tr id="invoice-{{ row.invoice.id }}">
+        <td>
+          <input type="checkbox"
+                 class="invoice-checkbox"
+                 aria-label="{% translate 'Rechnung auswählen' %}"
+                 value="{{ row.invoice.id }}"
+                 data-mail-sendable="{{ row.invoice|invoice_mailable|yesno:'1,0' }}"
+                 data-deletable="{% if row.invoice.status == 'sent' or row.invoice.status == 'cancelled' or has_credit_note %}false{% else %}true{% endif %}"
+                 data-has-credit-note="{% if has_credit_note %}true{% else %}false{% endif %}"
+                 onchange="handleSelectionChanged()">
+        </td>
+        <td>{{ row.invoice.number|default_if_none:"–" }}</td>
+        <td>{{ row.invoice.member.get_display_name }}</td>
+        <td class="email-column" style="display: none">{{ row.invoice.member.email }}</td>
+        <td style="text-align: center">{{ row.invoice.invoice_date|format_date }}</td>
+        <td style="text-align: center">
+          {% if row.invoice.sent_at %}
+            {{ row.invoice.sent_at|format_date }}
+          {% else %}
+            {% translate "nicht versendet" %}
+          {% endif %}
+        </td>
+        <td style="text-align: center">{{ row.invoice.get_status_display }}</td>
+        <td style="text-align: center">{{ row.invoice.period_start|format_date }} - {{ row.invoice.period_end|format_date }}</td>
+        <td>
+          {% for item in row.items %}
+            <div>{{ item.quantity|floatformat:"-2" }} × {{ item.unit_price_gross|floatformat:2 }} € {{ item.description }}</div>
+          {% endfor %}
+        </td>
+        <td style="text-align: right">
+          {% if row.is_credit_note %}
+            –
+          {% else %}
+            {{ row.invoice_amount|floatformat:2 }} €
+          {% endif %}
+        </td>
+        <td style="text-align: right">
+          {% if row.is_credit_note %}
+            {{ row.credit_note_amount|floatformat:2 }} €
+          {% else %}
+            –
+          {% endif %}
+        </td>
+        <td>
+          {% for link in row.contract_links %}
+            <div>
+              <a href="{{ link.url }}">{% if link.label %}{{ link.label }}{% else %}{% translate "Verträge" %}{% endif %}</a>
+            </div>
+          {% endfor %}
+        </td>
+      </tr>
+    {% endwith %}
+  {% endfor %}
+{% endblock %}
+{% block script %}
+  <script>
+    const csrfToken = "{{ csrf_token }}";
+    const invoiceUrlTemplates = {
+      send: "{% url 'invoice:invoice_send' 'INVOICE_ID' %}",
+      recreate: "{% url 'invoice:invoice_recreate' 'INVOICE_ID' %}",
+      cancel: "{% url 'invoice:invoice_cancel' 'INVOICE_ID' %}",
+      delete: "{% url 'invoice:invoice_delete' 'INVOICE_ID' %}",
+    };
 
-      {% if invoices %}
-        <table class="table">
-          <thead>
-            <tr>
-              <th>{% translate "Rechnungsnummer" %}</th>
-              <th>{% translate "Datum" %}</th>
-              <th>{% translate "Leistungszeitraum" %}</th>
-              <th>{% translate "Mitglied" %}</th>
-              <th class="text-end">{% translate "Betrag" %}</th>
-              <th>{% translate "Status" %}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for invoice in invoices %}
-              <tr>
-                <td>{{ invoice.number|default_if_none:"–" }}</td>
-                <td>{{ invoice.invoice_date|date:"d.m.Y" }}</td>
-                <td>{{ invoice.period_start|date:"d.m.Y" }} – {{ invoice.period_end|date:"d.m.Y" }}</td>
-                <td>{{ invoice.member.get_display_name }}</td>
-                <td class="text-end">{{ invoice.total_gross|floatformat:2 }} €</td>
-                <td>
-                  {% if invoice.sent_at %}
-                    {{ invoice.sent_at|date:"d.m.Y" }}
-                  {% else %}
-                    {% translate "nicht versendet" %}
-                  {% endif %}
-                </td>
-                <td class="text-end text-nowrap">
-                  <a href="{% url 'invoice:invoice_preview' invoice.id %}"
-                     target="_blank">{% translate "Vorschau" %}</a>
-                  <a class="ms-1" href="{% url 'invoice:invoice_download' invoice.id %}">{% translate "PDF" %}</a>
-                  <form method="post"
-                        action="{% url 'invoice:invoice_recreate' invoice.id %}"
-                        class="d-inline">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-link p-0">{% translate "Neu erstellen" %}</button>
-                  </form>
-                  {% if invoice.sent_at %}
-                    <span class="text-muted">{% translate "bereits versendet" %}</span>
-                  {% elif invoice|invoice_mailable %}
-                    <form method="post"
-                          action="{% url 'invoice:invoice_send' invoice.id %}"
-                          class="d-inline">
-                      {% csrf_token %}
-                      <button type="submit" class="btn btn-link p-0">{% translate "Per E-Mail senden" %}</button>
-                    </form>
-                  {% else %}
-                    <button type="button"
-                            class="btn btn-link p-0"
-                            disabled
-                            title="{% blocktranslate with days=mail_retry_window_days %}Außerhalb des {{ days }}-Tage-Fensters{% endblocktranslate %}">
-                      {% translate "Per E-Mail senden" %}
-                    </button>
-                  {% endif %}
-                  <form method="post"
-                        action="{% url 'invoice:invoice_delete' invoice.id %}"
-                        class="d-inline"
-                        onsubmit="return confirm('{% translate "Rechnung wirklich löschen?" %}')">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-link p-0 text-danger">{% translate "Löschen" %}</button>
-                  </form>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p class="mb-0 text-muted">{% translate "Keine Rechnungen im gewählten Zeitraum." %}</p>
-      {% endif %}
-    </div>
-  </div>
-{% endblock content %}
+    const selectedInvoiceBoxes = () =>
+      Array.from(document.querySelectorAll(".invoice-checkbox:checked"));
+
+    const selectedInvoiceIds = () => selectedInvoiceBoxes().map((box) => box.value);
+
+    const invoiceUrl = (template, invoiceId) => template.replace("INVOICE_ID", invoiceId);
+
+    const handleSelectionChanged = () => {
+      const selectedBoxes = selectedInvoiceBoxes();
+      const hasSelection = selectedBoxes.length > 0;
+      const canSend =
+        hasSelection &&
+        selectedBoxes.every((box) => box.dataset.mailSendable === "1");
+      const allDeletable =
+        hasSelection &&
+        selectedBoxes.every((box) => box.dataset.deletable === "true");
+      const allCancellable =
+        hasSelection &&
+        selectedBoxes.every((box) => box.dataset.deletable === "false");
+      document.getElementById("invoice_send_button").disabled = !canSend;
+      document.getElementById("invoice_recreate_button").disabled = !hasSelection;
+      document.getElementById("invoice_delete_button").disabled = !allDeletable;
+      document.getElementById("invoice_cancel_button").disabled = !allCancellable;
+    };
+
+    const handleSelectAll = (checked) => {
+      document
+        .querySelectorAll(".invoice-checkbox")
+        .forEach((box) => (box.checked = checked));
+      handleSelectionChanged();
+    };
+
+    const postForEachSelected = async (template, errorMessage) => {
+      for (const invoiceId of selectedInvoiceIds()) {
+        const response = await fetch(invoiceUrl(template, invoiceId), {
+          method: "POST",
+          headers: { "X-CSRFToken": csrfToken },
+        });
+        if (!response.ok) {
+          alert(`${errorMessage} (${invoiceId}): ${response.status}`);
+          return;
+        }
+      }
+      window.location.reload();
+    };
+
+    const handleSendSelected = () =>
+      postForEachSelected(invoiceUrlTemplates.send, "{% translate 'Fehler beim Versenden der Rechnung' %}");
+
+    const handleRecreateSelected = () =>
+      postForEachSelected(invoiceUrlTemplates.recreate, "{% translate 'Fehler beim Neu-Erstellen der Rechnung' %}");
+
+    const selectionHasInvoiceWithoutCreditNote = () =>
+      selectedInvoiceBoxes().some((box) => box.dataset.hasCreditNote === "false");
+
+    const handleCancelSelected = async () => {
+      if (!confirm("{% translate 'Versendete Rechnungen werden storniert.' %}")) {
+        return;
+      }
+      const createCreditNote =
+        selectionHasInvoiceWithoutCreditNote() &&
+        confirm("{% translate 'Storno-Gutschrift automatisch erzeugen?' %}");
+      const body = new URLSearchParams({
+        create_credit_note: createCreditNote ? "true" : "false",
+      });
+      for (const invoiceId of selectedInvoiceIds()) {
+        const response = await fetch(invoiceUrl(invoiceUrlTemplates.cancel, invoiceId), {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": csrfToken,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body,
+        });
+        if (!response.ok) {
+          alert(`{% translate 'Fehler beim Stornieren der Rechnung' %} (${invoiceId}): ${response.status}`);
+          return;
+        }
+      }
+      window.location.reload();
+    };
+
+    const deletionErrorMessages = {
+      invoice_sent: "{% translate 'Die Rechnung wurde bereits versendet und muss storniert werden.' %}",
+      invoice_has_credit_note: "{% translate 'Für die Rechnung existiert bereits eine Gutschrift; sie muss storniert werden.' %}",
+      invoice_cancelled: "{% translate 'Die Rechnung ist bereits storniert und kann nicht gelöscht werden.' %}",
+    };
+
+    const readErrorCode = async (response) => {
+      try {
+        const payload = await response.json();
+        return payload.code || null;
+      } catch (error) {
+        // The body is not JSON (for example a plain HTML error page); the caller falls back to
+        // the status code, so the parse error is intentionally ignored.
+        return null;
+      }
+    };
+
+    const handleDeleteSelected = async () => {
+      if (!confirm("{% translate 'Ausgewählte Rechnungen wirklich löschen?' %}")) {
+        return;
+      }
+      for (const invoiceId of selectedInvoiceIds()) {
+        const response = await fetch(invoiceUrl(invoiceUrlTemplates.delete, invoiceId), {
+          method: "DELETE",
+          headers: { "X-CSRFToken": csrfToken },
+        });
+        if (response.ok) {
+          continue;
+        }
+        if (response.status === 409) {
+          const code = await readErrorCode(response);
+          alert(
+            deletionErrorMessages[code] ||
+              "{% translate 'Die Rechnung kann nicht gelöscht werden. Bitte stattdessen stornieren.' %}",
+          );
+        } else {
+          alert(`{% translate 'Fehler beim Löschen der Rechnung' %} (${invoiceId}): ${response.status}`);
+        }
+        return;
+      }
+      window.location.reload();
+    };
+
+    const toggleEmailColumn = (show) => {
+      document.querySelectorAll(".email-column").forEach((cell) => {
+        cell.style.display = show ? "" : "none";
+      });
+    };
+
+    handleSelectionChanged();
+  </script>
+{% endblock %}

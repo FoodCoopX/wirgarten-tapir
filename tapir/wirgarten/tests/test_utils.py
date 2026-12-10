@@ -63,6 +63,9 @@ class TapirIntegrationTest(TapirFactoryMixin, TestCase):
         # parameter itself.
 
         self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
+        # The payment reconciliation is off by default in production; the tests turn it on so the
+        # admin page and its sidebar entry are exercised.
+        self._set_parameter(ParameterKeys.INVOICE_RECONCILIATION_ENABLED, True)
         # Validating what was rendered is what keeps the e-invoice honest; Mustang itself is
         # optional (docker/mustang), a missing one is reported instead of failing the test.
         self._set_parameter(ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, True)
