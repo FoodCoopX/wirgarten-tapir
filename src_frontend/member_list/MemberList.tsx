@@ -33,7 +33,6 @@ import ResendVerificationEmailButton from "./ResendVerificationEmailButton.tsx";
 import SendVerificationEmailsButton from "./SendVerificationEmailsButton.tsx";
 import SubscriptionCancellationButton from "./SubscriptionCancellationButton.tsx";
 
-const ROW_HEIGHT_PX = 35;
 const EXPORT_URL = "/tapir/members/exportoverview";
 const MEMBER_REGISTER_EXPORT_URL = "/tapir/members/exportcoopmemberlist";
 const NON_FILTER_PARAMS = ["page", "member"];
@@ -75,7 +74,6 @@ const MemberList: React.FC = () => {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const pageSize = useFittingPageSize({
     containerRef: tableContainerRef,
-    rowHeightPx: ROW_HEIGHT_PX,
     pageIndex: pageIndex,
     goToPage: goToPage,
   });

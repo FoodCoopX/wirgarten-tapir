@@ -214,10 +214,11 @@ Independent of the React work; the old page benefits too.
 
 ## Phase 3: page size fitting the screen
 
-- Shared hook `useFittingPageSize` in `src_frontend/hooks/`: measures the table area (`Card.Body`) with a
-  `ResizeObserver`, rows per page = (area height - measured `thead` height) / row height, minimum 10, maximum 50,
-  resize debounced by 200 ms. Row height is a constant per list (`ROW_HEIGHT_PX`: 38 px contracts, 35 px members,
-  estimated from `base.css`; rows with two lines overflow slightly, the existing scrollbar covers it).
+- Shared hook `useFittingPageSize` in `src_frontend/hooks/`: observes the table area (`Card.Body`) and the table with a
+  `ResizeObserver`, rows per page = (area height - `thead` height) / height of the smallest `tbody` row, minimum 10,
+  maximum 50, resize debounced by 200 ms. The row height is measured because the instance themes change it (most set
+  `line-height: 1.7`); the first measurement uses the placeholder rows, and an estimate of 38 px is used only before
+  the table has rendered. Rows with two lines overflow slightly, the existing scrollbar covers it.
 - Replaces `PAGE_SIZE` in `SubscriptionList.tsx` and `MemberList.tsx`, including the placeholder rows. The list request
   waits for the first measurement.
 - When the page size changes, the hook moves to the page containing the previously first visible row.

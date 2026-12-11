@@ -28,7 +28,6 @@ import SubscriptionListFilterCard from "./SubscriptionListFilterCard.tsx";
 import SubscriptionListTable from "./SubscriptionListTable.tsx";
 import SubscriptionTrialPeriodButton from "./SubscriptionTrialPeriodButton.tsx";
 
-const ROW_HEIGHT_PX = 38;
 const EXPORT_URL = "/tapir/contracts/exportoverview";
 const NON_FILTER_PARAMS = ["page", "contract"];
 
@@ -73,7 +72,6 @@ const SubscriptionList: React.FC = () => {
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const pageSize = useFittingPageSize({
     containerRef: tableContainerRef,
-    rowHeightPx: ROW_HEIGHT_PX,
     pageIndex: pageIndex,
     goToPage: goToPage,
   });
