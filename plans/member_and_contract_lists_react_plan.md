@@ -181,8 +181,10 @@ Independent of the React work; the old page benefits too.
 
 ## Phase 2.4: member list filters
 
-- Filter card with all filters, the search field with `MemberSearchHelpButton`, the contract status filter hidden or
-  disabled as the config says.
+- `MemberListFilterCard.tsx` to the right of the table (5:1, as on the contract list): search with
+  `MemberSearchHelpButton` (300 ms delay), pickup location, contract status (hidden or disabled as the config says),
+  email verified, membership type (only if the instance has choices), deposit status (only with deposits). Every
+  change applies immediately and goes back to page 1.
 
 ## Phase 2.5: existing React buttons
 

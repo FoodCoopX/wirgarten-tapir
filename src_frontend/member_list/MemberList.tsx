@@ -14,9 +14,13 @@ import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import { useApi } from "../hooks/useApi.ts";
-import { useUrlQueryParams } from "../hooks/useUrlQueryParams.ts";
+import {
+  UrlQueryParamChanges,
+  useUrlQueryParams,
+} from "../hooks/useUrlQueryParams.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import MemberListFilterCard from "./MemberListFilterCard.tsx";
 import MemberListTable from "./MemberListTable.tsx";
 
 const PAGE_SIZE = 20;
@@ -113,6 +117,10 @@ const MemberList: React.FC = () => {
     return `${EXPORT_URL}?${exportParams.toString()}`;
   }
 
+  function updateFilters(changes: UrlQueryParamChanges) {
+    updateParams({ ...changes, page: undefined });
+  }
+
   function buildMemberPageUrl(memberId: string) {
     return `/tapir/members/${memberId}`;
   }
@@ -127,87 +135,101 @@ const MemberList: React.FC = () => {
 
   return (
     <>
-      <Card className={"mt-3"}>
-        <Card.Header
-          className={"d-flex justify-content-between align-items-center"}
-        >
-          <h4 className={"mb-0"}>
-            {listPage ? `${listPage.count} Mitglieder` : "Mitglieder"}
-          </h4>
-          <div className={"d-flex gap-2"}>
-            <TapirButton
-              variant={"outline-secondary"}
-              icon={"info"}
-              href={selectedMemberId && buildMemberPageUrl(selectedMemberId)}
-              disabled={!selectedMemberId}
-              tooltip={"Mitgliederbereich anzeigen"}
-              tootlipPosition={"bottom"}
-            />
-            <TapirButton
-              variant={"outline-secondary"}
-              icon={"history_edu"}
-              href={
-                selectedMemberId &&
-                `/tapir/contracts?member=${selectedMemberId}`
-              }
-              disabled={!selectedMemberId}
-              tooltip={"Verträge anzeigen"}
-              tootlipPosition={"bottom"}
-            />
-            <div style={{ width: "1em" }} />
-            <TapirButton
-              variant={"outline-secondary"}
-              icon={"download"}
-              href={buildExportUrl()}
-              tooltip={"Gefilterte Liste exportieren"}
-              tootlipPosition={"bottom"}
-            />
-            {(config?.isCooperative || config?.isAssociation) && (
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "5fr 1fr",
+          gap: "1em",
+          alignItems: "start",
+        }}
+      >
+        <Card className={"mt-3"}>
+          <Card.Header
+            className={"d-flex justify-content-between align-items-center"}
+          >
+            <h4 className={"mb-0"}>
+              {listPage ? `${listPage.count} Mitglieder` : "Mitglieder"}
+            </h4>
+            <div className={"d-flex gap-2"}>
               <TapirButton
                 variant={"outline-secondary"}
-                icon={"receipt_long"}
-                href={MEMBER_REGISTER_EXPORT_URL}
-                tooltip={
-                  config.isCooperative
-                    ? "Mitgliederliste nach GenG exportieren"
-                    : "Mitgliederliste exportieren"
-                }
+                icon={"info"}
+                href={selectedMemberId && buildMemberPageUrl(selectedMemberId)}
+                disabled={!selectedMemberId}
+                tooltip={"Mitgliederbereich anzeigen"}
                 tootlipPosition={"bottom"}
               />
-            )}
-          </div>
-        </Card.Header>
-        <Card.Body
-          className={"p-0"}
-          style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
-        >
-          <MemberListTable
-            rows={listPage?.results ?? []}
-            loading={loading}
-            nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
-            showCoopShares={config?.isCooperative ?? false}
-            showDeposits={config?.showDeposits ?? false}
-            ordering={ordering}
-            setOrdering={(newOrdering) =>
-              updateParams({ o: newOrdering, page: undefined })
-            }
-            selectedMemberId={selectedMemberId}
-            onRowClicked={onRowClicked}
-          />
-        </Card.Body>
-        {listPage && listPage.count > PAGE_SIZE && (
-          <Card.Footer className={"d-flex justify-content-center"}>
-            <BootstrapPagination
-              pageSize={PAGE_SIZE}
-              itemCount={listPage.count}
-              currentPage={pageIndex}
-              goToPage={(newPageIndex) =>
-                updateParams({ page: String(newPageIndex + 1) })
-              }
+              <TapirButton
+                variant={"outline-secondary"}
+                icon={"history_edu"}
+                href={
+                  selectedMemberId &&
+                  `/tapir/contracts?member=${selectedMemberId}`
+                }
+                disabled={!selectedMemberId}
+                tooltip={"Verträge anzeigen"}
+                tootlipPosition={"bottom"}
+              />
+              <div style={{ width: "1em" }} />
+              <TapirButton
+                variant={"outline-secondary"}
+                icon={"download"}
+                href={buildExportUrl()}
+                tooltip={"Gefilterte Liste exportieren"}
+                tootlipPosition={"bottom"}
+              />
+              {(config?.isCooperative || config?.isAssociation) && (
+                <TapirButton
+                  variant={"outline-secondary"}
+                  icon={"receipt_long"}
+                  href={MEMBER_REGISTER_EXPORT_URL}
+                  tooltip={
+                    config.isCooperative
+                      ? "Mitgliederliste nach GenG exportieren"
+                      : "Mitgliederliste exportieren"
+                  }
+                  tootlipPosition={"bottom"}
+                />
+              )}
+            </div>
+          </Card.Header>
+          <Card.Body
+            className={"p-0"}
+            style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
+          >
+            <MemberListTable
+              rows={listPage?.results ?? []}
+              loading={loading}
+              nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
+              showCoopShares={config?.isCooperative ?? false}
+              showDeposits={config?.showDeposits ?? false}
+              ordering={ordering}
+              setOrdering={(newOrdering) => updateFilters({ o: newOrdering })}
+              selectedMemberId={selectedMemberId}
+              onRowClicked={onRowClicked}
             />
-          </Card.Footer>
+          </Card.Body>
+          {listPage && listPage.count > PAGE_SIZE && (
+            <Card.Footer className={"d-flex justify-content-center"}>
+              <BootstrapPagination
+                pageSize={PAGE_SIZE}
+                itemCount={listPage.count}
+                currentPage={pageIndex}
+                goToPage={(newPageIndex) =>
+                  updateParams({ page: String(newPageIndex + 1) })
+                }
+              />
+            </Card.Footer>
+          )}
+        </Card>
+        {config && (
+          <MemberListFilterCard
+            config={config}
+            params={params}
+            updateFilters={updateFilters}
+          />
         )}
-      </Card>
+      </div>
       <TapirToastContainer
         toastDatas={toastDatas}
         setToastDatas={setToastDatas}
