@@ -9,6 +9,7 @@ from tapir.bidding_round.config import (
 )
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.tests.factories import (
+    BidFactory,
     BiddingRoundFactory,
     BiddingRoundProductPriceFactory,
 )
@@ -121,10 +122,16 @@ class TestAverageBidLock(TapirIntegrationTest):
         price.refresh_from_db()
         self.assertEqual(Decimal("80.00"), price.reference_value)
 
-    def test_lockAverageBid_withOffset_addsItToTheLockedAverage(self):
-        bidding_round, _product = self._create_active_round()
+    def test_lockAverageBid_withRounding_roundsUpAndStoresStep(self):
+        bidding_round, product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            quantity=1,
+            amount_1=Decimal("70.10"),
+        )
 
         BiddingRoundService.lock_average_bid(
             bidding_round,
@@ -132,44 +139,72 @@ class TestAverageBidLock(TapirIntegrationTest):
             surcharge_percent=0,
             surcharge_on_bids=False,
             surcharge_on_average=False,
-            average_bid_offset=Decimal("1.00"),
+            average_bid_rounding=Decimal("1.00"),
             cache={},
         )
         bidding_round.refresh_from_db()
 
-        self.assertEqual(Decimal("1.00"), bidding_round.locked_average_bid_offset)
+        self.assertEqual(Decimal("1.00"), bidding_round.locked_average_bid_rounding)
         self.assertEqual(
-            Decimal("1.00"),
+            Decimal("71.00"),
             bidding_round.locked_bidder_average_per_share_per_month,
         )
 
-    def test_unlockAverageBid_default_resetsTheOffset(self):
+    def test_lockAverageBid_withoutBids_usesReferenceValueWithoutRounding(self):
         bidding_round, _product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
+
+        BiddingRoundService.lock_average_bid(
+            bidding_round,
+            position=50,
+            surcharge_percent=10,
+            surcharge_on_bids=True,
+            surcharge_on_average=True,
+            average_bid_rounding=Decimal("1.00"),
+            cache={},
+        )
+        bidding_round.refresh_from_db()
+
+        self.assertEqual(Decimal("0.00"), bidding_round.locked_average_bid_rounding)
+        self.assertEqual(
+            Decimal("90.00"),
+            bidding_round.locked_bidder_average_per_share_per_month,
+        )
+
+    def test_unlockAverageBid_default_resetsTheRounding(self):
+        bidding_round, product = self._create_active_round()
+        bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
+        bidding_round.save()
+        BidFactory.create(
+            round=bidding_round,
+            product=product,
+            quantity=1,
+            amount_1=Decimal("70.10"),
+        )
         BiddingRoundService.lock_average_bid(
             bidding_round,
             position=50,
             surcharge_percent=0,
             surcharge_on_bids=False,
             surcharge_on_average=False,
-            average_bid_offset=Decimal("0.50"),
+            average_bid_rounding=Decimal("0.50"),
             cache={},
         )
 
         BiddingRoundService.unlock_average_bid(bidding_round, cache={})
         bidding_round.refresh_from_db()
 
-        self.assertEqual(Decimal("0.00"), bidding_round.locked_average_bid_offset)
+        self.assertEqual(Decimal("0.00"), bidding_round.locked_average_bid_rounding)
 
-    def test_lockAverageBid_offsetBelowTheMinimum_raisesValidationError(self):
+    def test_lockAverageBid_roundingBelowTheMinimum_raisesValidationError(self):
         bidding_round, _product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Der Auf- oder Abschlag muss zwischen -0,75 und 1,00 Euro liegen.",
+            "Die Rundungsstufe muss zwischen 0 und 1 Euro liegen.",
         ):
             BiddingRoundService.lock_average_bid(
                 bidding_round,
@@ -177,18 +212,18 @@ class TestAverageBidLock(TapirIntegrationTest):
                 surcharge_percent=0,
                 surcharge_on_bids=False,
                 surcharge_on_average=False,
-                average_bid_offset=Decimal("-1.00"),
+                average_bid_rounding=Decimal("-1.00"),
                 cache={},
             )
 
-    def test_lockAverageBid_offsetOffTheQuarterStep_raisesValidationError(self):
+    def test_lockAverageBid_roundingAboveTheMaximum_raisesValidationError(self):
         bidding_round, _product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Der Auf- oder Abschlag muss in 0,25-Euro-Schritten angegeben werden.",
+            "Die Rundungsstufe muss zwischen 0 und 1 Euro liegen.",
         ):
             BiddingRoundService.lock_average_bid(
                 bidding_round,
@@ -196,6 +231,6 @@ class TestAverageBidLock(TapirIntegrationTest):
                 surcharge_percent=0,
                 surcharge_on_bids=False,
                 surcharge_on_average=False,
-                average_bid_offset=Decimal("0.10"),
+                average_bid_rounding=Decimal("1.01"),
                 cache={},
             )

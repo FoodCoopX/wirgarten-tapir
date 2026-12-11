@@ -49,6 +49,7 @@ class TestUpdateRoundConfig(TapirIntegrationTest):
             end_at=get_now(cache={}) + datetime.timedelta(days=30),
             product_type_id=product_type.id,
             prices=prices,
+            update_existing_contracts=True,
             cache={},
         )
         BiddingRoundConfigService.update_round_config(
@@ -73,7 +74,7 @@ class TestUpdateRoundConfig(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Produkttyp und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden.",
+            "Produktanteil und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden.",
         ):
             BiddingRoundConfigService.update_round_config(
                 bidding_round, changes, cache={}

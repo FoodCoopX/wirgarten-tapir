@@ -60,15 +60,39 @@ const BiddingRoundConfig: React.FC = () => {
       return;
     }
     try {
-      setProductTypes(
+      const loadedProductTypes =
         await api.biddingRoundsApiAvailableProductTypesList({
           growingPeriodId,
-        }),
-      );
+        });
+      setProductTypes(loadedProductTypes);
+      setForm((current) => {
+        if (!current.productTypeId) {
+          return current;
+        }
+        const productType = loadedProductTypes.find(
+          (type) => type.id === current.productTypeId,
+        );
+        if (!productType) {
+          return current;
+        }
+        const prices = { ...current.prices };
+        for (const product of productType.products) {
+          const existing = prices[product.id];
+          prices[product.id] = {
+            referenceValue:
+              product.referenceValue ?? existing?.referenceValue ?? "",
+            minAmount: existing?.minAmount ?? "",
+            size:
+              existing?.size ||
+              (product.size != null ? String(product.size) : ""),
+          };
+        }
+        return { ...current, prices };
+      });
     } catch (error) {
       handleRequestError(
         error,
-        "Die Produkttypen konnten nicht geladen werden.",
+        "Die Produktanteile konnten nicht geladen werden.",
         setToastDatas,
       );
     }

@@ -1,16 +1,15 @@
 import React from "react";
 
-import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 
-const PickupLocationHint: React.FC = () => {
+const FALLBACK_HINT =
+  "Wenn du deinen Abholort oder deine Anteilsgröße zur neuen Saison ändern möchtest, mach das bitte vor der Gebotsabgabe. Den Abholort kannst du im Mitgliederbereich ändern; eine andere Anteilsgröße muss je nach Situation über die Organisation angepasst werden. In der Beitragsrunde selbst sind beide nicht einstellbar.";
+
+const PickupLocationHint: React.FC<{ hint?: string }> = ({ hint }) => {
   return (
-    <TapirButton
-      variant="outline-secondary"
-      size="sm"
-      icon="info"
-      className="ms-2 py-0 px-1"
-      tooltip="Du kannst deinen Abholort im Mitgliederbereich ändern."
-    />
+    <span className="ms-2">
+      <TapirHelpButton buttonSize="sm" text={hint || FALLBACK_HINT} />
+    </span>
   );
 };
 

@@ -4,10 +4,17 @@ import { Badge, Card, ProgressBar } from "react-bootstrap";
 import { PublicEvaluationResponse, RoundTexts } from "../../api-client";
 import NextStepButton from "../../components/mobile_wizard/NextStepButton.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { formatAmountNumber } from "../../utils/formatAmountNumber.ts";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { formatPercent } from "../../utils/formatPercent.ts";
 import { getBiddingRoundLoginUrl } from "../utils/getBiddingRoundLoginUrl.ts";
+import {
+  COVERAGE_HELP_TEXT,
+  PUBLIC_AVERAGE_BID_HELP_TEXT,
+  REFERENCE_VALUE_HELP_TEXT,
+  UTILIZATION_HELP_TEXT,
+} from "../utils/statusHelpTexts.ts";
 
 const COVERAGE_STATUS_VARIANT: Record<string, string> = {
   green: "success",
@@ -26,20 +33,32 @@ interface BiddingRoundIntroStepProps {
   isAuthenticated: boolean;
   hasActiveRound: boolean;
   liveEvaluation: PublicEvaluationResponse | null;
+  referenceValue?: number | null;
+  quantity?: number;
   goToNextStep: () => void;
   stepActive: boolean;
 }
 
 const LiveEvaluationCard: React.FC<{
+  texts: RoundTexts;
   liveEvaluation: PublicEvaluationResponse;
-}> = ({ liveEvaluation }) => {
+  referenceValue?: number | null;
+  quantity?: number;
+}> = ({ texts, liveEvaluation, referenceValue, quantity = 1 }) => {
   const coverageStatusVariant =
     COVERAGE_STATUS_VARIANT[liveEvaluation.coverageStatus] ?? "secondary";
+  const bidderAverage = Number(liveEvaluation.bidderAveragePerSharePerMonth);
+  const averageToReferencePercent =
+    referenceValue && referenceValue > 0
+      ? (bidderAverage / referenceValue) * 100
+      : null;
+  const totalReference =
+    referenceValue && referenceValue > 0 ? referenceValue * quantity : null;
 
   return (
     <Card className={"mb-4 w-100"}>
       <Card.Header>
-        <strong>Zwischenstand</strong>
+        <strong>{texts.statusTitle || "Zwischenstand"}</strong>
         <Badge bg={coverageStatusVariant} className={"ms-2"}>
           {COVERAGE_STATUS_LABEL[liveEvaluation.coverageStatus] ??
             liveEvaluation.coverageStatus}
@@ -47,7 +66,14 @@ const LiveEvaluationCard: React.FC<{
       </Card.Header>
       <Card.Body>
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Deckung</span>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            Aktuelle Deckung des Jahresbudgets
+            <TapirHelpButton
+              buttonSize={"sm"}
+              title={"Deckung des Jahresbudgets"}
+              text={COVERAGE_HELP_TEXT}
+            />
+          </span>
           <strong>{formatPercent(liveEvaluation.coveragePercent)}</strong>
         </div>
         <ProgressBar
@@ -56,7 +82,14 @@ const LiveEvaluationCard: React.FC<{
           className={"mb-3"}
         />
         <div className={"d-flex justify-content-between mb-1"}>
-          <span>Auslastung</span>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            Aktuelle Auslastung Ernteanteile
+            <TapirHelpButton
+              buttonSize={"sm"}
+              title={"Auslastung Ernteanteile"}
+              text={UTILIZATION_HELP_TEXT}
+            />
+          </span>
           <strong>{formatPercent(liveEvaluation.utilizationPercent)}</strong>
         </div>
         <ProgressBar
@@ -69,11 +102,45 @@ const LiveEvaluationCard: React.FC<{
             Number(liveEvaluation.capacityShares),
           )} Anteile`}
         />
-        <div className={"text-muted small"}>
-          Bietende Ø{" "}
-          {formatCurrency(Number(liveEvaluation.bidderAveragePerSharePerMonth))} /
-          Monat
+        <div className={"d-flex justify-content-between mb-1"}>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            momentanes Durchschnittsgebot
+            <TapirHelpButton
+              buttonSize={"sm"}
+              title={"momentanes Durchschnittsgebot"}
+              text={PUBLIC_AVERAGE_BID_HELP_TEXT}
+            />
+          </span>
+          <strong>{formatCurrency(bidderAverage)} / Monat</strong>
         </div>
+        {referenceValue && referenceValue > 0 && (
+          <>
+            <hr />
+            <div className={"d-flex justify-content-between mb-1"}>
+              <span className={"d-inline-flex align-items-center gap-1"}>
+                Richtwert je Anteil
+                <TapirHelpButton
+                  buttonSize={"sm"}
+                  title={"Richtwert"}
+                  text={REFERENCE_VALUE_HELP_TEXT}
+                />
+              </span>
+              <strong>{formatCurrency(referenceValue)} / Monat</strong>
+            </div>
+            {quantity > 1 && totalReference !== null && (
+              <div className={"d-flex justify-content-between mb-1"}>
+                <span>Dein Richtwert bei {quantity} Anteilen</span>
+                <strong>{formatCurrency(totalReference)} / Monat</strong>
+              </div>
+            )}
+            {averageToReferencePercent !== null && (
+              <div className={"d-flex justify-content-between"}>
+                <span>Durchschnittsgebot im Verhältnis zum Richtwert</span>
+                <strong>{formatPercent(averageToReferencePercent)}</strong>
+              </div>
+            )}
+          </>
+        )}
       </Card.Body>
     </Card>
   );
@@ -84,6 +151,8 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
   isAuthenticated,
   hasActiveRound,
   liveEvaluation,
+  referenceValue,
+  quantity,
   goToNextStep,
   stepActive,
 }) => {
@@ -95,6 +164,14 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
       />
     );
   }
+  const liveEvaluationCard = liveEvaluation ? (
+    <LiveEvaluationCard
+      texts={texts}
+      liveEvaluation={liveEvaluation}
+      referenceValue={referenceValue}
+      quantity={quantity}
+    />
+  ) : null;
 
   if (!isAuthenticated) {
     return (
@@ -102,9 +179,7 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
         <Card className={"mb-4"}>
           <Card.Body dangerouslySetInnerHTML={{ __html: texts.introText }} />
         </Card>
-        {liveEvaluation && (
-          <LiveEvaluationCard liveEvaluation={liveEvaluation} />
-        )}
+        {liveEvaluationCard}
         <Card>
           <Card.Body className={"text-center"}>
             {texts.loginTitle && <strong>{texts.loginTitle}</strong>}
@@ -126,14 +201,13 @@ const BiddingRoundIntroStep: React.FC<BiddingRoundIntroStepProps> = ({
     );
   }
 
-
   return (
     <>
       <div
         className={"text-center"}
         dangerouslySetInnerHTML={{ __html: texts.introText }}
       />
-      {liveEvaluation && <LiveEvaluationCard liveEvaluation={liveEvaluation} />}
+      {liveEvaluationCard}
       <NextStepButton onClick={goToNextStep} stepActive={stepActive} />
     </>
   );

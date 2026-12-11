@@ -1,14 +1,16 @@
 import React from "react";
+
 import TapirButton from "../../components/TapirButton.tsx";
 
 interface BiddingRoundConfirmationStepProps {
   contentHtml: string;
+  editLabel: string;
   onEdit: () => void;
 }
 
 const BiddingRoundConfirmationStep: React.FC<
   BiddingRoundConfirmationStepProps
-> = ({ contentHtml, onEdit }) => {
+> = ({ contentHtml, editLabel, onEdit }) => {
   return (
     <>
       <div
@@ -19,7 +21,7 @@ const BiddingRoundConfirmationStep: React.FC<
         <TapirButton
           variant="outline-primary"
           icon="edit"
-          text="Gebot ändern"
+          text={editLabel || "Gebot ändern"}
           onClick={onEdit}
         />
       </div>

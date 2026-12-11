@@ -51,13 +51,13 @@ class ParameterDefinitionsJokers:
 
         importer.parameter_definition(
             key=ParameterKeys.JOKERS_SOLIDARITY_CONTRIBUTION_PRODUCT_TYPE,
-            label="Produkttyp für Solidarbeitrag bei Jokern",
+            label="Produktanteil für Solidarbeitrag bei Jokern",
             datatype=TapirParameterDatatype.STRING,
             initial_value=NO_SOLIDARITY_CONTRIBUTION_IN_JOKER_CREDITS,
-            description="Wenn ein Produkttyp ausgewählt ist, wird der Solidarbeitrag des Mitglieds in der Joker-Gutschrift erstattet, "
-            "falls das Mitglied einen Vertrag für diesen Produkttyp hat und dieser in der Joker-Woche geliefert wird. "
+            description="Wenn ein Produktanteil ausgewählt ist, wird der Solidarbeitrag des Mitglieds in der Joker-Gutschrift erstattet, "
+            "falls das Mitglied einen Vertrag für diesen Produktanteil hat und dieser in der Joker-Woche geliefert wird. "
             "Der Solidarbeitrag zählt einmal pro Mitglied, unabhängig von der Anzahl der Anteile. "
-            "Berechnung: monatlicher Solidarbeitrag ÷ Liefertermine dieses Produkttyps im Monat. "
+            "Berechnung: monatlicher Solidarbeitrag ÷ Liefertermine dieses Produktanteils im Monat. "
             "Vor dem Start-Datum für anteilige Teilmonate: × 12 ÷ Wochen im Jahr (× 2 bei 14-täglich, × 4 bei 4-wöchentlich).",
             category=ParameterCategory.JOKERS,
             order_priority=order_priority,

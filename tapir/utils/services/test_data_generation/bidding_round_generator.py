@@ -152,6 +152,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
             bid_levels=2,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(bid_range_round, cache=cache)
@@ -197,6 +198,23 @@ class BiddingRoundGenerator:
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
         BiddingRoundService.close_round(bid_range_round, cache=cache)
 
+        empty_bid_range_round = BiddingRoundService.create_round(
+            growing_period=growing_period,
+            name=f"Beitragsrunde {year} - Gebotsspanne (noch ohne Gebote)",
+            start_at=start_at,
+            end_at=end_at,
+            product_type_id=product_type.id,
+            target_amount_per_year=target_amount_per_year,
+            prices=prices,
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+            bid_levels=2,
+            include_auto_renewed=True,
+            update_existing_contracts=True,
+            cache=cache,
+        )
+        BiddingRoundService.start_round(empty_bid_range_round, cache=cache)
+        BiddingRoundService.close_round(empty_bid_range_round, cache=cache)
+
         levels_round = BiddingRoundService.create_round(
             growing_period=growing_period,
             name=f"Beitragsrunde {year} - Stufen",
@@ -208,6 +226,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
             bid_levels=3,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(levels_round, cache=cache)
@@ -225,6 +244,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
             bid_levels=1,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(bidding_round, cache=cache)

@@ -107,8 +107,9 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
         DataGenerator.generate_all(Organization.BIOTOP)
 
         rounds = BiddingRound.objects.filter(
-            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
-        )
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+            bids__isnull=False,
+        ).distinct()
         self.assertEqual(1, rounds.count())
         bidding_round = rounds.first()
         self.assertEqual(BIDDING_ROUND_STATUS_CLOSED, bidding_round.status)
@@ -124,9 +125,15 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
     def test_generateAll_bidRangeRoundReachesCalibratedCoverage(self, _count):
         DataGenerator.generate_all(Organization.BIOTOP)
 
-        bidding_round = BiddingRound.objects.get(
-            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
+        bidding_round = (
+            BiddingRound.objects.filter(
+                bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+                bids__isnull=False,
+            )
+            .distinct()
+            .first()
         )
+        self.assertIsNotNone(bidding_round)
         for level, expected in ((1, 81.0), (2, 101.0)):
             self.assertAlmostEqual(
                 expected,
@@ -254,9 +261,15 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
     def test_generateAll_derivesTargetForNonVierlande(self, _count):
         DataGenerator.generate_all(Organization.BIOTOP)
 
-        bidding_round = BiddingRound.objects.get(
-            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
+        bidding_round = (
+            BiddingRound.objects.filter(
+                bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+                bids__isnull=False,
+            )
+            .distinct()
+            .first()
         )
+        self.assertIsNotNone(bidding_round)
         self.assertLess(
             BiddingRoundStatsService.get_target_per_year(bidding_round),
             bidding_round_generator.TARGET_AMOUNT_PER_YEAR,
@@ -306,9 +319,15 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
         self.assertEqual(int(member_count * 0.9), active_round.bids.count())
         self.assertEqual(0, len(evaluation["auto_renewed"]))
 
-        bid_range_round = BiddingRound.objects.get(
-            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
+        bid_range_round = (
+            BiddingRound.objects.filter(
+                bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+                bids__isnull=False,
+            )
+            .distinct()
+            .first()
         )
+        self.assertIsNotNone(bid_range_round)
         for level, expected in ((1, 81.0), (2, 101.0)):
             self.assertAlmostEqual(
                 expected,
@@ -378,9 +397,15 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
         ):
             DataGenerator.generate_all(Organization.VIERLANDE)
 
-        bidding_round = BiddingRound.objects.get(
-            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
+        bidding_round = (
+            BiddingRound.objects.filter(
+                bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+                bids__isnull=False,
+            )
+            .distinct()
+            .first()
         )
+        self.assertIsNotNone(bidding_round)
         for level, expected in ((1, 81.0), (2, 101.0)):
             self.assertAlmostEqual(
                 expected,
@@ -432,3 +457,16 @@ class TestBiddingRoundGenerator(TapirIntegrationTest):
         )
         self.assertEqual(int(member_count * 0.6), active_round.bids.count())
         self.assertEqual(int(member_count * 0.3), len(evaluation["auto_renewed"]))
+
+    def test_generateAll_createsEmptyBidRangeRoundWithAutoRenewal(self, _count):
+        DataGenerator.generate_all(Organization.BIOTOP)
+
+        empty_round = BiddingRound.objects.get(name__contains="noch ohne Gebote")
+
+        self.assertEqual(BIDDING_ROUND_STATUS_CLOSED, empty_round.status)
+        self.assertEqual(
+            BIDDING_ROUND_PROCEDURE_BID_RANGE, empty_round.bidding_procedure
+        )
+        self.assertEqual(2, empty_round.bid_levels)
+        self.assertTrue(empty_round.include_auto_renewed)
+        self.assertEqual(0, empty_round.bids.count())

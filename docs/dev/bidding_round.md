@@ -146,8 +146,8 @@ The round has these text groups:
 - bid labels, reference value label/hint, minimum contribution hint/error, level labels, units;
 - summary title, privacy title, submit and edit labels, confirmation, success and error texts.
 
-`BIDDING_ROUND_BID_MIN_AMOUNT_HINT` supports `{min_amount}` (per share),
-`{min_amount_per_size}` (per share size) and `{min_total}`, and
+`BIDDING_ROUND_BID_MIN_AMOUNT_HINT` and `BIDDING_ROUND_BID_REFERENCE_VALUE_HINT` are short
+explanatory texts below the values; the bid form renders the amounts separately.
 `BIDDING_ROUND_BID_MIN_AMOUNT_ERROR` supports `{min_amount}`.
 
 ## Data model
@@ -166,8 +166,11 @@ erDiagram
 
 - `BiddingRound`: growing period, name, status (`configuration` / `active` / `closed`), the single
   biddable `product_type` and `target_amount_per_year`, `bidding_procedure`, bid levels, start/end
-  (`start_at` is non-nullable and defaults to the round's creation time), comment,
-  `include_auto_renewed`, `contracts_created_at` and the locked average bid values.
+  (`start_at` is non-nullable and defaults to the round's creation time),
+  `update_existing_contracts`, `contracts_created_at` and the locked average bid values.
+  `update_existing_contracts` is the mandatory admin confirmation from the round form; contract
+  creation refuses without it. `include_auto_renewed` is an evaluation-only switch for the results
+  page and is not part of the round form.
 - `BiddingRoundProductPrice`: `reference_value` (Richtwert) per base share and `min_amount`
   (Mindestbeitrag) per share size and month, plus the round's product `size` (Anteilsgröße, an
   equivalent factor), unique per round and product. `reference_value` is derived from
@@ -190,9 +193,10 @@ erDiagram
 - `OrderFeedback` (`wirgarten`): member feedback from the optional bidding-round step, created on
   submit when `feedback` is not empty.
 
-The `bidding_round` migrations form a linear chain. `0005` is unused: the summary-title data
-migration was dropped while the feature was unreleased, so the defaults live only in the parameter
-definitions.
+The `bidding_round` migrations form a linear chain. `0005` adds the legacy
+`locked_average_bid_offset` field; `0009` renames it to `locked_average_bid_rounding`. The
+17-feedback layer consolidates its remaining schema changes in `0009`; its data-only migrations
+were dropped because every environment rebuilds its database.
 
 | Migration | Layer | Content |
 |---|---|---|
@@ -200,9 +204,11 @@ definitions.
 | `0002_bidding_round_procedure_and_bid_levels` | S03 | Procedure, bid levels, amount levels |
 | `0003_biddinground_include_auto_renewed` | S06 | `include_auto_renewed` |
 | `0004_bid_admin_confirmed_bid_entered_by_admin_and_more` | S07 | Admin confirmation, manual bids, average-bid lock |
+| `0005_biddinground_locked_average_bid_offset` | S07 | Legacy name of the rounding step |
 | `0006_biddingroundcreatedsubscription_is_bidder_contract` | S13 | Bidder flag and reuse metadata; depends on `0004` |
 | `0007_biddingroundmembereffect` | S15 | Member effect ledger and rollback audit entry |
 | `0008_biddinground_contracts_per_growing_period` | S15 | Unique constraint: one round with contracts per growing period |
+| `0009_bidding_round_feedback` | S17 | `update_existing_contracts`, rename the rounding field, remove `comment` |
 
 ## Lifecycle
 
@@ -214,14 +220,14 @@ contracts have been created.
 
 Validation and persistence are split: `BiddingRoundValidator` checks creation, prices and
 configuration changes, `BiddingRoundConfigService.update_round_config` applies a **full** payload
-(`name`, `comment`, `start_at`, `end_at`, `product_type_id`, `bidding_procedure`, `bid_levels`,
-`include_auto_renewed`, `target_amount_per_year`, `prices`), and `BiddingRoundService` owns
-creation, lifecycle and bid writes. `growing_period_id` and `product_type_id` are required on
-create; there is no fallback to the only product type with capacity. The bid quantity range is
-enforced by `BidSubmitSerializer` and `BidValidator`, `amount_1` is required on a member bid, and
-`quantity` defaults to 1. There is no database check constraint for the range. `start_at`,
-`comment`, `target_amount_per_year` and `prices` stay optional on create: the round starts in
-`configuration`, and `start_round` enforces the target amount and at least one price with a size.
+(`name`, `start_at`, `end_at`, `product_type_id`, `bidding_procedure`, `bid_levels`,
+`target_amount_per_year`, `prices`), and `BiddingRoundService` owns creation, lifecycle and bid
+writes. `growing_period_id` and `product_type_id` are required on create; there is no fallback to
+the only product type with capacity. The bid quantity range is enforced by `BidSubmitSerializer`
+and `BidValidator`, `amount_1` is required on a member bid, and `quantity` defaults to 1. There is
+no database check constraint for the range. `start_at`, `target_amount_per_year` and `prices` stay
+optional on create: the round starts in `configuration`, and `start_round` enforces the target
+amount and at least one price with a size.
 
 ```mermaid
 stateDiagram-v2
@@ -346,8 +352,9 @@ feedback, the final "Dein Gebot" summary and the confirmation.
 `feedback_enabled` in addition to the SEPA fields; `RoundTexts` exposes `final_submit_label`, and
 `BidSubmitSerializer` accepts the optional `feedback`, `cancellation_policy_read` and
 `contract_accepted`. The defaults live in `parameter_definitions_bidding_round.py`. The parameter
-import leaves stored values untouched, so an existing installation that imported the old default
-keeps it; the feature is unreleased, so there is no data migration.
+import leaves stored values untouched. The feature is unreleased; existing dev/test databases
+should be rebuilt (`make reset` or `pytest --create-db`) to pick up changed defaults and removed
+parameters.
 
 ## Evaluation
 
@@ -357,13 +364,22 @@ keeps it; the feature is unreleased, so there is no data migration.
 `PublicResultsView` (`GET /bidding_rounds/api/<round_id>/public_results`) exposes only the
 aggregates for the live card.
 
-The public aggregates mirror the admin financing card: `coverage_percent` uses the same
-`build_financing_projection` data (bids at the effective position, membership, delivery charge,
-and auto-renewed shares at the dynamic non-bidder average), and the effective position is the
-locked position or the first position whose coverage reaches 100 % (the admin's target position).
-`bidder_average_per_share_per_month` uses the same position. `utilization_percent` counts bids
-plus auto-renewed shares when the round includes them; the admin payload keeps
-`bidder_average_per_month` as the unweighted mean per bidder.
+The public aggregates are a live, honest snapshot rather than a target-covered projection. For an
+unlocked round the coverage uses the midpoint of each bidder's lowest and highest amount (each bid
+contributes `(min + max) / 2 × quantity × 12`), plus membership, delivery charge and auto-renewed
+shares at the dynamic non-bidder average. There is no auto-jump to 100 %.
+`bidder_average_per_share_per_month` is the weighted mean per equivalence share:
+`Σ(midpoint × quantity) / Σ(size × quantity)`. `size` comes from the round product price, with
+`ProductPrice.size` as fallback. A locked average bid uses the locked position and the locked
+bidder average.
+`utilization_percent` counts bids plus auto-renewed shares when the round includes them; the admin
+payload keeps `bidder_average_per_month` as the unweighted mean per bidder.
+
+Without bids, `get_bidder_average_per_month`, `get_bidder_average_per_share_per_month`,
+`get_public_bidder_average_per_share_per_month` and `build_non_bidder_rate_per_share` fall back to
+`get_reference_average_per_share`: the reference value of the base product (`Product.base=True`),
+otherwise the first priced product by name. Locking and contract creation use the same value
+without surcharge or rounding, so the public card and the admin evaluation show the Richtwert.
 
 - **Position** on the 0/100 axis: the bid range maps level 1 → 0 (green) and level 2 → 100 (red);
   simple rounds keep level 1/2/3 → 0/50/100. Amounts are interpolated linearly between the anchors.
@@ -387,9 +403,12 @@ plus auto-renewed shares when the round includes them; the admin payload keeps
   (membership, delivery charge, auto-renewed reference amount) and the green/red anchor levels for
   the bid range (green/yellow/red for simple rounds) for the client-side solidarity slider.
 - **Auto-jump and both coverage metrics**: the admin slider starts at the smallest position whose
-  current coverage reaches 100 % (a manual movement stays; "Ziel decken" resets it). The page shows
-  "Aktuelle Deckung" and "Deckung bei voller Auslastung". If the target is not covered even at red,
-  the slider stays at 100 with a warning.
+  current coverage reaches 100 % (a manual movement stays; "Ziel decken" resets it). The public
+  live card does not auto-jump; it stays at position 50 and uses the bidder midpoints. The admin
+  page shows "Aktuelle Deckung" and "Deckung bei voller Auslastung". If the target is not covered
+  even at red, the slider stays at 100 with a warning.
+  The live card uses fixed German help texts from
+  `src_frontend/bidding_round/utils/statusHelpTexts.ts`.
 - `results_table.members` lists the members selected by `filter` (default
   `active_in_contract_period`) with member, e-mail, `has_bid`, the serialized bid
   (`pickup_location_name` derived from the member's location at the contract start date,
@@ -440,12 +459,13 @@ plus auto-renewed shares when the round includes them; the admin payload keeps
 ## Contracts and rollback
 
 Contract creation requires: round `CLOSED`, **average bid locked**, **all selected bids confirmed**,
-and no other round of the same growing period with contracts. Locking itself is only allowed for a
-`CLOSED` round.
+**`update_existing_contracts` confirmed**, **`include_auto_renewed` true**, and no other round of
+the same growing period with contracts. Locking itself is only allowed for a `CLOSED` round.
 
 - Selection: `bid_ids` limits the bids, `auto_renewed_member_ids` limits which auto-renewed members
-  are materialised and `create_auto_renewed_contracts` enables the auto-renewed part; `bid_level`
-  selects the position for an unlocked round.
+  are materialised. The auto-renewed part always runs once the round confirmation is set; there is
+  no per-run `create_auto_renewed_contracts` flag. `bid_level` selects the position for an unlocked
+  round.
 - Per bid a `Subscription` for the growing period is created with
   `price_mode = bidding_round_bid`; its price is the share-weighted bidder average (scaled by the
   round product size and quantity), so the difference to the individual bid becomes a
@@ -554,17 +574,28 @@ product type and period. The lock covers both fields because the reference value
 ## Admin tools
 
 - **Confirm bids**: single or all, sets `admin_confirmed`.
-- **Lock average bid**: position (0–100), surcharge percent, surcharge on bids and/or on the average.
-  Locking freezes the position, the surcharge and the per-share values; unlocking is blocked while
-  any member effect is applied.
-- **Align share-size prices**: writes the locked bidder average per share and month multiplied with
-  the round product size as the next `ProductPrice` of every product; `ProductPrice.size` stays
-  untouched. The contracts modal shows the same size-scaled average per product. Requires a locked
-  average and refuses an ended contract period. The optional `round_prices_to_half_euro` request
-  field (default `true`) rounds each price up to the next 0.50 €.
-- **Round created prices**: `round_prices_to_half_euro` on create-contracts (default `true`) rounds
-  the frozen contract prices, the non-bidder floor and positive solidarity contributions up to the
-  next 0.50 € through `PriceRoundingService`. Negative amounts stay unchanged.
+- **Lock average bid**: position (0–100), surcharge percent, surcharge on bids and/or on the average,
+  plus an `average_bid_rounding` step from 0 to 1 € (0 = no rounding). The evaluation form exposes
+  this as a single `Runden auf` field (German comma, default 0.50; empty or 0 = no rounding). Locking
+  rounds the bidder average **up** to the step, freezes the position, the surcharge and the per-share
+  values, and stores the step in `locked_average_bid_rounding`; unlocking resets it. Without bids the
+  reference value per share is locked without surcharge or rounding. Unlocking is blocked while any
+  member effect is applied. `PriceRoundingService.round_up` is the shared ceiling helper.
+- **Align share-size prices**: writes `round_up(locked bidder average per share × round product size,
+  locked_average_bid_rounding)` as the next `ProductPrice` of every product; `ProductPrice.size`
+  stays untouched. The contracts modal shows the same size-scaled average per product. Requires a
+  locked average and refuses an ended contract period. `are_standard_prices_aligned` compares the
+  current `ProductPrice` at the next price-change date with that rounded target; contract creation
+  raises until it returns `True`.
+- **Contract prices**: the frozen contract prices, the positive non-bidder floor and the positive
+  solidarity contributions are rounded up to `locked_average_bid_rounding`; negative contributions
+  stay at exact cents. Without bids the reference value is used unchanged.
+- **Results response**: exposes `locked_average_bid_rounding`, `update_existing_contracts` and
+  `standard_prices_aligned` so the evaluation page can initialise the `Runden auf` field, show the
+  round confirmation and gate contract creation. The bids table renders the effective monthly value
+  (and the yearly value derived from it) with the same step.
+- **Contract list**: filters by `price_mode`, for example `bidding_round_bid` or
+  `bidding_round_auto_renewed`; the product-type filter label is "Produktanteil".
 - **Manual bids**: create, edit and delete bids for members, flagged through the `entered_by_admin`
   checkbox; the dialog carries the share count but no pickup-location override. Members without a
   bid are offered in a dropdown. Changes are blocked while the average bid is locked and for

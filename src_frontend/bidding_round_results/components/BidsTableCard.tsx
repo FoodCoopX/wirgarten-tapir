@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, Form, Table } from "react-bootstrap";
+import { Form, Table } from "react-bootstrap";
 
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
@@ -11,16 +11,21 @@ import {
   renderContractItems,
   renderMemberItems,
 } from "../utils/bidFormatting.ts";
+import { roundUpToStep } from "../utils/financingProjection.ts";
 import CollapsibleCard from "./CollapsibleCard.tsx";
+import MemberSearchField from "./MemberSearchField.tsx";
 
 interface BidsTableCardProps {
   open: boolean;
   onToggle: () => void;
   roundId: string;
   members: BiddingRoundMemberRow[];
+  memberSearch: string;
+  onMemberSearchChange: (value: string) => void;
   rollbackAvailable: boolean;
   onRollbackAll: () => void;
   autoRenewedEnabled: boolean;
+  includeAutoRenewed: boolean;
   unconfirmedBidCount: number;
   isBidRange: boolean;
   bidLevels: number;
@@ -28,6 +33,7 @@ interface BidsTableCardProps {
   surchargeOnBids: boolean;
   surchargePercent: number;
   surchargeFactor: number;
+  averageBidRounding: number;
   filter: string;
   onFilterChange: (filter: string) => void;
   sort: string;
@@ -55,9 +61,12 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
   onToggle,
   roundId,
   members,
+  memberSearch,
+  onMemberSearchChange,
   rollbackAvailable,
   onRollbackAll,
   autoRenewedEnabled,
+  includeAutoRenewed,
   unconfirmedBidCount,
   isBidRange,
   bidLevels,
@@ -65,6 +74,7 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
   surchargeOnBids,
   surchargePercent,
   surchargeFactor,
+  averageBidRounding,
   filter,
   onFilterChange,
   sort,
@@ -90,6 +100,10 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
     <CollapsibleCard title={"Gebote"} open={open} onToggle={onToggle}>
       <div className="d-flex flex-row justify-content-end align-items-center">
         <div className="d-flex gap-2">
+          <MemberSearchField
+            value={memberSearch}
+            onChange={onMemberSearchChange}
+          />
           <Form.Select
             size="sm"
             value={filter}
@@ -102,7 +116,7 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
             <option value="has_bid">{"Hat geboten"}</option>
             <option value="no_bid">{"Hat nicht geboten"}</option>
             {autoRenewedEnabled && (
-              <option value="auto_renewed">{"Auto-verlängert"}</option>
+              <option value="auto_renewed">{"Automatisch verlängert"}</option>
             )}
           </Form.Select>
           <Form.Select
@@ -187,181 +201,186 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
             </tr>
           </thead>
           <tbody>
-            {members.map((entry) => (
-              <tr key={entry.memberId}>
-                <td>
-                  {entry.bid && (
-                    <Form.Check
-                      checked={selectedBidIds.includes(entry.bid.id)}
-                      onChange={() => onToggleBid(entry.bid?.id ?? null)}
-                    />
-                  )}
-                  {!entry.hasBid && entry.isAutoRenewed && (
-                    <Form.Check
-                      checked={selectedAutoRenewedMemberIds.includes(
-                        entry.memberId,
-                      )}
-                      onChange={() => onToggleAutoRenewedMember(entry.memberId)}
-                    />
-                  )}
-                </td>
-                <td>
-                  <a href={`/tapir/members/${entry.memberId}`}>
-                    {entry.memberName}
-                  </a>
-                </td>
-                <td>
-                  {entry.hasBid ? (
-                    <span className="badge bg-success">{"Gebot"}</span>
-                  ) : entry.isAutoRenewed ? (
-                    <span className="badge bg-info text-dark">
-                      {"Auto-verlängert"}
-                    </span>
-                  ) : (
-                    <span className="badge bg-secondary">{"Kein Gebot"}</span>
-                  )}
-                </td>
-                <td>
-                  {entry.hasBid
-                    ? renderMemberItems(entry.bid)
-                    : entry.isAutoRenewed
-                      ? renderContractItems(entry.autoRenewedItems ?? [])
-                      : "–"}
-                </td>
-                <td>
-                  {entry.bid
-                    ? (isBidRange
-                        ? ([1, 2] as const)
-                        : Array.from(
-                            { length: bidLevels },
-                            (_, i) => (i + 1) as 1 | 2 | 3,
-                          )
-                      )
-                        .map((level) =>
-                          formatEuro(
-                            bidAmountForLevel(entry.bid, level, isBidRange),
-                          ),
-                        )
-                        .join(" / ")
-                    : entry.isAutoRenewed
-                      ? formatEuro(entry.autoRenewedAmountPerMonth)
-                      : "–"}
-                </td>
-                <td>
-                  {entry.bid ? (
-                    <>
-                      <div>
-                        {formatEuro(
-                          bidAmountAtPosition(
-                            entry.bid,
-                            bidRangePosition,
-                            surchargeOnBids,
-                            surchargeFactor,
-                            isBidRange,
-                          ),
-                        )}{" "}
-                        {"/ Monat"}
-                      </div>
-                      <div>
-                        {formatEuro(
-                          (bidAmountAtPosition(
-                            entry.bid,
-                            bidRangePosition,
-                            surchargeOnBids,
-                            surchargeFactor,
-                            isBidRange,
-                          ) ?? 0) * 12,
-                        )}{" "}
-                        {"/ Jahr"}
-                      </div>
-                    </>
-                  ) : entry.isAutoRenewed ? (
-                    <>
-                      <div>
-                        {formatEuro(entry.autoRenewedAmountPerMonth)}{" "}
-                        {"/ Monat"}
-                      </div>
-                      <div>
-                        {formatEuro(entry.autoRenewedAmountPerYear)} {"/ Jahr"}
-                      </div>
-                    </>
-                  ) : (
-                    "–"
-                  )}
-                </td>
-                <td>
-                  {entry.bid ? (
-                    <>
-                      <div>{entry.bid.pickupLocationName || "–"}</div>
-                    </>
-                  ) : entry.isAutoRenewed ? (
-                    entry.autoRenewedPickupLocationName || "–"
-                  ) : (
-                    "–"
-                  )}
-                </td>
-                <td>
-                  {entry.bid?.updatedAt
-                    ? new Date(entry.bid.updatedAt).toLocaleDateString("de-DE")
-                    : "–"}
-                </td>
-                <td>
-                  {entry.bid?.enteredByAdmin && (
-                    <span className="badge bg-secondary me-1">
-                      {"von Admin erfasst"}
-                    </span>
-                  )}
-                  {entry.bid?.adminConfirmed ? (
-                    <span className="text-success" title={"Admin-bestätigt"}>
-                      {"✓"}
-                    </span>
-                  ) : (
-                    entry.bid && (
-                      <span className="badge bg-warning text-dark">
-                        {"unbestätigt"}
+            {members.map((entry) => {
+              const effectiveMonthly = entry.bid
+                ? roundUpToStep(
+                    bidAmountAtPosition(
+                      entry.bid,
+                      bidRangePosition,
+                      surchargeOnBids,
+                      surchargeFactor,
+                      isBidRange,
+                    ) ?? 0,
+                    averageBidRounding,
+                  )
+                : null;
+              return (
+                <tr key={entry.memberId}>
+                  <td>
+                    {entry.bid && (
+                      <Form.Check
+                        checked={selectedBidIds.includes(entry.bid.id)}
+                        onChange={() => onToggleBid(entry.bid?.id ?? null)}
+                      />
+                    )}
+                    {!entry.hasBid && entry.isAutoRenewed && (
+                      <Form.Check
+                        checked={selectedAutoRenewedMemberIds.includes(
+                          entry.memberId,
+                        )}
+                        onChange={() =>
+                          onToggleAutoRenewedMember(entry.memberId)
+                        }
+                      />
+                    )}
+                  </td>
+                  <td>
+                    <a href={`/tapir/members/${entry.memberId}`}>
+                      {entry.memberName}
+                    </a>
+                  </td>
+                  <td>
+                    {entry.hasBid ? (
+                      <span className="badge bg-success">{"Gebot"}</span>
+                    ) : entry.isAutoRenewed ? (
+                      <span className="badge bg-info text-dark">
+                        {"Auto-verlängert"}
                       </span>
-                    )
-                  )}
-                </td>
-                <td>
-                  {entry.bid ? (
-                    <div className="d-flex flex-row gap-1">
+                    ) : (
+                      <span className="badge bg-secondary">{"Kein Gebot"}</span>
+                    )}
+                  </td>
+                  <td>
+                    {entry.hasBid
+                      ? renderMemberItems(entry.bid)
+                      : entry.isAutoRenewed
+                        ? renderContractItems(entry.autoRenewedItems ?? [])
+                        : "–"}
+                  </td>
+                  <td>
+                    {entry.bid
+                      ? (isBidRange
+                          ? ([1, 2] as const)
+                          : Array.from(
+                              { length: bidLevels },
+                              (_, i) => (i + 1) as 1 | 2 | 3,
+                            )
+                        )
+                          .map((level) =>
+                            formatEuro(
+                              bidAmountForLevel(entry.bid, level, isBidRange),
+                            ),
+                          )
+                          .join(" / ")
+                      : entry.isAutoRenewed
+                        ? formatEuro(entry.autoRenewedAmountPerMonth)
+                        : "–"}
+                  </td>
+                  <td>
+                    {effectiveMonthly !== null ? (
+                      <>
+                        <div>
+                          {formatEuro(effectiveMonthly)} {"/ Monat"}
+                        </div>
+                        <div>
+                          {formatEuro(effectiveMonthly * 12)} {"/ Jahr"}
+                        </div>
+                      </>
+                    ) : entry.isAutoRenewed ? (
+                      <>
+                        <div>
+                          {formatEuro(entry.autoRenewedAmountPerMonth)}{" "}
+                          {"/ Monat"}
+                        </div>
+                        <div>
+                          {formatEuro(entry.autoRenewedAmountPerYear)}{" "}
+                          {"/ Jahr"}
+                        </div>
+                      </>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                  <td>
+                    {entry.bid ? (
+                      <>
+                        <div>{entry.bid.pickupLocationName || "–"}</div>
+                      </>
+                    ) : entry.isAutoRenewed ? (
+                      entry.autoRenewedPickupLocationName || "–"
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                  <td>
+                    {entry.bid?.updatedAt
+                      ? new Date(entry.bid.updatedAt).toLocaleDateString(
+                          "de-DE",
+                        )
+                      : "–"}
+                  </td>
+                  <td>
+                    {entry.bid?.enteredByAdmin && (
+                      <span className="badge bg-secondary me-1">
+                        {"von Admin erfasst"}
+                      </span>
+                    )}
+                    {entry.bid?.adminConfirmed ? (
+                      <span className="text-success" title={"Admin-bestätigt"}>
+                        {"✓"}
+                      </span>
+                    ) : (
+                      entry.bid && (
+                        <span className="badge bg-warning text-dark">
+                          {"unbestätigt"}
+                        </span>
+                      )
+                    )}
+                  </td>
+                  <td>
+                    {entry.bid ? (
+                      <div className="d-flex flex-row gap-1">
+                        <TapirButton
+                          variant="outline-primary"
+                          size="sm"
+                          icon="edit"
+                          text="Bearbeiten"
+                          onClick={() => onEditBid(entry)}
+                        />
+                        <TapirButton
+                          variant="outline-danger"
+                          size="sm"
+                          icon="delete"
+                          text="Löschen"
+                          onClick={() => onDeleteBid(entry)}
+                        />
+                      </div>
+                    ) : (
                       <TapirButton
                         variant="outline-primary"
                         size="sm"
-                        icon="edit"
-                        text="Bearbeiten"
-                        onClick={() => onEditBid(entry)}
+                        icon="add"
+                        text="Gebot erfassen"
+                        onClick={() =>
+                          onCreateBid({
+                            memberId: entry.memberId,
+                            memberName: entry.memberName,
+                          })
+                        }
                       />
-                      <TapirButton
-                        variant="outline-danger"
-                        size="sm"
-                        icon="delete"
-                        text="Löschen"
-                        onClick={() => onDeleteBid(entry)}
-                      />
-                    </div>
-                  ) : (
-                    <TapirButton
-                      variant="outline-primary"
-                      size="sm"
-                      icon="add"
-                      text="Gebot erfassen"
-                      onClick={() =>
-                        onCreateBid({
-                          memberId: entry.memberId,
-                          memberName: entry.memberName,
-                        })
-                      }
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
       ) : (
-        <p>{"Keine Mitglieder vorhanden."}</p>
+        <p>
+          {memberSearch
+            ? "Keine Mitglieder gefunden."
+            : "Keine Mitglieder vorhanden."}
+        </p>
       )}
       <TapirButton
         variant="primary"
@@ -377,27 +396,35 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         onClick={onOpenContractsModal}
         disabled={!canOpenContractsModal}
         tooltip={
-          !averageBidLocked
-            ? "Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
-            : !hasContractSelection
-              ? "Wählen Sie zuerst mindestens ein Gebot oder einen Auto-Verlängerer aus."
-              : undefined
+          !includeAutoRenewed
+            ? "Aktiviere „Automatisch verlängerte Verträge berücksichtigen“, bevor du Verträge erzeugst."
+            : !averageBidLocked
+              ? "Sperre das Durchschnittsgebot, bevor du Verträge erzeugst."
+              : !hasContractSelection
+                ? "Wähle zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
+                : undefined
         }
       />{" "}
       {!canOpenContractsModal &&
-        (!averageBidLocked ? (
+        (!includeAutoRenewed ? (
+          <span className="text-danger small">
+            {
+              "Aktiviere „Automatisch verlängerte Verträge berücksichtigen“, bevor du Verträge erzeugst."
+            }
+          </span>
+        ) : !averageBidLocked ? (
           <TapirButton
             variant="link"
             size="sm"
             className="p-0 align-baseline"
             icon="lock"
-            text="Sperren Sie das Durchschnittsgebot, bevor Sie Verträge erzeugen."
+            text="Sperre das Durchschnittsgebot, bevor du Verträge erzeugst."
             onClick={onLockAverageBid}
           />
         ) : (
           <span className="text-danger small">
             {
-              "Wählen Sie zuerst mindestens ein Gebot oder einen Auto-Verlängerer aus."
+              "Wähle zuerst mindestens ein Gebot oder einen automatisch verlängerten Vertrag aus."
             }
           </span>
         ))}

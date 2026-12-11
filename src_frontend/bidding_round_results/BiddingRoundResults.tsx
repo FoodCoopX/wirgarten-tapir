@@ -70,8 +70,8 @@ const BiddingRoundResults: React.FC = () => {
               onBidRangePositionChange={results.setBidRangePosition}
               includeAutoRenewed={results.includeAutoRenewed}
               onIncludeAutoRenewedChange={results.setIncludeAutoRenewed}
-              averageBidOffset={results.averageBidOffset}
-              onAverageBidOffsetChange={results.setAverageBidOffset}
+              averageBidRounding={results.averageBidRounding}
+              onAverageBidRoundingChange={results.setAverageBidRounding}
               surchargePercent={results.surchargePercent}
               onSurchargePercentChange={results.setSurchargePercent}
               surchargeOnBids={results.surchargeOnBids}
@@ -120,8 +120,11 @@ const BiddingRoundResults: React.FC = () => {
             setOpenSections((prev) => ({ ...prev, bids: !prev.bids }))
           }
           roundId={results.roundId}
-          members={results.members}
+          members={results.visibleMembers}
+          memberSearch={results.memberSearch}
+          onMemberSearchChange={results.setMemberSearch}
           autoRenewedEnabled={results.data?.autoRenewedEnabled ?? false}
+          includeAutoRenewed={results.includeAutoRenewed}
           unconfirmedBidCount={results.data?.unconfirmedBidCount ?? 0}
           isBidRange={results.isBidRange}
           bidLevels={results.bidLevels}
@@ -129,6 +132,7 @@ const BiddingRoundResults: React.FC = () => {
           surchargeOnBids={results.surchargeOnBids}
           surchargePercent={results.surchargePercent}
           surchargeFactor={results.surchargeFactor}
+          averageBidRounding={results.averageBidRounding}
           filter={results.filter}
           onFilterChange={results.setFilter}
           sort={results.sort}
@@ -162,7 +166,9 @@ const BiddingRoundResults: React.FC = () => {
                 contracts: !prev.contracts,
               }))
             }
-            contracts={results.contracts}
+            contracts={results.visibleContracts}
+            memberSearch={results.contractSearch}
+            onMemberSearchChange={results.setContractSearch}
             growingPeriodId={results.data?.growingPeriodId ?? null}
             rollbackUntracked={results.data?.rollbackUntracked ?? false}
             onRollback={(memberIds, memberNames) =>
@@ -178,14 +184,20 @@ const BiddingRoundResults: React.FC = () => {
         growingPeriodId={results.data?.growingPeriodId ?? null}
         biddableProduct={results.biddableProduct}
         biddersAveragePerMonth={
-          results.dynamicProjection?.bidderAveragePerMonth ?? null
+          results.data?.averageBid.amountPerSharePerMonth != null
+            ? Number(results.data.averageBid.amountPerSharePerMonth)
+            : null
         }
+        averageBidRounding={Number(results.data?.lockedAverageBidRounding ?? 0)}
         checkLoading={results.checkLoading}
         checkMessage={results.checkMessage}
         checkErrors={results.checkErrors}
+        selectedCount={
+          results.selectedBidIds.length +
+          results.selectedAutoRenewedMemberIds.length
+        }
         selectedBidsConfirmed={results.selectedBidsConfirmed}
-        createAutoRenewed={results.createAutoRenewed}
-        onCreateAutoRenewedChange={results.setCreateAutoRenewed}
+        standardPricesAligned={results.standardPricesAligned}
         createLoading={results.createLoading}
         onRunCheck={results.runCheckContracts}
         onCreateContracts={results.createContracts}

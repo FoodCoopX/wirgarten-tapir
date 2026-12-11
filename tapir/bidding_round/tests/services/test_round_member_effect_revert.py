@@ -363,7 +363,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             return_value={current},
         ):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, actor=bid.member
+                bidding_round,
+                cache={},
+                actor=bid.member,
+                auto_renewed_member_ids=[],
             )
 
         self.assertFalse(
@@ -402,7 +405,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             return_value={current},
         ):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, actor=bid.member
+                bidding_round,
+                cache={},
+                actor=bid.member,
+                auto_renewed_member_ids=[],
             )
             previous.refresh_from_db()
             self.assertIsNotNone(previous.cancellation_ts)

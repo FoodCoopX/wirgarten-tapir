@@ -9,12 +9,11 @@ export interface RoundFormState {
   growingPeriodId: string;
   startAt: string;
   endAt: string;
-  comment: string;
   productTypeId: string;
   targetAmountPerYear: string;
   biddingProcedure: string;
   bidLevels: string;
-  includeAutoRenewed: boolean;
+  updateExistingContracts: boolean;
   prices: Record<string, PriceDraft>;
 }
 
@@ -23,11 +22,10 @@ export const EMPTY_FORM: RoundFormState = {
   growingPeriodId: "",
   startAt: "",
   endAt: "",
-  comment: "",
   productTypeId: "",
   targetAmountPerYear: "",
   biddingProcedure: "simple",
   bidLevels: "1",
-  includeAutoRenewed: true,
+  updateExistingContracts: false,
   prices: {},
 };

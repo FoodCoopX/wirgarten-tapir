@@ -1,6 +1,15 @@
 import React from "react";
 import { Collapse } from "react-bootstrap";
 
+import {
+  Expression,
+  Fraction,
+  MathNumber,
+  MathOp,
+  MathRow,
+  MathSpace,
+  MathText,
+} from "../../components/Formula.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
 
 interface FinancingFormulaDetailsProps {
@@ -44,41 +53,111 @@ const FinancingFormulaDetails: React.FC<FinancingFormulaDetailsProps> = ({
             {"Gerechnet wird mit diesem Betrag."}
           </p>
         )}
-        <p className="mb-1">
-          <strong>{"Bietende Ø"}</strong>{" "}
-          {
-            "= Summe aller Gebote der Saison ÷ gebotene Ernteanteile ÷ 12 (Monate). Das ist der durchschnittliche Beitrag pro Anteil und Monat."
-          }
-        </p>
-        <p className="mb-1">
-          <strong>{"Nicht-Bietende Ø"}</strong>{" "}
-          {
-            "= (Ziel − Gebote der Bietenden − Mitgliedsbeiträge − Lieferzuschlag) ÷ (Auto-Verlängerer-Anteile + offene Anteile) ÷ 12. Er ist so gewählt, dass das Ziel bei voller Auslastung gedeckt ist."
-          }{" "}
-          {"Nicht-Bietende zahlen dabei mindestens das Ø-Gebot der Bietenden."}
-          {membershipIncludedInProductType && (
-            <>
-              {" "}
-              {
-                "Mitgliedsbeiträge: an den Ernteanteil angerechnet, daher nicht separat gerechnet."
-              }
-            </>
-          )}
-          {!membershipIncludedInProductType && membershipFeesApply && (
-            <>
-              {" "}
-              {
-                "Mitgliedsbeiträge: werden als eigener fester Beitrag gerechnet."
-              }
-            </>
-          )}
-        </p>
-        <p className="mb-1">
-          <strong>{"Summe bei voller Auslastung"}</strong>{" "}
-          {
-            "= Gebote der Bietenden + Mitgliedsbeiträge + Lieferzuschlag + Nicht-Bietende Ø × (Auto-Verlängerer-Anteile + offene Anteile) × 12. Bei voller Auslastung deckt diese Summe das Ziel."
-          }
-        </p>
+        <div className="tapir-formula-row mt-2">
+          <strong>{"Durchschnittsgebot der Bietenden"}</strong>
+          <Fraction
+            display="block"
+            label={
+              "Durchschnittsgebot der Bietenden gleich Summe aller Gebote der Saison geteilt durch gebotene Ernteanteile mal zwölf Monate"
+            }
+            numerator={<MathText>Summe aller Gebote der Saison</MathText>}
+            denominator={
+              <MathRow>
+                <MathText>gebotene Ernteanteile</MathText>
+                <MathOp>×</MathOp>
+                <MathNumber>12</MathNumber>
+                <MathSpace />
+                <MathText>Monate</MathText>
+              </MathRow>
+            }
+          />
+          <div>
+            {"Das ist der durchschnittliche Beitrag pro Anteil und Monat."}
+          </div>
+        </div>
+        <div className="tapir-formula-row">
+          <strong>{"Beitrag der Nicht-Bietenden"}</strong>
+          <Fraction
+            display="block"
+            label={
+              "Beitrag der Nicht-Bietenden gleich Jahresbudget minus Gebote der Bietenden minus Mitgliedsbeiträge minus Lieferzuschlag, geteilt durch Anteile automatisch verlängerter Verträge plus offene Anteile, mal zwölf"
+            }
+            numerator={
+              <MathRow>
+                <MathText>Jahresbudget</MathText>
+                <MathOp>−</MathOp>
+                <MathText>Gebote der Bietenden</MathText>
+                <MathOp>−</MathOp>
+                <MathText>Mitgliedsbeiträge</MathText>
+                <MathOp>−</MathOp>
+                <MathText>Lieferzuschlag</MathText>
+              </MathRow>
+            }
+            denominator={
+              <MathRow>
+                <MathOp>(</MathOp>
+                <MathText>Anteile automatisch verlängerter Verträge</MathText>
+                <MathOp>+</MathOp>
+                <MathText>offene Anteile</MathText>
+                <MathOp>)</MathOp>
+                <MathOp>×</MathOp>
+                <MathNumber>12</MathNumber>
+              </MathRow>
+            }
+          />
+          <div>
+            {
+              "Er ist so gewählt, dass das Jahresbudget bei voller Auslastung gedeckt ist."
+            }{" "}
+            {
+              "Nicht-Bietende zahlen dabei mindestens das Durchschnittsgebot der Bietenden."
+            }
+            {membershipIncludedInProductType && (
+              <>
+                {" "}
+                {
+                  "Mitgliedsbeiträge: an den Ernteanteil angerechnet, daher nicht separat gerechnet."
+                }
+              </>
+            )}
+            {!membershipIncludedInProductType && membershipFeesApply && (
+              <>
+                {" "}
+                {
+                  "Mitgliedsbeiträge: werden als eigener fester Beitrag gerechnet."
+                }
+              </>
+            )}
+          </div>
+        </div>
+        <div className="tapir-formula-row">
+          <strong>{"Summe bei voller Auslastung"}</strong>
+          <Expression
+            display="block"
+            label={
+              "Summe bei voller Auslastung gleich Gebote der Bietenden plus Mitgliedsbeiträge plus Lieferzuschlag plus Beitrag der Nicht-Bietenden mal Anteile automatisch verlängerter Verträge plus offene Anteile, mal zwölf"
+            }
+          >
+            <MathText>Gebote der Bietenden</MathText>
+            <MathOp>+</MathOp>
+            <MathText>Mitgliedsbeiträge</MathText>
+            <MathOp>+</MathOp>
+            <MathText>Lieferzuschlag</MathText>
+            <MathOp>+</MathOp>
+            <MathText>Beitrag der Nicht-Bietenden</MathText>
+            <MathOp>×</MathOp>
+            <MathOp>(</MathOp>
+            <MathText>Anteile automatisch verlängerter Verträge</MathText>
+            <MathOp>+</MathOp>
+            <MathText>offene Anteile</MathText>
+            <MathOp>)</MathOp>
+            <MathOp>×</MathOp>
+            <MathNumber>12</MathNumber>
+          </Expression>
+          <div>
+            {"Bei voller Auslastung deckt diese Summe das Jahresbudget."}
+          </div>
+        </div>
         <p className="mt-1 mb-0">
           {
             "Ein optionaler Aufschlag erhöht die Gebote und/oder den Ø; bei der Gebotsspanne nie über die Schmerzgrenze (Rot) hinaus."

@@ -34,7 +34,7 @@ class TestStandardPriceView(TapirIntegrationTest):
         admin = MemberFactory.create(is_superuser=True, is_staff=True)
         self.client.force_login(admin)
 
-    def _create_round(self, locked=True, ended=False):
+    def _create_round(self, locked=True, ended=False, locked_average=Decimal("85.00")):
         if ended:
             start_date = get_now(cache={}).date() - datetime.timedelta(days=400)
             end_date = get_now(cache={}).date() - datetime.timedelta(days=10)
@@ -46,7 +46,7 @@ class TestStandardPriceView(TapirIntegrationTest):
             growing_period=period,
             average_bid_locked_at=get_now(cache={}) if locked else None,
             locked_bidder_average_per_share_per_month=(
-                Decimal("85.00") if locked else None
+                locked_average if locked else None
             ),
         )
         product = ProductFactory.create(type=bidding_round.product_type)
@@ -78,6 +78,21 @@ class TestStandardPriceView(TapirIntegrationTest):
         self.assertEqual("144.50", response.data["results"][0]["price"])
         price = ProductPrice.objects.get(product=product, valid_from=period.start_date)
         self.assertEqual(Decimal("144.50"), price.price)
+
+    def test_post_default_keepsExactPrices(self):
+        self._login_as_admin()
+        bidding_round, _product, _period = self._create_round(
+            locked_average=Decimal("85.10")
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:align_standard_prices", args=[bidding_round.id]),
+            data={},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual("144.67", response.data["results"][0]["price"])
 
     def test_post_loggedInAsNormalMember_returns403(self):
         self.client.force_login(MemberFactory.create())

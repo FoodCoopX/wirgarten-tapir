@@ -26,7 +26,6 @@ class RoundCreateSerializer(serializers.Serializer):
     name = serializers.CharField()
     end_at = serializers.DateTimeField()
     start_at = serializers.DateTimeField(required=False, allow_null=True)
-    comment = serializers.CharField(required=False, allow_blank=True)
     product_type_id = serializers.CharField()
     target_amount_per_year = serializers.CharField(
         required=False, allow_null=True, allow_blank=True
@@ -36,12 +35,11 @@ class RoundCreateSerializer(serializers.Serializer):
         choices=OPTIONS_BIDDING_ROUND_PROCEDURE, required=False
     )
     bid_levels = serializers.IntegerField(required=False, min_value=1, max_value=3)
-    include_auto_renewed = serializers.BooleanField(required=False)
+    update_existing_contracts = serializers.BooleanField(required=False, default=False)
 
 
 class RoundConfigSerializer(serializers.Serializer):
     name = serializers.CharField()
-    comment = serializers.CharField(allow_blank=True)
     start_at = serializers.DateTimeField()
     end_at = serializers.DateTimeField()
     product_type_id = serializers.CharField()
@@ -49,7 +47,7 @@ class RoundConfigSerializer(serializers.Serializer):
     prices = RoundProductPriceInputSerializer(many=True)
     bidding_procedure = serializers.ChoiceField(choices=OPTIONS_BIDDING_ROUND_PROCEDURE)
     bid_levels = serializers.IntegerField(min_value=1, max_value=3)
-    include_auto_renewed = serializers.BooleanField()
+    update_existing_contracts = serializers.BooleanField()
 
 
 class BidSubmitSerializer(serializers.Serializer):
@@ -100,13 +98,13 @@ class LockAverageBidSerializer(serializers.Serializer):
     )
     surcharge_on_bids = serializers.BooleanField(required=False, default=False)
     surcharge_on_average = serializers.BooleanField(required=False, default=False)
-    average_bid_offset = serializers.DecimalField(
+    average_bid_rounding = serializers.DecimalField(
         max_digits=5,
         decimal_places=2,
         required=False,
-        default=Decimal("0"),
-        min_value=Decimal("-0.75"),
-        max_value=Decimal("1.00"),
+        default=Decimal("0.50"),
+        min_value=Decimal("0"),
+        max_value=Decimal("1"),
     )
 
 
@@ -118,9 +116,6 @@ class MemberOptionSerializer(serializers.Serializer):
 
 class CreateContractsSerializer(serializers.Serializer):
     bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
-    create_auto_renewed_contracts = serializers.BooleanField(
-        required=False, default=False
-    )
     auto_renewed_member_ids = serializers.ListField(
         child=serializers.CharField(), required=False
     )
@@ -128,6 +123,10 @@ class CreateContractsSerializer(serializers.Serializer):
 
 class CheckContractsSerializer(serializers.Serializer):
     bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
+
+
+class StandardPriceAlignSerializer(serializers.Serializer):
+    pass
 
 
 class StandardPriceAlignResultSerializer(serializers.Serializer):
@@ -238,10 +237,11 @@ class RoundSerializer(serializers.ModelSerializer):
     bidding_procedure = serializers.CharField()
     bid_levels = serializers.IntegerField()
     include_auto_renewed = serializers.BooleanField()
+    update_existing_contracts = serializers.BooleanField()
     average_bid_locked_at = serializers.DateTimeField(allow_null=True)
     locked_bid_range_position = serializers.CharField(allow_null=True)
     locked_bidder_average_per_share_per_month = serializers.CharField(allow_null=True)
-    locked_average_bid_offset = serializers.CharField()
+    locked_average_bid_rounding = serializers.CharField()
     locked_surcharge_percent = serializers.CharField()
     locked_surcharge_on_bids = serializers.BooleanField()
     locked_surcharge_on_average = serializers.BooleanField()
@@ -249,7 +249,6 @@ class RoundSerializer(serializers.ModelSerializer):
     end_at = serializers.DateTimeField()
     contracts_created_at = serializers.DateTimeField(allow_null=True)
     growing_period_id = serializers.CharField()
-    comment = serializers.CharField()
     has_bids = serializers.SerializerMethodField()
     rollback_available = serializers.SerializerMethodField()
     rollback_untracked = serializers.SerializerMethodField()
@@ -265,10 +264,11 @@ class RoundSerializer(serializers.ModelSerializer):
             "bidding_procedure",
             "bid_levels",
             "include_auto_renewed",
+            "update_existing_contracts",
             "average_bid_locked_at",
             "locked_bid_range_position",
             "locked_bidder_average_per_share_per_month",
-            "locked_average_bid_offset",
+            "locked_average_bid_rounding",
             "locked_surcharge_percent",
             "locked_surcharge_on_bids",
             "locked_surcharge_on_average",
@@ -276,7 +276,6 @@ class RoundSerializer(serializers.ModelSerializer):
             "end_at",
             "contracts_created_at",
             "growing_period_id",
-            "comment",
             "has_bids",
             "rollback_available",
             "rollback_untracked",
@@ -382,18 +381,8 @@ class BidSerializer(serializers.ModelSerializer):
 
     def get_amount_per_year(self, bid: Bid) -> str:
         return str(Decimal(self.get_effective_amount(bid)) * 12)
-        from tapir.bidding_round.services.bidding_round_stats_service import (
-            BiddingRoundStatsService,
-        )
-
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
-            )
-        )
 
     def get_total_per_year(self, bid: Bid) -> str:
-        return self.get_amount_per_year(bid)
         return self.get_amount_per_year(bid)
 
 
@@ -421,11 +410,12 @@ class BidTextsSerializer(serializers.Serializer):
     level_2_label = serializers.CharField()
     level_3_label = serializers.CharField()
     amount_label = serializers.CharField()
+    reference_value_label = serializers.CharField()
     reference_value_hint = serializers.CharField()
-    simple_explanation = serializers.CharField()
+    min_amount_hint = serializers.CharField(allow_blank=True)
+    min_amount_error = serializers.CharField(allow_blank=True)
     bid_range_explanation = serializers.CharField()
     green_label = serializers.CharField()
-    yellow_label = serializers.CharField()
     red_label = serializers.CharField()
     live_yearly_label = serializers.CharField()
     monthly_hint = serializers.CharField()
@@ -442,11 +432,16 @@ class RoundTextsSerializer(serializers.Serializer):
     ended_text = serializers.CharField()
     login_title = serializers.CharField()
     login_text = serializers.CharField()
+    status_title = serializers.CharField()
     summary_title = serializers.CharField()
     privacy_title = serializers.CharField()
     pickup_location_title = serializers.CharField()
-    submit_label = serializers.CharField()
+    pickup_location_hint = serializers.CharField(allow_blank=True)
+    price_note = serializers.CharField(allow_blank=True)
     final_submit_label = serializers.CharField()
+    edit_bid_label = serializers.CharField()
+    delivery_charge_label = serializers.CharField()
+    membership_label = serializers.CharField()
     bid = BidTextsSerializer()
 
 
@@ -479,6 +474,7 @@ class PublicDataResponseSerializer(serializers.Serializer):
     status_public_enabled = serializers.BooleanField(required=False)
     sepa_enabled = serializers.BooleanField(required=False)
     feedback_enabled = serializers.BooleanField(required=False)
+    product_intro_enabled = serializers.BooleanField(required=False)
     first_name = serializers.CharField(required=False, allow_null=True)
     association_membership = PublicAssociationMembershipSerializer(
         allow_null=True, required=False
@@ -509,12 +505,17 @@ class ProductOptionSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "size", "reference_value"]
 
     @extend_schema_field(serializers.DecimalField(max_digits=8, decimal_places=4))
-    def get_size(self, product: Product) -> Decimal:
-        return ProductSizeService.get_size(
-            product,
-            growing_period=self.context["growing_period"],
-            cache=self.context["cache"],
-        )
+    def get_size(self, product: Product) -> Decimal | None:
+        from tapir.core.exceptions import TapirImproperlyConfigured
+
+        try:
+            return ProductSizeService.get_size(
+                product,
+                growing_period=self.context["growing_period"],
+                cache=self.context["cache"],
+            )
+        except TapirImproperlyConfigured:
+            return None
 
     @extend_schema_field(
         serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
@@ -598,15 +599,6 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
         return self.get_amount_per_month(bid)
 
     def get_amount_per_month(self, bid: Bid) -> str:
-        from tapir.bidding_round.services.bidding_round_stats_service import (
-            BiddingRoundStatsService,
-        )
-
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
-            )
-        )
         from tapir.bidding_round.services.bidding_round_stats_service import (
             BiddingRoundStatsService,
         )
@@ -824,6 +816,7 @@ class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
     rollback_untracked = serializers.BooleanField()
     round_product_type_id = serializers.CharField(allow_null=True)
     include_auto_renewed = serializers.BooleanField()
+    update_existing_contracts = serializers.BooleanField()
     auto_renewed_per_year = serializers.CharField()
     auto_renewed = AutoRenewedMemberSerializer(many=True)
     extra_positions = ExtraPositionsSerializer()
@@ -834,7 +827,7 @@ class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
     unconfirmed_bid_count = serializers.IntegerField()
     average_bid_locked_at = serializers.DateTimeField(allow_null=True)
     locked_bid_range_position = serializers.CharField(allow_null=True)
-    locked_average_bid_offset = serializers.CharField()
+    locked_average_bid_rounding = serializers.CharField()
     standard_prices_aligned = serializers.BooleanField()
     locked_surcharge_percent = serializers.CharField()
     locked_surcharge_on_bids = serializers.BooleanField()

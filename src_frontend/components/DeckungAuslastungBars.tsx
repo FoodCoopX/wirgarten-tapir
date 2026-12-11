@@ -2,11 +2,17 @@ import React from "react";
 import { Badge, ProgressBar } from "react-bootstrap";
 
 import {
+  COVERAGE_HELP_TEXT,
+  FULL_UTILIZATION_COVERAGE_HELP_TEXT,
+  UTILIZATION_HELP_TEXT,
+} from "../bidding_round/utils/statusHelpTexts.ts";
+import {
   coverageVariant,
   formatEuro,
   formatNumber,
   formatPercent,
 } from "../utils/resultsFormat.ts";
+import TapirHelpButton from "./TapirHelpButton.tsx";
 
 interface DeckungAuslastungBarsProps {
   utilization: number;
@@ -34,7 +40,14 @@ const DeckungAuslastungBars: React.FC<DeckungAuslastungBarsProps> = ({
   return (
     <>
       <div className="d-flex justify-content-between align-items-center">
-        <span>{"Aktuelle Auslastung Ernteanteile"}</span>
+        <span className="d-inline-flex align-items-center gap-1">
+          {"Aktuelle Auslastung Ernteanteile"}
+          <TapirHelpButton
+            buttonSize={"sm"}
+            title={"Auslastung Ernteanteile"}
+            text={UTILIZATION_HELP_TEXT}
+          />
+        </span>
         <Badge bg="secondary">{formatPercent(utilization)}</Badge>
       </div>
       <ProgressBar
@@ -47,7 +60,14 @@ const DeckungAuslastungBars: React.FC<DeckungAuslastungBarsProps> = ({
       />
 
       <div className="d-flex justify-content-between align-items-center mt-2">
-        <span>{"Aktuelle Deckung"}</span>
+        <span className="d-inline-flex align-items-center gap-1">
+          {"Aktuelle Deckung des Jahresbudgets"}
+          <TapirHelpButton
+            buttonSize={"sm"}
+            title={"Deckung des Jahresbudgets"}
+            text={COVERAGE_HELP_TEXT}
+          />
+        </span>
         <Badge bg={coverageVariant(currentCoverage)}>
           {formatPercent(currentCoverage)}
         </Badge>
@@ -61,7 +81,14 @@ const DeckungAuslastungBars: React.FC<DeckungAuslastungBarsProps> = ({
       {fullCoverage !== undefined && fullTotal !== undefined && (
         <>
           <div className="d-flex justify-content-between align-items-center mt-2">
-            <span>{"Deckung bei voller Auslastung"}</span>
+            <span className="d-inline-flex align-items-center gap-1">
+              {"Deckung bei voller Auslastung"}
+              <TapirHelpButton
+                buttonSize={"sm"}
+                title={"Deckung bei voller Auslastung"}
+                text={FULL_UTILIZATION_COVERAGE_HELP_TEXT}
+              />
+            </span>
             <Badge bg={coverageVariant(fullCoverage)}>
               {formatPercent(fullCoverage)}
             </Badge>

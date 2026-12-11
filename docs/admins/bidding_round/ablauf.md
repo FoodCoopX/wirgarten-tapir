@@ -1,0 +1,117 @@
+# Ablauf der Beitragsrunde
+
+Diese Seite beschreibt, wie eine Beitragsrunde von der Konfiguration bis zu den
+Verträgen abläuft und wann sie als gescheitert gilt.
+
+## Überblick
+
+1. **Beitragsrunde anlegen**: Vertragsperiode, Ziel („zu deckendes Jahresbudget“),
+   Verfahren (einfach oder Gebotsspanne), Anteilsgrößen und die Pflicht-Freigabe
+   „Existierende Verträge aktualisieren“ festlegen.
+2. **Beitragsrunde starten** und Gebote abgeben lassen.
+3. **Beitragsrunde schließen**, sobald keine Gebote mehr eingehen sollen.
+4. **Durchschnittsgebot festlegen**: Position auf dem Regler, Aufschlag und die
+   Rundungsstufe für das Durchschnittsgebot im Feld „Runden auf“ wählen und sperren.
+5. **Preise der Anteilsgrößen angleichen** (Pflicht).
+6. **Verträge erzeugen** (die Freigabe aus Schritt 1 wird angewendet).
+7. **Auswertung und 12-Monats-Prognose** prüfen.
+
+## Richtwert und Durchschnittsgebot
+
+Der **Richtwert** ist der Preis je Anteil und Monat, der aus dem Produktpreis der
+gewählten Vertragsperiode übernommen wird. Er ist eine Orientierung und kein
+Festpreis.
+
+Das **Durchschnittsgebot der Bietenden** ist der gewichtete Durchschnitt aller
+abgegebenen Gebote je Anteil und Monat. Es ist die Grundlage für die Vertragspreise
+der Bietenden und für den Beitrag der Nicht-Bietenden.
+
+### Rundung des Durchschnittsgebots
+
+Über den Aktionen **„Aufschlag anzeigen“** und **„Durchschnittsgebot festlegen“** stehen
+nebeneinander der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** und das Feld
+**„Runden auf“** für die Rundungsstufe des Durchschnittsgebots. Standard ist `0,50 €`; die Stufe
+ist frei zwischen `0` und `1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder
+`0` bedeutet **keine Rundung**.
+
+Gerundet wird immer **aufwärts**. Die Stufe wirkt sofort auf alle abgeleiteten
+Beträge: Durchschnittsgebot, individuelle Gebotsdifferenzen
+(Solidaritätsbeiträge), Nicht-Bieter-Sätze, Vertragspreise, die
+Finanzierungstabelle, die Spalte **„Effektiv“** in der Gebote-Tabelle und die
+Beispiel-Tabelle. Die Finanzierungstabelle summiert die gerundeten
+Effektivbeträge. Die Spalte „Gebot“ zeigt weiterhin die ungerundeten
+Einzelgebote. Beim Sperren des Durchschnittsgebots wird die Stufe
+festgeschrieben; danach ist das Feld deaktiviert.
+
+### Ohne abgegebene Gebote
+
+Gibt es keine Gebote, wird nicht gerundet und kein Aufschlag angewendet. Das
+Durchschnittsgebot der Bietenden, der Beitrag der Nicht-Bietenden und das
+öffentliche momentane Durchschnittsgebot entsprechen dann dem Richtwert. Auch
+Sperren und Vertragserzeugung verwenden diesen Richtwert.
+
+## Preise angleichen (Pflicht)
+
+Vor dem Erzeugen von Verträgen müssen die Preise der Anteilsgrößen in der
+Vertragsperiode an das gesperrte Durchschnittsgebot angeglichen werden. Der Dialog
+„Verträge erzeugen“ zeigt eine gelbe Warnung und darunter einen Schalter
+**„Preise der Anteilsgrößen aus der Vertragsperiode angleichen (Pflicht)“**.
+Solange die Preise nicht passen, bleibt „Verträge erzeugen“ gesperrt.
+
+## Existierende Verträge aktualisieren (Pflicht)
+
+Beim Anlegen und Bearbeiten einer Beitragsrunde gibt es den Pflicht-Schalter
+**„Existierende Verträge für die Vertragsperiode auf das Durchschnittsgebot
+aktualisieren“**. Ohne aktiven Schalter lässt sich die Runde nicht speichern.
+
+Die Freigabe setzt beim Erzeugen der Verträge bestehende und automatisch
+verlängerte Verträge auf das Durchschnittsgebot. Bitte vorher prüfen, ob die
+Vertragsbedingungen das erlauben. Der Schalter lebt ausschließlich in der
+Beitragsrunde.
+
+## Automatisch verlängerte Verträge in der Auswertung
+
+Der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** auf der
+Auswertungsseite nimmt sie in Deckung, Auslastung, Finanzierung und Prognose auf.
+Ist er aus, bleibt **„Verträge erzeugen“** gesperrt, weil beim Erzeugen immer auch
+automatisch verlängerte Verträge angelegt bzw. aktualisiert werden.
+
+## 12-Monats-Prognose
+
+Die 12-Monats-Prognose ist eine **Schätzung**, keine Garantie. Sie hilft
+einzuschätzen, ob der Start der Vertragsperiode wirtschaftlich vertretbar ist,
+auch wenn noch nicht alle Anteile vergeben sind oder das zu deckende Jahresbudget
+noch nicht erreicht wird.
+
+Annahmen:
+
+- Die Zahl der neuen Mitglieder pro Monat folgt dem Regler.
+- Jedes neue Mitglied zahlt das dynamische Durchschnittsgebot.
+- Den tatsächlichen Solidarbeitrag der Mitglieder kennen wir nicht.
+- Die Kosten entsprechen dem zu deckenden Jahresbudget geteilt durch 12 und werden
+  gleichmäßig verteilt.
+- Es gibt keine Kündigungen, keine Preisänderungen und keine Einmaleffekte.
+
+Der Graph zeigt den kumulierten Saldo aus Beiträgen und anteiligen Kosten über
+12 Monate. Unter der 0-Linie entsteht ein Verlust; das Erreichen der 0-Linie ist
+der Break-even.
+
+## Wann gilt eine Beitragsrunde als gescheitert?
+
+Eine Beitragsrunde gilt insbesondere dann als gescheitert, wenn
+
+1. **das Durchschnittsgebot unter dem Richtwert liegt**, oder
+2. **nicht alle Anteile vergeben sind** und absehbar ist, dass sie bis zum Start
+   der Vertragsperiode nicht mehr vergeben werden.
+
+Für Punkt 2 hilft die 12-Monats-Prognose: Reichen die prognostizierten neuen
+Mitglieder pro Monat nicht aus, um die offenen Anteile bis zum Start zu vergeben,
+ist ein Start wirtschaftlich zu prüfen. Die Prognose kann auch zeigen, ob ein
+Start trotz verbleibender Lücke vertretbar ist.
+
+## Nach dem Erzeugen
+
+Nach dem Erzeugen der Verträge ist die Beitragsrunde schreibgeschützt. Die
+Verträge tragen die Bietrunden-Preisart („Bietrunde: Gebot“ oder „Bietrunde:
+Auto-Verlängert“). In der Vertragsansicht lässt sich nach dieser Vertragsart
+filtern.

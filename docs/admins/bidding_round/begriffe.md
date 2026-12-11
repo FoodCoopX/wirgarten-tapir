@@ -72,17 +72,30 @@ Anteilsgröße“ zeigt deshalb den tatsächlichen Monatspreis dieser Anteilsgr�
 
 > Preis der Anteilsgröße = Richtwert je Anteil × Anteilsgröße
 
-## Preisrundung beim Vertragserzeugen
+## Durchschnittsgebot runden
 
-Im Modal „Verträge erzeugen“ ist der Schalter **Preise auf 0,50 € aufrunden** standardmäßig aktiv.
-Er rundet alle Preise und Beiträge, die das Vertragserzeugen setzt, auf den nächsten 0,50 € auf:
+Über den Aktionen **„Aufschlag anzeigen“** und **„Durchschnittsgebot festlegen“** stehen
+nebeneinander der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** und das Feld
+**„Runden auf“** für die Rundungsstufe des Durchschnittsgebots. Standard ist `0,50 €`; die Stufe
+ist frei zwischen `0` und `1,00 €` wählbar und wird mit Komma eingegeben. Eine leere Eingabe oder
+`0` bedeutet keine Rundung. Gerundet wird immer aufwärts.
 
-- die eingefrorenen Vertragspreise der Bietenden und der automatisch verlängerten Verträge,
-- die Katalogpreise, die „Preise der Anteilsgrößen aus der Vertragsperiode angleichen“ schreibt,
-- positive abgeleitete Beiträge (Nicht-Bietenden- und Solidaritätsbeiträge).
+Die Stufe wirkt sofort auf alle daraus abgeleiteten Beträge: Durchschnittsgebot, individuelle
+Gebotsdifferenzen (Solidaritätsbeiträge), Nicht-Bieter-Sätze, Vertragspreise, Deckung,
+Finanzierungstabelle, die Spalte „Effektiv“ der Gebote-Tabelle, die Beispiel-Tabelle und
+12-Monats-Prognose. Finanzierungstabelle und Beispiel-Tabelle verwenden dieselben gerundeten
+Effektivbeträge. Beim Sperren des Durchschnittsgebots wird die Stufe festgeschrieben; danach ist
+das Feld deaktiviert. Gibt es keine Gebote, wird nicht gerundet und kein Aufschlag angewendet; die
+drei Durchschnittswerte entsprechen dann dem Richtwert. Der Ablauf und die Pflichten beim
+Vertragserzeugen stehen in [ablauf.md](ablauf.md).
 
-Negative Beiträge bleiben unverändert. Wird der Schalter ausgeschaltet, gelten wieder die exakten
-Beträge.
+## Existierende Verträge aktualisieren
+
+Der Pflicht-Schalter **„Existierende Verträge für die Vertragsperiode auf das Durchschnittsgebot
+aktualisieren“** gehört zur Beitragsrunde und wird beim Anlegen bzw. Bearbeiten gesetzt. Erst diese
+Freigabe erlaubt es, bestehende und automatisch verlängerte Verträge beim Vertragserzeugen zu
+überschreiben. Der Schalter lebt ausschließlich in der Beitragsrunde; der Dialog „Verträge erzeugen“
+zeigt keinen eigenen Status dafür.
 
 ## Abholort und Anteilsgröße ändern
 
@@ -117,7 +130,7 @@ In der Mitglieder-Statuskarte heißt dieser Wert „Aktuelle Deckung des Jahresb
 ## Auslastung
 
 Die **Auslastung** beschreibt, wie viele der verfügbaren Ernteanteile schon vergeben wurden.
-Automatisch verlängerte Verträge zählen mit, wenn die Runde sie einbezieht.
+Automatisch verlängerte Verträge zählen mit.
 
 > Auslastung = (gebotene + automatisch verlängerte Anteile) ÷ verfügbare Anteile
 
@@ -129,7 +142,13 @@ In der Mitglieder-Statuskarte heißt dieser Wert „Aktuelle Auslastung Ernteant
 ## Durchschnittsgebot der Bietenden
 
 Das **Durchschnittsgebot der Bietenden** ist der gewichtete Durchschnitt aller abgegebenen Gebote je
-Anteil und Monat. Es ist die Grundlage für:
+Äquivalenzanteil und Monat:
+
+> Durchschnittsgebot = Σ(Mittelpunkt × Anteile) ÷ Σ(Anteilsgröße × Anteile)
+
+Dabei ist der Mittelpunkt `(niedrigstes Gebot + höchstes Gebot) ÷ 2`. Die Anteilsgröße ist der
+Äquivalenzfaktor aus der Produktkonfiguration; sie rechnet die Gebote auf den einfachen Anteil um.
+Das Durchschnittsgebot ist die Grundlage für:
 
 - die Vertragspreise der Bietenden,
 - den Nicht-Bietenden-Satz zusammen mit dem Richtwert (der höhere Wert gilt).
@@ -143,3 +162,7 @@ Durchschnittsgebot.
 Vertrag zum Start der Vertragsperiode automatisch verlängert wird. Sie fließen in die Deckung mit dem
 Richtwert ein; ist das Durchschnittsgebot gesperrt und höher, mit dem Durchschnittsgebot. Sie zahlen
 später mindestens diesen Wert. Bestehende höhere Beiträge werden nicht gesenkt.
+
+Ist der Schalter **„Automatisch verlängerte Verträge berücksichtigen“** auf der Auswertungsseite
+aus, rechnet die Auswertung ohne sie. „Verträge erzeugen“ bleibt dann gesperrt, weil beim Erzeugen
+immer auch automatisch verlängerte Verträge angelegt bzw. aktualisiert werden.

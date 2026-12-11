@@ -23,6 +23,7 @@ from tapir.bidding_round.services.bidding_round_stats_service import (
 from tapir.bidding_round.services.bidding_round_standard_price_service import (
     BiddingRoundStandardPriceService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.bidding_round.services.non_bidder_contribution_service import (
     NonBidderContributionService,
 )
@@ -82,6 +83,18 @@ class ContractCreator:
                     "Für diese Periode wurden bereits Verträge aus einer anderen Beitragsrunde erstellt."
                 )
             )
+        if not bidding_round.update_existing_contracts:
+            raise ValidationError(
+                _(
+                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf das Durchschnittsgebot aktualisiert werden."
+                )
+            )
+        if not bidding_round.include_auto_renewed:
+            raise ValidationError(
+                _(
+                    "Automatisch verlängerte Verträge müssen einbezogen werden, bevor Verträge erstellt werden können."
+                )
+            )
         if bidding_round.average_bid_locked_at is None:
             raise ValidationError(
                 _(
@@ -97,7 +110,6 @@ class ContractCreator:
         cache: dict,
         bid_ids: list[str] | None = None,
         actor: TapirUser | None = None,
-        create_auto_renewed_contracts: bool = False,
         auto_renewed_member_ids: list[str] | None = None,
     ) -> ContractCreationResult:
         cls._validate_can_create_contracts(bidding_round)
@@ -145,7 +157,11 @@ class ContractCreator:
                 with transaction.atomic():
                     created_subscriptions.extend(
                         cls.apply_bid_contracts(
-                            bidding_round, bid, position, actor, cache
+                            bidding_round,
+                            bid,
+                            position,
+                            actor,
+                            cache,
                         )
                     )
             except ValidationError as error:
@@ -159,16 +175,15 @@ class ContractCreator:
                 )
 
         handled_member_ids = set()
-        if create_auto_renewed_contracts:
-            created_subscriptions.extend(
-                cls._create_auto_renewed_contracts(
-                    bidding_round,
-                    cache=cache,
-                    member_ids=auto_renewed_member_ids,
-                    actor=actor,
-                    handled_member_ids=handled_member_ids,
-                )
+        created_subscriptions.extend(
+            cls._create_auto_renewed_contracts(
+                bidding_round,
+                cache=cache,
+                member_ids=auto_renewed_member_ids,
+                actor=actor,
+                handled_member_ids=handled_member_ids,
             )
+        )
 
         if created_subscriptions:
             NonBidderContributionService.apply_non_bidder_contributions(
@@ -272,7 +287,10 @@ class ContractCreator:
             ):
                 continue
             renewed_subscription = cls.apply_auto_renewed_contract(
-                bidding_round, subscription, actor, cache
+                bidding_round,
+                subscription,
+                actor,
+                cache,
             )
             if renewed_subscription is None:
                 continue
@@ -346,7 +364,11 @@ class ContractCreator:
             always_record=True,
         ):
             new_subscriptions = cls._materialize_bid_subscriptions(
-                bid, bidding_round, position, actor, cache
+                bid,
+                bidding_round,
+                position,
+                actor,
+                cache,
             )
             cls._assign_solidarity_contribution(
                 bid,
@@ -361,7 +383,11 @@ class ContractCreator:
 
     @classmethod
     def apply_auto_renewed_contract(
-        cls, bidding_round, previous_subscription, actor, cache
+        cls,
+        bidding_round,
+        previous_subscription,
+        actor,
+        cache,
     ):
         member = previous_subscription.member
         if RoundMemberEffectService.applied_effect(bidding_round, member) is not None:
@@ -396,7 +422,9 @@ class ContractCreator:
                 subscription=renewed_subscription,
                 is_bidder_contract=False,
                 monthly_price_per_share=cls._get_auto_renewed_price_per_share(
-                    bidding_round, renewed_subscription.product, cache
+                    bidding_round,
+                    renewed_subscription.product,
+                    cache,
                 ),
             )
             NonBidderContributionService.apply_floor_to_member(
@@ -465,14 +493,20 @@ class ContractCreator:
             was_reused=was_reused,
             original_quantity=original_quantity,
             monthly_price_per_share=cls._get_price_per_share(
-                bid, bidding_round, cache, position
+                bid,
+                bidding_round,
+                cache,
+                position,
             ),
         )
         return [subscription]
 
     @classmethod
     def _get_auto_renewed_price_per_share(
-        cls, bidding_round: BiddingRound, product: Product, cache: dict
+        cls,
+        bidding_round: BiddingRound,
+        product: Product,
+        cache: dict,
     ) -> Decimal:
         """The round price for a member who did not bid.
 
@@ -489,7 +523,10 @@ class ContractCreator:
         if reference_value is not None:
             rate = max(reference_value, rate)
         size = BiddingRoundStatsService.get_product_size(product, bidding_round, cache)
-        return (rate * size).quantize(Decimal("0.0001"))
+        price = PriceRoundingService.round_up(
+            rate * size, PriceRoundingService.get_step(bidding_round)
+        )
+        return price.quantize(Decimal("0.0001"))
 
     @classmethod
     def _replace_other_share_sizes(
@@ -526,7 +563,11 @@ class ContractCreator:
 
     @classmethod
     def _get_price_per_share(
-        cls, bid: Bid, bidding_round: BiddingRound, cache: dict, position
+        cls,
+        bid: Bid,
+        bidding_round: BiddingRound,
+        cache: dict,
+        position,
     ) -> Decimal:
         """The round's average bid per share, scaled to the bid's share size.
 
@@ -541,7 +582,10 @@ class ContractCreator:
         size = BiddingRoundStatsService.get_product_size(
             bid.product, bidding_round, cache
         )
-        return (average_per_share * size).quantize(Decimal("0.0001"))
+        price = PriceRoundingService.round_up(
+            average_per_share * size, PriceRoundingService.get_step(bidding_round)
+        )
+        return price.quantize(Decimal("0.0001"))
 
     @classmethod
     def _get_existing_subscription(
@@ -613,14 +657,16 @@ class ContractCreator:
             ),
             Decimal("0"),
         )
-        bid_monthly_total = (
+        bid_monthly_total = PriceRoundingService.round_up(
             BiddingRoundStatsService.get_effective_amount(bid, position, bidding_round)
-            * bid.quantity
+            * bid.quantity,
+            PriceRoundingService.get_step(bidding_round),
         )
+        contribution = bid_monthly_total - contract_monthly_total
         MemberSolidarityContributionService.assign_contribution_to_member(
             member=bid.member,
             change_date=period.start_date,
-            amount=bid_monthly_total - contract_monthly_total,
+            amount=contribution,
             admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,

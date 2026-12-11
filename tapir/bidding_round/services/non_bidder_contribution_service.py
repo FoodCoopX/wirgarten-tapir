@@ -5,6 +5,7 @@ from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -17,9 +18,7 @@ from tapir.subscriptions.services.subscription_price_calculator import (
 )
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import Member, Subscription
-from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_now
-
 from tapir.bidding_round.services.bidding_round_previous_amount_service import (
     BiddingRoundPreviousAmountService,
 )
@@ -111,7 +110,10 @@ class NonBidderContributionService:
         applied = []
         for member_id, member in members.items():
             if ContractCreator.apply_non_bidder_floor(
-                bidding_round, member, actor, cache
+                bidding_round,
+                member,
+                actor,
+                cache,
             ):
                 applied.append(member_id)
         return applied
@@ -200,10 +202,15 @@ class NonBidderContributionService:
         if contract_monthly_total + current_contribution >= target_monthly_total:
             return None
 
+        contribution = target_monthly_total - contract_monthly_total
+        if contribution > 0:
+            contribution = PriceRoundingService.round_up(
+                contribution, PriceRoundingService.get_step(bidding_round)
+            )
         return MemberSolidarityContributionService.assign_contribution_to_member(
             member=member,
             change_date=reference_date,
-            amount=target_monthly_total - contract_monthly_total,
+            amount=contribution,
             admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,
