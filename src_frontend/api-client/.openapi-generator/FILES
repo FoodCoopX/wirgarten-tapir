@@ -52,6 +52,7 @@ models/BestellWizardOrderEvaluationRequestRequest.ts
 models/BestellWizardOrderEvaluationResponse.ts
 models/BestellWizardStrings.ts
 models/Bid.ts
+models/BidAdminCreateRequest.ts
 models/BidProductVariant.ts
 models/BidSubmitRequest.ts
 models/BidTexts.ts
@@ -87,6 +88,7 @@ models/CancellationData.ts
 models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
 models/CollectAssociationDepositRequestRequest.ts
+models/ConfirmBidsRequest.ts
 models/ConfirmMemberChangesRequestRequest.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
@@ -168,6 +170,7 @@ models/LocaleEnum.ts
 models/LocationMetrics.ts
 models/LocationRoute.ts
 models/LocationRouteRequest.ts
+models/LockAverageBidRequest.ts
 models/MailCategory.ts
 models/MailCategoryRequest.ts
 models/MailingList.ts
@@ -213,6 +216,7 @@ models/MemberMailCategoryData.ts
 models/MemberMailCategoryRequestRequest.ts
 models/MemberMailingListDataResponse.ts
 models/MemberNeedingBankingData.ts
+models/MemberOption.ts
 models/MemberPaymentRhythm.ts
 models/MemberPaymentRhythmData.ts
 models/MemberPickupLocationChangeDate.ts
@@ -242,6 +246,7 @@ models/PaginatedWaitingListEntryDetailsList.ts
 models/PastPaymentsResponse.ts
 models/PatchedAssociationMembershipTypePriceRequest.ts
 models/PatchedAssociationMembershipTypeRequest.ts
+models/PatchedBidAdminRequest.ts
 models/PatchedBreadContentRequest.ts
 models/PatchedBreadDeliveryRequest.ts
 models/PatchedBreadGroupRequest.ts
