@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth.models import AbstractBaseUser, AnonymousUser
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
@@ -34,7 +35,9 @@ class BiddingRoundViewService:
         return get_parameter_value(ParameterKeys.BIDDING_ROUND_URL_ENABLED, cache=cache)
 
     @classmethod
-    def public_access_allowed(cls, user, cache: dict) -> bool:
+    def public_access_allowed(
+        cls, user: AbstractBaseUser | AnonymousUser | None, cache: dict
+    ) -> bool:
         """Whether the public bidding-round pages may serve this user.
 
         Anonymous visitors only get access while the public URL switch is on;
@@ -55,6 +58,28 @@ class BiddingRoundViewService:
     def is_status_public_enabled(cls, cache: dict) -> bool:
         return get_parameter_value(
             ParameterKeys.BIDDING_ROUND_STATUS_PUBLIC_ENABLED, cache=cache
+        )
+
+    @classmethod
+    def is_bid_shares_enabled(cls, cache: dict) -> bool:
+        """Presentation switch: hides the share quantity controls in the wizard.
+
+        Purely a UI flag; bids are validated independently, so toggling it does not
+        invalidate existing bids.
+        """
+        return get_parameter_value(
+            ParameterKeys.BIDDING_ROUND_BID_SHARES_ENABLED, cache=cache
+        )
+
+    @classmethod
+    def is_bid_carousel_enabled(cls, cache: dict) -> bool:
+        """Presentation switch: hides the product carousel in the wizard.
+
+        Purely a UI flag; bids are validated independently, so toggling it does not
+        invalidate existing bids.
+        """
+        return get_parameter_value(
+            ParameterKeys.BIDDING_ROUND_BID_CAROUSEL_ENABLED, cache=cache
         )
 
     @classmethod
@@ -183,6 +208,7 @@ class BiddingRoundViewService:
                     "name": product.name,
                     **cls._serialize_price_values(price, bidding_round, product, cache),
                     "current_quantity": current_quantities.get(product.id),
+                    "image_url": product.url_of_image_in_bestellwizard or None,
                 }
                 for product, price in products_with_prices
             ],
@@ -227,6 +253,13 @@ class BiddingRoundViewService:
             "id": pickup_location.id,
             "name": pickup_location.name,
             "yearly_delivery_charge": str(yearly_delivery_charge),
+        }
+
+    @classmethod
+    def build_bid_options(cls, cache) -> dict:
+        return {
+            "quantity_enabled": cls.is_bid_shares_enabled(cache),
+            "carousel_enabled": cls.is_bid_carousel_enabled(cache),
         }
 
     @classmethod
