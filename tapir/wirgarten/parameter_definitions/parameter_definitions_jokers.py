@@ -7,6 +7,8 @@ from tapir.deliveries.config import (
     DELIVERY_DONATION_MODE_OPTIONS,
     DELIVERY_DONATION_DONT_FORWARD_TO_PICKUP_LOCATION,
     NO_SOLIDARITY_CONTRIBUTION_IN_JOKER_CREDITS,
+    JOKER_CREDIT_CALCULATION_MODE_OPTIONS,
+    JOKER_CREDIT_CALCULATION_MODE_PER_MONTH,
 )
 from tapir.wirgarten.constants import (
     ParameterCategory,
@@ -57,8 +59,7 @@ class ParameterDefinitionsJokers:
             description="Wenn ein Produkttyp ausgewählt ist, wird der Solidarbeitrag des Mitglieds in der Joker-Gutschrift erstattet, "
             "falls das Mitglied einen Vertrag für diesen Produkttyp hat und dieser in der Joker-Woche geliefert wird. "
             "Der Solidarbeitrag zählt einmal pro Mitglied, unabhängig von der Anzahl der Anteile. "
-            "Berechnung: monatlicher Solidarbeitrag ÷ Liefertermine dieses Produkttyps im Monat. "
-            "Vor dem Start-Datum für anteilige Teilmonate: × 12 ÷ Wochen im Jahr (× 2 bei 14-täglich, × 4 bei 4-wöchentlich).",
+            "Berechnet wird er wie der Joker-Wert eines Vertrags dieses Produkttyps, siehe 'Berechnung der Joker-Gutschriften'.",
             category=ParameterCategory.JOKERS,
             order_priority=order_priority,
             meta=ParameterMeta(
@@ -77,6 +78,21 @@ class ParameterDefinitionsJokers:
                     .order_by("name")
                 ],
             ),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.JOKERS_CREDIT_CALCULATION_MODE,
+            label="Berechnung der Joker-Gutschriften",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value=JOKER_CREDIT_CALCULATION_MODE_PER_MONTH,
+            description="Gilt ab dem 'Start-Datum für anteilige Abrechnung von Teilmonaten', davor gilt Monatspreis × 12 ÷ Wochen im Jahr.<br />"
+            "Nach Lieferterminen des Monats: Monatspreis ÷ Liefertermine des Monats.<br />"
+            "Nach Lieferterminen der Vertragsperiode: Monatspreis × Monate ÷ Liefertermine der Vertragsperiode (ohne Wochen ohne Lieferung).<br />"
+            "Achtung: Ändert sich die Anzahl der Liefertermine während der Vertragsperiode, ändert sich auch die Berechnung.",
+            category=ParameterCategory.JOKERS,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=JOKER_CREDIT_CALCULATION_MODE_OPTIONS),
         )
         order_priority -= 1
 

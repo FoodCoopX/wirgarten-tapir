@@ -56,6 +56,31 @@ ausgewählt, wird der Solidarbeitrag genauso erstattet: monatlicher
 Solidarbeitrag ÷ Liefertermine dieses Produkttyps im Monat. Ein Lieferzuschlag
 der Verteilstation wird wie bisher erstattet.
 
+### Joker nach Lieferterminen der Vertragsperiode
+
+Steht der Parameter "Berechnung der Joker-Gutschriften" (Kategorie "Joker") auf
+"Nach Lieferterminen der Vertragsperiode", hat jeder Liefertermin denselben
+Wert:
+
+> Monatspreis × Monate der Vertragsperiode ÷ Liefertermine der Vertragsperiode
+
+Gezählt werden die Liefertermine des Produkttyps innerhalb der Vertragsperiode
+am Abholort, den das Mitglied am Joker-Termin hat. Wochen ohne Lieferung zählen
+nicht mit. Der Solidarbeitrag wird genauso erstattet, mit den Lieferterminen des
+ausgewählten Produkttyps.
+
+Beispiel Kiste à 95 €, wöchentlich, Vertragsperiode März 2027 bis Februar 2028
+mit 52 Wochen, davon 4 ohne Lieferung: Ein Joker ist 95 € × 12 ÷ 48 = 23,75 €
+wert, in jedem Monat.
+
+Teilmonate werden auch in dieser Einstellung nach den Lieferterminen des Monats
+abgerechnet. Die Gutschrift für einen Joker entspricht daher nicht immer dem
+Betrag, den ein Teilmonat für diese Lieferung kostet.
+
+Achtung: Ändert sich die Anzahl der Liefertermine während der Vertragsperiode,
+zum Beispiel durch neue Wochen ohne Lieferung oder andere Liefertage am
+Abholort, ändert sich der Wert aller danach erstellten Joker-Gutschriften.
+
 ## Monate vor dem Start-Datum
 
 Für Monate vor dem Stichtag aus dem Parameter "Start-Datum für anteilige

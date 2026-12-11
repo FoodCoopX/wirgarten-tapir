@@ -2,6 +2,7 @@ import datetime
 from decimal import Decimal
 from unittest.mock import patch, Mock, MagicMock
 
+from tapir.deliveries.config import JOKER_CREDIT_CALCULATION_MODE_PER_MONTH
 from tapir.deliveries.services.joker_value_service import JokerValueService
 from tapir.deliveries.services.monthly_delivery_date_counter import (
     MonthlyDeliveryDateCounter,
@@ -15,7 +16,9 @@ from tapir.subscriptions.services.delivery_price_calculator import (
 from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
+from tapir.utils.tests_utils import mock_parameter_value
 from tapir.wirgarten.constants import WEEKLY, EVEN_WEEKS, CUSTOM_CYCLE, EVERY_FOUR_WEEKS
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tests.factories import (
     ProductFactory,
     ProductPriceFactory,
@@ -48,6 +51,16 @@ class TestGetSubscriptionPart(TapirUnitTest):
             type__delivery_cycle=delivery_cycle,
         )
         return SubscriptionFactory.build(product=product, quantity=quantity)
+
+    @staticmethod
+    def _build_per_month_mode_cache() -> dict:
+        cache = {}
+        mock_parameter_value(
+            cache=cache,
+            key=ParameterKeys.JOKERS_CREDIT_CALCULATION_MODE,
+            value=JOKER_CREDIT_CALCULATION_MODE_PER_MONTH,
+        )
+        return cache
 
     def setup_prices(
         self,
@@ -226,7 +239,7 @@ class TestGetSubscriptionPart(TapirUnitTest):
     ):
         mock_is_proportional_mode_active.return_value = True
         subscription = self.build_subscription(delivery_cycle=WEEKLY[0], quantity=1)
-        cache = {}
+        cache = self._build_per_month_mode_cache()
 
         part = JokerValueService._get_subscription_part(
             subscription=subscription,
@@ -289,7 +302,7 @@ class TestGetSubscriptionPart(TapirUnitTest):
                 part = JokerValueService._get_subscription_part(
                     subscription=subscription,
                     delivery_date=datetime.date(year=2026, month=11, day=5),
-                    cache={},
+                    cache=self._build_per_month_mode_cache(),
                 )
 
                 self.assertEqual(expected, part.value)
@@ -320,7 +333,7 @@ class TestGetSubscriptionPart(TapirUnitTest):
         part = JokerValueService._get_subscription_part(
             subscription=subscription,
             delivery_date=self.OCTOBER_DELIVERY_DATE,
-            cache={},
+            cache=self._build_per_month_mode_cache(),
         )
 
         self.assertEqual(Decimal(38), part.value)
@@ -356,7 +369,7 @@ class TestGetSubscriptionPart(TapirUnitTest):
         part = JokerValueService._get_subscription_part(
             subscription=subscription,
             delivery_date=self.OCTOBER_DELIVERY_DATE,
-            cache={},
+            cache=self._build_per_month_mode_cache(),
         )
 
         self.assertEqual(Decimal(16), part.value)
@@ -391,7 +404,7 @@ class TestGetSubscriptionPart(TapirUnitTest):
         part = JokerValueService._get_subscription_part(
             subscription=subscription,
             delivery_date=self.OCTOBER_DELIVERY_DATE,
-            cache={},
+            cache=self._build_per_month_mode_cache(),
         )
 
         self.assertEqual(Decimal(0), part.value)

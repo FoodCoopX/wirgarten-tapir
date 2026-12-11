@@ -153,6 +153,7 @@ class ParameterKeys:
     JOKERS_SOLIDARITY_CONTRIBUTION_PRODUCT_TYPE = (
         f"{PREFIX}.jokers.solidarity_contribution_product_type"
     )
+    JOKERS_CREDIT_CALCULATION_MODE = f"{PREFIX}.jokers.credit_calculation_mode"
     DELIVERY_DONATION_MODE = f"{PREFIX}.delivery_donation.mode"
     DELIVERY_DONATION_FORWARD_TO_PICKUP_LOCATION = (
         f"{PREFIX}.delivery_donation.forward_to_pickup_location"

@@ -2,6 +2,7 @@ import datetime
 from decimal import Decimal
 from unittest.mock import patch, Mock, MagicMock
 
+from tapir.deliveries.config import JOKER_CREDIT_CALCULATION_MODE_PER_MONTH
 from tapir.deliveries.services.joker_value_service import JokerValueService
 from tapir.deliveries.services.monthly_delivery_date_counter import (
     MonthlyDeliveryDateCounter,
@@ -46,6 +47,11 @@ class TestGetSolidarityContributionPart(TapirUnitTest):
             cache=cache,
             key=ParameterKeys.JOKERS_SOLIDARITY_CONTRIBUTION_PRODUCT_TYPE,
             value=product_type_id,
+        )
+        mock_parameter_value(
+            cache=cache,
+            key=ParameterKeys.JOKERS_CREDIT_CALCULATION_MODE,
+            value=JOKER_CREDIT_CALCULATION_MODE_PER_MONTH,
         )
         return cache
 
