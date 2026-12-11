@@ -192,6 +192,7 @@ const SubscriptionList: React.FC = () => {
                   icon={"download"}
                   href={buildExportUrl()}
                   tooltip={"Gefilterte Liste exportieren"}
+                  tootlipPosition={"bottom"}
                 />
               </ButtonGroup>
               <ButtonGroup>
