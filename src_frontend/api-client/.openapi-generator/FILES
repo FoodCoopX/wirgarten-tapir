@@ -328,6 +328,7 @@ models/ProductTypesAndConfig.ts
 models/PublicAssociationDepositSettings.ts
 models/PublicConfirmWaitingListEntryRequestRequest.ts
 models/PublicDataResponse.ts
+models/PublicEvaluationResponse.ts
 models/PublicPickupLocation.ts
 models/PublicProduct.ts
 models/PublicProductType.ts
