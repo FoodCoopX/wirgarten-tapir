@@ -226,15 +226,18 @@ Independent of the React work; the old page benefits too.
 
 ## Phase 4: action button colors
 
-Both lists use the repo's button variant rules (`outline-secondary` for navigation and exports, `outline-primary` for
-buttons that open a form), where the old pages used colored buttons: green (`success`) for add/export, blue (`info`)
-for navigation, `primary` for actions.
+The standard button rules (`.agents/rules/base-rules.md`) fit a few buttons side by side, not toolbars with ~16
+buttons: almost everything is `outline-secondary` or `outline-primary`, so groups can't be told apart. The rules now
+have an exception for list page toolbars: create and export buttons are `outline-success`; the other groups keep the
+standard variants, which already give each group its own color.
 
-- Look at both finished lists side by side and decide per button group whether the old colors come back. Colors help
-  telling the groups apart in a long button row; the rules keep the buttons consistent with the rest of Tapir.
-- If the old colors come back for these lists, decide whether the repo's button rules get an exception for list
-  headers, so the choice doesn't look like a mistake to the next reader.
-- Apply the decision to both lists in one change.
+- Create and export (Mitglied anlegen, both member exports, contract export): `outline-success`.
+- Look up (member page, contracts of member, payments, deliveries): `outline-secondary` (payments and deliveries
+  change from `outline-info`).
+- Change (coop shares, association membership, verification emails, the contract list's contract buttons):
+  `outline-primary`, as before.
+- Deletions and cancellations (cancel contracts, delete member): `outline-danger`, as before.
+- Apply to both lists in one change; the spacers between groups stay.
 
 ## Effort
 
