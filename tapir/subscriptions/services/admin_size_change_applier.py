@@ -102,6 +102,15 @@ class AdminSizeChangeApplier:
         actor: TapirUser,
         cache: dict,
     ) -> list[Subscription]:
+        subscriptions_ending_before_change = [
+            subscription
+            for subscription in TapirCache.get_all_subscriptions_for_member(
+                member_id=member.id, cache=cache
+            )
+            if subscription.product.type_id == product_type.id
+            and subscription.end_date == change_date - datetime.timedelta(days=1)
+            and subscription.cancellation_ts is None
+        ]
         ids_of_replaced_subscriptions = list(
             get_active_and_future_subscriptions(reference_date=change_date, cache=cache)
             .filter(member_id=member.id, product__type_id=product_type.id)
@@ -134,6 +143,10 @@ class AdminSizeChangeApplier:
         Subscription.objects.filter(id__in=ids_of_replaced_subscriptions).update(
             cancellation_admin_confirmed=now
         )
+        for subscription in subscriptions_ending_before_change:
+            cls.mark_as_cancelled_keeping_end_date(
+                member=member, subscription=subscription, actor=actor, cache=cache
+            )
 
         if not next_period_subscriptions_existed:
             return new_subscriptions

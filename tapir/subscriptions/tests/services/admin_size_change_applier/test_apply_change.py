@@ -2,7 +2,6 @@ import datetime
 from unittest.mock import patch, MagicMock, ANY
 
 from tapir.mail.triggers.transactional_trigger import TransactionalTrigger
-
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.subscriptions.services.admin_size_change_applier import (
     AdminSizeChangeApplier,
@@ -432,4 +431,34 @@ class TestAdminSizeChangeApplierApplyChange(TapirIntegrationTest):
         self.assertEqual(
             {self.product_medium: 1},
             self._get_next_period_quantities(member=subscription.member),
+        )
+
+    def test_applyChange_renewalChangedAtItsStart_previousSubscriptionKeepsEndDateAndIsNotRenewed(
+        self, _: MagicMock
+    ):
+        # Regression test for support ticket 290
+        previous_subscription = self._create_member_with_subscription(quantity=1)
+        renewal = self._create_next_period_subscription(
+            member=previous_subscription.member, product=self.product_small, quantity=1
+        )
+
+        self._apply_change(
+            subscription=renewal,
+            new_product=self.product_medium,
+            change_date=self.NEXT_PERIOD_START,
+        )
+
+        previous_subscription.refresh_from_db()
+        self.assertEqual(self.growing_period.end_date, previous_subscription.end_date)
+        self.assertEqual(self.now, previous_subscription.cancellation_ts)
+        self.assertEqual(self.now, previous_subscription.cancellation_admin_confirmed)
+        self.assertNotIn(
+            previous_subscription,
+            AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
+                reference_date=self.NEXT_PERIOD_START, cache={}
+            ),
+        )
+        self.assertEqual(
+            {self.product_medium: 1},
+            self._get_next_period_quantities(member=previous_subscription.member),
         )
