@@ -88,3 +88,23 @@ class TestSaveBid(TapirIntegrationTest):
                 ),
                 cache={},
             )
+
+    def test_saveBid_withEnforceConsentsAndMissingPrivacy_raisesValidationError(self):
+        bidding_round, product = create_active_round()
+        member = MemberFactory.create()
+
+        with self.assertRaisesMessage(
+            ValidationError, "Die Datenschutzerklärung muss akzeptiert sein."
+        ):
+            BiddingRoundService.save_bid(
+                member,
+                bidding_round,
+                BidInput(
+                    product_id=product.id,
+                    quantity=1,
+                    amount_1=Decimal("80.00"),
+                ),
+                cache={},
+                enforce_consents=True,
+                privacy_policy_read=False,
+            )
