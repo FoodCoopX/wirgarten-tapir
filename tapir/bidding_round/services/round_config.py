@@ -37,6 +37,7 @@ class BiddingRoundConfigChanges:
     prices: list[RoundPriceInput]
     bidding_procedure: str
     bid_levels: int
+    include_auto_renewed: bool
 
 
 def price_signature(prices: Iterable[RoundPriceInput]) -> PriceSignature:
