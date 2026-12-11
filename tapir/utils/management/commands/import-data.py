@@ -103,7 +103,7 @@ class Command(BaseCommand):
             "The deletion is not done in a transaction and can't be undone.\n"
             "--delete-all on the other hand only deletes the data related to the given --type "
             "(members: same as --reset-all, shares: share transactions, share payments and their exports, subscriptions: subscriptions and "
-            "non-share payments), inside the same transaction as the import, then runs the import. "
+            "non-share payments and their exports), inside the same transaction as the import, then runs the import. "
             "It can be combined with --dry-run."
         )
         answer = input("Are you sure you want to reset all data? [y/N] ").lower()
@@ -233,12 +233,14 @@ class Command(BaseCommand):
                         SubscriptionImportedLogEntry.objects.all().delete()
                         SubscriptionImportUpdatedLogEntry.objects.all().delete()
                         Subscription.objects.all().delete()
-                        PaymentTransaction.objects.exclude(
-                            type__in=ONE_OFF_TRANSACTION_TYPES
-                        ).delete()
                         Payment.objects.exclude(
                             type__in=ONE_OFF_TRANSACTION_TYPES
                         ).delete()
+                        PaymentTransactionDeleter.delete_with_files(
+                            transactions=PaymentTransaction.objects.exclude(
+                                type__in=ONE_OFF_TRANSACTION_TYPES
+                            )
+                        )
 
                 self.import_generic(
                     reader=reader,

@@ -12,6 +12,9 @@ from tapir.associations.models import (
 from tapir.log.models import TextLogEntry
 from tapir.log.util import freeze_for_log
 from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+from tapir.payments.services.payment_transaction_deleter import (
+    PaymentTransactionDeleter,
+)
 from tapir.utils.config import MEMBER_IMPORT_STATUS_CREATED
 from tapir.utils.exceptions import TapirDataImportException
 from tapir.utils.services.data_import_utils import DataImportUtils
@@ -145,9 +148,11 @@ class AssociationDepositImporter:
     @transaction.atomic
     def delete_all() -> None:
         Payment.objects.filter(type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT).delete()
-        PaymentTransaction.objects.filter(
-            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT
-        ).delete()
+        PaymentTransactionDeleter.delete_with_files(
+            transactions=PaymentTransaction.objects.filter(
+                type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+            )
+        )
         AssociationDepositTransaction.objects.all().delete()
         AssociationMembership.objects.filter(
             deposit_agreement_requested_at__isnull=False
