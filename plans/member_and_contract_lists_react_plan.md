@@ -113,6 +113,7 @@ The old page keeps working on the moved FilterSet.
       "Nur Verträge von <Name> ✕" shows `filtered_member`.
 - `SubscriptionListFilter`: add a `search` `CharFilter`; `member` becomes a plain ID filter instead of a
   `ModelChoiceFilter` over all members.
+- `MemberSearchHelpButton` moves to `src_frontend/components/`, both lists use it.
 - Tests: API view tests for `search`; delete `test_subscription_list_filter_member_dropdown.py`, the member select is
   gone.
 - Regenerate the API client.

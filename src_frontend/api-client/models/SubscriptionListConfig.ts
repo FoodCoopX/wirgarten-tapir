@@ -12,6 +12,11 @@
  * Do not edit the class manually.
  */
 
+import type { ProductSelectOption } from "./ProductSelectOption";
+import {
+  ProductSelectOptionFromJSON,
+  ProductSelectOptionToJSON,
+} from "./ProductSelectOption";
 import type { SelectOption } from "./SelectOption";
 import { SelectOptionFromJSON, SelectOptionToJSON } from "./SelectOption";
 
@@ -47,10 +52,10 @@ export interface SubscriptionListConfig {
   productTypes: Array<SelectOption>;
   /**
    *
-   * @type {Array<SelectOption>}
+   * @type {Array<ProductSelectOption>}
    * @memberof SubscriptionListConfig
    */
-  products: Array<SelectOption>;
+  products: Array<ProductSelectOption>;
   /**
    *
    * @type {Array<SelectOption>}
@@ -111,7 +116,7 @@ export function SubscriptionListConfigFromJSONTyped(
     productTypes: (json["product_types"] as Array<any>).map(
       SelectOptionFromJSON,
     ),
-    products: (json["products"] as Array<any>).map(SelectOptionFromJSON),
+    products: (json["products"] as Array<any>).map(ProductSelectOptionFromJSON),
     membershipTypes: (json["membership_types"] as Array<any>).map(
       SelectOptionFromJSON,
     ),
@@ -142,7 +147,7 @@ export function SubscriptionListConfigToJSONTyped(
     product_types: (value["productTypes"] as Array<any>).map(
       SelectOptionToJSON,
     ),
-    products: (value["products"] as Array<any>).map(SelectOptionToJSON),
+    products: (value["products"] as Array<any>).map(ProductSelectOptionToJSON),
     membership_types: (value["membershipTypes"] as Array<any>).map(
       SelectOptionToJSON,
     ),

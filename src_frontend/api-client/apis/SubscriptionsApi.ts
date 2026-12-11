@@ -139,6 +139,7 @@ export interface SubscriptionsApiSubscriptionListRetrieveRequest {
   pickupLocation?: string;
   product?: string;
   productType?: string;
+  search?: string;
   showOnlyEndedContracts?: boolean;
   showOnlyManualTrialPeriod?: boolean;
   showOnlyPriceOverrideZero?: boolean;
@@ -1278,6 +1279,10 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
     if (requestParameters["productType"] != null) {
       queryParameters["product__type"] = requestParameters["productType"];
+    }
+
+    if (requestParameters["search"] != null) {
+      queryParameters["search"] = requestParameters["search"];
     }
 
     if (requestParameters["showOnlyEndedContracts"] != null) {

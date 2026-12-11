@@ -5,20 +5,53 @@ import {
   SubscriptionListPage,
   SubscriptionListRow,
   SubscriptionsApi,
+  SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum,
   SubscriptionsApiSubscriptionListRetrieveOEnum,
+  SubscriptionsApiSubscriptionListRetrieveRequest,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import { useApi } from "../hooks/useApi.ts";
-import { useUrlQueryParams } from "../hooks/useUrlQueryParams.ts";
+import {
+  UrlQueryParamChanges,
+  useUrlQueryParams,
+} from "../hooks/useUrlQueryParams.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import SubscriptionListFilterCard from "./SubscriptionListFilterCard.tsx";
 import SubscriptionListTable from "./SubscriptionListTable.tsx";
 
 const PAGE_SIZE = 20;
 const EXPORT_URL = "/tapir/contracts/exportoverview";
 const NON_FILTER_PARAMS = ["page", "contract"];
+
+function buildListRequest(
+  query: URLSearchParams,
+): SubscriptionsApiSubscriptionListRetrieveRequest {
+  const getText = (name: string) => query.get(name) ?? undefined;
+  const getBoolean = (name: string) =>
+    query.get(name) === "true" ? true : undefined;
+
+  return {
+    limit: PAGE_SIZE,
+    offset: (Number(query.get("page") ?? "1") - 1) * PAGE_SIZE,
+    o: getText("o") as SubscriptionsApiSubscriptionListRetrieveOEnum,
+    period: getText("period"),
+    search: getText("search"),
+    member: getText("member"),
+    pickupLocation: getText("pickup_location"),
+    productType: getText("product__type"),
+    product: getText("product"),
+    membershipType: getText(
+      "membership_type",
+    ) as SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum,
+    showOnlyTrialPeriod: getBoolean("show_only_trial_period"),
+    showOnlyPriceOverrideZero: getBoolean("show_only_price_override_zero"),
+    showOnlyEndedContracts: getBoolean("show_only_ended_contracts"),
+    showOnlyManualTrialPeriod: getBoolean("show_only_manual_trial_period"),
+  };
+}
 
 const SubscriptionList: React.FC = () => {
   const api = useApi(SubscriptionsApi);
@@ -30,9 +63,8 @@ const SubscriptionList: React.FC = () => {
 
   const pageIndex = Number(params.get("page") ?? "1") - 1;
   const ordering = params.get("o") ?? undefined;
-  const period = params.get("period") ?? undefined;
-  const member = params.get("member") ?? undefined;
   const selectedSubscriptionId = params.get("contract") ?? undefined;
+  const listQuery = buildListQuery();
 
   useEffect(() => {
     api
@@ -53,13 +85,7 @@ const SubscriptionList: React.FC = () => {
     setLoading(true);
     api
       .subscriptionsApiSubscriptionListRetrieve(
-        {
-          limit: PAGE_SIZE,
-          offset: pageIndex * PAGE_SIZE,
-          o: ordering as SubscriptionsApiSubscriptionListRetrieveOEnum,
-          period: period,
-          member: member,
-        },
+        buildListRequest(new URLSearchParams(listQuery)),
         { signal: localController.signal },
       )
       .then((page) => {
@@ -77,7 +103,13 @@ const SubscriptionList: React.FC = () => {
       });
 
     return () => localController.abort();
-  }, [api, pageIndex, ordering, period, member]);
+  }, [api, listQuery]);
+
+  function buildListQuery() {
+    const query = new URLSearchParams(params);
+    query.delete("contract");
+    return query.toString();
+  }
 
   function buildExportUrl() {
     const exportParams = new URLSearchParams(params);
@@ -85,6 +117,10 @@ const SubscriptionList: React.FC = () => {
       exportParams.delete(param);
     }
     return `${EXPORT_URL}?${exportParams.toString()}`;
+  }
+
+  function updateFilters(changes: UrlQueryParamChanges) {
+    updateParams({ ...changes, page: undefined });
   }
 
   function onRowClicked(row: SubscriptionListRow) {
@@ -97,52 +133,67 @@ const SubscriptionList: React.FC = () => {
 
   return (
     <>
-      <Card className={"mt-3"}>
-        <Card.Header
-          className={"d-flex justify-content-between align-items-center"}
-        >
-          <h4 className={"mb-0"}>
-            {listPage
-              ? `${listPage.count} Verträge, ${listPage.quantitySum} Anteile`
-              : "Verträge"}
-          </h4>
-          <TapirButton
-            variant={"outline-secondary"}
-            icon={"download"}
-            href={buildExportUrl()}
-            tooltip={"Gefilterte Liste exportieren"}
-          />
-        </Card.Header>
-        <Card.Body
-          className={"p-0"}
-          style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
-        >
-          <SubscriptionListTable
-            rows={listPage?.results ?? []}
-            loading={loading}
-            nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
-            trialPeriodEnabled={config?.trialPeriodEnabled ?? false}
-            ordering={ordering}
-            setOrdering={(newOrdering) =>
-              updateParams({ o: newOrdering, page: undefined })
-            }
-            selectedSubscriptionId={selectedSubscriptionId}
-            onRowClicked={onRowClicked}
-          />
-        </Card.Body>
-        {listPage && listPage.count > PAGE_SIZE && (
-          <Card.Footer className={"d-flex justify-content-center"}>
-            <BootstrapPagination
-              pageSize={PAGE_SIZE}
-              itemCount={listPage.count}
-              currentPage={pageIndex}
-              goToPage={(newPageIndex) =>
-                updateParams({ page: String(newPageIndex + 1) })
-              }
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "5fr 1fr",
+          gap: "1em",
+          alignItems: "start",
+        }}
+      >
+        <Card className={"mt-3"}>
+          <Card.Header
+            className={"d-flex justify-content-between align-items-center"}
+          >
+            <h4 className={"mb-0"}>
+              {listPage
+                ? `${listPage.count} Verträge, ${listPage.quantitySum} Anteile`
+                : "Verträge"}
+            </h4>
+            <TapirButton
+              variant={"outline-secondary"}
+              icon={"download"}
+              href={buildExportUrl()}
+              tooltip={"Gefilterte Liste exportieren"}
             />
-          </Card.Footer>
+          </Card.Header>
+          <Card.Body
+            className={"p-0"}
+            style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
+          >
+            <SubscriptionListTable
+              rows={listPage?.results ?? []}
+              loading={loading}
+              nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
+              trialPeriodEnabled={config?.trialPeriodEnabled ?? false}
+              ordering={ordering}
+              setOrdering={(newOrdering) => updateFilters({ o: newOrdering })}
+              selectedSubscriptionId={selectedSubscriptionId}
+              onRowClicked={onRowClicked}
+            />
+          </Card.Body>
+          {listPage && listPage.count > PAGE_SIZE && (
+            <Card.Footer className={"d-flex justify-content-center"}>
+              <BootstrapPagination
+                pageSize={PAGE_SIZE}
+                itemCount={listPage.count}
+                currentPage={pageIndex}
+                goToPage={(newPageIndex) =>
+                  updateParams({ page: String(newPageIndex + 1) })
+                }
+              />
+            </Card.Footer>
+          )}
+        </Card>
+        {config && (
+          <SubscriptionListFilterCard
+            config={config}
+            params={params}
+            updateFilters={updateFilters}
+            filteredMember={listPage?.filteredMember}
+          />
         )}
-      </Card>
+      </div>
       <TapirToastContainer
         toastDatas={toastDatas}
         setToastDatas={setToastDatas}

@@ -298,6 +298,7 @@ export * from "./ProductBasketSizeEquivalence";
 export * from "./ProductBasketSizeEquivalenceRequest";
 export * from "./ProductForCancellation";
 export * from "./ProductOption";
+export * from "./ProductSelectOption";
 export * from "./ProductType";
 export * from "./ProductTypeAccordionInBestellWizard";
 export * from "./ProductTypeAccordionInBestellWizardRequest";

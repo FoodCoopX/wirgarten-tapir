@@ -25,10 +25,20 @@ from tapir.subscriptions.services.subscription_list_row_builder import (
 from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
-from tapir.subscriptions.types import SubscriptionListConfig, SubscriptionListPage
+from tapir.subscriptions.types import (
+    ProductSelectOption,
+    SubscriptionListConfig,
+    SubscriptionListPage,
+)
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
-from tapir.wirgarten.models import PickupLocation, Product, ProductType, Subscription
+from tapir.wirgarten.models import (
+    Member,
+    PickupLocation,
+    Product,
+    ProductType,
+    Subscription,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_today
 
@@ -50,6 +60,7 @@ class SubscriptionListApiView(APIView):
             OpenApiParameter(name="limit", type=int, required=True),
             OpenApiParameter(name="offset", type=int, required=True),
             OpenApiParameter(name="period", type=str),
+            OpenApiParameter(name="search", type=str),
             OpenApiParameter(name="member", type=str),
             OpenApiParameter(name="pickup_location", type=str),
             OpenApiParameter(name="product__type", type=str),
@@ -90,7 +101,9 @@ class SubscriptionListApiView(APIView):
         pagination = LimitOffsetPagination()
         page = pagination.paginate_queryset(subscriptions, request)
 
-        filtered_member = filterset.form.cleaned_data["member"]
+        filtered_member = self.get_filtered_member(
+            member_id=filterset.form.cleaned_data["member"]
+        )
         list_page = SubscriptionListPage(
             count=pagination.count,
             quantity_sum=subscriptions.aggregate(
@@ -111,6 +124,12 @@ class SubscriptionListApiView(APIView):
             ],
         )
         return Response(SubscriptionListPageSerializer(list_page).data)
+
+    @staticmethod
+    def get_filtered_member(member_id: str) -> Member | None:
+        if not member_id:
+            return None
+        return Member.objects.filter(id=member_id).first()
 
     @staticmethod
     def build_queryset(cache: dict) -> QuerySet[Subscription]:
@@ -150,7 +169,9 @@ class SubscriptionListConfigApiView(APIView):
                 )
             ],
             products=[
-                SelectOption(id=product.id, label=product.name)
+                ProductSelectOption(
+                    id=product.id, label=product.name, product_type_id=product.type_id
+                )
                 for product in Product.objects.order_by(
                     "type__order_in_bestellwizard", "name"
                 )

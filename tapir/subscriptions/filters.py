@@ -3,13 +3,14 @@ from django.forms import CheckboxInput
 from django.utils.translation import gettext_lazy as _
 from django_filters import (
     BooleanFilter,
+    CharFilter,
     ChoiceFilter,
     FilterSet,
     ModelChoiceFilter,
     OrderingFilter,
 )
 
-from tapir.coop.services.german_name_sort_service import GermanNameSortService
+from tapir.coop.services.member_search_service import MemberSearchService
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import (
@@ -71,12 +72,8 @@ class SubscriptionListFilter(FilterSet):
         queryset=GrowingPeriod.objects.all().order_by("-start_date"),
         required=True,
     )
-    member = ModelChoiceFilter(
-        label=_("Mitglied"),
-        queryset=GermanNameSortService.annotate_queryset_with_sort_keys(
-            Member.objects.all(), ["last_name", "first_name"], cache={}
-        ).order_by("last_name_sort_key", "first_name_sort_key", "member_no"),
-    )
+    search = CharFilter(label=_("Suche"), method="filter_search")
+    member = CharFilter(label=_("Mitglied"), field_name="member_id")
     pickup_location = ModelChoiceFilter(
         label=_("Abholort"),
         queryset=PickupLocation.objects.all().order_by("name"),
@@ -150,6 +147,13 @@ class SubscriptionListFilter(FilterSet):
                 iter(TapirCache.get_all_growing_periods_ascending(cache=cache)), None
             )
         return None if period is None else period.id
+
+    def filter_search(self, queryset, name, value):
+        return queryset.filter(
+            member__in=MemberSearchService.filter_queryset(
+                Member.objects.all(), search_value=value, cache=self.cache
+            )
+        )
 
     def filter_pickup_location(self, queryset, name, value):
         if not value:

@@ -88,11 +88,18 @@ class SubscriptionListPage:
 
 
 @dataclass(frozen=True)
+class ProductSelectOption:
+    id: str
+    label: str
+    product_type_id: str
+
+
+@dataclass(frozen=True)
 class SubscriptionListConfig:
     default_period_id: str | None
     periods: list[SelectOption]
     pickup_locations: list[SelectOption]
     product_types: list[SelectOption]
-    products: list[SelectOption]
+    products: list[ProductSelectOption]
     membership_types: list[SelectOption]
     trial_period_enabled: bool

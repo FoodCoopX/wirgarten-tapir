@@ -146,6 +146,45 @@ class TestSubscriptionListApiView(TapirIntegrationTest):
 
         self.assertEqual([current_subscription.id], self._get_result_ids())
 
+    def test_get_searchByName_returnsContractsOfAllMatchingMembers(self):
+        self._login_as_admin()
+        anna_subscription = self._create_subscription(
+            member=MemberFactory.create(first_name="Anna", last_name="Müller")
+        )
+        other_anna_subscription = self._create_subscription(
+            member=MemberFactory.create(first_name="Anna", last_name="Schmidt")
+        )
+        self._create_subscription(
+            member=MemberFactory.create(first_name="Erika", last_name="Müller")
+        )
+
+        self.assertEqual(
+            {anna_subscription.id, other_anna_subscription.id},
+            set(self._get_result_ids(search="anna")),
+        )
+        self.assertEqual(
+            [anna_subscription.id], self._get_result_ids(search="müller anna")
+        )
+
+    def test_get_searchByMemberNumber_returnsContractsOfThatMember(self):
+        self._login_as_admin()
+        subscription = self._create_subscription(
+            member=MemberFactory.create(member_no=4711)
+        )
+        self._create_subscription(member=MemberFactory.create(member_no=815))
+
+        self.assertEqual([subscription.id], self._get_result_ids(search="4711"))
+
+    def test_get_unknownMemberId_noContractsAndNoMemberSummary(self):
+        self._login_as_admin()
+        self._create_subscription()
+
+        response = self._get(member="unknown")
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([], response.json()["results"])
+        self.assertIsNone(response.json()["filtered_member"])
+
     def test_get_filteredByMember_returnsOnlyContractsOfThatMemberAndTheMemberSummary(
         self,
     ):

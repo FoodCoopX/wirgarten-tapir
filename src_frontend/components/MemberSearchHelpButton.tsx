@@ -1,5 +1,5 @@
 import React from "react";
-import TapirHelpButton from "../components/TapirHelpButton.tsx";
+import TapirHelpButton from "./TapirHelpButton.tsx";
 
 const MemberSearchHelpButton: React.FC = () => {
   return (

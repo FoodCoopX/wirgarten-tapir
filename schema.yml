@@ -7137,6 +7137,10 @@ paths:
         schema:
           type: string
       - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
         name: show_only_ended_contracts
         schema:
           type: boolean
@@ -18814,6 +18818,19 @@ components:
       - name
       - reference_value
       - size
+    ProductSelectOption:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        product_type_id:
+          type: string
+      required:
+      - id
+      - label
+      - product_type_id
     ProductType:
       type: object
       properties:
@@ -20614,7 +20631,7 @@ components:
         products:
           type: array
           items:
-            $ref: '#/components/schemas/SelectOption'
+            $ref: '#/components/schemas/ProductSelectOption'
         membership_types:
           type: array
           items:

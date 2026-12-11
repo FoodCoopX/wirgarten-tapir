@@ -91,7 +91,8 @@ class TestSubscriptionListConfigApiView(TapirIntegrationTest):
             response.json()["product_types"],
         )
         self.assertEqual(
-            [{"id": product.id, "label": "M"}], response.json()["products"]
+            [{"id": product.id, "label": "M", "product_type_id": product_type.id}],
+            response.json()["products"],
         )
         self.assertEqual(
             ["mitglied", "student", "nicht-mitglied"],

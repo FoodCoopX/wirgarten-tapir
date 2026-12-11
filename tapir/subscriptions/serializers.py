@@ -418,11 +418,17 @@ class SubscriptionListPageSerializer(serializers.Serializer):
     results = SubscriptionListRowSerializer(many=True)
 
 
+class ProductSelectOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+    product_type_id = serializers.CharField()
+
+
 class SubscriptionListConfigSerializer(serializers.Serializer):
     default_period_id = serializers.CharField(allow_null=True)
     periods = SelectOptionSerializer(many=True)
     pickup_locations = SelectOptionSerializer(many=True)
     product_types = SelectOptionSerializer(many=True)
-    products = SelectOptionSerializer(many=True)
+    products = ProductSelectOptionSerializer(many=True)
     membership_types = SelectOptionSerializer(many=True)
     trial_period_enabled = serializers.BooleanField()
