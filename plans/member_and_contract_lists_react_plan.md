@@ -127,6 +127,9 @@ The old page keeps working on the moved FilterSet.
     - `SubscriptionTrialPeriodButton`
     - `MemberSearchInput`: its preselection from the `contract` URL parameter moves to the admin modals, which get the
       selected row's member id as a prop.
+- The contract buttons are disabled until a row is selected (no more `alert`); the admin buttons pass the selected row's
+  member as `initialMemberId`. All buttons use the list's toast container.
+- The five modals call `onChanged` (reload the list) instead of `location.reload()`.
 - `subscription_list_entry.tsx` renders only the root.
 
 ## Phase 2.1: bulk "Email verifiziert" filter

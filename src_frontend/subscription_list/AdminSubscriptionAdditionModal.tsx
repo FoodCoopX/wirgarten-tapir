@@ -50,13 +50,15 @@ const HELP_TEXT = (
 );
 
 interface AdminSubscriptionAdditionModalProps {
+  initialMemberId: string | undefined;
   onHide: () => void;
+  onChanged: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
 }
 
 const AdminSubscriptionAdditionModal: React.FC<
   AdminSubscriptionAdditionModalProps
-> = ({ onHide, setToastDatas }) => {
+> = ({ initialMemberId, onHide, onChanged, setToastDatas }) => {
   const subscriptionsApi = useApi(SubscriptionsApi);
   const pickupLocationsApi = useApi(PickupLocationsApi);
 
@@ -65,7 +67,7 @@ const AdminSubscriptionAdditionModal: React.FC<
   const [pickupLocations, setPickupLocations] = useState<
     PublicPickupLocation[]
   >([]);
-  const [memberId, setMemberId] = useState<string>();
+  const [memberId, setMemberId] = useState(initialMemberId);
   const [memberData, setMemberData] =
     useState<AdminSubscriptionChangeMemberData>();
   const [productTypeId, setProductTypeId] = useState<string>();
@@ -213,7 +215,8 @@ const AdminSubscriptionAdditionModal: React.FC<
       })
       .then((response) => {
         if (response.orderConfirmed) {
-          globalThis.location.reload();
+          onChanged();
+          onHide();
           return;
         }
         setCheckResult({ error: response.error ?? "" });

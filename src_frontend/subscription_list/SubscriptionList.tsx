@@ -19,8 +19,13 @@ import {
 } from "../hooks/useUrlQueryParams.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import AdminSubscriptionAdditionButton from "./AdminSubscriptionAdditionButton.tsx";
+import AdminSubscriptionChangeButton from "./AdminSubscriptionChangeButton.tsx";
+import SubscriptionChangeDatesButton from "./SubscriptionChangeDatesButton.tsx";
+import SubscriptionChangePriceButton from "./SubscriptionChangePriceButton.tsx";
 import SubscriptionListFilterCard from "./SubscriptionListFilterCard.tsx";
 import SubscriptionListTable from "./SubscriptionListTable.tsx";
+import SubscriptionTrialPeriodButton from "./SubscriptionTrialPeriodButton.tsx";
 
 const PAGE_SIZE = 20;
 const EXPORT_URL = "/tapir/contracts/exportoverview";
@@ -60,11 +65,15 @@ const SubscriptionList: React.FC = () => {
   const [listPage, setListPage] = useState<SubscriptionListPage>();
   const [loading, setLoading] = useState(true);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
+  const [reloadCount, setReloadCount] = useState(0);
 
   const pageIndex = Number(params.get("page") ?? "1") - 1;
   const ordering = params.get("o") ?? undefined;
   const selectedSubscriptionId = params.get("contract") ?? undefined;
   const listQuery = buildListQuery();
+  const selectedMemberId = listPage?.results.find(
+    (row) => row.id === selectedSubscriptionId,
+  )?.memberId;
 
   useEffect(() => {
     api
@@ -103,7 +112,7 @@ const SubscriptionList: React.FC = () => {
       });
 
     return () => localController.abort();
-  }, [api, listQuery]);
+  }, [api, listQuery, reloadCount]);
 
   function buildListQuery() {
     const query = new URLSearchParams(params);
@@ -117,6 +126,10 @@ const SubscriptionList: React.FC = () => {
       exportParams.delete(param);
     }
     return `${EXPORT_URL}?${exportParams.toString()}`;
+  }
+
+  function reloadList() {
+    setReloadCount((count) => count + 1);
   }
 
   function updateFilters(changes: UrlQueryParamChanges) {
@@ -150,12 +163,42 @@ const SubscriptionList: React.FC = () => {
                 ? `${listPage.count} Verträge, ${listPage.quantitySum} Anteile`
                 : "Verträge"}
             </h4>
-            <TapirButton
-              variant={"outline-secondary"}
-              icon={"download"}
-              href={buildExportUrl()}
-              tooltip={"Gefilterte Liste exportieren"}
-            />
+            <div className={"d-flex gap-2"}>
+              <AdminSubscriptionAdditionButton
+                memberId={selectedMemberId}
+                onChanged={reloadList}
+                setToastDatas={setToastDatas}
+              />
+              <AdminSubscriptionChangeButton
+                memberId={selectedMemberId}
+                onChanged={reloadList}
+                setToastDatas={setToastDatas}
+              />
+              <SubscriptionChangeDatesButton
+                subscriptionId={selectedSubscriptionId}
+                onChanged={reloadList}
+                setToastDatas={setToastDatas}
+              />
+              {config?.trialPeriodEnabled && (
+                <SubscriptionTrialPeriodButton
+                  subscriptionId={selectedSubscriptionId}
+                  onChanged={reloadList}
+                  setToastDatas={setToastDatas}
+                />
+              )}
+              <SubscriptionChangePriceButton
+                subscriptionId={selectedSubscriptionId}
+                onChanged={reloadList}
+                setToastDatas={setToastDatas}
+              />
+              <div style={{ width: "1em" }} />
+              <TapirButton
+                variant={"outline-secondary"}
+                icon={"download"}
+                href={buildExportUrl()}
+                tooltip={"Gefilterte Liste exportieren"}
+              />
+            </div>
           </Card.Header>
           <Card.Body
             className={"p-0"}

@@ -28,6 +28,7 @@ import SubscriptionChangeDatePicker from "./SubscriptionChangeDatePicker.tsx";
 
 interface SubscriptionChangeDatesModalProps {
   onHide: () => void;
+  onChanged: () => void;
   show: boolean;
   subscriptionId: string;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
@@ -83,7 +84,7 @@ const OTHER_CONTRACTS_HELP_TEXT = (
 
 const SubscriptionChangeDatesModal: React.FC<
   SubscriptionChangeDatesModalProps
-> = ({ onHide, show, subscriptionId, setToastDatas }) => {
+> = ({ onHide, onChanged, show, subscriptionId, setToastDatas }) => {
   const subscriptionsApi = useApi(SubscriptionsApi);
   const solidarityContributionApi = useApi(SolidarityContributionApi);
   const coopApi = useApi(CoopApi);
@@ -212,7 +213,7 @@ const SubscriptionChangeDatesModal: React.FC<
       })
       .then((response) => {
         if (response.orderConfirmed) {
-          location.reload();
+          onChanged();
           onHide();
         } else {
           setError(response.error ?? undefined);
