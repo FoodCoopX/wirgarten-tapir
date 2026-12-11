@@ -55,6 +55,8 @@ one review step inside that PR: tests pass after every phase, but the page is on
 - **Sorting:** a click on a column header sorts by that column, ascending. A second click on the same header switches to
   descending, a third back to ascending; there is no "unsorted" step. The default and secondary ordering stay on the
   server.
+- **Table:** `<Table striped hover>`, rows with inline `cursor: pointer`, the selected row `table-primary`, the sticky
+  `<thead>` with `zIndex: 0` so it stays below the sidebar.
 - **Row selection:** a click selects the row. A click on the already-selected row opens the member page, as today.
 - **Existing React buttons:** they currently read `member`/`contract` from the URL via `getParameterFromUrl`. They
   become props-driven: `memberId`/`subscriptionId` plus an `onChanged` callback that reloads the list. They are rendered
@@ -93,7 +95,12 @@ The old page keeps working on the moved FilterSet.
     - card header: "N Verträge, M Anteile", export
     - table: same columns, the status icon chosen from the row fields, the same tooltips
     - sorting, pagination, row selection
-- `subscription_filter.html` becomes the minimal template; delete `SubscriptionListView`'s FilterView parts.
+- `SubscriptionListView` becomes a plain `TemplateView` in `tapir/subscriptions/views/subscription_list.py` with the
+  minimal template `subscriptions/subscription_list.html`; delete `wirgarten/subscription/subscription_filter.html`.
+  `ExportSubscriptionList` uses `SubscriptionListApiView.build_queryset`.
+- Add `member__email` to `SubscriptionListFilter.ORDERING_CHOICES`: the old e-mail column header sorted by it without it
+  being a valid choice.
+- Shared `SortableTableHeader` component, reused by the member list.
 
 ## Phase 1.3: contract list filters
 

@@ -1,10 +1,10 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
+from tapir.subscriptions.views.subscription_list import SubscriptionListView
 from tapir.wirgarten.views import exported_files
 from tapir.wirgarten.views.contracts import (
     ExportSubscriptionList,
-    SubscriptionListView,
     ContractUpdatesView,
 )
 from tapir.wirgarten.views.debug.scheduled_tasks import (

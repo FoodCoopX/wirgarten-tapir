@@ -1905,9 +1905,11 @@ export type SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum =
  */
 export const SubscriptionsApiSubscriptionListRetrieveOEnum = {
   CreatedAt: "-created_at",
+  MemberEmail: "-member__email",
   MemberFirstName: "-member__first_name",
   MemberMemberNo: "-member__member_no",
   CreatedAt2: "created_at",
+  MemberEmail2: "member__email",
   MemberFirstName2: "member__first_name",
   MemberMemberNo2: "member__member_no",
 } as const;

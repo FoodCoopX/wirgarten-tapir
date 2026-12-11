@@ -7108,9 +7108,11 @@ paths:
           type: string
           enum:
           - -created_at
+          - -member__email
           - -member__first_name
           - -member__member_no
           - created_at
+          - member__email
           - member__first_name
           - member__member_no
       - in: query

@@ -1,4 +1,6 @@
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import QuerySet, Sum
+from django.views.generic import TemplateView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status
@@ -25,9 +27,15 @@ from tapir.subscriptions.services.subscription_price_calculator import (
 )
 from tapir.subscriptions.types import SubscriptionListConfig, SubscriptionListPage
 from tapir.utils.services.tapir_cache import TapirCache
+from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import PickupLocation, Product, ProductType, Subscription
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import get_today
+
+
+class SubscriptionListView(PermissionRequiredMixin, TemplateView):
+    permission_required = Permission.Accounts.VIEW
+    template_name = "subscriptions/subscription_list.html"
 
 
 class SubscriptionListApiView(APIView):

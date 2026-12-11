@@ -57,6 +57,8 @@ class SubscriptionListFilter(FilterSet):
         ("member__member_no", "⮝ Mitgliedsnummer"),
         ("-member__first_name", "⮟ Name"),
         ("member__first_name", "⮝ Name"),
+        ("-member__email", "⮟ E-Mail-Adresse"),
+        ("member__email", "⮝ E-Mail-Adresse"),
     )
     MEMBERSHIP_TYPE_CHOICES = (
         ("mitglied", "Reguläre Mitglieder"),
