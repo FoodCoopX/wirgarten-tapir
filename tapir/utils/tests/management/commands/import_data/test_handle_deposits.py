@@ -15,7 +15,7 @@ from tapir.core.config import LEGAL_STATUS_ASSOCIATION
 from tapir.log.models import TextLogEntry
 from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
 from tapir.utils.exceptions import TapirDataImportException
-from tapir.wirgarten.models import Member, Payment, PaymentTransaction
+from tapir.wirgarten.models import ExportedFile, Member, Payment, PaymentTransaction
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import PaymentFactory
@@ -97,6 +97,9 @@ class TestHandleDeposits(TapirIntegrationTest):
 
     def test_handle_deleteAll_replacesOnlyDepositDataWithoutResetLog(self):
         requested, other = self._prepare_reset()
+        deposit_transaction = PaymentTransaction.objects.get(
+            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+        )
 
         self._run_import(
             arguments=["--delete-all"],
@@ -121,6 +124,20 @@ class TestHandleDeposits(TapirIntegrationTest):
             Payment.objects.filter(
                 id=other.id, transaction_id=other.transaction_id
             ).exists()
+        )
+        self.assertFalse(
+            ExportedFile.objects.filter(
+                id__in=[
+                    deposit_transaction.csv_file_id,
+                    deposit_transaction.xml_file_id,
+                ]
+            ).exists()
+        )
+        self.assertEqual(
+            2,
+            ExportedFile.objects.filter(
+                id__in=[other.transaction.csv_file_id, other.transaction.xml_file_id]
+            ).count(),
         )
         requested.refresh_from_db()
         self.assertIsNone(requested.deposit_agreement_requested_at)
