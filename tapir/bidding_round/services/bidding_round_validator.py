@@ -4,7 +4,11 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
-from tapir.bidding_round.config import BIDDING_ROUND_STATUS_ACTIVE
+from tapir.bidding_round.config import (
+    BIDDING_ROUND_PROCEDURE_BID_RANGE,
+    BIDDING_ROUND_PROCEDURE_SIMPLE,
+    BIDDING_ROUND_STATUS_ACTIVE,
+)
 from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
@@ -20,15 +24,32 @@ from tapir.wirgarten.models import Product, ProductType
 
 class BiddingRoundValidator:
     @classmethod
+    def validate_procedure(cls, bidding_procedure: str, bid_levels: int) -> None:
+        if bidding_procedure not in (
+            BIDDING_ROUND_PROCEDURE_SIMPLE,
+            BIDDING_ROUND_PROCEDURE_BID_RANGE,
+        ):
+            raise ValidationError(_("Unbekanntes Verfahren."))
+        if bid_levels < 1 or bid_levels > 3:
+            raise ValidationError(_("Es sind ein bis drei Gebotsstufen erlaubt."))
+        if bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE and bid_levels != 2:
+            raise ValidationError(
+                _("Das Verfahren mit Gebotsspanne verwendet immer zwei Gebotsstufen.")
+            )
+
+    @classmethod
     def validate_creation(
         cls,
         end_at: datetime.datetime,
         start_at: datetime.datetime | None = None,
+        bidding_procedure: str = BIDDING_ROUND_PROCEDURE_SIMPLE,
+        bid_levels: int = 1,
     ) -> None:
         if start_at is not None and start_at > end_at:
             raise ValidationError(
                 _("Das Startdatum darf nicht nach dem Enddatum liegen.")
             )
+        cls.validate_procedure(bidding_procedure, bid_levels)
 
     @classmethod
     def validate_product_type(cls, product_type_id: str) -> None:
@@ -119,6 +140,7 @@ class BiddingRoundValidator:
                 _("Das Startdatum darf nicht nach dem Enddatum liegen.")
             )
         cls.validate_product_type(changes.product_type_id)
+        cls.validate_procedure(changes.bidding_procedure, changes.bid_levels)
         cls.validate_non_negative(
             changes.target_amount_per_year,
             _("Der Zielbetrag pro Jahr darf nicht negativ sein."),
@@ -128,6 +150,8 @@ class BiddingRoundValidator:
 
         sensitive = (
             changes.product_type_id != bidding_round.product_type_id
+            or changes.bidding_procedure != bidding_round.bidding_procedure
+            or changes.bid_levels != bidding_round.bid_levels
             or changes.target_amount_per_year != bidding_round.target_amount_per_year
             or price_signature(changes.prices) != stored_price_signature(bidding_round)
         )

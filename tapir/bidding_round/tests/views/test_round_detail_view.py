@@ -41,6 +41,8 @@ class TestRoundDetailView(TapirIntegrationTest):
                 "start_at": bidding_round.start_at.isoformat(),
                 "end_at": bidding_round.end_at.isoformat(),
                 "product_type_id": bidding_round.product_type_id,
+                "bidding_procedure": "simple",
+                "bid_levels": 1,
                 "target_amount_per_year": "1200.00",
                 "prices": [
                     {

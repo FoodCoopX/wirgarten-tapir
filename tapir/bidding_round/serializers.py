@@ -3,6 +3,7 @@ from decimal import Decimal
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from tapir.bidding_round.config import OPTIONS_BIDDING_ROUND_PROCEDURE
 from tapir.bidding_round.models import Bid, BiddingRound
 from tapir.bidding_round.services.product_size_service import ProductSizeService
 from tapir.wirgarten.models import Product, ProductType
@@ -30,6 +31,10 @@ class RoundCreateSerializer(serializers.Serializer):
         required=False, allow_null=True, allow_blank=True
     )
     prices = RoundProductPriceInputSerializer(many=True, required=False)
+    bidding_procedure = serializers.ChoiceField(
+        choices=OPTIONS_BIDDING_ROUND_PROCEDURE, required=False
+    )
+    bid_levels = serializers.IntegerField(required=False, min_value=1, max_value=3)
 
 
 class RoundConfigSerializer(serializers.Serializer):
@@ -40,6 +45,8 @@ class RoundConfigSerializer(serializers.Serializer):
     product_type_id = serializers.CharField()
     target_amount_per_year = serializers.CharField(allow_null=True, allow_blank=True)
     prices = RoundProductPriceInputSerializer(many=True)
+    bidding_procedure = serializers.ChoiceField(choices=OPTIONS_BIDDING_ROUND_PROCEDURE)
+    bid_levels = serializers.IntegerField(min_value=1, max_value=3)
 
 
 class BidSubmitSerializer(serializers.Serializer):
@@ -48,10 +55,13 @@ class BidSubmitSerializer(serializers.Serializer):
         required=False, min_value=1, max_value=5, default=1
     )
     amount_1 = serializers.CharField()
+    amount_2 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    amount_3 = serializers.CharField(required=False, allow_null=True, allow_blank=True)
 
 
 class CreateContractsSerializer(serializers.Serializer):
     bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
+    bid_level = serializers.IntegerField(required=False, min_value=1, max_value=3)
 
 
 class RoundProductPriceSerializer(serializers.Serializer):
@@ -118,6 +128,8 @@ class RoundSerializer(serializers.ModelSerializer):
     id = serializers.CharField()
     name = serializers.CharField()
     status = serializers.CharField()
+    bidding_procedure = serializers.CharField()
+    bid_levels = serializers.IntegerField()
     start_at = serializers.DateTimeField()
     end_at = serializers.DateTimeField()
     contracts_created_at = serializers.DateTimeField(allow_null=True)
@@ -132,6 +144,8 @@ class RoundSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "status",
+            "bidding_procedure",
+            "bid_levels",
             "start_at",
             "end_at",
             "contracts_created_at",
@@ -157,6 +171,8 @@ class BidSerializer(serializers.ModelSerializer):
     amount_1 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
     updated_at = serializers.DateTimeField()
     quantity = serializers.IntegerField()
+    amount_2 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
+    amount_3 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
     amount_per_year = serializers.SerializerMethodField()
     total_per_year = serializers.SerializerMethodField()
 
@@ -171,6 +187,8 @@ class BidSerializer(serializers.ModelSerializer):
             "product_name",
             "quantity",
             "amount_1",
+            "amount_2",
+            "amount_3",
             "amount_per_year",
             "total_per_year",
         ]
@@ -188,7 +206,13 @@ class BidSerializer(serializers.ModelSerializer):
         )
 
     def get_amount_per_year(self, bid: Bid) -> str:
-        return str((bid.amount_1 or Decimal("0")) * bid.quantity * 12)
+        from tapir.bidding_round.services.bidding_round_stats_service import (
+            BiddingRoundStatsService,
+        )
+
+        return str(
+            BiddingRoundStatsService.get_counting_amount(bid) * bid.quantity * 12
+        )
 
     def get_total_per_year(self, bid: Bid) -> str:
         return self.get_amount_per_year(bid)
@@ -214,6 +238,10 @@ class BidTextsSerializer(serializers.Serializer):
     amount_label = serializers.CharField()
     reference_value_hint = serializers.CharField()
     simple_explanation = serializers.CharField()
+    bid_range_explanation = serializers.CharField()
+    green_label = serializers.CharField()
+    yellow_label = serializers.CharField()
+    red_label = serializers.CharField()
     live_yearly_label = serializers.CharField()
     monthly_hint = serializers.CharField()
     monthly_unit = serializers.CharField()
@@ -303,6 +331,8 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name")
     quantity = serializers.IntegerField()
     amount_1 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
+    amount_2 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
+    amount_3 = serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
     amount_per_month = serializers.SerializerMethodField()
     amount_per_year = serializers.SerializerMethodField()
 
@@ -317,18 +347,56 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
             "product_name",
             "quantity",
             "amount_1",
+            "amount_2",
+            "amount_3",
             "amount_per_month",
             "amount_per_year",
         ]
 
     def get_amount_per_month(self, bid: Bid) -> str:
-        return str((bid.amount_1 or Decimal("0")) * bid.quantity)
+        from tapir.bidding_round.services.bidding_round_stats_service import (
+            BiddingRoundStatsService,
+        )
+
+        return str(
+            BiddingRoundStatsService.get_bid_monthly_amount(
+                bid, self.context.get("position"), bid.round
+            )
+        )
 
     def get_amount_per_year(self, bid: Bid) -> str:
-        return str((bid.amount_1 or Decimal("0")) * bid.quantity * 12)
+        from tapir.bidding_round.services.bidding_round_stats_service import (
+            BiddingRoundStatsService,
+        )
+
+        return str(
+            BiddingRoundStatsService.get_bid_monthly_amount(
+                bid, self.context.get("position"), bid.round
+            )
+            * 12
+        )
+
+
+class EvaluationLevelSerializer(serializers.Serializer):
+    reached_per_year = serializers.CharField()
+    coverage_percent = serializers.FloatField()
+    coverage_status = serializers.CharField()
+    bidder_average_per_month = serializers.CharField()
+
+
+class EvaluationLevelsSerializer(serializers.Serializer):
+    green = EvaluationLevelSerializer()
+    yellow = EvaluationLevelSerializer(required=False)
+    red = EvaluationLevelSerializer()
 
 
 class RoundResultsResponseSerializer(serializers.Serializer):
+    bidding_procedure = serializers.CharField()
+    bid_levels = serializers.IntegerField()
+    bid_range_position = serializers.FloatField()
+    recommended_level = serializers.IntegerField()
+    coverage_status = serializers.CharField()
+    levels = EvaluationLevelsSerializer()
     target_per_year = serializers.CharField()
     reached_per_year = serializers.CharField()
     coverage_percent = serializers.FloatField()
