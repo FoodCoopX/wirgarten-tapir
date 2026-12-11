@@ -14,6 +14,7 @@ from tapir.bakery.services.direct_order_limit_service import (
     DirectOrderLimitService,
 )
 from tapir.deliveries.services.joker_management_service import JokerManagementService
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
 )
@@ -30,7 +31,6 @@ from tapir.wirgarten.utils import format_date, get_today
 class BreadMailTokenService:
     NOT_APPLICABLE = "Keine Angabe"
     BREADS_NOT_SET_YET = "Brote noch nicht festgelegt"
-    JOKER_TAKEN = "Joker genommen, keine Brotlieferung"
     PICTURE_WIDTH = 240
 
     @classmethod
@@ -70,7 +70,8 @@ class BreadMailTokenService:
         if JokerManagementService.does_member_have_a_joker_in_week(
             member_id=recipient.id, reference_date=reference_date, cache=cache
         ):
-            return cls.JOKER_TAKEN
+            joker_term = JokerWordingService.get_wording(cache=cache).singular
+            return f"{joker_term} genommen, keine Brotlieferung"
 
         pickup_location_id = (
             MemberPickupLocationGetter.get_member_pickup_location_id_from_cache(

@@ -11,6 +11,10 @@ import {
 } from "../../api-client";
 import PlaceholderTableRows from "../../components/PlaceholderTableRows.tsx";
 import TapirButton from "../../components/TapirButton.tsx";
+import {
+  DEFAULT_JOKER_WORDING,
+  JokerWording,
+} from "../../types/JokerWording.ts";
 import { formatDateNumeric } from "../../utils/formatDateNumeric.ts";
 import { formatDateText } from "../../utils/formatDateText.ts";
 
@@ -18,6 +22,7 @@ interface DeliveriesTableProps {
   deliveriesLoading: boolean;
   deliveries: Delivery[];
   pickupLocationLabel?: string;
+  jokerWording?: JokerWording;
   setSelectedPickupLocation: React.Dispatch<
     React.SetStateAction<PickupLocation | undefined>
   >;
@@ -38,12 +43,16 @@ function dateCell(delivery: Delivery) {
   );
 }
 
-function productCell(delivery: Delivery) {
+function productCell(delivery: Delivery, jokerWording: JokerWording) {
   let content;
   if (delivery.isDeliveryCancelledThisWeek) {
     content = <>Keine Lieferung</>;
   } else if (delivery.jokerUsed) {
-    content = <>Joker eingesetzt</>;
+    content = (
+      <>
+        {jokerWording.singular} {jokerWording.participle}
+      </>
+    );
   } else if (delivery.donationUsed) {
     content = <>Lieferung gespendet</>;
   } else {
@@ -76,6 +85,7 @@ const DeliveriesTable: React.FC<DeliveriesTableProps> = ({
   deliveries,
   deliveriesLoading,
   pickupLocationLabel = "Abholort",
+  jokerWording = DEFAULT_JOKER_WORDING,
   setSelectedPickupLocation,
   setSelectedPickupLocationOpeningTimes,
 }) => {
@@ -132,7 +142,7 @@ const DeliveriesTable: React.FC<DeliveriesTableProps> = ({
                   return (
                     <tr key={formatDateNumeric(delivery.deliveryDate)}>
                       <td>{dateCell(delivery)}</td>
-                      <td>{productCell(delivery)}</td>
+                      <td>{productCell(delivery, jokerWording)}</td>
                       <td>{pickupLocationCell(delivery)}</td>
                     </tr>
                   );
