@@ -8,6 +8,9 @@ from tapir.coop.services.coop_share_purchase_handler import CoopSharePurchaseHan
 from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
 from tapir.payments.services.payment_due_date_calculator import PaymentDueDateCalculator
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
+from tapir.payments.services.payment_transaction_deleter import (
+    PaymentTransactionDeleter,
+)
 from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_SKIPPED,
     MEMBER_IMPORT_STATUS_CREATED,
@@ -35,7 +38,11 @@ class ShareImporter:
     @classmethod
     def delete_all(cls) -> None:
         Payment.objects.filter(type=PAYMENT_TYPE_COOP_SHARES).delete()
-        PaymentTransaction.objects.filter(type=PAYMENT_TYPE_COOP_SHARES).delete()
+        PaymentTransactionDeleter.delete_with_files(
+            transactions=PaymentTransaction.objects.filter(
+                type=PAYMENT_TYPE_COOP_SHARES
+            )
+        )
         TransferCoopSharesLogEntry.objects.all().delete()
         CoopSharesImportedLogEntry.objects.all().delete()
         CoopSharesImportUpdatedLogEntry.objects.all().delete()
