@@ -20,8 +20,15 @@ import {
 } from "../hooks/useUrlQueryParams.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import AssociationMembershipCancelButton from "./AssociationMembershipCancelButton.tsx";
+import AssociationMembershipUpdateButton from "./AssociationMembershipUpdateButton.tsx";
+import DeliveriesButton from "./DeliveriesButton.tsx";
+import MemberDeleteButton from "./MemberDeleteButton.tsx";
 import MemberListFilterCard from "./MemberListFilterCard.tsx";
 import MemberListTable from "./MemberListTable.tsx";
+import PaymentsButton from "./PaymentsButton.tsx";
+import SendVerificationEmailsButton from "./SendVerificationEmailsButton.tsx";
+import SubscriptionCancellationButton from "./SubscriptionCancellationButton.tsx";
 
 const PAGE_SIZE = 20;
 const EXPORT_URL = "/tapir/members/exportoverview";
@@ -58,6 +65,7 @@ const MemberList: React.FC = () => {
   const [listPage, setListPage] = useState<MemberListPage>();
   const [loading, setLoading] = useState(true);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
+  const [reloadCount, setReloadCount] = useState(0);
 
   const pageIndex = Number(params.get("page") ?? "1") - 1;
   const ordering = params.get("o") ?? undefined;
@@ -101,7 +109,7 @@ const MemberList: React.FC = () => {
       });
 
     return () => localController.abort();
-  }, [api, listQuery]);
+  }, [api, listQuery, reloadCount]);
 
   function buildListQuery() {
     const query = new URLSearchParams(params);
@@ -115,6 +123,10 @@ const MemberList: React.FC = () => {
       exportParams.delete(param);
     }
     return `${EXPORT_URL}?${exportParams.toString()}`;
+  }
+
+  function reloadList() {
+    setReloadCount((count) => count + 1);
   }
 
   function updateFilters(changes: UrlQueryParamChanges) {
@@ -153,26 +165,6 @@ const MemberList: React.FC = () => {
             <div className={"d-flex gap-2"}>
               <TapirButton
                 variant={"outline-secondary"}
-                icon={"info"}
-                href={selectedMemberId && buildMemberPageUrl(selectedMemberId)}
-                disabled={!selectedMemberId}
-                tooltip={"Mitgliederbereich anzeigen"}
-                tootlipPosition={"bottom"}
-              />
-              <TapirButton
-                variant={"outline-secondary"}
-                icon={"history_edu"}
-                href={
-                  selectedMemberId &&
-                  `/tapir/contracts?member=${selectedMemberId}`
-                }
-                disabled={!selectedMemberId}
-                tooltip={"Verträge anzeigen"}
-                tootlipPosition={"bottom"}
-              />
-              <div style={{ width: "1em" }} />
-              <TapirButton
-                variant={"outline-secondary"}
                 icon={"download"}
                 href={buildExportUrl()}
                 tooltip={"Gefilterte Liste exportieren"}
@@ -191,6 +183,63 @@ const MemberList: React.FC = () => {
                   tootlipPosition={"bottom"}
                 />
               )}
+              <div style={{ width: "1em" }} />
+              <TapirButton
+                variant={"outline-secondary"}
+                icon={"info"}
+                href={selectedMemberId && buildMemberPageUrl(selectedMemberId)}
+                disabled={!selectedMemberId}
+                tooltip={"Mitgliederbereich anzeigen"}
+                tootlipPosition={"bottom"}
+              />
+              <TapirButton
+                variant={"outline-secondary"}
+                icon={"history_edu"}
+                href={
+                  selectedMemberId &&
+                  `/tapir/contracts?member=${selectedMemberId}`
+                }
+                disabled={!selectedMemberId}
+                tooltip={"Verträge anzeigen"}
+                tootlipPosition={"bottom"}
+              />
+              {config && (
+                <PaymentsButton
+                  memberId={selectedMemberId}
+                  deliveryChargeEnabled={config.deliveryChargeEnabled}
+                  setToastDatas={setToastDatas}
+                />
+              )}
+              <DeliveriesButton memberId={selectedMemberId} />
+              <div style={{ width: "1em" }} />
+              {config?.isAssociation && (
+                <>
+                  <AssociationMembershipCancelButton
+                    memberId={selectedMemberId}
+                    onChanged={reloadList}
+                    setToastDatas={setToastDatas}
+                  />
+                  <AssociationMembershipUpdateButton
+                    memberId={selectedMemberId}
+                    onChanged={reloadList}
+                    setToastDatas={setToastDatas}
+                  />
+                </>
+              )}
+              <SendVerificationEmailsButton setToastDatas={setToastDatas} />
+              <div style={{ width: "1em" }} />
+              <SubscriptionCancellationButton
+                memberId={selectedMemberId}
+                setToastDatas={setToastDatas}
+              />
+              <MemberDeleteButton
+                memberId={selectedMemberId}
+                onDeleted={() => {
+                  updateParams({ member: undefined });
+                  reloadList();
+                }}
+                setToastDatas={setToastDatas}
+              />
             </div>
           </Card.Header>
           <Card.Body

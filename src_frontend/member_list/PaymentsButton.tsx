@@ -1,42 +1,37 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { PaymentsApi, PaymentsHelpTextSettings } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
-import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import FuturePaymentsModal from "../member_profile/future_payments/FuturePaymentsModal.tsx";
 import { groupTransactionsByDueDate } from "../member_profile/future_payments/groupTransactionsByDueDate.ts";
-import { getParameterFromUrl } from "../product_config/get_parameter_from_url.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { TransactionsByDueDate } from "../types/TransactionsByDueDate.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface PaymentsButtonProps {
+  memberId: string | undefined;
   deliveryChargeEnabled: boolean;
+  setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
 }
 
 const PaymentsButton: React.FC<PaymentsButtonProps> = ({
+  memberId,
   deliveryChargeEnabled,
+  setToastDatas,
 }) => {
   const paymentsApi = useApi(PaymentsApi);
   const [showModal, setShowModal] = useState(false);
-  const [memberId, setMemberId] = useState();
   const [loading, setLoading] = useState(false);
-  const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [trialPeriodEnabled, setTrialPeriodEnabled] = useState(false);
   const [helpTextSettings, setHelpTextSettings] =
     useState<PaymentsHelpTextSettings>();
   const [transactionsByDueDate, setTransactionsByDueDate] =
     useState<TransactionsByDueDate>({});
 
-  useEffect(() => {
-    if (memberId === undefined) return;
+  function openModal() {
+    if (!memberId) return;
 
-    setLoading(true);
-
-    loadData();
-  }, [memberId]);
-
-  function loadData() {
+    setShowModal(true);
     setLoading(true);
 
     paymentsApi
@@ -67,15 +62,8 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
       <TapirButton
         icon={"payments"}
         variant={"outline-info"}
-        onClick={() => {
-          const memberId = getParameterFromUrl("member");
-          if (!memberId) {
-            alert("Du musst erst das Mitglied auswählen.");
-            return;
-          }
-          setMemberId(memberId);
-          setShowModal(true);
-        }}
+        onClick={openModal}
+        disabled={!memberId}
         tooltip={"Zahlungsreihe anzeigen"}
         tootlipPosition={"bottom"}
         loading={loading}
@@ -93,10 +81,6 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
           helpTextSettings={helpTextSettings}
         />
       )}
-      <TapirToastContainer
-        toastDatas={toastDatas}
-        setToastDatas={setToastDatas}
-      />
     </>
   );
 };

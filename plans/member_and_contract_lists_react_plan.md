@@ -191,6 +191,13 @@ Independent of the React work; the old page benefits too.
 - Render from `MemberList.tsx`, props-driven: `PaymentsButton`, `DeliveriesButton`, `AssociationMembership*Button`,
   `SubscriptionCancellationButton`, `MemberDeleteButton`, `SendVerificationEmailsButton`.
 - `member_list_entry.tsx` renders only the root.
+- As on the contract list: buttons get the selected member as a prop and are disabled without one (no more `alert`),
+  share the list's toast container, and the association membership modals call `onChanged` (reload the list) instead
+  of `location.reload()`. Deleting a member clears the selection and reloads the list.
+- `SubscriptionCancellationModal` is shared with the member profile and keeps its `location.reload()`; the URL state
+  restores filters and selection.
+- Header order as on the old page: exports | member page, contracts, payments, deliveries | association membership,
+  send verification emails | cancel contracts, delete member.
 
 ## Phase 2.6: remaining actions
 
@@ -203,7 +210,19 @@ Independent of the React work; the old page benefits too.
 
 `generic/filter-list.html` stays for the job, scheduled task and exported file lists.
 
-## Phase 3: action button colors
+## Phase 3: page size fitting the screen
+
+- Shared hook `useFittingPageSize(containerRef)` in `src_frontend/hooks/`: measures the table area with a
+  `ResizeObserver`, rows per page = (area height - header row height) / row height, minimum 10, maximum 50, resize
+  debounced. Row height is a constant per table (rows with two lines overflow slightly, the existing scrollbar covers
+  it).
+- Replaces `PAGE_SIZE` in `SubscriptionList.tsx` and `MemberList.tsx`, including the placeholder rows. The list request
+  waits for the first measurement.
+- When the page size changes, the page is recomputed from the current offset so the first visible row stays visible.
+  `?page=` in links becomes screen-dependent.
+- No backend change: the API already takes `limit`; exports ignore pagination.
+
+## Phase 4: action button colors
 
 Both lists use the repo's button variant rules (`outline-secondary` for navigation and exports, `outline-primary` for
 buttons that open a form), where the old pages used colored buttons: green (`success`) for add/export, blue (`info`)
