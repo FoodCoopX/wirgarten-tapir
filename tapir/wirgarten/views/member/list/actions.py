@@ -4,13 +4,11 @@ import mimetypes
 from django.contrib.auth.decorators import permission_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import Count, Max, Q, Sum
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET
 from django.views.generic import View
 
-from tapir.accounts.services.email_verification_service import EmailVerificationService
-from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
 from tapir.associations.models import AssociationMembership
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_number_service import MemberNumberService
@@ -385,25 +383,3 @@ class ExportMembersView(PermissionRequiredMixin, View):
             )
 
         return response
-
-
-@require_GET
-@permission_required(Permission.Accounts.MANAGE)
-@csrf_protect
-def resend_verify_email(request, **kwargs):
-    member_id = kwargs["pk"]
-    member = Member.objects.get(id=member_id)
-    try:
-        KeycloakUserManager.create_keycloak_user_if_necessary(
-            user=member, initial_password=None
-        )
-        EmailVerificationService.send_verification_email(
-            user=member, actor=request.user
-        )
-        result = "success"
-    except Exception as e:
-        result = str(e)
-
-    next_url = request.environ["QUERY_STRING"].replace("next=", "")
-
-    return HttpResponseRedirect(next_url + "&resend_verify_email=" + result)

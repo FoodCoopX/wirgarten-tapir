@@ -5,6 +5,7 @@ from tapir.accounts.views import (
     change_email,
     AdminApplyMailChangeView,
     PasswordChangeRedirectView,
+    ResendVerificationEmailApiView,
     UnverifiedMembersApiView,
 )
 
@@ -22,6 +23,11 @@ urlpatterns = [
         "admin_apply_mail_change",
         AdminApplyMailChangeView.as_view(),
         name="admin_apply_mail_change",
+    ),
+    path(
+        "api/resend_verification_email",
+        ResendVerificationEmailApiView.as_view(),
+        name="resend_verification_email",
     ),
     path(
         "api/unverified_members",

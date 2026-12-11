@@ -202,11 +202,13 @@ Independent of the React work; the old page benefits too.
 ## Phase 2.6: remaining actions
 
 - **Django form modals (add member, coop shares transfer/cancel):** stay Django forms, opened via the global
-  `FormModal.load` from React. Rewriting them in React is a separate issue. On success they reload the page, and the URL
-  state restores filters and selection. `MEMBER_LIST_URL` stays as their redirect target.
-- **Resend verification email:** a POST API endpoint (with tests) replaces the GET → redirect → `?resend_verify_email=`
-  alert round trip. Frontend: `ConfirmModal` + the endpoint + a toast. Delete `resend_verify_email`, its URL and the
-  alert boxes.
+  `FormModal.load` from React through `useDjangoFormModal` (`src_frontend/hooks/`), which also listens for the
+  `modal-save-successful` message. The three views no longer redirect to the member list (which dropped filters and
+  selection): the modal closes and the list reloads. `MEMBER_LIST_URL` is deleted.
+- **Resend verification email:** `ResendVerificationEmailApiView` (POST, `accounts/api/resend_verification_email`,
+  with tests) replaces the GET → redirect → `?resend_verify_email=` alert round trip. Frontend:
+  `ResendVerificationEmailButton` with `ConfirmModal` and a toast. Errors are no longer caught and shown as text: they
+  return 500, show the generic error toast and reach the error mails. `resend_verify_email` and its URL are deleted.
 
 `generic/filter-list.html` stays for the job, scheduled task and exported file lists.
 

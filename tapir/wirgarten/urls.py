@@ -26,7 +26,6 @@ from tapir.wirgarten.views.member.details.modals import (
 from tapir.wirgarten.views.member.list.actions import (
     ExportMembersView,
     export_coop_member_list,
-    resend_verify_email,
 )
 from tapir.wirgarten.views.member.list.modals import (
     get_coop_share_cancel_form,
@@ -118,11 +117,6 @@ urlpatterns = [
         "members/<str:pk>/renewcontractwithchanges",
         get_renew_contracts_form,
         name="member_renew_changed_conditions",
-    ),
-    path(
-        "members/<str:pk>/resendverifyemail",
-        resend_verify_email,
-        name="member_resend_verify_email",
     ),
     path(
         "members/exportoverview",

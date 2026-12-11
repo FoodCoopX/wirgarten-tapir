@@ -3,6 +3,28 @@ info:
   title: ''
   version: 0.0.0
 paths:
+  /accounts/api/resend_verification_email:
+    post:
+      operationId: accounts_api_resend_verification_email_create
+      parameters:
+      - in: query
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - accounts
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
   /accounts/api/unverified_members:
     get:
       operationId: accounts_api_unverified_members_retrieve

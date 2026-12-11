@@ -14,6 +14,7 @@ import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import { useApi } from "../hooks/useApi.ts";
+import { useDjangoFormModal } from "../hooks/useDjangoFormModal.ts";
 import {
   UrlQueryParamChanges,
   useUrlQueryParams,
@@ -27,6 +28,7 @@ import MemberDeleteButton from "./MemberDeleteButton.tsx";
 import MemberListFilterCard from "./MemberListFilterCard.tsx";
 import MemberListTable from "./MemberListTable.tsx";
 import PaymentsButton from "./PaymentsButton.tsx";
+import ResendVerificationEmailButton from "./ResendVerificationEmailButton.tsx";
 import SendVerificationEmailsButton from "./SendVerificationEmailsButton.tsx";
 import SubscriptionCancellationButton from "./SubscriptionCancellationButton.tsx";
 
@@ -71,6 +73,7 @@ const MemberList: React.FC = () => {
   const ordering = params.get("o") ?? undefined;
   const selectedMemberId = params.get("member") ?? undefined;
   const listQuery = buildListQuery();
+  const openDjangoFormModal = useDjangoFormModal(reloadList);
 
   useEffect(() => {
     api
@@ -164,6 +167,18 @@ const MemberList: React.FC = () => {
             </h4>
             <div className={"d-flex gap-2"}>
               <TapirButton
+                variant={"outline-primary"}
+                icon={"person_add"}
+                onClick={() =>
+                  openDjangoFormModal(
+                    "/tapir/members/create",
+                    "Neues Mitglied anlegen",
+                  )
+                }
+                tooltip={"Mitglied anlegen"}
+                tootlipPosition={"bottom"}
+              />
+              <TapirButton
                 variant={"outline-secondary"}
                 icon={"download"}
                 href={buildExportUrl()}
@@ -212,6 +227,36 @@ const MemberList: React.FC = () => {
               )}
               <DeliveriesButton memberId={selectedMemberId} />
               <div style={{ width: "1em" }} />
+              {config?.isCooperative && (
+                <>
+                  <TapirButton
+                    variant={"outline-primary"}
+                    icon={"move_down"}
+                    onClick={() =>
+                      openDjangoFormModal(
+                        `/tapir/members/${selectedMemberId}/coopsharestransfer`,
+                        "Genossenschaftsanteile übertragen",
+                      )
+                    }
+                    disabled={!selectedMemberId}
+                    tooltip={"Genossenschaftsanteile übertragen"}
+                    tootlipPosition={"bottom"}
+                  />
+                  <TapirButton
+                    variant={"outline-primary"}
+                    icon={"free_cancellation"}
+                    onClick={() =>
+                      openDjangoFormModal(
+                        `/tapir/members/${selectedMemberId}/coopsharescancel`,
+                        "Genossenschaftsanteile kündigen",
+                      )
+                    }
+                    disabled={!selectedMemberId}
+                    tooltip={"Genossenschaftsanteile kündigen"}
+                    tootlipPosition={"bottom"}
+                  />
+                </>
+              )}
               {config?.isAssociation && (
                 <>
                   <AssociationMembershipCancelButton
@@ -226,6 +271,10 @@ const MemberList: React.FC = () => {
                   />
                 </>
               )}
+              <ResendVerificationEmailButton
+                memberId={selectedMemberId}
+                setToastDatas={setToastDatas}
+              />
               <SendVerificationEmailsButton setToastDatas={setToastDatas} />
               <div style={{ width: "1em" }} />
               <SubscriptionCancellationButton
