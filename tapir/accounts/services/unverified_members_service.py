@@ -28,23 +28,12 @@ class UnverifiedMembersService:
     def get_active_unverified_members(cls, cache: dict) -> list[Member]:
         members = ActiveMemberProvider.get_active_members(
             reference_datetime=get_now(cache=cache), cache=cache
-        ).exclude(keycloak_id__in=cls._get_verified_keycloak_ids())
+        ).exclude(keycloak_id__in=EmailVerificationService.get_verified_keycloak_ids())
         return list(members.order_by("member_no", "last_name", "first_name"))
 
     @classmethod
     def estimate_sending_duration_seconds(cls, member_count: int) -> int:
         return member_count * cls.SECONDS_BETWEEN_MAILS
-
-    @classmethod
-    def _get_verified_keycloak_ids(cls) -> set[str]:
-        keycloak_users = KeycloakUserManager.get_keycloak_client().get_users(
-            query={"briefRepresentation": True}
-        )
-        return {
-            keycloak_user["id"]
-            for keycloak_user in keycloak_users
-            if keycloak_user.get("emailVerified")
-        }
 
     @classmethod
     def is_sending_in_progress(cls) -> bool:

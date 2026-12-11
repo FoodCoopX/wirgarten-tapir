@@ -135,9 +135,10 @@ The old page keeps working on the moved FilterSet.
 ## Phase 2.1: bulk "Email verifiziert" filter
 
 - `MemberFilter.filter_email_verified` currently makes one Keycloak call per member in the database and excludes members
-  one query at a time. Replace it with one bulk call: a new `EmailVerificationService` method returns the Keycloak ids of
-  unverified users (`get_users({"emailVerified": False, "briefRepresentation": True})`), then a single
-  `filter`/`exclude(keycloak_id__in=…)`.
+  one query at a time. Replace it with one bulk call: `UnverifiedMembersService._get_verified_keycloak_ids` (one
+  `get_users` call, filtered on `emailVerified`) moves to `EmailVerificationService.get_verified_keycloak_ids` and both
+  use it, then a single `filter`/`exclude(keycloak_id__in=…)`. Members without Keycloak account count as unverified,
+  as before.
 - Tests: unit test of the new service method with the Keycloak client patched, integration test of the filter.
 
 Independent of the React work; the old page benefits too.

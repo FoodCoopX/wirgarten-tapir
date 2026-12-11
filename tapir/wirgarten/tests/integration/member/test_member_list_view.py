@@ -203,6 +203,35 @@ class TestMemberListView(TapirIntegrationTest):
         self.assertStatusCode(response, 200)
         self.assertQuerySetEqual(response.context["object_list"], [outstanding])
 
+    def test_get_emailVerifiedFilter_returnsMembersMatchingTheirKeycloakVerificationStatus(
+        self,
+    ):
+        admin = MemberFactory.create(is_superuser=True, keycloak_id="admin")
+        self.client.force_login(admin)
+        verified = MemberFactory.create(keycloak_id="verified")
+        unverified = MemberFactory.create(keycloak_id="unverified")
+        without_account = MemberFactory.create(keycloak_id=None)
+        self.mock_keycloak_client.get_users.return_value = [
+            {"id": "admin", "emailVerified": True},
+            {"id": "verified", "emailVerified": True},
+            {"id": "unverified", "emailVerified": False},
+        ]
+
+        verified_response = self.client.get(
+            reverse("wirgarten:member_list"), {"email_verified": True}
+        )
+        unverified_response = self.client.get(
+            reverse("wirgarten:member_list"), {"email_verified": False}
+        )
+
+        self.assertStatusCode(verified_response, status.HTTP_200_OK)
+        self.assertCountEqual(
+            [admin, verified], verified_response.context["object_list"]
+        )
+        self.assertCountEqual(
+            [unverified, without_account], unverified_response.context["object_list"]
+        )
+
     def test_get_cooperativeSupportingMemberFilter_returnsShareholdersWithoutActiveOrFutureSubscription(
         self,
     ):

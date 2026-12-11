@@ -307,11 +307,10 @@ class MemberFilter(FilterSet):
             return queryset.all()
 
     def filter_email_verified(self, queryset, name, value):
-        new_queryset = queryset.all()
-        for member in queryset:
-            if EmailVerificationService.is_user_email_verified(user=member) != value:
-                new_queryset = new_queryset.exclude(id=member.id)
-        return new_queryset
+        verified_keycloak_ids = EmailVerificationService.get_verified_keycloak_ids()
+        if value:
+            return queryset.filter(keycloak_id__in=verified_keycloak_ids)
+        return queryset.exclude(keycloak_id__in=verified_keycloak_ids)
 
     def filter_membership_type(self, queryset, name, value):
         if legal_status_is_cooperative(cache=self.cache):
