@@ -171,14 +171,18 @@ const SubscriptionList: React.FC = () => {
       >
         <Card className={"mt-3"}>
           <Card.Header
-            className={"d-flex justify-content-between align-items-center"}
+            className={
+              "d-flex flex-wrap justify-content-between align-items-center gap-2"
+            }
           >
             <h4 className={"mb-0"}>
               {listPage
                 ? `${listPage.count} Verträge, ${listPage.quantitySum} Anteile`
                 : "Verträge"}
             </h4>
-            <div className={"d-flex gap-3"}>
+            <div
+              className={"d-flex flex-wrap justify-content-end gap-3 ms-auto"}
+            >
               <ButtonGroup>
                 <AdminSubscriptionAdditionButton
                   memberId={selectedMemberId}
