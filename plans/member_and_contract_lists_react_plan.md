@@ -145,21 +145,26 @@ Independent of the React work; the old page benefits too.
 
 ## Phase 2.2: member list API
 
-- `MemberListApiView`. Row fields:
+- `MemberListApiView` and `MemberListConfigApiView` in `tapir/core/views/member_list.py`. Row fields:
     - id, formatted member number, first/last name, email, email verified, phone
     - coop shares total value (cooperative only)
     - deposit agreed / exported / agreement requested (deposits only)
     - monthly payment, current contribution, future contribution amount + start date
-    - pickup location name, pickup location warning (logic of the `pickup_location_warning` tag)
+    - pickup location name, `has_pickup_location_without_subscription` (logic of the `pickup_location_warning` tag)
     - entry date, exit date
-- `MemberListConfigApiView`:
-    - legal status flags, deposits shown, delivery charge enabled
-    - pickup locations, membership type choices, deposit status choices
-    - contract status filter: hidden, disabled with the reason "Es gibt noch keine neue Vertragsperiode!", or enabled
-- The config-dependent choices move into one method on `MemberFilter`, used by the FilterSet and the config view.
-- `ExportMembersView` and `export_coop_member_list` stay.
-- Tests: move `test_member_list_view.py` (sorting, contract status visibility, deposits, membership type filters) to
-  tests of the two API views. `test_ContractStatusFilter.py` stays.
+- Config: legal status flags, deposits shown, delivery charge enabled, pickup locations, membership type choices,
+  deposit status choices, contract statuses, and the contract status filter state: `hidden`, `disabled` ("Es gibt noch
+  keine neue Vertragsperiode!") or `enabled`.
+- `MemberFilter` moves out of `wirgarten` to `tapir/core/filters/member_list_filter.py` as `MemberListFilter`:
+    - the config-dependent choices and the contract status filter state are methods used by the FilterSet and the
+      config view; filters not available on the instance are removed, so their parameters are ignored
+    - ordering via `SecondaryOrderingFilter` (moved to `tapir/core/filters/`, now with an explicit default ordering),
+      tiebreakers `member_no`, `last_name_sort_key`, `id`
+- `ExportMembersView` and the old page use `MemberListApiView.build_queryset`. Until Phase 2.3 the old page shows no
+  contract status filter at all when there is no next period (it was shown disabled).
+- The row's `has_trial_contracts` of the old template is dropped: it never existed on `Member`.
+- Tests: `test_member_list_view.py` moved to `tapir/core/tests/views/member_list/`. `test_ContractStatusFilter.py`
+  stays.
 - Regenerate the API client.
 
 ## Phase 2.3: member list page, without filters and actions

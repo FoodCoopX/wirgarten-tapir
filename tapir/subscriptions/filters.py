@@ -7,10 +7,10 @@ from django_filters import (
     ChoiceFilter,
     FilterSet,
     ModelChoiceFilter,
-    OrderingFilter,
 )
 
 from tapir.coop.services.member_search_service import MemberSearchService
+from tapir.core.filters.secondary_ordering_filter import SecondaryOrderingFilter
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import (
@@ -26,28 +26,6 @@ from tapir.wirgarten.service.member import (
     annotate_member_queryset_with_coop_shares_total_value,
 )
 from tapir.wirgarten.utils import get_today
-
-
-class SecondaryOrderingFilter(OrderingFilter):
-    """
-    Orders by the secondary fields, in the direction of the primary field, when the primary field is equal.
-    """
-
-    def __init__(self, *args, secondary_ordering: tuple[str, ...], **kwargs):
-        self.secondary_ordering = secondary_ordering
-        super().__init__(*args, **kwargs)
-
-    def filter(self, qs, value):
-        if not value:
-            return qs.order_by(
-                "-created_at", *[f"-{field}" for field in self.secondary_ordering]
-            )
-
-        direction = "-" if value[0].startswith("-") else ""
-        return qs.order_by(
-            *[self.get_ordering_value(v) for v in value],
-            *[f"{direction}{field}" for field in self.secondary_ordering],
-        )
 
 
 class SubscriptionListFilter(FilterSet):
@@ -90,6 +68,7 @@ class SubscriptionListFilter(FilterSet):
         choices=ORDERING_CHOICES,
         required=False,
         empty_label="",
+        default_ordering=("-created_at",),
         secondary_ordering=("member_id", "id"),
     )
     membership_type = ChoiceFilter(

@@ -5,19 +5,17 @@ from django.contrib.auth.decorators import permission_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import Count, Max, Q, Sum
 from django.http import HttpResponse, HttpResponseRedirect
-from django.urls import reverse_lazy
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET
 from django.views.generic import View
 
 from tapir.accounts.services.email_verification_service import EmailVerificationService
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
-from tapir.associations.services.association_deposit_settings import (
-    association_deposits_enabled,
-)
 from tapir.associations.models import AssociationMembership
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_number_service import MemberNumberService
+from tapir.core.filters.member_list_filter import MemberListFilter
+from tapir.core.views.member_list import MemberListApiView
 from tapir.core.services.organisation_entry_date_annotator import (
     OrganisationEntryDateAnnotator,
 )
@@ -31,10 +29,6 @@ from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import CoopShareTransaction, Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.file_export import begin_csv_string
-from tapir.wirgarten.service.member import (
-    annotate_member_queryset_with_coop_shares_total_value,
-    annotate_member_queryset_with_monthly_payment,
-)
 from tapir.wirgarten.utils import (
     format_currency,
     format_date,
@@ -42,7 +36,6 @@ from tapir.wirgarten.utils import (
     get_today,
     legal_status_is_association,
 )
-from tapir.wirgarten.views.member.list.member_list import MemberFilter
 
 
 @require_GET
@@ -302,13 +295,13 @@ class ExportMembersView(PermissionRequiredMixin, View):
 
     def get(self, request, *args, **kwargs):
         # Get queryset based on filters and ordering
-        show_deposits = association_deposits_enabled(cache=self.cache)
-        queryset = MemberFilter(
+        member_filter = MemberListFilter(
             request.GET,
-            queryset=self.get_queryset(),
+            queryset=MemberListApiView.build_queryset(cache=self.cache),
             cache=self.cache,
-            show_deposits=show_deposits,
-        ).qs.order_by("member_no")
+        )
+        show_deposits = member_filter.show_deposits
+        queryset = member_filter.qs.order_by("member_no")
 
         # Create response object with CSV content
         response = HttpResponse(content_type="text/csv")
@@ -392,30 +385,6 @@ class ExportMembersView(PermissionRequiredMixin, View):
             )
 
         return response
-
-    def get_queryset(self):
-        today = get_today(cache=self.cache)
-        queryset = Member.objects.all()
-        queryset = annotate_member_queryset_with_coop_shares_total_value(
-            queryset, cache=self.cache
-        )
-        queryset = annotate_member_queryset_with_monthly_payment(queryset, today)
-        queryset = MemberPickupLocationGetter.annotate_member_queryset_with_pickup_location_name_at_date(
-            queryset=queryset, reference_date=today
-        )
-        queryset = OrganisationEntryDateAnnotator.annotate_with_organisation_entry_date(
-            queryset=queryset, cache=self.cache
-        )
-        queryset = MemberSolidarityContributionService.annotate_member_queryset_with_current_contribution(
-            queryset=queryset, reference_date=today
-        )
-        return queryset
-
-    def get_filterset_class(self):
-        return MemberFilter
-
-    def get_success_url(self):
-        return reverse_lazy("member_list")
 
 
 @require_GET

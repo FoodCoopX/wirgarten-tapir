@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from tapir.core.filters.member_list_filter import ContractStatusFilterState
 from tapir.mail.models import MailCategory
 from tapir.wirgarten.serializers import MemberExtraEmailSerializer
 
@@ -232,3 +233,44 @@ class MailingListTemplateUpdateRequestSerializer(serializers.Serializer):
 class SelectOptionSerializer(serializers.Serializer):
     id = serializers.CharField()
     label = serializers.CharField()
+
+
+class MemberListRowSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    member_number = serializers.CharField(allow_null=True)
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    email = serializers.CharField()
+    email_verified = serializers.BooleanField()
+    phone_number = serializers.CharField(allow_null=True)
+    coop_shares_total_value = serializers.FloatField(allow_null=True)
+    deposit_agreed = serializers.FloatField(allow_null=True)
+    deposit_exported = serializers.FloatField(allow_null=True)
+    deposit_agreement_requested = serializers.BooleanField(allow_null=True)
+    monthly_payment = serializers.FloatField()
+    current_contribution = serializers.FloatField(allow_null=True)
+    future_contribution_amount = serializers.FloatField(allow_null=True)
+    future_contribution_start_date = serializers.DateField(allow_null=True)
+    pickup_location_name = serializers.CharField(allow_null=True)
+    has_pickup_location_without_subscription = serializers.BooleanField()
+    entry_date = serializers.DateField(allow_null=True)
+    exit_date = serializers.DateField(allow_null=True)
+
+
+class MemberListPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    results = MemberListRowSerializer(many=True)
+
+
+class MemberListConfigSerializer(serializers.Serializer):
+    is_cooperative = serializers.BooleanField()
+    is_association = serializers.BooleanField()
+    show_deposits = serializers.BooleanField()
+    delivery_charge_enabled = serializers.BooleanField()
+    pickup_locations = SelectOptionSerializer(many=True)
+    membership_types = SelectOptionSerializer(many=True)
+    deposit_statuses = SelectOptionSerializer(many=True)
+    contract_status_filter_state = serializers.ChoiceField(
+        choices=ContractStatusFilterState.choices
+    )
+    contract_statuses = SelectOptionSerializer(many=True)

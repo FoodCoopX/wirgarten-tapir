@@ -86,6 +86,7 @@ models/ChangeMemberPickupLocationRequestRequest.ts
 models/ChangeTypeEnum.ts
 models/CollectAssociationDepositRequestRequest.ts
 models/ConfirmMemberChangesRequestRequest.ts
+models/ContractStatusFilterStateEnum.ts
 models/ConvertWeekToDateForSubscriptionChangeResponse.ts
 models/CoopShareTransaction.ts
 models/CopyWeekSettingsRequestRequest.ts
@@ -203,6 +204,9 @@ models/MemberExtraEmailCreateRequestRequest.ts
 models/MemberExtraEmailSendManagementLinkRequestRequest.ts
 models/MemberExtraMailData.ts
 models/MemberJokerInformation.ts
+models/MemberListConfig.ts
+models/MemberListPage.ts
+models/MemberListRow.ts
 models/MemberMailCategoryData.ts
 models/MemberMailCategoryRequestRequest.ts
 models/MemberMailingListDataResponse.ts
