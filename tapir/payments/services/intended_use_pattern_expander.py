@@ -104,6 +104,10 @@ class IntendedUsePatternExpander:
                     cache=cache,
                 )
             ),
+            IntendedUseTokens.PAYMENT_PERIOD: lambda: cls._format_payment_period(
+                start=payment.subscription_payment_range_start,
+                end=payment.subscription_payment_range_end,
+            ),
         }
 
         result = ""
@@ -120,6 +124,12 @@ class IntendedUsePatternExpander:
                 break
 
         return cls._fit_to_max_length(result)
+
+    @staticmethod
+    def _format_payment_period(start: datetime.date, end: datetime.date) -> str:
+        if start.year == end.year:
+            return f"{start.strftime('%d.%m.')}-{format_date(end)}"
+        return f"{format_date(start)}-{format_date(end)}"
 
     @classmethod
     def _get_contract_list_variants(cls, contract_names: list[str]) -> list[str]:

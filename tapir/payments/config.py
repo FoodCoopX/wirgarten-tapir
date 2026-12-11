@@ -25,6 +25,7 @@ class IntendedUseTokens:
     TOTAL_PRICE_JUST_SOLI = "gesamtbeitrag_nur_soli"
     CONTRACT_LIST = "vertragsliste"
     PAYMENT_RHYTHM = "zahlungsintervall"
+    PAYMENT_PERIOD = "zeitraum"
     NUMBER_OF_JOKERS = "anzahl_an_joker"
     VALUES_OF_JOKERS = "wert_der_joker"
     DATES_OF_JOKERS = "daten_der_joker"
@@ -63,6 +64,7 @@ class IntendedUseTokens:
             TOTAL_PRICE_JUST_SOLI,
             CONTRACT_LIST,
             PAYMENT_RHYTHM,
+            PAYMENT_PERIOD,
         ]
     )
 
