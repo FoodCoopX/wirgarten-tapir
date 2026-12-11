@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Card } from "react-bootstrap";
 import {
   SubscriptionListConfig,
@@ -13,6 +13,7 @@ import TapirButton from "../components/TapirButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import { useApi } from "../hooks/useApi.ts";
+import { useFittingPageSize } from "../hooks/useFittingPageSize.ts";
 import {
   UrlQueryParamChanges,
   useUrlQueryParams,
@@ -27,20 +28,21 @@ import SubscriptionListFilterCard from "./SubscriptionListFilterCard.tsx";
 import SubscriptionListTable from "./SubscriptionListTable.tsx";
 import SubscriptionTrialPeriodButton from "./SubscriptionTrialPeriodButton.tsx";
 
-const PAGE_SIZE = 20;
+const ROW_HEIGHT_PX = 38;
 const EXPORT_URL = "/tapir/contracts/exportoverview";
 const NON_FILTER_PARAMS = ["page", "contract"];
 
 function buildListRequest(
   query: URLSearchParams,
+  pageSize: number,
 ): SubscriptionsApiSubscriptionListRetrieveRequest {
   const getText = (name: string) => query.get(name) ?? undefined;
   const getBoolean = (name: string) =>
     query.get(name) === "true" ? true : undefined;
 
   return {
-    limit: PAGE_SIZE,
-    offset: (Number(query.get("page") ?? "1") - 1) * PAGE_SIZE,
+    limit: pageSize,
+    offset: (Number(query.get("page") ?? "1") - 1) * pageSize,
     o: getText("o") as SubscriptionsApiSubscriptionListRetrieveOEnum,
     period: getText("period"),
     search: getText("search"),
@@ -68,6 +70,13 @@ const SubscriptionList: React.FC = () => {
   const [reloadCount, setReloadCount] = useState(0);
 
   const pageIndex = Number(params.get("page") ?? "1") - 1;
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const pageSize = useFittingPageSize({
+    containerRef: tableContainerRef,
+    rowHeightPx: ROW_HEIGHT_PX,
+    pageIndex: pageIndex,
+    goToPage: goToPage,
+  });
   const ordering = params.get("o") ?? undefined;
   const selectedSubscriptionId = params.get("contract") ?? undefined;
   const listQuery = buildListQuery();
@@ -89,12 +98,14 @@ const SubscriptionList: React.FC = () => {
   }, [api]);
 
   useEffect(() => {
+    if (pageSize === undefined) return;
+
     const localController = new AbortController();
 
     setLoading(true);
     api
       .subscriptionsApiSubscriptionListRetrieve(
-        buildListRequest(new URLSearchParams(listQuery)),
+        buildListRequest(new URLSearchParams(listQuery), pageSize),
         { signal: localController.signal },
       )
       .then((page) => {
@@ -112,7 +123,7 @@ const SubscriptionList: React.FC = () => {
       });
 
     return () => localController.abort();
-  }, [api, listQuery, reloadCount]);
+  }, [api, listQuery, reloadCount, pageSize]);
 
   function buildListQuery() {
     const query = new URLSearchParams(params);
@@ -126,6 +137,12 @@ const SubscriptionList: React.FC = () => {
       exportParams.delete(param);
     }
     return `${EXPORT_URL}?${exportParams.toString()}`;
+  }
+
+  function goToPage(newPageIndex: number) {
+    updateParams({
+      page: newPageIndex > 0 ? String(newPageIndex + 1) : undefined,
+    });
   }
 
   function reloadList() {
@@ -201,13 +218,14 @@ const SubscriptionList: React.FC = () => {
             </div>
           </Card.Header>
           <Card.Body
+            ref={tableContainerRef}
             className={"p-0"}
             style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
           >
             <SubscriptionListTable
               rows={listPage?.results ?? []}
               loading={loading}
-              nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
+              nbPlaceholderRows={listPage?.results.length || pageSize || 0}
               trialPeriodEnabled={config?.trialPeriodEnabled ?? false}
               ordering={ordering}
               setOrdering={(newOrdering) => updateFilters({ o: newOrdering })}
@@ -215,15 +233,13 @@ const SubscriptionList: React.FC = () => {
               onRowClicked={onRowClicked}
             />
           </Card.Body>
-          {listPage && listPage.count > PAGE_SIZE && (
+          {listPage && pageSize && listPage.count > pageSize && (
             <Card.Footer className={"d-flex justify-content-center"}>
               <BootstrapPagination
-                pageSize={PAGE_SIZE}
+                pageSize={pageSize}
                 itemCount={listPage.count}
                 currentPage={pageIndex}
-                goToPage={(newPageIndex) =>
-                  updateParams({ page: String(newPageIndex + 1) })
-                }
+                goToPage={goToPage}
               />
             </Card.Footer>
           )}

@@ -214,13 +214,13 @@ Independent of the React work; the old page benefits too.
 
 ## Phase 3: page size fitting the screen
 
-- Shared hook `useFittingPageSize(containerRef)` in `src_frontend/hooks/`: measures the table area with a
-  `ResizeObserver`, rows per page = (area height - header row height) / row height, minimum 10, maximum 50, resize
-  debounced. Row height is a constant per table (rows with two lines overflow slightly, the existing scrollbar covers
-  it).
+- Shared hook `useFittingPageSize` in `src_frontend/hooks/`: measures the table area (`Card.Body`) with a
+  `ResizeObserver`, rows per page = (area height - measured `thead` height) / row height, minimum 10, maximum 50,
+  resize debounced by 200 ms. Row height is a constant per list (`ROW_HEIGHT_PX`: 38 px contracts, 35 px members,
+  estimated from `base.css`; rows with two lines overflow slightly, the existing scrollbar covers it).
 - Replaces `PAGE_SIZE` in `SubscriptionList.tsx` and `MemberList.tsx`, including the placeholder rows. The list request
   waits for the first measurement.
-- When the page size changes, the page is recomputed from the current offset so the first visible row stays visible.
+- When the page size changes, the hook moves to the page containing the previously first visible row.
   `?page=` in links becomes screen-dependent.
 - No backend change: the API already takes `limit`; exports ignore pagination.
 

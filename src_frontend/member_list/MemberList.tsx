@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Card } from "react-bootstrap";
 import {
   CoreApi,
@@ -15,6 +15,7 @@ import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { useDjangoFormModal } from "../hooks/useDjangoFormModal.ts";
+import { useFittingPageSize } from "../hooks/useFittingPageSize.ts";
 import {
   UrlQueryParamChanges,
   useUrlQueryParams,
@@ -32,20 +33,21 @@ import ResendVerificationEmailButton from "./ResendVerificationEmailButton.tsx";
 import SendVerificationEmailsButton from "./SendVerificationEmailsButton.tsx";
 import SubscriptionCancellationButton from "./SubscriptionCancellationButton.tsx";
 
-const PAGE_SIZE = 20;
+const ROW_HEIGHT_PX = 35;
 const EXPORT_URL = "/tapir/members/exportoverview";
 const MEMBER_REGISTER_EXPORT_URL = "/tapir/members/exportcoopmemberlist";
 const NON_FILTER_PARAMS = ["page", "member"];
 
 function buildListRequest(
   query: URLSearchParams,
+  pageSize: number,
 ): CoreApiMemberListRetrieveRequest {
   const getText = (name: string) => query.get(name) ?? undefined;
   const emailVerified = query.get("email_verified");
 
   return {
-    limit: PAGE_SIZE,
-    offset: (Number(query.get("page") ?? "1") - 1) * PAGE_SIZE,
+    limit: pageSize,
+    offset: (Number(query.get("page") ?? "1") - 1) * pageSize,
     o: getText("o") as CoreApiMemberListRetrieveOEnum,
     search: getText("search"),
     pickupLocation: getText("pickup_location"),
@@ -70,6 +72,13 @@ const MemberList: React.FC = () => {
   const [reloadCount, setReloadCount] = useState(0);
 
   const pageIndex = Number(params.get("page") ?? "1") - 1;
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const pageSize = useFittingPageSize({
+    containerRef: tableContainerRef,
+    rowHeightPx: ROW_HEIGHT_PX,
+    pageIndex: pageIndex,
+    goToPage: goToPage,
+  });
   const ordering = params.get("o") ?? undefined;
   const selectedMemberId = params.get("member") ?? undefined;
   const listQuery = buildListQuery();
@@ -89,12 +98,14 @@ const MemberList: React.FC = () => {
   }, [api]);
 
   useEffect(() => {
+    if (pageSize === undefined) return;
+
     const localController = new AbortController();
 
     setLoading(true);
     api
       .coreApiMemberListRetrieve(
-        buildListRequest(new URLSearchParams(listQuery)),
+        buildListRequest(new URLSearchParams(listQuery), pageSize),
         { signal: localController.signal },
       )
       .then((page) => {
@@ -112,7 +123,7 @@ const MemberList: React.FC = () => {
       });
 
     return () => localController.abort();
-  }, [api, listQuery, reloadCount]);
+  }, [api, listQuery, reloadCount, pageSize]);
 
   function buildListQuery() {
     const query = new URLSearchParams(params);
@@ -126,6 +137,12 @@ const MemberList: React.FC = () => {
       exportParams.delete(param);
     }
     return `${EXPORT_URL}?${exportParams.toString()}`;
+  }
+
+  function goToPage(newPageIndex: number) {
+    updateParams({
+      page: newPageIndex > 0 ? String(newPageIndex + 1) : undefined,
+    });
   }
 
   function reloadList() {
@@ -292,13 +309,14 @@ const MemberList: React.FC = () => {
             </div>
           </Card.Header>
           <Card.Body
+            ref={tableContainerRef}
             className={"p-0"}
             style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
           >
             <MemberListTable
               rows={listPage?.results ?? []}
               loading={loading}
-              nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
+              nbPlaceholderRows={listPage?.results.length || pageSize || 0}
               showCoopShares={config?.isCooperative ?? false}
               showDeposits={config?.showDeposits ?? false}
               ordering={ordering}
@@ -307,15 +325,13 @@ const MemberList: React.FC = () => {
               onRowClicked={onRowClicked}
             />
           </Card.Body>
-          {listPage && listPage.count > PAGE_SIZE && (
+          {listPage && pageSize && listPage.count > pageSize && (
             <Card.Footer className={"d-flex justify-content-center"}>
               <BootstrapPagination
-                pageSize={PAGE_SIZE}
+                pageSize={pageSize}
                 itemCount={listPage.count}
                 currentPage={pageIndex}
-                goToPage={(newPageIndex) =>
-                  updateParams({ page: String(newPageIndex + 1) })
-                }
+                goToPage={goToPage}
               />
             </Card.Footer>
           )}
