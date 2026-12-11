@@ -72,11 +72,9 @@ const BiddingRoundSummaryStep: React.FC<BiddingRoundSummaryStepProps> = ({
   onSubmit,
   onAdjustBid,
 }) => {
-  const levelLabels = getLevelLabels(
-    texts,
-    isBidRange,
-    requiredAmountLevels,
-  );
+  const levelLabels = isBidRange
+    ? getBidRangeLabels(texts)
+    : getAmountLevelLabels(texts, requiredAmountLevels);
   const membershipPrice = associationMembership
     ? Number(associationMembership.price)
     : null;
