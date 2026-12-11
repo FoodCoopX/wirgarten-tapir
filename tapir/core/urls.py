@@ -5,11 +5,22 @@ from tapir.core.views import mailing_lists
 from tapir.core.views import mailman_templates
 from tapir.core.views import member_data
 from tapir.core.views import member_extra_emails
+from tapir.core.views import member_list
 from tapir.core.views import subscription_management
 from tapir.core.views import subscription_management_api
 
 app_name = "core"
 urlpatterns = [
+    path(
+        "api/member_list",
+        member_list.MemberListApiView.as_view(),
+        name="member_list",
+    ),
+    path(
+        "api/member_list_config",
+        member_list.MemberListConfigApiView.as_view(),
+        name="member_list_config",
+    ),
     path(
         "mailman_templates/<str:version>/list/<str:list_id>/<str:template_name>",
         mailman_templates.MailmanTemplateView.as_view(),

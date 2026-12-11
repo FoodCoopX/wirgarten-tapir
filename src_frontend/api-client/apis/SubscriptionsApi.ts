@@ -32,6 +32,8 @@ import type {
   RevokeMemberChangesRequestRequest,
   SubscriptionDateChangeRequestRequest,
   SubscriptionDetails,
+  SubscriptionListConfig,
+  SubscriptionListPage,
   SubscriptionPriceOverrideChangeRequestRequest,
   SubscriptionTrialChangeRequestRequest,
   UpdateSubscriptionsRequestRequest,
@@ -56,6 +58,8 @@ import {
   RevokeMemberChangesRequestRequestToJSON,
   SubscriptionDateChangeRequestRequestToJSON,
   SubscriptionDetailsFromJSON,
+  SubscriptionListConfigFromJSON,
+  SubscriptionListPageFromJSON,
   SubscriptionPriceOverrideChangeRequestRequestToJSON,
   SubscriptionTrialChangeRequestRequestToJSON,
   UpdateSubscriptionsRequestRequestToJSON,
@@ -123,6 +127,23 @@ export interface SubscriptionsApiMemberSubscriptionDataRetrieveRequest {
 
 export interface SubscriptionsApiRevokeMemberChangesCreateRequest {
   revokeMemberChangesRequestRequest: RevokeMemberChangesRequestRequest;
+}
+
+export interface SubscriptionsApiSubscriptionListRetrieveRequest {
+  limit: number;
+  member?: string;
+  membershipType?: SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum;
+  o?: SubscriptionsApiSubscriptionListRetrieveOEnum;
+  offset: number;
+  period?: string;
+  pickupLocation?: string;
+  product?: string;
+  productType?: string;
+  search?: string;
+  showOnlyEndedContracts?: boolean;
+  showOnlyManualTrialPeriod?: boolean;
+  showOnlyPriceOverrideZero?: boolean;
+  showOnlyTrialPeriod?: boolean;
 }
 
 export interface SubscriptionsApiSubscriptionPriceOverrideCreateRequest {
@@ -1154,6 +1175,182 @@ export class SubscriptionsApi extends runtime.BaseAPI {
 
   /**
    */
+  async subscriptionsApiSubscriptionListConfigRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<SubscriptionListConfig>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/subscriptions/api/subscription_list_config`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      SubscriptionListConfigFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async subscriptionsApiSubscriptionListConfigRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<SubscriptionListConfig> {
+    const response =
+      await this.subscriptionsApiSubscriptionListConfigRetrieveRaw(
+        initOverrides,
+      );
+    return await response.value();
+  }
+
+  /**
+   */
+  async subscriptionsApiSubscriptionListRetrieveRaw(
+    requestParameters: SubscriptionsApiSubscriptionListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<SubscriptionListPage>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling subscriptionsApiSubscriptionListRetrieve().',
+      );
+    }
+
+    if (requestParameters["offset"] == null) {
+      throw new runtime.RequiredError(
+        "offset",
+        'Required parameter "offset" was null or undefined when calling subscriptionsApiSubscriptionListRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["member"] != null) {
+      queryParameters["member"] = requestParameters["member"];
+    }
+
+    if (requestParameters["membershipType"] != null) {
+      queryParameters["membership_type"] = requestParameters["membershipType"];
+    }
+
+    if (requestParameters["o"] != null) {
+      queryParameters["o"] = requestParameters["o"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["period"] != null) {
+      queryParameters["period"] = requestParameters["period"];
+    }
+
+    if (requestParameters["pickupLocation"] != null) {
+      queryParameters["pickup_location"] = requestParameters["pickupLocation"];
+    }
+
+    if (requestParameters["product"] != null) {
+      queryParameters["product"] = requestParameters["product"];
+    }
+
+    if (requestParameters["productType"] != null) {
+      queryParameters["product__type"] = requestParameters["productType"];
+    }
+
+    if (requestParameters["search"] != null) {
+      queryParameters["search"] = requestParameters["search"];
+    }
+
+    if (requestParameters["showOnlyEndedContracts"] != null) {
+      queryParameters["show_only_ended_contracts"] =
+        requestParameters["showOnlyEndedContracts"];
+    }
+
+    if (requestParameters["showOnlyManualTrialPeriod"] != null) {
+      queryParameters["show_only_manual_trial_period"] =
+        requestParameters["showOnlyManualTrialPeriod"];
+    }
+
+    if (requestParameters["showOnlyPriceOverrideZero"] != null) {
+      queryParameters["show_only_price_override_zero"] =
+        requestParameters["showOnlyPriceOverrideZero"];
+    }
+
+    if (requestParameters["showOnlyTrialPeriod"] != null) {
+      queryParameters["show_only_trial_period"] =
+        requestParameters["showOnlyTrialPeriod"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/subscriptions/api/subscription_list`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      SubscriptionListPageFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async subscriptionsApiSubscriptionListRetrieve(
+    requestParameters: SubscriptionsApiSubscriptionListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<SubscriptionListPage> {
+    const response = await this.subscriptionsApiSubscriptionListRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
   async subscriptionsApiSubscriptionPriceOverrideCreateRaw(
     requestParameters: SubscriptionsApiSubscriptionPriceOverrideCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
@@ -1698,3 +1895,28 @@ export const SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveBound
   } as const;
 export type SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveBoundaryEnum =
   (typeof SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveBoundaryEnum)[keyof typeof SubscriptionsApiConvertWeekToDateForSubscriptionChangeRetrieveBoundaryEnum];
+/**
+ * @export
+ */
+export const SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum = {
+  Mitglied: "mitglied",
+  NichtMitglied: "nicht-mitglied",
+  Student: "student",
+} as const;
+export type SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum =
+  (typeof SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum)[keyof typeof SubscriptionsApiSubscriptionListRetrieveMembershipTypeEnum];
+/**
+ * @export
+ */
+export const SubscriptionsApiSubscriptionListRetrieveOEnum = {
+  CreatedAt: "-created_at",
+  MemberEmail: "-member__email",
+  MemberFirstName: "-member__first_name",
+  MemberMemberNo: "-member__member_no",
+  CreatedAt2: "created_at",
+  MemberEmail2: "member__email",
+  MemberFirstName2: "member__first_name",
+  MemberMemberNo2: "member__member_no",
+} as const;
+export type SubscriptionsApiSubscriptionListRetrieveOEnum =
+  (typeof SubscriptionsApiSubscriptionListRetrieveOEnum)[keyof typeof SubscriptionsApiSubscriptionListRetrieveOEnum];

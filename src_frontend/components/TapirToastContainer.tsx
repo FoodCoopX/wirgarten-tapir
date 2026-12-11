@@ -15,6 +15,7 @@ const TapirToastContainer: React.FC<TapirToastContainerProps> = ({
     <ToastContainer
       position={"bottom-end"}
       containerPosition={"fixed"}
+      className={"p-3"}
       style={{ zIndex: 2000 }}
     >
       {toastDatas.map((toastData) => (

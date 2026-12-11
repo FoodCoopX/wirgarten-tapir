@@ -1,29 +1,26 @@
 import React, { useState } from "react";
 import TapirButton from "../components/TapirButton.tsx";
-import TapirToastContainer from "../components/TapirToastContainer.tsx";
-import { getParameterFromUrl } from "../product_config/get_parameter_from_url.ts";
 import { ToastData } from "../types/ToastData.ts";
 import SubscriptionTrialPeriodModal from "./SubscriptionTrialPeriodModal.tsx";
 
-const SubscriptionTrialPeriodButton: React.FC = () => {
+interface SubscriptionTrialPeriodButtonProps {
+  subscriptionId: string | undefined;
+  onChanged: () => void;
+  setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+}
+
+const SubscriptionTrialPeriodButton: React.FC<
+  SubscriptionTrialPeriodButtonProps
+> = ({ subscriptionId, onChanged, setToastDatas }) => {
   const [showModal, setShowModal] = useState(false);
-  const [subscriptionId, setSubscriptionId] = useState();
-  const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   return (
     <>
       <TapirButton
         icon={"hourglass_empty"}
         variant={"outline-primary"}
-        onClick={() => {
-          const subscriptionId = getParameterFromUrl("contract");
-          if (!subscriptionId) {
-            alert("Du musst erst der Vertrag auswählen.");
-            return;
-          }
-          setSubscriptionId(subscriptionId);
-          setShowModal(true);
-        }}
+        onClick={() => setShowModal(true)}
+        disabled={!subscriptionId}
         tooltip={"Probezeit aktivieren/deaktivieren"}
         tootlipPosition={"bottom"}
       />
@@ -32,13 +29,10 @@ const SubscriptionTrialPeriodButton: React.FC = () => {
           show={showModal}
           subscriptionId={subscriptionId}
           onHide={() => setShowModal(false)}
+          onChanged={onChanged}
           setToastDatas={setToastDatas}
         />
       )}
-      <TapirToastContainer
-        toastDatas={toastDatas}
-        setToastDatas={setToastDatas}
-      />
     </>
   );
 };

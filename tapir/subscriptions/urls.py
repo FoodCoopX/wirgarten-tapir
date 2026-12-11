@@ -6,6 +6,7 @@ from tapir.subscriptions.views import cancellations
 from tapir.subscriptions.views import confirmations
 from tapir.subscriptions.views import member_profile
 from tapir.subscriptions.views import other
+from tapir.subscriptions.views import subscription_list
 
 app_name = "subscriptions"
 urlpatterns = [
@@ -108,6 +109,16 @@ urlpatterns = [
         "api/admin_subscription_addition_apply",
         admin_subscription_changes.AdminSubscriptionAdditionApplyApiView.as_view(),
         name="admin_subscription_addition_apply",
+    ),
+    path(
+        "api/subscription_list",
+        subscription_list.SubscriptionListApiView.as_view(),
+        name="subscription_list",
+    ),
+    path(
+        "api/subscription_list_config",
+        subscription_list.SubscriptionListConfigApiView.as_view(),
+        name="subscription_list_config",
     ),
 ]
 

@@ -13,7 +13,7 @@ from django.urls import reverse_lazy, reverse
 from django.utils import timezone
 from django.views import View
 from django.views.generic import FormView
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -27,12 +27,17 @@ from tapir.accounts.serializers import (
     SendVerificationEmailsResponseSerializer,
     UnverifiedMembersResponseSerializer,
 )
+from tapir.accounts.services.email_verification_service import (
+    EmailVerificationService,
+)
+from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
 from tapir.accounts.services.mail_change_service import MailChangeService
 from tapir.accounts.services.unverified_members_service import (
     UnverifiedMembersService,
 )
 from tapir.accounts.tasks import send_verification_emails
 from tapir.wirgarten.constants import Permission
+from tapir.wirgarten.models import Member
 
 
 @transaction.atomic
@@ -114,6 +119,24 @@ class PasswordChangeRedirectView(View):
         return HttpResponseRedirect(
             f"{public_url}/realms/{realm}/protocol/openid-connect/auth?{urlencode(params)}"
         )
+
+
+class ResendVerificationEmailApiView(APIView):
+    permission_classes = [permissions.IsAuthenticated, HasAccountsManagePermission]
+
+    @extend_schema(
+        parameters=[OpenApiParameter(name="member_id", type=str, required=True)],
+        responses={200: str},
+    )
+    def post(self, request: Request):
+        member = get_object_or_404(Member, id=request.query_params.get("member_id"))
+        KeycloakUserManager.create_keycloak_user_if_necessary(
+            user=member, initial_password=None
+        )
+        EmailVerificationService.send_verification_email(
+            user=member, actor=request.user
+        )
+        return Response("OK")
 
 
 class UnverifiedMembersApiView(APIView):

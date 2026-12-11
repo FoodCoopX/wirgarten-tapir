@@ -1,32 +1,36 @@
 import React, { useState } from "react";
 import TapirButton from "../components/TapirButton.tsx";
-import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { ToastData } from "../types/ToastData.ts";
 import AdminSubscriptionAdditionModal from "./AdminSubscriptionAdditionModal.tsx";
 
-const AdminSubscriptionAdditionButton: React.FC = () => {
+interface AdminSubscriptionAdditionButtonProps {
+  memberId: string | undefined;
+  onChanged: () => void;
+  setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+}
+
+const AdminSubscriptionAdditionButton: React.FC<
+  AdminSubscriptionAdditionButtonProps
+> = ({ memberId, onChanged, setToastDatas }) => {
   const [showModal, setShowModal] = useState(false);
-  const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   return (
     <>
       <TapirButton
         icon={"post_add"}
-        variant={"outline-primary"}
+        variant={"outline-success"}
         onClick={() => setShowModal(true)}
         tooltip={"Vertrag hinzufügen"}
         tootlipPosition={"bottom"}
       />
       {showModal && (
         <AdminSubscriptionAdditionModal
+          initialMemberId={memberId}
           onHide={() => setShowModal(false)}
+          onChanged={onChanged}
           setToastDatas={setToastDatas}
         />
       )}
-      <TapirToastContainer
-        toastDatas={toastDatas}
-        setToastDatas={setToastDatas}
-      />
     </>
   );
 };

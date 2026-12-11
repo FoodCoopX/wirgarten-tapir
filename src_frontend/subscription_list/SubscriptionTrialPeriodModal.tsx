@@ -15,6 +15,7 @@ import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface SubscriptionTrialPeriodModalProps {
   onHide: () => void;
+  onChanged: () => void;
   show: boolean;
   subscriptionId: string;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
@@ -22,7 +23,7 @@ interface SubscriptionTrialPeriodModalProps {
 
 const SubscriptionTrialPeriodModal: React.FC<
   SubscriptionTrialPeriodModalProps
-> = ({ onHide, show, subscriptionId, setToastDatas }) => {
+> = ({ onHide, onChanged, show, subscriptionId, setToastDatas }) => {
   const subscriptionsApi = useApi(SubscriptionsApi);
   const [loading, setLoading] = useState(true);
   const [subscription, setSubscription] = useState<SubscriptionDetails>();
@@ -97,7 +98,7 @@ const SubscriptionTrialPeriodModal: React.FC<
       })
       .then((response) => {
         if (response.orderConfirmed) {
-          location.reload();
+          onChanged();
           onHide();
         } else {
           setError(response.error!);

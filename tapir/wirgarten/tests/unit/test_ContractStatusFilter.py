@@ -10,7 +10,7 @@ from tapir.wirgarten.tests.factories import (
     MemberFactory,
 )
 from tapir.wirgarten.tests.test_utils import mock_timezone, TapirIntegrationTest
-from tapir.wirgarten.views.member.list.member_list import ContractStatusFilter
+from tapir.core.filters.member_list_filter import ContractStatusFilter
 
 
 class ContractStatusFilterTestCase(TapirIntegrationTest):

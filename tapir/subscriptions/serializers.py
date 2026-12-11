@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from tapir.core.config import LEGAL_STATUS_OPTIONS
+from tapir.core.serializers import SelectOptionSerializer
 from tapir.deliveries.serializers import (
     SubscriptionSerializer,
 )
@@ -388,3 +389,46 @@ class AdminSubscriptionAdditionSerializer(serializers.Serializer):
     quantity = serializers.IntegerField()
     start_date = serializers.DateField()
     prerequisites = SubscriptionPrerequisitesInputSerializer()
+
+
+class SubscriptionListRowSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    member_id = serializers.CharField()
+    member_number = serializers.CharField(allow_null=True)
+    member_name = serializers.CharField()
+    member_email = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    cancelled_at = serializers.DateTimeField(allow_null=True)
+    trial_end_date = serializers.DateField(allow_null=True)
+    trial_disabled = serializers.BooleanField()
+    product_type_name = serializers.CharField()
+    product_name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    monthly_price = serializers.FloatField()
+    price_overridden = serializers.BooleanField()
+    pickup_location_name = serializers.CharField(allow_null=True)
+
+
+class SubscriptionListPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    quantity_sum = serializers.IntegerField()
+    filtered_member = AdminSubscriptionChangeMemberSummarySerializer(allow_null=True)
+    results = SubscriptionListRowSerializer(many=True)
+
+
+class ProductSelectOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+    product_type_id = serializers.CharField()
+
+
+class SubscriptionListConfigSerializer(serializers.Serializer):
+    default_period_id = serializers.CharField(allow_null=True)
+    periods = SelectOptionSerializer(many=True)
+    pickup_locations = SelectOptionSerializer(many=True)
+    product_types = SelectOptionSerializer(many=True)
+    products = ProductSelectOptionSerializer(many=True)
+    membership_types = SelectOptionSerializer(many=True)
+    trial_period_enabled = serializers.BooleanField()
