@@ -231,10 +231,11 @@ buttons: almost everything is `outline-secondary` or `outline-primary`, so group
 have an exception for list page toolbars: create and export buttons are `outline-success`; the other groups keep the
 standard variants, which already give each group its own color.
 
-- Create and export (Mitglied anlegen, both member exports, contract export): `outline-success`.
+- Create and export (Mitglied anlegen, Vertrag hinzufügen, all exports): `outline-success`. On the contract list,
+  "Vertrag hinzufügen" and the export move together to the start of the toolbar, as on the member list.
 - Look up (member page, contracts of member, payments, deliveries): `outline-secondary` (payments and deliveries
   change from `outline-info`).
-- Change (coop shares, association membership, verification emails, the contract list's contract buttons):
+- Change (coop shares, association membership, verification emails, the contract list's other contract buttons):
   `outline-primary`, as before.
 - Deletions and cancellations (cancel contracts, delete member): `outline-danger`, as before.
 - Apply to both lists in one change; the spacers between groups stay.

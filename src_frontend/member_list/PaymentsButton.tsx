@@ -61,7 +61,7 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
     <>
       <TapirButton
         icon={"payments"}
-        variant={"outline-info"}
+        variant={"outline-secondary"}
         onClick={openModal}
         disabled={!memberId}
         tooltip={"Zahlungsreihe anzeigen"}

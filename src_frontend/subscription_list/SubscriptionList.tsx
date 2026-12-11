@@ -186,6 +186,13 @@ const SubscriptionList: React.FC = () => {
                 onChanged={reloadList}
                 setToastDatas={setToastDatas}
               />
+              <TapirButton
+                variant={"outline-success"}
+                icon={"download"}
+                href={buildExportUrl()}
+                tooltip={"Gefilterte Liste exportieren"}
+              />
+              <div style={{ width: "1em" }} />
               <AdminSubscriptionChangeButton
                 memberId={selectedMemberId}
                 onChanged={reloadList}
@@ -207,13 +214,6 @@ const SubscriptionList: React.FC = () => {
                 subscriptionId={selectedSubscriptionId}
                 onChanged={reloadList}
                 setToastDatas={setToastDatas}
-              />
-              <div style={{ width: "1em" }} />
-              <TapirButton
-                variant={"outline-secondary"}
-                icon={"download"}
-                href={buildExportUrl()}
-                tooltip={"Gefilterte Liste exportieren"}
               />
             </div>
           </Card.Header>

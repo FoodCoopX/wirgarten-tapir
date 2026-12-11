@@ -18,7 +18,7 @@ const AdminSubscriptionAdditionButton: React.FC<
     <>
       <TapirButton
         icon={"post_add"}
-        variant={"outline-primary"}
+        variant={"outline-success"}
         onClick={() => setShowModal(true)}
         tooltip={"Vertrag hinzufügen"}
         tootlipPosition={"bottom"}

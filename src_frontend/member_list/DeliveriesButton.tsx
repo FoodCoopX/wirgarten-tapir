@@ -13,7 +13,7 @@ const DeliveriesButton: React.FC<DeliveriesButtonProps> = ({ memberId }) => {
     <>
       <TapirButton
         icon={"local_shipping"}
-        variant={"outline-info"}
+        variant={"outline-secondary"}
         onClick={() => setShowModal(true)}
         disabled={!memberId}
         tooltip={"Lieferreihe anzeigen"}

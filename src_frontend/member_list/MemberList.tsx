@@ -184,7 +184,7 @@ const MemberList: React.FC = () => {
             </h4>
             <div className={"d-flex gap-2"}>
               <TapirButton
-                variant={"outline-primary"}
+                variant={"outline-success"}
                 icon={"person_add"}
                 onClick={() =>
                   openDjangoFormModal(
@@ -196,7 +196,7 @@ const MemberList: React.FC = () => {
                 tootlipPosition={"bottom"}
               />
               <TapirButton
-                variant={"outline-secondary"}
+                variant={"outline-success"}
                 icon={"download"}
                 href={buildExportUrl()}
                 tooltip={"Gefilterte Liste exportieren"}
@@ -204,7 +204,7 @@ const MemberList: React.FC = () => {
               />
               {(config?.isCooperative || config?.isAssociation) && (
                 <TapirButton
-                  variant={"outline-secondary"}
+                  variant={"outline-success"}
                   icon={"receipt_long"}
                   href={MEMBER_REGISTER_EXPORT_URL}
                   tooltip={
