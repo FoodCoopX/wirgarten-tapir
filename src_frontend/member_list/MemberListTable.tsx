@@ -3,6 +3,7 @@ import { Table } from "react-bootstrap";
 import { MemberListRow } from "../api-client";
 import PlaceholderTableRows from "../components/PlaceholderTableRows.tsx";
 import SortableTableHeader from "../components/SortableTableHeader.tsx";
+import { useStickyColumns } from "../hooks/useStickyColumns.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
 
@@ -19,6 +20,7 @@ interface MemberListTableProps {
   setOrdering: (ordering: string) => void;
   selectedMemberId: string | undefined;
   onRowClicked: (row: MemberListRow) => void;
+  onRowDoubleClicked: (row: MemberListRow) => void;
 }
 
 const MemberListTable: React.FC<MemberListTableProps> = ({
@@ -31,7 +33,9 @@ const MemberListTable: React.FC<MemberListTableProps> = ({
   setOrdering,
   selectedMemberId,
   onRowClicked,
+  onRowDoubleClicked,
 }) => {
+  const { headerRowRef, getStickyStyle } = useStickyColumns(3);
   const nbColumns = 10 + (showCoopShares ? 1 : 0) + (showDeposits ? 1 : 0);
 
   function buildSortableHeader(
@@ -89,11 +93,19 @@ const MemberListTable: React.FC<MemberListTableProps> = ({
 
   return (
     <Table striped hover className={"text-nowrap mb-0"}>
-      <thead className={"sticky-top"} style={{ zIndex: 0 }}>
-        <tr>
-          {buildSortableHeader("member_no", "#", CENTERED)}
-          {buildSortableHeader("first_name_sort_key", "Vorname")}
-          {buildSortableHeader("last_name_sort_key", "Nachname")}
+      <thead className={"sticky-top"} style={{ zIndex: 2 }}>
+        <tr ref={headerRowRef}>
+          {buildSortableHeader("member_no", "#", getStickyStyle(0, CENTERED))}
+          {buildSortableHeader(
+            "first_name_sort_key",
+            "Vorname",
+            getStickyStyle(1),
+          )}
+          {buildSortableHeader(
+            "last_name_sort_key",
+            "Nachname",
+            getStickyStyle(2),
+          )}
           {buildSortableHeader("email", "E-Mail-Adresse")}
           <th>Telefon</th>
           {showCoopShares &&
@@ -130,10 +142,13 @@ const MemberListTable: React.FC<MemberListTableProps> = ({
               }
               style={{ cursor: "pointer" }}
               onClick={() => onRowClicked(row)}
+              onDoubleClick={() => onRowDoubleClicked(row)}
             >
-              <td style={CENTERED}>{row.memberNumber ?? "-"}</td>
-              <td>{row.firstName}</td>
-              <td>{row.lastName}</td>
+              <td style={getStickyStyle(0, CENTERED)}>
+                {row.memberNumber ?? "-"}
+              </td>
+              <td style={getStickyStyle(1)}>{row.firstName}</td>
+              <td style={getStickyStyle(2)}>{row.lastName}</td>
               <td>
                 {!row.emailVerified && buildWarningIcon("Nicht verifiziert!")}
                 {row.email}

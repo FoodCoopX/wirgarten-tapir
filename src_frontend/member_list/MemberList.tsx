@@ -156,11 +156,11 @@ const MemberList: React.FC = () => {
   }
 
   function onRowClicked(row: MemberListRow) {
-    if (row.id === selectedMemberId) {
-      window.location.href = buildMemberPageUrl(row.id);
-      return;
-    }
     updateParams({ member: row.id });
+  }
+
+  function onRowDoubleClicked(row: MemberListRow) {
+    window.location.href = buildMemberPageUrl(row.id);
   }
 
   return (
@@ -170,7 +170,6 @@ const MemberList: React.FC = () => {
           display: "grid",
           gridTemplateColumns: "5fr 1fr",
           gap: "1em",
-          alignItems: "start",
         }}
       >
         <Card className={"mt-3"}>
@@ -332,6 +331,7 @@ const MemberList: React.FC = () => {
               setOrdering={(newOrdering) => updateFilters({ o: newOrdering })}
               selectedMemberId={selectedMemberId}
               onRowClicked={onRowClicked}
+              onRowDoubleClicked={onRowDoubleClicked}
             />
           </Card.Body>
           {listPage && pageSize && listPage.count > pageSize && (

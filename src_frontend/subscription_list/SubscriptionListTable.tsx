@@ -3,6 +3,7 @@ import { Table } from "react-bootstrap";
 import { SubscriptionListRow } from "../api-client";
 import PlaceholderTableRows from "../components/PlaceholderTableRows.tsx";
 import SortableTableHeader from "../components/SortableTableHeader.tsx";
+import { useStickyColumns } from "../hooks/useStickyColumns.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
 import SubscriptionStatusIcon from "./SubscriptionStatusIcon.tsx";
@@ -19,6 +20,7 @@ interface SubscriptionListTableProps {
   setOrdering: (ordering: string) => void;
   selectedSubscriptionId: string | undefined;
   onRowClicked: (row: SubscriptionListRow) => void;
+  onRowDoubleClicked: (row: SubscriptionListRow) => void;
 }
 
 const SubscriptionListTable: React.FC<SubscriptionListTableProps> = ({
@@ -30,17 +32,20 @@ const SubscriptionListTable: React.FC<SubscriptionListTableProps> = ({
   setOrdering,
   selectedSubscriptionId,
   onRowClicked,
+  onRowDoubleClicked,
 }) => {
+  const { headerRowRef, getStickyStyle } = useStickyColumns(3);
+
   return (
     <Table striped hover className={"text-nowrap mb-0"}>
-      <thead className={"sticky-top"} style={{ zIndex: 0 }}>
-        <tr>
-          <th></th>
+      <thead className={"sticky-top"} style={{ zIndex: 2 }}>
+        <tr ref={headerRowRef}>
+          <th style={getStickyStyle(0)}></th>
           <SortableTableHeader
             field={"member__member_no"}
             ordering={ordering}
             setOrdering={setOrdering}
-            style={CENTERED}
+            style={getStickyStyle(1, CENTERED)}
           >
             #
           </SortableTableHeader>
@@ -48,6 +53,7 @@ const SubscriptionListTable: React.FC<SubscriptionListTableProps> = ({
             field={"member__first_name"}
             ordering={ordering}
             setOrdering={setOrdering}
+            style={getStickyStyle(2)}
           >
             Mitglied
           </SortableTableHeader>
@@ -90,15 +96,18 @@ const SubscriptionListTable: React.FC<SubscriptionListTableProps> = ({
               }
               style={{ cursor: "pointer" }}
               onClick={() => onRowClicked(row)}
+              onDoubleClick={() => onRowDoubleClicked(row)}
             >
-              <td>
+              <td style={getStickyStyle(0)}>
                 <SubscriptionStatusIcon
                   row={row}
                   trialPeriodEnabled={trialPeriodEnabled}
                 />
               </td>
-              <td style={CENTERED}>{row.memberNumber ?? "-"}</td>
-              <td>{row.memberName}</td>
+              <td style={getStickyStyle(1, CENTERED)}>
+                {row.memberNumber ?? "-"}
+              </td>
+              <td style={getStickyStyle(2)}>{row.memberName}</td>
               <td>{row.memberEmail}</td>
               <td style={CENTERED}>{formatDateNumeric(row.createdAt)}</td>
               <td style={CENTERED}>

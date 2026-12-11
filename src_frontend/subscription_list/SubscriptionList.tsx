@@ -152,11 +152,11 @@ const SubscriptionList: React.FC = () => {
   }
 
   function onRowClicked(row: SubscriptionListRow) {
-    if (row.id === selectedSubscriptionId) {
-      window.location.href = `/tapir/members/${row.memberId}`;
-      return;
-    }
     updateParams({ contract: row.id });
+  }
+
+  function onRowDoubleClicked(row: SubscriptionListRow) {
+    window.location.href = `/tapir/members/${row.memberId}`;
   }
 
   return (
@@ -166,7 +166,6 @@ const SubscriptionList: React.FC = () => {
           display: "grid",
           gridTemplateColumns: "5fr 1fr",
           gap: "1em",
-          alignItems: "start",
         }}
       >
         <Card className={"mt-3"}>
@@ -237,6 +236,7 @@ const SubscriptionList: React.FC = () => {
               setOrdering={(newOrdering) => updateFilters({ o: newOrdering })}
               selectedSubscriptionId={selectedSubscriptionId}
               onRowClicked={onRowClicked}
+              onRowDoubleClicked={onRowDoubleClicked}
             />
           </Card.Body>
           {listPage && pageSize && listPage.count > pageSize && (

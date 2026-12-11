@@ -57,7 +57,11 @@ one review step inside that PR: tests pass after every phase, but the page is on
   server.
 - **Table:** `<Table striped hover>`, rows with inline `cursor: pointer`, the selected row `table-primary`, the sticky
   `<thead>` with `zIndex: 0` so it stays below the sidebar.
-- **Row selection:** a click selects the row. A click on the already-selected row opens the member page, as today.
+- **Row selection:** a click selects the row; a double-click opens the member page.
+- **Filter card:** as high as the table card, scrolls inside. A reset button in its header (only when a filter is set)
+  clears all filters except the contract period. The search field has a placeholder naming what it searches.
+- **Sticky columns:** the first three columns (member number and name) stay in view when the table scrolls
+  sideways (`useStickyColumns`).
 - **Existing React buttons:** they currently read `member`/`contract` from the URL via `getParameterFromUrl`. They
   become props-driven: `memberId`/`subscriptionId` plus an `onChanged` callback that reloads the list. They are rendered
   as children of the list.
@@ -173,7 +177,7 @@ Independent of the React work; the old page benefits too.
     - card header: member count, navigation buttons disabled until a row is selected (member page, contracts of member
       via `/contracts?member=…`), export filtered list, GenG/association member list export
     - table: same columns, email-not-verified and pickup location warnings
-    - sorting, pagination, row selection (`member` URL parameter, a second click opens the member page)
+    - sorting, pagination, row selection (`member` URL parameter, a double-click opens the member page)
 - `MemberListView` becomes a plain page view in `tapir/core/views/member_list.py` with `core/member_list.html`;
   `wirgarten/views/member/list/member_list.py`, `member_filter.html` and the `pickup_location_warning` /
   `member_email_verified` tags are deleted (`formatted_member_number` stays for `member_detail.html`).
