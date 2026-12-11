@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Card } from "react-bootstrap";
+import { ButtonGroup, Card } from "react-bootstrap";
 import {
   CoreApi,
   CoreApiMemberListRetrieveContractStatusEnum,
@@ -182,130 +182,137 @@ const MemberList: React.FC = () => {
             <h4 className={"mb-0"}>
               {listPage ? `${listPage.count} Mitglieder` : "Mitglieder"}
             </h4>
-            <div className={"d-flex gap-2"}>
-              <TapirButton
-                variant={"outline-success"}
-                icon={"person_add"}
-                onClick={() =>
-                  openDjangoFormModal(
-                    "/tapir/members/create",
-                    "Neues Mitglied anlegen",
-                  )
-                }
-                tooltip={"Mitglied anlegen"}
-                tootlipPosition={"bottom"}
-              />
-              <TapirButton
-                variant={"outline-success"}
-                icon={"download"}
-                href={buildExportUrl()}
-                tooltip={"Gefilterte Liste exportieren"}
-                tootlipPosition={"bottom"}
-              />
-              {(config?.isCooperative || config?.isAssociation) && (
+            <div className={"d-flex gap-3"}>
+              <ButtonGroup>
                 <TapirButton
                   variant={"outline-success"}
-                  icon={"receipt_long"}
-                  href={MEMBER_REGISTER_EXPORT_URL}
-                  tooltip={
-                    config.isCooperative
-                      ? "Mitgliederliste nach GenG exportieren"
-                      : "Mitgliederliste exportieren"
+                  icon={"person_add"}
+                  onClick={() =>
+                    openDjangoFormModal(
+                      "/tapir/members/create",
+                      "Neues Mitglied anlegen",
+                    )
                   }
+                  tooltip={"Mitglied anlegen"}
                   tootlipPosition={"bottom"}
                 />
-              )}
-              <div style={{ width: "1em" }} />
-              <TapirButton
-                variant={"outline-secondary"}
-                icon={"info"}
-                href={selectedMemberId && buildMemberPageUrl(selectedMemberId)}
-                disabled={!selectedMemberId}
-                tooltip={"Mitgliederbereich anzeigen"}
-                tootlipPosition={"bottom"}
-              />
-              <TapirButton
-                variant={"outline-secondary"}
-                icon={"history_edu"}
-                href={
-                  selectedMemberId &&
-                  `/tapir/contracts?member=${selectedMemberId}`
-                }
-                disabled={!selectedMemberId}
-                tooltip={"Verträge anzeigen"}
-                tootlipPosition={"bottom"}
-              />
-              {config && (
-                <PaymentsButton
+                <TapirButton
+                  variant={"outline-success"}
+                  icon={"download"}
+                  href={buildExportUrl()}
+                  tooltip={"Gefilterte Liste exportieren"}
+                  tootlipPosition={"bottom"}
+                />
+                {(config?.isCooperative || config?.isAssociation) && (
+                  <TapirButton
+                    variant={"outline-success"}
+                    icon={"receipt_long"}
+                    href={MEMBER_REGISTER_EXPORT_URL}
+                    tooltip={
+                      config.isCooperative
+                        ? "Mitgliederliste nach GenG exportieren"
+                        : "Mitgliederliste exportieren"
+                    }
+                    tootlipPosition={"bottom"}
+                  />
+                )}
+              </ButtonGroup>
+              <ButtonGroup>
+                <TapirButton
+                  variant={"outline-secondary"}
+                  icon={"info"}
+                  href={
+                    selectedMemberId && buildMemberPageUrl(selectedMemberId)
+                  }
+                  disabled={!selectedMemberId}
+                  tooltip={"Mitgliederbereich anzeigen"}
+                  tootlipPosition={"bottom"}
+                />
+                <TapirButton
+                  variant={"outline-secondary"}
+                  icon={"history_edu"}
+                  href={
+                    selectedMemberId &&
+                    `/tapir/contracts?member=${selectedMemberId}`
+                  }
+                  disabled={!selectedMemberId}
+                  tooltip={"Verträge anzeigen"}
+                  tootlipPosition={"bottom"}
+                />
+                {config && (
+                  <PaymentsButton
+                    memberId={selectedMemberId}
+                    deliveryChargeEnabled={config.deliveryChargeEnabled}
+                    setToastDatas={setToastDatas}
+                  />
+                )}
+                <DeliveriesButton memberId={selectedMemberId} />
+              </ButtonGroup>
+              <ButtonGroup>
+                {config?.isCooperative && (
+                  <>
+                    <TapirButton
+                      variant={"outline-primary"}
+                      icon={"move_down"}
+                      onClick={() =>
+                        openDjangoFormModal(
+                          `/tapir/members/${selectedMemberId}/coopsharestransfer`,
+                          "Genossenschaftsanteile übertragen",
+                        )
+                      }
+                      disabled={!selectedMemberId}
+                      tooltip={"Genossenschaftsanteile übertragen"}
+                      tootlipPosition={"bottom"}
+                    />
+                    <TapirButton
+                      variant={"outline-primary"}
+                      icon={"free_cancellation"}
+                      onClick={() =>
+                        openDjangoFormModal(
+                          `/tapir/members/${selectedMemberId}/coopsharescancel`,
+                          "Genossenschaftsanteile kündigen",
+                        )
+                      }
+                      disabled={!selectedMemberId}
+                      tooltip={"Genossenschaftsanteile kündigen"}
+                      tootlipPosition={"bottom"}
+                    />
+                  </>
+                )}
+                {config?.isAssociation && (
+                  <>
+                    <AssociationMembershipCancelButton
+                      memberId={selectedMemberId}
+                      onChanged={reloadList}
+                      setToastDatas={setToastDatas}
+                    />
+                    <AssociationMembershipUpdateButton
+                      memberId={selectedMemberId}
+                      onChanged={reloadList}
+                      setToastDatas={setToastDatas}
+                    />
+                  </>
+                )}
+                <ResendVerificationEmailButton
                   memberId={selectedMemberId}
-                  deliveryChargeEnabled={config.deliveryChargeEnabled}
                   setToastDatas={setToastDatas}
                 />
-              )}
-              <DeliveriesButton memberId={selectedMemberId} />
-              <div style={{ width: "1em" }} />
-              {config?.isCooperative && (
-                <>
-                  <TapirButton
-                    variant={"outline-primary"}
-                    icon={"move_down"}
-                    onClick={() =>
-                      openDjangoFormModal(
-                        `/tapir/members/${selectedMemberId}/coopsharestransfer`,
-                        "Genossenschaftsanteile übertragen",
-                      )
-                    }
-                    disabled={!selectedMemberId}
-                    tooltip={"Genossenschaftsanteile übertragen"}
-                    tootlipPosition={"bottom"}
-                  />
-                  <TapirButton
-                    variant={"outline-primary"}
-                    icon={"free_cancellation"}
-                    onClick={() =>
-                      openDjangoFormModal(
-                        `/tapir/members/${selectedMemberId}/coopsharescancel`,
-                        "Genossenschaftsanteile kündigen",
-                      )
-                    }
-                    disabled={!selectedMemberId}
-                    tooltip={"Genossenschaftsanteile kündigen"}
-                    tootlipPosition={"bottom"}
-                  />
-                </>
-              )}
-              {config?.isAssociation && (
-                <>
-                  <AssociationMembershipCancelButton
-                    memberId={selectedMemberId}
-                    onChanged={reloadList}
-                    setToastDatas={setToastDatas}
-                  />
-                  <AssociationMembershipUpdateButton
-                    memberId={selectedMemberId}
-                    onChanged={reloadList}
-                    setToastDatas={setToastDatas}
-                  />
-                </>
-              )}
-              <ResendVerificationEmailButton
-                memberId={selectedMemberId}
-                setToastDatas={setToastDatas}
-              />
-              <SendVerificationEmailsButton setToastDatas={setToastDatas} />
-              <div style={{ width: "1em" }} />
-              <SubscriptionCancellationButton
-                memberId={selectedMemberId}
-                setToastDatas={setToastDatas}
-              />
-              <MemberDeleteButton
-                memberId={selectedMemberId}
-                onDeleted={() => {
-                  updateParams({ member: undefined });
-                  reloadList();
-                }}
-                setToastDatas={setToastDatas}
-              />
+                <SendVerificationEmailsButton setToastDatas={setToastDatas} />
+              </ButtonGroup>
+              <ButtonGroup>
+                <SubscriptionCancellationButton
+                  memberId={selectedMemberId}
+                  setToastDatas={setToastDatas}
+                />
+                <MemberDeleteButton
+                  memberId={selectedMemberId}
+                  onDeleted={() => {
+                    updateParams({ member: undefined });
+                    reloadList();
+                  }}
+                  setToastDatas={setToastDatas}
+                />
+              </ButtonGroup>
             </div>
           </Card.Header>
           <Card.Body

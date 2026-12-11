@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Card } from "react-bootstrap";
+import { ButtonGroup, Card } from "react-bootstrap";
 import {
   SubscriptionListConfig,
   SubscriptionListPage,
@@ -180,41 +180,44 @@ const SubscriptionList: React.FC = () => {
                 ? `${listPage.count} Verträge, ${listPage.quantitySum} Anteile`
                 : "Verträge"}
             </h4>
-            <div className={"d-flex gap-2"}>
-              <AdminSubscriptionAdditionButton
-                memberId={selectedMemberId}
-                onChanged={reloadList}
-                setToastDatas={setToastDatas}
-              />
-              <TapirButton
-                variant={"outline-success"}
-                icon={"download"}
-                href={buildExportUrl()}
-                tooltip={"Gefilterte Liste exportieren"}
-              />
-              <div style={{ width: "1em" }} />
-              <AdminSubscriptionChangeButton
-                memberId={selectedMemberId}
-                onChanged={reloadList}
-                setToastDatas={setToastDatas}
-              />
-              <SubscriptionChangeDatesButton
-                subscriptionId={selectedSubscriptionId}
-                onChanged={reloadList}
-                setToastDatas={setToastDatas}
-              />
-              {config?.trialPeriodEnabled && (
-                <SubscriptionTrialPeriodButton
+            <div className={"d-flex gap-3"}>
+              <ButtonGroup>
+                <AdminSubscriptionAdditionButton
+                  memberId={selectedMemberId}
+                  onChanged={reloadList}
+                  setToastDatas={setToastDatas}
+                />
+                <TapirButton
+                  variant={"outline-success"}
+                  icon={"download"}
+                  href={buildExportUrl()}
+                  tooltip={"Gefilterte Liste exportieren"}
+                />
+              </ButtonGroup>
+              <ButtonGroup>
+                <AdminSubscriptionChangeButton
+                  memberId={selectedMemberId}
+                  onChanged={reloadList}
+                  setToastDatas={setToastDatas}
+                />
+                <SubscriptionChangeDatesButton
                   subscriptionId={selectedSubscriptionId}
                   onChanged={reloadList}
                   setToastDatas={setToastDatas}
                 />
-              )}
-              <SubscriptionChangePriceButton
-                subscriptionId={selectedSubscriptionId}
-                onChanged={reloadList}
-                setToastDatas={setToastDatas}
-              />
+                {config?.trialPeriodEnabled && (
+                  <SubscriptionTrialPeriodButton
+                    subscriptionId={selectedSubscriptionId}
+                    onChanged={reloadList}
+                    setToastDatas={setToastDatas}
+                  />
+                )}
+                <SubscriptionChangePriceButton
+                  subscriptionId={selectedSubscriptionId}
+                  onChanged={reloadList}
+                  setToastDatas={setToastDatas}
+                />
+              </ButtonGroup>
             </div>
           </Card.Header>
           <Card.Body
