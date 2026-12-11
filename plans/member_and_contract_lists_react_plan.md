@@ -239,7 +239,10 @@ standard variants, which already give each group its own color.
 - Change (coop shares, association membership, verification emails, the contract list's other contract buttons):
   `outline-primary`, as before.
 - Deletions and cancellations (cancel contracts, delete member): `outline-danger`, as before.
-- Apply to both lists in one change; the spacers between groups stay.
+- Apply to both lists in one change.
+- Each group is a `ButtonGroup` (joined borders) instead of spacers between groups. The toolbar wraps by whole groups
+  on narrow screens (`flex-wrap`, right-aligned, also when it wraps below the count). The table area keeps its fixed
+  height, so a wrapped header gives the page a scrollbar.
 
 ## Effort
 
