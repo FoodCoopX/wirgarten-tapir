@@ -1,0 +1,186 @@
+# Member list and contract list as React pages
+
+Follow-up of infra#453. Goal: replace the Django-rendered member list (`/members`) and contract list (`/contracts`) with
+React pages.
+
+Priorities, in order:
+
+1. Simple code.
+2. Easy to use and read for admins.
+3. Same features as today.
+4. Similar look as today if possible, but improvements are good
+
+Contract list first: fewer actions, it becomes the template for the member list. One PR per list. Each phase below is
+one review step inside that PR: tests pass after every phase, but the page is only complete at the end of the PR.
+
+## Shared decisions
+
+### Backend
+
+- Keep the existing django-filter FilterSets (`SubscriptionListFilter`, `MemberFilter`, `ContractStatusFilter`) as the
+  only filter logic; no rewrite as services. The new API views and the existing CSV exports both use them, so list and
+  export always agree. Remove only what was purely for the HTML form (widgets, `disabled`/`title` attrs).
+- Choices that depend on config (member list: membership type choices, whether the contract status filter exists or is
+  disabled) move into one method on the FilterSet. The FilterSet uses it to validate the query value, and the config
+  endpoint uses it to send the options to the frontend.
+- Per list, two endpoints:
+    - `…/list`: GET with filter params, `o`, `limit`, `offset`. Pagination via `LimitOffsetPagination`, as in
+      `WaitingListApiView`. Rows are built as dataclasses and serialized with plain read serializers. Everything the row
+      shows is computed on the server: formatted member number, email verified flag, pickup location warning, trial end
+      date. The frontend has no business logic.
+    - `…/config`: GET, once on page load. Feature flags (cooperative/association, deposits, trial period, delivery
+      charge) and the options of every filter select.
+- Explicit `OpenApiParameter`s for the schema, like the existing API views. Permissions as today
+  (`Permission.Accounts.VIEW`).
+- Row builders receive the request's single `cache` dict, as the template tags do today, so `TapirCache` lookups run
+  once per request and not once per row.
+- List API tests assert the query count with `assertNumQueries`, comparing 1 row with 3 rows, so no per-row queries
+  creep in.
+
+### Frontend
+
+- One React root per page: `MemberList.tsx` and `SubscriptionList.tsx`, rendered from a minimal Django template (title,
+  `vite_asset`, one `div`). The existing entry files keep their names and render only the root.
+- **State lives in the URL query:** filters, `o`, `page`, and the selected `member`/`contract`. That keeps bookmarks,
+  the browser back button and incoming links (`/contracts?member=…`) working.
+    - The state is held by a small shared hook in `src_frontend/hooks/`: it reads the initial value from the URL and
+      writes changes back with `history.replaceState`.
+    - The query keys stay the same as today, so the CSV export links can be built from the current query string.
+- **Filters apply immediately (infra#453):**
+    - The "Suchen" button is removed.
+    - The text search sends its request after 300 ms without typing. Focus is not lost, since there is no page reload.
+    - Any filter change resets to page 1.
+    - Stale responses are dropped: the load effect cancels the previous request with an `AbortController`, so a slow
+      old response never overwrites a newer one.
+- **Sorting:** a click on a column header sorts by that column, ascending. A second click on the same header switches to
+  descending, a third back to ascending; there is no "unsorted" step. The default and secondary ordering stay on the
+  server.
+- **Row selection:** a click selects the row. A click on the already-selected row opens the member page, as today.
+- **Existing React buttons:** they currently read `member`/`contract` from the URL via `getParameterFromUrl`. They
+  become props-driven: `memberId`/`subscriptionId` plus an `onChanged` callback that reloads the list. They are rendered
+  as children of the list.
+- **Reused components:** `BootstrapPagination`, `PlaceholderTableRows`, `TapirButton`, `TapirToastContainer`,
+  `MemberSearchInput`, `MemberSearchHelpButton`. Page size stays 20.
+
+## Phase 1.1: contract list API
+
+- `SubscriptionListApiView`: response `{count, quantity_sum, filtered_member, results}`. `filtered_member` is the
+  `AdminSubscriptionChangeMemberSummary` of the member filter (null without one), so `MemberSearchInput` can show the
+  selected member after loading `/contracts?member=…`. `results` holds per row: id, member id, formatted member number,
+  member name, email, created at, start/end date, cancellation date, trial end date (null if not in trial), trial
+  disabled, product type name, product name, quantity, monthly price, price overridden, pickup location name.
+- `SubscriptionListConfigApiView`:
+    - default period: `SubscriptionListFilter.get_default_period_filter_value`, shared with the FilterSet, which still
+      needs it for export links without `period`
+    - periods, pickup locations, product types, products
+    - membership type choices, trial period enabled
+- Per-row queries: the current view has no `select_related` and the template reads `member.pickup_location`, a property
+  with several queries. The API queryset uses `select_related("member", "product__type")` and annotates the pickup
+  location name. `MemberPickupLocationGetter.annotate_member_queryset_with_pickup_location_name_at_date` gets an
+  `outer_ref` parameter (default `"id"`, `"member_id"` for subscriptions), like
+  `annotate_member_queryset_with_coop_shares_total_value`.
+- Tests: API view tests for each filter, the count/quantity sum, and the trial end date only for contracts in trial.
+- Regenerate the API client.
+
+The old page is untouched.
+
+## Phase 1.2: contract list page, without filters and actions
+
+- URL-state hook in `src_frontend/hooks/`.
+- `SubscriptionList.tsx`:
+    - card header: "N Verträge, M Anteile", export
+    - table: same columns, the status icon chosen from the row fields, the same tooltips
+    - sorting, pagination, row selection
+- `subscription_filter.html` becomes the minimal template; delete `SubscriptionListView`'s FilterView parts.
+
+## Phase 1.3: contract list filters
+
+- Filter card with all filters. The member filter uses `MemberSearchInput` instead of a select listing every member.
+- Remove the `member` field's queryset (all members, sorted) from `SubscriptionListFilter`; a plain UUID filter is
+  enough.
+- Delete `test_subscription_list_filter_member_dropdown.py`: the member select is gone. The `member` filter is covered by
+  the API view tests.
+
+## Phase 1.4: contract list actions
+
+- Render the five existing action buttons from `SubscriptionList.tsx`, props-driven.
+- Remove the `contract` URL parameter reads from:
+    - `SubscriptionChangeDatesButton`
+    - `SubscriptionChangePriceButton`
+    - `SubscriptionTrialPeriodButton`
+    - `MemberSearchInput`: its preselection from the `contract` URL parameter moves to the admin modals, which get the
+      selected row's member id as a prop.
+- `subscription_list_entry.tsx` renders only the root.
+
+## Phase 2.1: bulk "Email verifiziert" filter
+
+- `MemberFilter.filter_email_verified` currently makes one Keycloak call per member in the database and excludes members
+  one query at a time. Replace it with one bulk call: a new `EmailVerificationService` method returns the Keycloak ids of
+  unverified users (`get_users({"emailVerified": False, "briefRepresentation": True})`), then a single
+  `filter`/`exclude(keycloak_id__in=…)`.
+- Tests: unit test of the new service method with the Keycloak client patched, integration test of the filter.
+
+Independent of the React work; the old page benefits too.
+
+## Phase 2.2: member list API
+
+- `MemberListApiView`. Row fields:
+    - id, formatted member number, first/last name, email, email verified, phone
+    - coop shares total value (cooperative only)
+    - deposit agreed / exported / agreement requested (deposits only)
+    - monthly payment, current contribution, future contribution amount + start date
+    - pickup location name, pickup location warning (logic of the `pickup_location_warning` tag)
+    - entry date, exit date
+- `MemberListConfigApiView`:
+    - legal status flags, deposits shown, delivery charge enabled
+    - pickup locations, membership type choices, deposit status choices
+    - contract status filter: hidden, disabled with the reason "Es gibt noch keine neue Vertragsperiode!", or enabled
+- The config-dependent choices move into one method on `MemberFilter`, used by the FilterSet and the config view.
+- `ExportMembersView` and `export_coop_member_list` stay.
+- Tests: move `test_member_list_view.py` (sorting, contract status visibility, deposits, membership type filters) to
+  tests of the two API views. `test_ContractStatusFilter.py` stays.
+- Regenerate the API client.
+
+## Phase 2.3: member list page, without filters and actions
+
+- `MemberList.tsx`:
+    - card header: member count, export filtered list, GenG/association member list export
+    - table: same columns, email-not-verified and pickup location warnings
+    - sorting, pagination, row selection
+    - navigation buttons, disabled until a row is selected: member page, contracts of member (`/contracts?member=…`)
+- `member_filter.html` becomes the minimal template; delete `MemberListView`'s FilterView parts.
+- Delete the template tags of `member_list.py` that are no longer used (`member_detail.html` still loads the library:
+  keep what it uses), and dead code: `has_trial_contracts`/`needs-trial-period`, `handleDeleteMember`.
+
+## Phase 2.4: member list filters
+
+- Filter card with all filters, the search field with `MemberSearchHelpButton`, the contract status filter hidden or
+  disabled as the config says.
+
+## Phase 2.5: existing React buttons
+
+- Render from `MemberList.tsx`, props-driven: `PaymentsButton`, `DeliveriesButton`, `AssociationMembership*Button`,
+  `SubscriptionCancellationButton`, `MemberDeleteButton`, `SendVerificationEmailsButton`.
+- `member_list_entry.tsx` renders only the root.
+
+## Phase 2.6: remaining actions
+
+- **Django form modals (add member, coop shares transfer/cancel):** stay Django forms, opened via the global
+  `FormModal.load` from React. Rewriting them in React is a separate issue. On success they reload the page, and the URL
+  state restores filters and selection. `MEMBER_LIST_URL` stays as their redirect target.
+- **Resend verification email:** a POST API endpoint (with tests) replaces the GET → redirect → `?resend_verify_email=`
+  alert round trip. Frontend: `ConfirmModal` + the endpoint + a toast. Delete `resend_verify_email`, its URL and the
+  alert boxes.
+
+`generic/filter-list.html` stays for the job, scheduled task and exported file lists.
+
+## Effort
+
+- Contract list: about 2–3 days.
+- Member list: about 3–4 days.
+- Each includes regenerating the API client and checking every action by hand in the browser.
+
+## Measuring
+
+Before Phase 1.2, record the response time of both list pages on one instance (asking before accessing it), and compare
+after each list's PR.
