@@ -22,6 +22,12 @@ Erste Abholung am: {{BestellWizard: Ernteanteile ohne Geno-Anteile.Erste Abholun
 Gesamtbetrag monatlich: {{BestellWizard: Ernteanteile ohne Geno-Anteile.Gesamtbetrag monatlich}} € <br />
 Abbuchungsrhythmus: {{BestellWizard: Ernteanteile ohne Geno-Anteile.Abbuchungsrhythmus}} <br />
 
+<br />SEPA-Lastschrift Vorankündigung: <br />
+Nächster Einzug am: {{Empfänger (extra).Nächster Einzug - Datum}} <br />
+Wiederkehrender Betrag: {{Empfänger (extra).Wiederkehrender Betrag}} € <br />
+Einmaliger Betrag: {{Empfänger (extra).Einmaliger Betrag}} € <br />
+Mandatsreferenz: {{Empfänger (extra).Mandatsreferenz}} <br /><br />
+
 Da du als [Studierende*r] bestellt hast, zeichnest du keine Genossenschaftsanteile. Du kannst diese im Mitgliederbereich allerdings nachzeichnen, wenn du das möchtest.<br /><br />
 
 Wir prüfen nun die Bestellung und melden uns bei dir, sobald dies geschehen ist. <br /><br />

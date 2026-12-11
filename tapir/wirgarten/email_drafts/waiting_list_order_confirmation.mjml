@@ -16,6 +16,12 @@ Vertragsstart: {{Bestellung durch Warteliste-Link abgeschlossen.Vertragsstart}} 
 Vertragsende: {{Bestellung durch Warteliste-Link abgeschlossen.Vertragsende}} <br />
 Erste Abholung am: {{Bestellung durch Warteliste-Link abgeschlossen.Erste Abholung am}} <br /><br />
 
+SEPA-Lastschrift Vorankündigung: <br />
+Nächster Einzug am: {{Empfänger (extra).Nächster Einzug - Datum}} <br />
+Wiederkehrender Betrag: {{Empfänger (extra).Wiederkehrender Betrag}} € <br />
+Einmaliger Betrag: {{Empfänger (extra).Einmaliger Betrag}} € <br />
+Mandatsreferenz: {{Empfänger (extra).Mandatsreferenz}} <br /><br />
+
 Wenn Du noch eine Frage oder Rückmeldung hast, melde Dich gerne bei uns! <br /><br />
 
 Liebe Grüße, <br />

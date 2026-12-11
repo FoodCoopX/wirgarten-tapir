@@ -18,6 +18,12 @@ Du hast {{BestellWizard: Nur Geno-/Vereinsmitgliedschaft.Anzahl der gezeichneten
 
 Der Gesamtwert deiner gezeichneten Genossenschaftsanteile beträgt damit: {{BestellWizard: Nur Geno-/Vereinsmitgliedschaft.Gesamtwert der gezeichneten Genossenschaftsanteile}} €. Der Betrag wird {{BestellWizard: Nur Geno-/Vereinsmitgliedschaft.Zahlungsweise der Genossenschaftsanteile}} eingezogen. <br /> <br />
 
+SEPA-Lastschrift Vorankündigung: <br />
+Nächster Einzug am: {{Empfänger (extra).Nächster Einzug - Datum}} <br />
+Wiederkehrender Betrag: {{Empfänger (extra).Wiederkehrender Betrag}} € <br />
+Einmaliger Betrag: {{Empfänger (extra).Einmaliger Betrag}} € <br />
+Mandatsreferenz: {{Empfänger (extra).Mandatsreferenz}} <br /><br />
+
 Sobald du Mitglied geworden bist, erhältst du eine separate Mail mit der Bestätigung der Mitgliedschaft von uns. <br /><br />
 
 Unabhängig von der Bestätigung deines Beitritts in die Genossenschaft solltest du soeben eine automatisierte Mail bekommen haben, in der du gebeten wirst, dein Konto in unserer Mitgliederverwaltungssoftware Tapir zu verifizieren. Bitte klicke einfach auf den Link und setze dann dein Passwort. Danach wirst du direkt in den Mitgliederbereich weitergeleitet. Im Mitgliederbereich findest du eine Übersicht über alle deine Verträge und kannst deine Daten jederzeit ändern. <br /><br />

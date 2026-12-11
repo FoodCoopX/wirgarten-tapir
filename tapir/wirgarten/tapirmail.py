@@ -20,6 +20,9 @@ from tapir.core.services.organisation_entry_date_annotator import (
 from tapir.core.services.subscription_management_link_provider import (
     SubscriptionManagementLinkProvider,
 )
+from tapir.payments.services.member_payment_mail_token_service import (
+    MemberPaymentMailTokenService,
+)
 from tapir.pickup_locations.services.pickup_location_mail_token_service import (
     PickupLocationMailTokenService,
 )
@@ -156,6 +159,10 @@ def _register_tokens():
             "Verteilstation - Abholzeiten": PickupLocationMailTokenService.pickup_location_opening_times,
             SubscriptionManagementLinkProvider.TOKEN_NAME: SubscriptionManagementLinkProvider.get_link_for_recipient,
             TOKEN_FIRST_PICKUP_DATE: OrderConfirmationMailTokenBuilder.get_first_pickup_date_for_recipient,
+            "Nächster Einzug - Datum": MemberPaymentMailTokenService.get_next_debit_date,
+            "Wiederkehrender Betrag": MemberPaymentMailTokenService.get_regular_recurring_amount,
+            "Einmaliger Betrag": MemberPaymentMailTokenService.get_one_time_amount,
+            "Mandatsreferenz": MemberPaymentMailTokenService.get_mandate_reference,
             **bakery_tokens,
         },
     )
