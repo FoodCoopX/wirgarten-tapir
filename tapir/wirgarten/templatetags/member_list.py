@@ -40,11 +40,9 @@ def member_email_verified(member: Member):
 def formatted_member_number(member: Member, cache=None):
     if cache is None:
         cache = {}
-    if MemberNumberService.should_display_member_number(
-        member=member, reference_date=get_today(cache=cache), cache=cache
-    ):
-        return (
-            MemberNumberService.format_member_number(member.member_no, cache=cache)
-            or "-"
+    return (
+        MemberNumberService.format_member_number_if_displayed(
+            member=member, reference_date=get_today(cache=cache), cache=cache
         )
-    return "-"
+        or "-"
+    )

@@ -13,7 +13,7 @@ from tapir.coop.services.coop_membership_cancellation_manager import (
 from tapir.log.util import freeze_for_log
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.utils.services.tapir_cache import TapirCache
-from tapir.wirgarten.models import Member, CoopShareTransaction
+from tapir.wirgarten.models import Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import (
     legal_status_is_cooperative,
@@ -71,7 +71,9 @@ class MemberNumberService:
             return True
 
         if legal_status_is_cooperative(cache=cache):
-            if not CoopShareTransaction.objects.filter(member=member).exists():
+            if not TapirCache.get_coop_share_transaction_by_member_id(
+                cache=cache, member_id=member.id
+            ):
                 return False
             return not CoopMembershipCancellationManager.is_in_coop_trial(
                 member=member, reference_date=reference_date, cache=cache
@@ -85,6 +87,16 @@ class MemberNumberService:
                 )
             )
         return not cls.is_member_in_subscription_trial(member, cache=cache)
+
+    @classmethod
+    def format_member_number_if_displayed(
+        cls, member: Member, reference_date: datetime.date, cache: dict
+    ) -> str | None:
+        if not cls.should_display_member_number(
+            member=member, reference_date=reference_date, cache=cache
+        ):
+            return None
+        return cls.format_member_number(member_number=member.member_no, cache=cache)
 
     @classmethod
     def assign_member_number_if_eligible(

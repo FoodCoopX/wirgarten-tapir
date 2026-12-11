@@ -7081,6 +7081,104 @@ paths:
               schema:
                 type: string
           description: ''
+  /subscriptions/api/subscription_list:
+    get:
+      operationId: subscriptions_api_subscription_list_retrieve
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: membership_type
+        schema:
+          type: string
+          enum:
+          - mitglied
+          - nicht-mitglied
+          - student
+      - in: query
+        name: o
+        schema:
+          type: string
+          enum:
+          - -created_at
+          - -member__first_name
+          - -member__member_no
+          - created_at
+          - member__first_name
+          - member__member_no
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: pickup_location
+        schema:
+          type: string
+      - in: query
+        name: product
+        schema:
+          type: string
+      - in: query
+        name: product__type
+        schema:
+          type: string
+      - in: query
+        name: show_only_ended_contracts
+        schema:
+          type: boolean
+      - in: query
+        name: show_only_manual_trial_period
+        schema:
+          type: boolean
+      - in: query
+        name: show_only_price_override_zero
+        schema:
+          type: boolean
+      - in: query
+        name: show_only_trial_period
+        schema:
+          type: boolean
+      tags:
+      - subscriptions
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionListPage'
+          description: ''
+  /subscriptions/api/subscription_list_config:
+    get:
+      operationId: subscriptions_api_subscription_list_config_retrieve
+      tags:
+      - subscriptions
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionListConfig'
+          description: ''
   /subscriptions/api/subscription_price_override:
     post:
       operationId: subscriptions_api_subscription_price_override_create
@@ -19673,6 +19771,16 @@ components:
       - id
       - label
       - type
+    SelectOption:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+      required:
+      - id
+      - label
     SendVerificationEmailsResponse:
       type: object
       properties:
@@ -20483,6 +20591,127 @@ components:
       - renewal_start_date
       - start_date
       - updated_at
+    SubscriptionListConfig:
+      type: object
+      properties:
+        default_period_id:
+          type: string
+          nullable: true
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        pickup_locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        product_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        membership_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        trial_period_enabled:
+          type: boolean
+      required:
+      - default_period_id
+      - membership_types
+      - periods
+      - pickup_locations
+      - product_types
+      - products
+      - trial_period_enabled
+    SubscriptionListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        quantity_sum:
+          type: integer
+        filtered_member:
+          allOf:
+          - $ref: '#/components/schemas/AdminSubscriptionChangeMemberSummary'
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionListRow'
+      required:
+      - count
+      - filtered_member
+      - quantity_sum
+      - results
+    SubscriptionListRow:
+      type: object
+      properties:
+        id:
+          type: string
+        member_id:
+          type: string
+        member_number:
+          type: string
+          nullable: true
+        member_name:
+          type: string
+        member_email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        trial_end_date:
+          type: string
+          format: date
+          nullable: true
+        trial_disabled:
+          type: boolean
+        product_type_name:
+          type: string
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        monthly_price:
+          type: number
+          format: double
+        price_overridden:
+          type: boolean
+        pickup_location_name:
+          type: string
+          nullable: true
+      required:
+      - cancelled_at
+      - created_at
+      - end_date
+      - id
+      - member_email
+      - member_id
+      - member_name
+      - member_number
+      - monthly_price
+      - pickup_location_name
+      - price_overridden
+      - product_name
+      - product_type_name
+      - quantity
+      - start_date
+      - trial_disabled
+      - trial_end_date
     SubscriptionManagementCategoriesRequestRequest:
       type: object
       properties:

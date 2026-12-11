@@ -1,7 +1,7 @@
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import GrowingPeriodFactory, MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
-from tapir.wirgarten.views.contracts import SubscriptionListFilter
+from tapir.subscriptions.filters import SubscriptionListFilter
 
 
 class TestSubscriptionListFilterMemberDropdown(TapirIntegrationTest):
@@ -12,7 +12,7 @@ class TestSubscriptionListFilterMemberDropdown(TapirIntegrationTest):
     @staticmethod
     def _get_member_dropdown_ids() -> list[str]:
         growing_period = GrowingPeriodFactory.create()
-        filterset = SubscriptionListFilter(data={"period": growing_period.id})
+        filterset = SubscriptionListFilter(data={"period": growing_period.id}, cache={})
         return list(
             filterset.form.fields["member"].queryset.values_list("id", flat=True)
         )

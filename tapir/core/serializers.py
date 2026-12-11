@@ -227,3 +227,8 @@ class MailingListTemplateUpdateRequestSerializer(serializers.Serializer):
     template_name = serializers.CharField()
     list_name = serializers.CharField(required=False, allow_null=True)
     text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+
+
+class SelectOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()

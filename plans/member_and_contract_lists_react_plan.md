@@ -60,29 +60,31 @@ one review step inside that PR: tests pass after every phase, but the page is on
   become props-driven: `memberId`/`subscriptionId` plus an `onChanged` callback that reloads the list. They are rendered
   as children of the list.
 - **Reused components:** `BootstrapPagination`, `PlaceholderTableRows`, `TapirButton`, `TapirToastContainer`,
-  `MemberSearchInput`, `MemberSearchHelpButton`. Page size stays 20.
+  `MemberSearchHelpButton`. Page size stays 20.
 
 ## Phase 1.1: contract list API
 
 - `SubscriptionListApiView`: response `{count, quantity_sum, filtered_member, results}`. `filtered_member` is the
-  `AdminSubscriptionChangeMemberSummary` of the member filter (null without one), so `MemberSearchInput` can show the
-  selected member after loading `/contracts?member=…`. `results` holds per row: id, member id, formatted member number,
+  `AdminSubscriptionChangeMemberSummary` of the `member` ID filter (null without one), shown as a badge after loading
+  `/contracts?member=…`. `results` holds per row: id, member id, formatted member number,
   member name, email, created at, start/end date, cancellation date, trial end date (null if not in trial), trial
   disabled, product type name, product name, quantity, monthly price, price overridden, pickup location name.
 - `SubscriptionListConfigApiView`:
-    - default period: `SubscriptionListFilter.get_default_period_filter_value`, shared with the FilterSet, which still
+    - default period: `SubscriptionListFilter.get_default_period_id`, shared with the FilterSet, which still
       needs it for export links without `period`
     - periods, pickup locations, product types, products
     - membership type choices, trial period enabled
+- `SubscriptionListFilter` moves from the legacy `tapir/wirgarten/views/contracts.py` to `tapir/subscriptions/filters.py`
+  and takes the request `cache`.
 - Per-row queries: the current view has no `select_related` and the template reads `member.pickup_location`, a property
-  with several queries. The API queryset uses `select_related("member", "product__type")` and annotates the pickup
-  location name. `MemberPickupLocationGetter.annotate_member_queryset_with_pickup_location_name_at_date` gets an
-  `outer_ref` parameter (default `"id"`, `"member_id"` for subscriptions), like
-  `annotate_member_queryset_with_coop_shares_total_value`.
+  with several queries. The API queryset uses `select_related("member", "product__type")`; the pickup location comes
+  from `MemberPickupLocationGetter.get_member_pickup_location_id_from_cache`, which keeps the property's behaviour (a
+  member's only pickup location is shown even if it starts in the future). The member number check reads coop share
+  transactions through `TapirCache` instead of one query per member.
 - Tests: API view tests for each filter, the count/quantity sum, and the trial end date only for contracts in trial.
 - Regenerate the API client.
 
-The old page is untouched.
+The old page keeps working on the moved FilterSet.
 
 ## Phase 1.2: contract list page, without filters and actions
 
@@ -95,11 +97,18 @@ The old page is untouched.
 
 ## Phase 1.3: contract list filters
 
-- Filter card with all filters. The member filter uses `MemberSearchInput` instead of a select listing every member.
-- Remove the `member` field's queryset (all members, sorted) from `SubscriptionListFilter`; a plain UUID filter is
-  enough.
-- Delete `test_subscription_list_filter_member_dropdown.py`: the member select is gone. The `member` filter is covered by
-  the API view tests.
+- Filter card with all filters. The member select is replaced by:
+    - `search`: free text, the only member filter in the card. Same search as the member list
+      (`MemberSearchService.filter_queryset`, applied as `member__in=…`), with `MemberSearchHelpButton`, sent after
+      300 ms without typing. Finds the contracts of every matching member.
+    - `member`: member ID, set only by incoming links (e.g. "Verträge anzeigen" on the member list), because the search
+      can't target exactly one member (member numbers match as substrings). Never typed; when set, a removable badge
+      "Nur Verträge von <Name> ✕" shows `filtered_member`.
+- `SubscriptionListFilter`: add a `search` `CharFilter`; `member` becomes a plain ID filter instead of a
+  `ModelChoiceFilter` over all members.
+- Tests: API view tests for `search`; delete `test_subscription_list_filter_member_dropdown.py`, the member select is
+  gone.
+- Regenerate the API client.
 
 ## Phase 1.4: contract list actions
 
