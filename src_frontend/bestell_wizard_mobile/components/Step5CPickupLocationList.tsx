@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ListGroup, ListGroupItem, Spinner } from "react-bootstrap";
 import { PublicPickupLocation, PublicProductType } from "../../api-client";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
@@ -40,6 +40,28 @@ const Step5CPickupLocationList: React.FC<Step5CPickupLocationListProps> = ({
   changesDisabled,
   isHomeDelivery,
 }) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  function updateHasMoreBelow() {
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    setHasMoreBelow(list.scrollHeight - list.scrollTop - list.clientHeight > 1);
+  }
+
+  useLayoutEffect(updateHasMoreBelow);
+
+  useEffect(() => {
+    if (!listRef.current) {
+      return;
+    }
+    const resizeObserver = new ResizeObserver(updateHasMoreBelow);
+    resizeObserver.observe(listRef.current);
+    return () => resizeObserver.disconnect();
+  }, []);
+
   function getClassForPickupLocationListItem(
     pickupLocation: PublicPickupLocation,
   ) {
@@ -127,7 +149,20 @@ const Step5CPickupLocationList: React.FC<Step5CPickupLocationListProps> = ({
   }
 
   return (
-    <ListGroup style={{ maxHeight: "100%", overflow: "scroll" }}>
+    <ListGroup
+      ref={listRef}
+      onScroll={updateHasMoreBelow}
+      style={{
+        maxHeight: "100%",
+        overflow: "auto",
+        ...(hasMoreBelow && {
+          maskImage:
+            "linear-gradient(to bottom, black calc(100% - 4rem), transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, black calc(100% - 4rem), transparent)",
+        }),
+      }}
+    >
       {pickupLocations.toSorted(sortPickupLocations).map((pickupLocation) => {
         const deliveryChargeBadge = buildDeliveryChargeBadge(pickupLocation);
         return (

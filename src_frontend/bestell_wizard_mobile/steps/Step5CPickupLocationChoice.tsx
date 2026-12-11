@@ -43,12 +43,12 @@ interface Step5CPickupLocationChoiceProps {
   changesDisabled: boolean;
 }
 
-function getTabName(tab: PickupLocationTab) {
+function getTabName(tab: PickupLocationTab, nbPickupLocations: number) {
   switch (tab) {
     case "wishes":
       return "Wünsche";
     case "list":
-      return "Liste";
+      return `Liste (${nbPickupLocations})`;
     case "map":
       return "Karte";
   }
@@ -185,7 +185,7 @@ const Step5CPickupLocationChoice: React.FC<Step5CPickupLocationChoiceProps> = ({
             }
             style={{ width: "100%" }}
           >
-            {getTabName(tab)}
+            {getTabName(tab, filteredPickupLocations.length)}
           </ToggleButton>
         ))}
       </ButtonGroup>
