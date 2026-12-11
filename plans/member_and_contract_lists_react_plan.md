@@ -169,14 +169,15 @@ Independent of the React work; the old page benefits too.
 
 ## Phase 2.3: member list page, without filters and actions
 
-- `MemberList.tsx`:
-    - card header: member count, export filtered list, GenG/association member list export
+- `MemberList.tsx` + `MemberListTable.tsx`:
+    - card header: member count, navigation buttons disabled until a row is selected (member page, contracts of member
+      via `/contracts?member=…`), export filtered list, GenG/association member list export
     - table: same columns, email-not-verified and pickup location warnings
-    - sorting, pagination, row selection
-    - navigation buttons, disabled until a row is selected: member page, contracts of member (`/contracts?member=…`)
-- `member_filter.html` becomes the minimal template; delete `MemberListView`'s FilterView parts.
-- Delete the template tags of `member_list.py` that are no longer used (`member_detail.html` still loads the library:
-  keep what it uses), and dead code: `has_trial_contracts`/`needs-trial-period`, `handleDeleteMember`.
+    - sorting, pagination, row selection (`member` URL parameter, a second click opens the member page)
+- `MemberListView` becomes a plain page view in `tapir/core/views/member_list.py` with `core/member_list.html`;
+  `wirgarten/views/member/list/member_list.py`, `member_filter.html` and the `pickup_location_warning` /
+  `member_email_verified` tags are deleted (`formatted_member_number` stays for `member_detail.html`).
+- `member_list_entry.tsx` renders only the root; the existing React buttons are rendered again in Phase 2.5.
 
 ## Phase 2.4: member list filters
 
@@ -199,6 +200,18 @@ Independent of the React work; the old page benefits too.
   alert boxes.
 
 `generic/filter-list.html` stays for the job, scheduled task and exported file lists.
+
+## Phase 3: action button colors
+
+Both lists use the repo's button variant rules (`outline-secondary` for navigation and exports, `outline-primary` for
+buttons that open a form), where the old pages used colored buttons: green (`success`) for add/export, blue (`info`)
+for navigation, `primary` for actions.
+
+- Look at both finished lists side by side and decide per button group whether the old colors come back. Colors help
+  telling the groups apart in a long button row; the rules keep the buttons consistent with the rest of Tapir.
+- If the old colors come back for these lists, decide whether the repo's button rules get an exception for list
+  headers, so the choice doesn't look like a mistake to the next reader.
+- Apply the decision to both lists in one change.
 
 ## Effort
 

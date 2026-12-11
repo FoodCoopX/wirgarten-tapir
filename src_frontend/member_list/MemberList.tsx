@@ -1,0 +1,219 @@
+import React, { useEffect, useState } from "react";
+import { Card } from "react-bootstrap";
+import {
+  CoreApi,
+  CoreApiMemberListRetrieveContractStatusEnum,
+  CoreApiMemberListRetrieveDepositStatusEnum,
+  CoreApiMemberListRetrieveOEnum,
+  CoreApiMemberListRetrieveRequest,
+  MemberListConfig,
+  MemberListPage,
+  MemberListRow,
+} from "../api-client";
+import TapirButton from "../components/TapirButton.tsx";
+import TapirToastContainer from "../components/TapirToastContainer.tsx";
+import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
+import { useApi } from "../hooks/useApi.ts";
+import { useUrlQueryParams } from "../hooks/useUrlQueryParams.ts";
+import { ToastData } from "../types/ToastData.ts";
+import { handleRequestError } from "../utils/handleRequestError.ts";
+import MemberListTable from "./MemberListTable.tsx";
+
+const PAGE_SIZE = 20;
+const EXPORT_URL = "/tapir/members/exportoverview";
+const MEMBER_REGISTER_EXPORT_URL = "/tapir/members/exportcoopmemberlist";
+const NON_FILTER_PARAMS = ["page", "member"];
+
+function buildListRequest(
+  query: URLSearchParams,
+): CoreApiMemberListRetrieveRequest {
+  const getText = (name: string) => query.get(name) ?? undefined;
+  const emailVerified = query.get("email_verified");
+
+  return {
+    limit: PAGE_SIZE,
+    offset: (Number(query.get("page") ?? "1") - 1) * PAGE_SIZE,
+    o: getText("o") as CoreApiMemberListRetrieveOEnum,
+    search: getText("search"),
+    pickupLocation: getText("pickup_location"),
+    contractStatus: getText(
+      "contract_status",
+    ) as CoreApiMemberListRetrieveContractStatusEnum,
+    emailVerified: emailVerified ? emailVerified === "true" : undefined,
+    membershipType: getText("membership_type"),
+    depositStatus: getText(
+      "deposit_status",
+    ) as CoreApiMemberListRetrieveDepositStatusEnum,
+  };
+}
+
+const MemberList: React.FC = () => {
+  const api = useApi(CoreApi);
+  const [params, updateParams] = useUrlQueryParams();
+  const [config, setConfig] = useState<MemberListConfig>();
+  const [listPage, setListPage] = useState<MemberListPage>();
+  const [loading, setLoading] = useState(true);
+  const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
+
+  const pageIndex = Number(params.get("page") ?? "1") - 1;
+  const ordering = params.get("o") ?? undefined;
+  const selectedMemberId = params.get("member") ?? undefined;
+  const listQuery = buildListQuery();
+
+  useEffect(() => {
+    api
+      .coreApiMemberListConfigRetrieve()
+      .then(setConfig)
+      .catch((error) =>
+        handleRequestError(
+          error,
+          "Fehler beim Laden der Einstellungen",
+          setToastDatas,
+        ),
+      );
+  }, [api]);
+
+  useEffect(() => {
+    const localController = new AbortController();
+
+    setLoading(true);
+    api
+      .coreApiMemberListRetrieve(
+        buildListRequest(new URLSearchParams(listQuery)),
+        { signal: localController.signal },
+      )
+      .then((page) => {
+        setListPage(page);
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (error.cause?.name === "AbortError") return;
+        handleRequestError(
+          error,
+          "Fehler beim Laden der Mitglieder",
+          setToastDatas,
+        );
+        setLoading(false);
+      });
+
+    return () => localController.abort();
+  }, [api, listQuery]);
+
+  function buildListQuery() {
+    const query = new URLSearchParams(params);
+    query.delete("member");
+    return query.toString();
+  }
+
+  function buildExportUrl() {
+    const exportParams = new URLSearchParams(params);
+    for (const param of NON_FILTER_PARAMS) {
+      exportParams.delete(param);
+    }
+    return `${EXPORT_URL}?${exportParams.toString()}`;
+  }
+
+  function buildMemberPageUrl(memberId: string) {
+    return `/tapir/members/${memberId}`;
+  }
+
+  function onRowClicked(row: MemberListRow) {
+    if (row.id === selectedMemberId) {
+      window.location.href = buildMemberPageUrl(row.id);
+      return;
+    }
+    updateParams({ member: row.id });
+  }
+
+  return (
+    <>
+      <Card className={"mt-3"}>
+        <Card.Header
+          className={"d-flex justify-content-between align-items-center"}
+        >
+          <h4 className={"mb-0"}>
+            {listPage ? `${listPage.count} Mitglieder` : "Mitglieder"}
+          </h4>
+          <div className={"d-flex gap-2"}>
+            <TapirButton
+              variant={"outline-secondary"}
+              icon={"info"}
+              href={selectedMemberId && buildMemberPageUrl(selectedMemberId)}
+              disabled={!selectedMemberId}
+              tooltip={"Mitgliederbereich anzeigen"}
+              tootlipPosition={"bottom"}
+            />
+            <TapirButton
+              variant={"outline-secondary"}
+              icon={"history_edu"}
+              href={
+                selectedMemberId &&
+                `/tapir/contracts?member=${selectedMemberId}`
+              }
+              disabled={!selectedMemberId}
+              tooltip={"Verträge anzeigen"}
+              tootlipPosition={"bottom"}
+            />
+            <div style={{ width: "1em" }} />
+            <TapirButton
+              variant={"outline-secondary"}
+              icon={"download"}
+              href={buildExportUrl()}
+              tooltip={"Gefilterte Liste exportieren"}
+              tootlipPosition={"bottom"}
+            />
+            {(config?.isCooperative || config?.isAssociation) && (
+              <TapirButton
+                variant={"outline-secondary"}
+                icon={"receipt_long"}
+                href={MEMBER_REGISTER_EXPORT_URL}
+                tooltip={
+                  config.isCooperative
+                    ? "Mitgliederliste nach GenG exportieren"
+                    : "Mitgliederliste exportieren"
+                }
+                tootlipPosition={"bottom"}
+              />
+            )}
+          </div>
+        </Card.Header>
+        <Card.Body
+          className={"p-0"}
+          style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
+        >
+          <MemberListTable
+            rows={listPage?.results ?? []}
+            loading={loading}
+            nbPlaceholderRows={listPage?.results.length || PAGE_SIZE}
+            showCoopShares={config?.isCooperative ?? false}
+            showDeposits={config?.showDeposits ?? false}
+            ordering={ordering}
+            setOrdering={(newOrdering) =>
+              updateParams({ o: newOrdering, page: undefined })
+            }
+            selectedMemberId={selectedMemberId}
+            onRowClicked={onRowClicked}
+          />
+        </Card.Body>
+        {listPage && listPage.count > PAGE_SIZE && (
+          <Card.Footer className={"d-flex justify-content-center"}>
+            <BootstrapPagination
+              pageSize={PAGE_SIZE}
+              itemCount={listPage.count}
+              currentPage={pageIndex}
+              goToPage={(newPageIndex) =>
+                updateParams({ page: String(newPageIndex + 1) })
+              }
+            />
+          </Card.Footer>
+        )}
+      </Card>
+      <TapirToastContainer
+        toastDatas={toastDatas}
+        setToastDatas={setToastDatas}
+      />
+    </>
+  );
+};
+
+export default MemberList;

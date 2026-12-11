@@ -1,4 +1,6 @@
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import QuerySet
+from django.views.generic import TemplateView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status
@@ -27,6 +29,7 @@ from tapir.pickup_locations.services.member_pickup_location_getter import (
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
 )
+from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import Member, PickupLocation
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.member import (
@@ -38,6 +41,11 @@ from tapir.wirgarten.utils import (
     legal_status_is_association,
     legal_status_is_cooperative,
 )
+
+
+class MemberListView(PermissionRequiredMixin, TemplateView):
+    permission_required = Permission.Accounts.VIEW
+    template_name = "core/member_list.html"
 
 
 class MemberListApiView(APIView):

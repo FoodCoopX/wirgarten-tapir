@@ -2,6 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from tapir.subscriptions.views.subscription_list import SubscriptionListView
+from tapir.core.views.member_list import MemberListView
 from tapir.wirgarten.views import exported_files
 from tapir.wirgarten.views.contracts import (
     ExportSubscriptionList,
@@ -27,7 +28,6 @@ from tapir.wirgarten.views.member.list.actions import (
     export_coop_member_list,
     resend_verify_email,
 )
-from tapir.wirgarten.views.member.list.member_list import MemberListView
 from tapir.wirgarten.views.member.list.modals import (
     get_coop_share_cancel_form,
     get_coop_share_transfer_form,
