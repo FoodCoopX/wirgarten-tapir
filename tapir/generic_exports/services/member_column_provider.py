@@ -31,6 +31,7 @@ from tapir.utils.user_utils import UserUtils
 from tapir.wirgarten.models import CoopShareTransaction
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.service.get_next_delivery_date import get_next_delivery_date
+from tapir.wirgarten.utils import format_currency
 
 if TYPE_CHECKING:
     from tapir.wirgarten.models import (
@@ -49,6 +50,14 @@ class MemberColumnProvider:
     COLUMN_ID_SHARE_QUANTITY = "member_share_quantity"
     COLUMN_ID_SHARE_HISTORY = "member_share_history"
     COLUMN_ID_TERMINATION_DATE = "member_termination_date"
+    COLUMN_ID_SHARE_QUANTITY_CANCELLED_IN_PREVIOUS_YEAR = (
+        "member_share_quantity_cancelled_in_previous_year"
+    )
+    COLUMN_ID_SHARE_VALUE_CANCELLED_IN_PREVIOUS_YEAR = (
+        "member_share_value_cancelled_in_previous_year"
+    )
+    COLUMN_ID_IBAN = "member_iban"
+    COLUMN_ID_ACCOUNT_OWNER = "member_account_owner"
     COLUMN_ID_DELIVERY_DATE = "member_delivery_date"
     COLUMN_ID_DELIVERY_STREET = "member_delivery_street"
     COLUMN_ID_DELIVERY_STREET_2 = "member_delivery_street_2"
@@ -90,13 +99,13 @@ class MemberColumnProvider:
                 get_value=cls.get_value_member_phone_number,
             ),
             ExportSegmentColumn(
-                id="member_iban",
+                id=cls.COLUMN_ID_IBAN,
                 display_name="IBAN",
                 description="",
                 get_value=cls.get_value_member_iban,
             ),
             ExportSegmentColumn(
-                id="member_account_owner",
+                id=cls.COLUMN_ID_ACCOUNT_OWNER,
                 display_name="Name Kontoinhaber",
                 description="",
                 get_value=cls.get_value_member_account_owner,
@@ -152,10 +161,16 @@ class MemberColumnProvider:
                 get_value=cls.get_value_member_share_history,
             ),
             ExportSegmentColumn(
-                id="member_share_quantity_cancelled_in_previous_year",
+                id=cls.COLUMN_ID_SHARE_QUANTITY_CANCELLED_IN_PREVIOUS_YEAR,
                 display_name="Anzahl gekündigte Anteile im Vorjahr",
                 description="",
                 get_value=cls.get_value_member_share_quantity_cancelled_in_previous_year,
+            ),
+            ExportSegmentColumn(
+                id=cls.COLUMN_ID_SHARE_VALUE_CANCELLED_IN_PREVIOUS_YEAR,
+                display_name="Wert gekündigte Anteile im Vorjahr (€)",
+                description="",
+                get_value=cls.get_value_member_share_value_cancelled_in_previous_year,
             ),
             ExportSegmentColumn(
                 id=cls.COLUMN_ID_DELIVERY_DATE,
@@ -339,17 +354,33 @@ class MemberColumnProvider:
     def get_value_member_share_quantity_cancelled_in_previous_year(
         cls, member: Member, reference_datetime: datetime.datetime, _
     ):
-        year = reference_datetime.year
-        timerange = (
-            datetime.date(year - 1, 1, 1),
-            datetime.date(year, 1, 1) - datetime.timedelta(milliseconds=1),
-        )
         return -(
-            member.coopsharetransaction_set.filter(
-                transaction_type=CoopShareTransaction.CoopShareTransactionType.CANCELLATION,
-                valid_at__range=timerange,
+            cls._get_cancellations_in_previous_year(
+                member=member, reference_datetime=reference_datetime
             ).aggregate(quantity=Sum(F("quantity")))["quantity"]
             or 0
+        )
+
+    @classmethod
+    def get_value_member_share_value_cancelled_in_previous_year(
+        cls, member: Member, reference_datetime: datetime.datetime, _
+    ):
+        return format_currency(
+            -(
+                cls._get_cancellations_in_previous_year(
+                    member=member, reference_datetime=reference_datetime
+                ).aggregate(value=Sum(F("quantity") * F("share_price")))["value"]
+                or 0
+            )
+        )
+
+    @staticmethod
+    def _get_cancellations_in_previous_year(
+        member: Member, reference_datetime: datetime.datetime
+    ):
+        return member.coopsharetransaction_set.filter(
+            transaction_type=CoopShareTransaction.CoopShareTransactionType.CANCELLATION,
+            valid_at__year=reference_datetime.year - 1,
         )
 
     @classmethod
