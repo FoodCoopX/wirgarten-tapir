@@ -50,6 +50,7 @@
         order: -1;
     }
 
+    #member-help-card,
     #member-contact-card {
         order: 1;
     }
