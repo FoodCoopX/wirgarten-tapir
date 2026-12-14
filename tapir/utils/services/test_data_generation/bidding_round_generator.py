@@ -1,6 +1,6 @@
 import datetime
 import random
-from decimal import Decimal, ROUND_CEILING
+from decimal import Decimal
 
 from tapir.bidding_round.config import (
     BIDDING_ROUND_PROCEDURE_BID_RANGE,
@@ -38,44 +38,22 @@ REFERENCE_VALUE_PER_SIZE = Decimal("80.00")
 MIN_AMOUNT_BELOW_REFERENCE_PRICE = Decimal("20.00")
 TARGET_AMOUNT_PER_YEAR = VierlandeGenerator.BIDDING_ROUND_TARGET_AMOUNT_PER_YEAR
 TARGET_COVERAGE_RATIO = Decimal("0.91")
-BID_RANGE_TARGET_RATIOS = {
-    1: Decimal("0.81"),
-    2: Decimal("1.01"),
-}
-SIMPLE_LEVEL_TARGET_RATIOS = {
-    1: Decimal("0.81"),
-    2: Decimal("0.91"),
-    3: Decimal("1.09"),
+LEVEL_MULTIPLIERS = {
+    1: Decimal("0.9"),
+    2: Decimal("1.0"),
+    3: Decimal("1.1"),
 }
 BIDDER_RATIO = 0.6
 BIDDER_RATIO_WITHOUT_RENEWAL = 0.9
 AUTO_RENEW_RATIO = 0.3
-BID_FACTOR_RANGE = (0.85, 1.15)
 RANDOM_SEED = "bidding_round"
 
 
 class BiddingRoundGenerator:
     """Creates the demo rounds for the next growing period.
 
-    The member split follows the automatic renewal setting. With automatic renewal
-    60 % of the members bid, 30 % keep renewing automatically and the remaining
-    members are cancelled so their shares stay free. Without automatic renewal 90 %
-    bid and 10 % are cancelled. Every bidder bids on the product, size and quantity
-    of their existing subscription; the pickup location is derived from the member's
-    existing depot by the bid service.
-
-    One active BIDDING_ROUND_PROCEDURE_SIMPLE round shows the calibrated middle
-    amount. A closed BIDDING_ROUND_PROCEDURE_BID_RANGE round and a closed
-    BIDDING_ROUND_PROCEDURE_SIMPLE round with three levels reuse the same bidders and
-    amounts. The level amounts are calibrated so that bids plus auto-renewed
-    contributions plus the delivery charges and membership fees of the round reach
-    81/91/109 % of the target. The bid range reaches 81 % (green) and 101 % (red), so
-    its middle position is 91 % as well. Vierlande keeps the configured target
-    amount; every other organization derives the target from the reference bids plus
-    the fixed contributions so the amounts stay close to the reference value.
-
-    If the fixed contributions still exceed the target, the amounts fall back to the
-    reference value scaled by the ratios.
+    One active simple round, one closed bid-range round and one closed
+    three-level round, with level amounts as fixed multiples of the reference.
     """
 
     @classmethod
@@ -156,12 +134,10 @@ class BiddingRoundGenerator:
         )
         BiddingRoundService.start_round(bid_range_round, cache=cache)
 
-        cls._save_bids(
-            bid_range_round,
-            assignments,
-            cls._provisional_amounts(assignments, reference_by_product_id),
-            cache=cache,
+        bid_range_amounts = cls._fixed_amounts(
+            assignments, reference_by_product_id, (1, 3)
         )
+        cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
 
         projection = BiddingRoundStatsService.build_financing_projection(
             bid_range_round, cache={}, include_auto_renewed=True
@@ -179,19 +155,11 @@ class BiddingRoundGenerator:
         )
         cls._apply_target_amount_per_year(bid_range_round, target_amount_per_year)
 
-        bid_range_amounts = cls._calibrate_amounts(
-            assignments,
-            fixed_per_year,
-            target_amount_per_year,
-            BID_RANGE_TARGET_RATIOS,
-            reference_by_product_id,
+        simple_three_level_amounts = cls._fixed_amounts(
+            assignments, reference_by_product_id, (1, 2, 3)
         )
-        simple_amounts = cls._calibrate_amounts(
-            assignments,
-            fixed_per_year,
-            target_amount_per_year,
-            SIMPLE_LEVEL_TARGET_RATIOS,
-            reference_by_product_id,
+        simple_one_level_amounts = cls._fixed_amounts(
+            assignments, reference_by_product_id, (2,)
         )
 
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
@@ -211,7 +179,9 @@ class BiddingRoundGenerator:
             cache=cache,
         )
         BiddingRoundService.start_round(levels_round, cache=cache)
-        cls._save_bids(levels_round, assignments, simple_amounts, cache=cache)
+        cls._save_bids(
+            levels_round, assignments, simple_three_level_amounts, cache=cache
+        )
         BiddingRoundService.close_round(levels_round, cache=cache)
 
         bidding_round = BiddingRoundService.create_round(
@@ -228,7 +198,9 @@ class BiddingRoundGenerator:
             cache=cache,
         )
         BiddingRoundService.start_round(bidding_round, cache=cache)
-        cls._save_bids(bidding_round, assignments, simple_amounts, cache=cache)
+        cls._save_bids(
+            bidding_round, assignments, simple_one_level_amounts, cache=cache
+        )
 
         return bidding_round
 
@@ -283,9 +255,6 @@ class BiddingRoundGenerator:
                         subscription.product, growing_period, cache
                     ),
                     "quantity": subscription.quantity,
-                    "factor": Decimal(
-                        str(round(random_generator.uniform(*BID_FACTOR_RANGE), 3))
-                    ),
                 }
             )
         return assignments
@@ -374,82 +343,23 @@ class BiddingRoundGenerator:
         )
 
     @classmethod
-    def _provisional_amounts(
-        cls, assignments: list[dict], reference_by_product_id: dict[str, Decimal]
-    ) -> list[tuple[Decimal, ...]]:
-        amounts = []
-        for assignment in assignments:
-            amount = (
-                reference_by_product_id[assignment["product"].id]
-                * assignment["size"]
-                * assignment["factor"]
-            ).quantize(Decimal("0.01"))
-            amounts.append((amount, amount, amount))
-        return amounts
-
-    @classmethod
-    def _calibrate_amounts(
+    def _fixed_amounts(
         cls,
         assignments: list[dict],
-        fixed_per_year: Decimal,
-        target_amount_per_year: Decimal,
-        ratios: dict[int, Decimal],
         reference_by_product_id: dict[str, Decimal],
+        levels: tuple[int, ...],
     ) -> list[tuple[Decimal, ...]]:
-        weighted_shares = sum(
-            (
-                assignment["size"] * assignment["quantity"] * assignment["factor"]
-                for assignment in assignments
-            ),
-            Decimal("0"),
-        )
-        if weighted_shares == 0:
-            raise ValueError("Die Beitragsrunde braucht mindestens einen Anteil.")
-
-        per_share_by_level = {
-            level: (target_amount_per_year * ratio - fixed_per_year)
-            / (weighted_shares * Decimal("12"))
-            for level, ratio in ratios.items()
-        }
-        if any(amount <= 0 for amount in per_share_by_level.values()):
-            return cls._fallback_amounts(assignments, ratios, reference_by_product_id)
-
         return [
             tuple(
                 (
-                    per_share_by_level[level]
+                    reference_by_product_id[assignment["product"].id]
                     * assignment["size"]
-                    * assignment["factor"]
+                    * LEVEL_MULTIPLIERS[level]
                 ).quantize(Decimal("0.01"))
-                for level in ratios
+                for level in levels
             )
             for assignment in assignments
         ]
-
-    @classmethod
-    def _fallback_amounts(
-        cls,
-        assignments: list[dict],
-        ratios: dict[int, Decimal],
-        reference_by_product_id: dict[str, Decimal],
-    ) -> list[tuple[Decimal, ...]]:
-        """Use the reference value scaled by the target ratios when the target is
-        too small for the fixed contributions (e.g. large demo data sets). The
-        rounds then show plausible amounts instead of an exact coverage."""
-        amounts = []
-        for assignment in assignments:
-            base = (
-                reference_by_product_id[assignment["product"].id]
-                * assignment["size"]
-                * assignment["factor"]
-            ).quantize(Decimal("0.01"))
-            amounts.append(
-                tuple(
-                    (base * ratio / TARGET_COVERAGE_RATIO).quantize(Decimal("0.01"))
-                    for ratio in ratios.values()
-                )
-            )
-        return amounts
 
     @classmethod
     def _save_bids(
@@ -459,29 +369,11 @@ class BiddingRoundGenerator:
         amounts: list[tuple[Decimal, ...]],
         cache: dict,
     ) -> None:
-        prices_by_product_id = {
-            price.product_id: price for price in bidding_round.prices.all()
-        }
         for assignment, level_amounts in zip(assignments, amounts):
-            price = prices_by_product_id[assignment["product"].id]
-            min_amount_per_share = (
-                (price.min_amount / price.size).quantize(
-                    Decimal("0.01"), rounding=ROUND_CEILING
-                )
-                if price.min_amount is not None and price.size
-                else Decimal("0")
-            )
-            level_amounts = tuple(
-                max(amount, min_amount_per_share) for amount in level_amounts
-            )
             bid_input = BidInput(
                 product_id=assignment["product"].id,
                 quantity=assignment["quantity"],
-                amount_1=(
-                    level_amounts[1]
-                    if bidding_round.bid_levels == 1 and len(level_amounts) > 1
-                    else level_amounts[0]
-                ),
+                amount_1=level_amounts[0],
             )
             if bidding_round.bid_levels > 1:
                 bid_input = BidInput(

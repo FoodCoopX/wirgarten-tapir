@@ -538,12 +538,13 @@ class ProductGenerator:
     def update_harvest_share_capacities(cls, organization: Organization):
         if organization is Organization.VIERLANDE:
             return
+        cache = {}
         product_type = ProductType.objects.filter(
             name=HARVEST_SHARE_PRODUCT_TYPE_NAME
         ).first()
         if product_type is None:
             return
-        today = get_today(cache={})
+        today = get_today(cache=cache)
         current_period = (
             GrowingPeriod.objects.filter(start_date__lte=today, end_date__gte=today)
             .order_by("start_date")
@@ -561,7 +562,7 @@ class ProductGenerator:
             product_price = get_product_price(
                 product=subscription.product,
                 reference_date=current_period.start_date,
-                cache={},
+                cache=cache,
             )
             size = (
                 Decimal(str(product_price.size))
