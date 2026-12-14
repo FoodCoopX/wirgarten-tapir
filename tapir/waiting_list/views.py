@@ -279,9 +279,9 @@ class WaitingListApiView(APIView):
             can_be_fulfilled = CanBeFulFilledChecker.check_if_entry_can_be_fulfilled(
                 entry=entry, cache=cache
             )
-            if value == "fulfillable" and can_be_fulfilled:
-                filtered_entries.append(entry.id)
-            elif value == "not_fulfillable" and not can_be_fulfilled:
+            if (value == "fulfillable" and can_be_fulfilled) or (
+                value == "not_fulfillable" and not can_be_fulfilled
+            ):
                 filtered_entries.append(entry.id)
 
         return entries.filter(id__in=filtered_entries)

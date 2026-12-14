@@ -539,7 +539,7 @@ export const BreadModal: React.FC<BreadModalProps> = ({
                         setFormData({
                           ...formData,
                           maxDirectOrderPercent: e.target.value
-                            ? parseInt(e.target.value)
+                            ? Number.parseInt(e.target.value)
                             : undefined,
                         })
                       }

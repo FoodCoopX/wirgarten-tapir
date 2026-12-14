@@ -219,7 +219,7 @@ export const WeeklyPlanBreads: React.FC = () => {
 
     const currentState = days[dayIndex].breads[breadId] ?? false;
     if (!currentState) {
-      saveBreadActive(dayIndex, breadId, true).finally(() =>
+      void saveBreadActive(dayIndex, breadId, true).finally(() =>
         setSwitchBusy(key, false),
       );
       return;

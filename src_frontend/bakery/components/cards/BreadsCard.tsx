@@ -302,7 +302,7 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) {
-                          handleImageUpload(bread.id!, file);
+                          void handleImageUpload(bread.id!, file);
                         }
                       }}
                     />

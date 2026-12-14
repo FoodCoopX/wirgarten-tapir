@@ -4,7 +4,7 @@
 # break in Tapir. Jasmin's own tests are left out.
 set -euo pipefail
 
-if [ $# -ne 2 ]; then
+if [[ $# -ne 2 ]]; then
     echo "usage: $0 <old-wheel-url> <new-wheel-url>" >&2
     exit 1
 fi
@@ -13,24 +13,28 @@ work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
 
 download() {
-    curl -fsSL -o "$work_dir/$1.whl" "$2"
-    unzip -q "$work_dir/$1.whl" 'apps/*' 'core/*' -x '*/tests/*' -d "$work_dir/$1"
+    local name=$1 url=$2
+    curl -fsSL -o "$work_dir/$name.whl" "$url"
+    unzip -q "$work_dir/$name.whl" 'apps/*' 'core/*' -x '*/tests/*' -d "$work_dir/$name"
 }
 download old "$1"
 download new "$2"
 
 required_settings() {
-    grep -rhoE '\bsettings\.[A-Z][A-Z0-9_]+' "$1" --include='*.py' \
+    local dir=$1
+    grep -rhoE '\bsettings\.[A-Z][A-Z0-9_]+' "$dir" --include='*.py' \
         | sed 's/^settings\.//' | sort -u
 }
 
 settings_with_default() {
-    grep -rhoE 'getattr\(\s*settings,\s*["'"'"'][A-Z][A-Z0-9_]+' "$1" --include='*.py' \
+    local dir=$1
+    grep -rhoE 'getattr\(\s*settings,\s*["'"'"'][A-Z][A-Z0-9_]+' "$dir" --include='*.py' \
         | sed -E 's/.*["'"'"']//' | sort -u
 }
 
 modules() {
-    (cd "$1" && find apps core -name '*.py') \
+    local dir=$1
+    (cd "$dir" && find apps core -name '*.py') \
         | sed -E 's#/__init__\.py$##; s#\.py$##; s#/#.#g' \
         | sort -u
 }
@@ -58,7 +62,7 @@ grep -rnoE '^\s*(from|import) (apps|core)(\.[A-Za-z0-9_]+)*' tapir --include='*.
     | while IFS=: read -r file line statement; do
         module=$(echo "$statement" | awk '{print $2}')
         path="$work_dir/new/${module//.//}"
-        if [ ! -f "$path.py" ] && [ ! -f "$path/__init__.py" ]; then
+        if [[ ! -f "$path.py" && ! -f "$path/__init__.py" ]]; then
             echo "$file:$line $module"
         fi
     done

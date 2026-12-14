@@ -61,6 +61,10 @@ function buildListRequest(
   };
 }
 
+function buildMemberPageUrl(memberId: string) {
+  return `/tapir/members/${memberId}`;
+}
+
 const MemberList: React.FC = () => {
   const api = useApi(CoreApi);
   const [params, updateParams] = useUrlQueryParams();
@@ -149,10 +153,6 @@ const MemberList: React.FC = () => {
 
   function updateFilters(changes: UrlQueryParamChanges) {
     updateParams({ ...changes, page: undefined });
-  }
-
-  function buildMemberPageUrl(memberId: string) {
-    return `/tapir/members/${memberId}`;
   }
 
   function onRowClicked(row: MemberListRow) {

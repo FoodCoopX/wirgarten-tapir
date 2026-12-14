@@ -32,7 +32,9 @@ export function groupMailingLists(lists: MailingList[]): MailingListGroup[] {
 
   const groups: MailingListGroup[] = [];
   const groupedListNames = new Set<string>();
-  for (const [prefix, prefixLists] of [...listsByPrefix.entries()].sort()) {
+  for (const [prefix, prefixLists] of [...listsByPrefix.entries()].sort(
+    ([prefixA], [prefixB]) => prefixA.localeCompare(prefixB),
+  )) {
     if (prefixLists.length < MIN_LISTS_PER_GROUP) {
       continue;
     }

@@ -16,6 +16,14 @@ interface SendVerificationEmailsButtonProps {
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
 }
 
+function formatDuration(seconds: number) {
+  if (seconds < 60) {
+    return "weniger als eine Minute";
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? "ca. eine Minute" : `ca. ${minutes} Minuten`;
+}
+
 const SendVerificationEmailsButton: React.FC<
   SendVerificationEmailsButtonProps
 > = ({ setToastDatas }) => {
@@ -66,14 +74,6 @@ const SendVerificationEmailsButton: React.FC<
         ),
       )
       .finally(() => setLoading(false));
-  }
-
-  function formatDuration(seconds: number) {
-    if (seconds < 60) {
-      return "weniger als eine Minute";
-    }
-    const minutes = Math.ceil(seconds / 60);
-    return minutes === 1 ? "ca. eine Minute" : `ca. ${minutes} Minuten`;
   }
 
   function buildListMessage() {

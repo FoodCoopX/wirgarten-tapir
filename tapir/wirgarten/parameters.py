@@ -128,10 +128,12 @@ class ParameterDefinitions(TapirParameterDefinitionImporter):
         order_priority: int = -1,
         enabled: bool = True,
         debug: bool = False,
-        meta: ParameterMeta = ParameterMeta(
-            options=None, validators=[], vars_hint=None, textarea=False
-        ),
+        meta: ParameterMeta | None = None,
     ):
+        if meta is None:
+            meta = ParameterMeta(
+                options=None, validators=[], vars_hint=None, textarea=False
+            )
         if category == ParameterCategory.INVOICE:
             meta = copy.copy(meta)
             previous = meta.show_only_when

@@ -34,6 +34,16 @@ function formatWeek(week: AdminStartDateWeekOption): string {
   return result;
 }
 
+function buildDisabledReason(option: AdminStartDateOption) {
+  if (option.date === null) {
+    return "Es gibt keine folgende Vertragsperiode.";
+  }
+  if (!option.enabled) {
+    return "Das Datum liegt außerhalb der Vertragslaufzeit.";
+  }
+  return undefined;
+}
+
 const SubscriptionStartDateOptions: React.FC<
   SubscriptionStartDateOptionsProps
 > = ({
@@ -64,16 +74,6 @@ const SubscriptionStartDateOptions: React.FC<
         setSelectedDate(nextPeriodStart.date ?? undefined);
         break;
     }
-  }
-
-  function buildDisabledReason(option: AdminStartDateOption) {
-    if (option.date === null) {
-      return "Es gibt keine folgende Vertragsperiode.";
-    }
-    if (!option.enabled) {
-      return "Das Datum liegt außerhalb der Vertragslaufzeit.";
-    }
-    return undefined;
   }
 
   function buildOptionLabel(label: string, option: AdminStartDateOption) {

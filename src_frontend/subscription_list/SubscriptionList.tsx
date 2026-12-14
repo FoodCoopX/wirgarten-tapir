@@ -59,6 +59,10 @@ function buildListRequest(
   };
 }
 
+function onRowDoubleClicked(row: SubscriptionListRow) {
+  window.location.href = `/tapir/members/${row.memberId}`;
+}
+
 const SubscriptionList: React.FC = () => {
   const api = useApi(SubscriptionsApi);
   const [params, updateParams] = useUrlQueryParams();
@@ -153,10 +157,6 @@ const SubscriptionList: React.FC = () => {
 
   function onRowClicked(row: SubscriptionListRow) {
     updateParams({ contract: row.id });
-  }
-
-  function onRowDoubleClicked(row: SubscriptionListRow) {
-    window.location.href = `/tapir/members/${row.memberId}`;
   }
 
   return (

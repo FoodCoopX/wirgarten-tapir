@@ -182,11 +182,7 @@ const TemplateEditor = () => {
     try {
       const parsed =
         sourceMode === "mjml" ? mjmlToJson(sourceText) : JSON.parse(sourceText);
-      if (
-        !parsed ||
-        parsed.type !== "page" ||
-        !Array.isArray(parsed.children)
-      ) {
+      if (parsed?.type !== "page" || !Array.isArray(parsed.children)) {
         throw new Error("Der Quelltext enthält keine gültige Vorlage.");
       }
 
