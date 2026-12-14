@@ -24,6 +24,7 @@ from tapir.bidding_round.tests.factories import (
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
 )
+from tapir.configuration.models import TapirParameter
 from tapir.core.config import LEGAL_STATUS_ASSOCIATION
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -40,6 +41,10 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
 class TestBiddingRoundStatsService(TapirIntegrationTest):
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
     def _add_prices_for_bids(self, bidding_round):
         for product_id in bidding_round.bids.values_list(
             "product_id", flat=True
@@ -593,8 +598,16 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual("0", evaluation["auto_renewed_per_year"])
         self.assertEqual([], evaluation["auto_renewed"])
 
+    def test_buildAdminEvaluation_missingLegalStatusParameter_raisesKeyError(self):
+        bidding_round = BiddingRoundFactory.create(include_auto_renewed=False)
+        TapirParameter.objects.filter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS
+        ).delete()
+
+        with self.assertRaises(KeyError):
+            BiddingRoundStatsService.build_admin_evaluation(bidding_round, cache={})
+
     def test_buildExtraPositions_membership_appliesAssociationPrice(self):
-        ParameterDefinitions().import_definitions(bulk_create=True)
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
