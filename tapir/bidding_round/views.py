@@ -415,7 +415,6 @@ class RoundResultsView(BiddingRoundFeatureFlagMixin, APIView):
                 name="position",
                 type=float,
                 required=False,
-                location=OpenApiParameter.QUERY,
             )
         ],
     )
