@@ -529,13 +529,10 @@ class BiddingRoundStatsService:
         if not is_association:
             return position
 
-        try:
-            membership_fee_waived = get_parameter_value(
-                key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS,
-                cache=cache,
-            )
-        except KeyError:
-            membership_fee_waived = False
+        membership_fee_waived = get_parameter_value(
+            key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS,
+            cache=cache,
+        )
         if membership_fee_waived:
             return position
 

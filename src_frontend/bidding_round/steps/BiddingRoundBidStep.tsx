@@ -338,7 +338,7 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
                 {quantity > 1 &&
                   ` · mind. ${formatCurrency(minTotal)} für ${quantity} Anteile`}
                 {")"}
-              </>}
+              </>
             )}
           </div>
         )}
@@ -351,7 +351,6 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
           {[texts.bid.monthlyHint, texts.priceNote].filter(Boolean).join(" ")}
         </div>
       </div>
-
       <NextStepButton onClick={goToNextStep} stepActive={stepActive} />
     </>
   );

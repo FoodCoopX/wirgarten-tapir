@@ -111,7 +111,7 @@ class ContractCreator:
         bidding_round: BiddingRound,
         cache: dict,
         bid_ids: list[str] | None,
-        create_auto_renewed_contracts: bool,
+        create_auto_renewed_contracts: bool = True,
         actor: TapirUser | None = None,
         auto_renewed_member_ids: list[str] | None = None,
     ) -> ContractCreationResult:
@@ -173,15 +173,16 @@ class ContractCreator:
                 )
 
         handled_member_ids = set()
-        created_subscriptions.extend(
-            cls._create_auto_renewed_contracts(
-                bidding_round,
-                cache=cache,
-                member_ids=auto_renewed_member_ids,
-                actor=actor,
-                handled_member_ids=handled_member_ids,
+        if create_auto_renewed_contracts:
+            created_subscriptions.extend(
+                cls._create_auto_renewed_contracts(
+                    bidding_round,
+                    cache=cache,
+                    member_ids=auto_renewed_member_ids,
+                    actor=actor,
+                    handled_member_ids=handled_member_ids,
+                )
             )
-        )
 
         if created_subscriptions:
             NonBidderContributionService.apply_non_bidder_contributions(
@@ -620,8 +621,7 @@ class ContractCreator:
             Decimal("0"),
         )
         bid_monthly_total = PriceRoundingService.round_up(
-            BiddingRoundStatsService.get_effective_amount(bid, position)
-            * bid.quantity,
+            BiddingRoundStatsService.get_effective_amount(bid, position) * bid.quantity,
             PriceRoundingService.get_step(bid.round),
         )
         MemberSolidarityContributionService.assign_contribution_to_member(

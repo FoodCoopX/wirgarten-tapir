@@ -489,7 +489,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             bidding_round,
             cache={},
             bid_ids=None,
-            create_auto_renewed_contracts=False,
             actor=self.admin,
         )
         subscription = Subscription.objects.get(member=bid.member, product=product)
@@ -589,7 +588,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             bidding_round,
             cache={},
             bid_ids=None,
-            create_auto_renewed_contracts=False,
             actor=self.admin,
         )
 
@@ -618,7 +616,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             bidding_round,
             cache={},
             bid_ids=None,
-            create_auto_renewed_contracts=False,
             actor=self.admin,
         )
         self.client.post(
