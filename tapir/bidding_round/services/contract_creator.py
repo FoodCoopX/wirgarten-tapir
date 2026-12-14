@@ -74,9 +74,9 @@ class ContractCreator:
         cls,
         bidding_round: BiddingRound,
         cache: dict,
-        bid_ids: list[str] | None = None,
+        bid_ids: list[str] | None,
+        bid_level: int | None,
         actor: TapirUser | None = None,
-        bid_level: int | None = None,
     ) -> ContractCreationResult:
         cls.validate_round_can_create_contracts(bidding_round)
 
@@ -90,7 +90,7 @@ class ContractCreator:
             else BiddingRoundStatsService.get_default_position(bidding_round)
         )
 
-        bids = bidding_round.bids.select_related("member", "product")
+        bids = bidding_round.bids.select_related("member", "product", "round")
         if bid_ids:
             bids = bids.filter(id__in=bid_ids)
 
@@ -170,7 +170,7 @@ class ContractCreator:
         subscriptions = [subscription]
 
         cls._assign_solidarity_contribution(
-            bid, subscriptions, period, actor, cache, position, bidding_round
+            bid, subscriptions, period, actor, cache, position
         )
         return subscriptions
 
@@ -285,7 +285,6 @@ class ContractCreator:
         actor: TapirUser | None,
         cache: dict,
         position,
-        bidding_round: BiddingRound,
     ) -> None:
         contract_monthly_total = sum(
             (
@@ -297,8 +296,7 @@ class ContractCreator:
             Decimal("0"),
         )
         bid_monthly_total = (
-            BiddingRoundStatsService.get_effective_amount(bid, position, bidding_round)
-            * bid.quantity
+            BiddingRoundStatsService.get_effective_amount(bid, position) * bid.quantity
         )
         MemberSolidarityContributionService.assign_contribution_to_member(
             member=bid.member,

@@ -309,7 +309,8 @@ const BiddingRound: React.FC = () => {
     }
     setSelectedVariantId(variant.id);
     setQuantity(variant.currentQuantity ?? 1);
-    const reference = Number(variant.referenceValue ?? 0);
+    const reference =
+      Number(variant.referenceValue ?? 0) * Number(variant.size ?? 1);
     if (reference > 0) {
       setAmounts([
         String(reference),

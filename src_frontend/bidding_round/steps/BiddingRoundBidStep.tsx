@@ -54,6 +54,10 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
     ? [texts.bid.greenLabel, texts.bid.redLabel]
     : [texts.bid.amountLabel];
 
+  const selectedReferenceValue = selectedVariant?.referenceValue
+    ? Number(selectedVariant.referenceValue) * Number(selectedVariant.size ?? 1)
+    : null;
+
   function getLevelYearlyAmount(levelIndex: number): number | null {
     const parsedAmount = parseEuroAmount(amounts[levelIndex]);
     return parsedAmount === null
@@ -70,6 +74,7 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
               <ProductCard
                 name={variant.name}
                 referenceValue={variant.referenceValue}
+                size={variant.size}
                 selected={variant.id === selectedVariantId}
                 onSelect={() => onSelectVariant(variant.id)}
               />
@@ -150,11 +155,11 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
 
         <Form.Text className={"text-muted"}>{texts.bid.monthlyHint}</Form.Text>
 
-        {selectedVariant?.referenceValue && (
+        {selectedReferenceValue !== null && (
           <p className={"text-muted mb-0"}>
             {texts.bid.referenceValueHint.replace(
               "{reference_value}",
-              formatAmountNumber(Number(selectedVariant.referenceValue)),
+              formatAmountNumber(selectedReferenceValue),
             )}
           </p>
         )}

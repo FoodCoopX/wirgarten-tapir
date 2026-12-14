@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db.models import Exists, OuterRef
@@ -253,7 +255,6 @@ class AvailableProductTypesView(BiddingRoundFeatureFlagMixin, APIView):
                 name="growing_period_id",
                 type=str,
                 required=False,
-                location=OpenApiParameter.QUERY,
             )
         ],
     )
@@ -412,6 +413,14 @@ class RoundResultsView(BiddingRoundFeatureFlagMixin, APIView):
         cache = self.cache
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         position = request.query_params.get("position")
+        if position is not None:
+            try:
+                position = Decimal(position)
+            except InvalidOperation:
+                return Response(
+                    {"error": _("Die Position muss eine Zahl sein.")},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         return Response(
             BiddingRoundStatsService.build_admin_evaluation(
                 bidding_round, cache, position=position
