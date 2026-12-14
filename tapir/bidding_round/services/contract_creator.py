@@ -85,7 +85,7 @@ class ContractCreator:
         cache: dict,
         bid_ids: list[str] | None,
         bid_level: int | None,
-        create_auto_renewed_contracts: bool = False,
+        create_auto_renewed_contracts: bool,
         actor: TapirUser | None = None,
     ) -> ContractCreationResult:
         cls.validate_round_can_create_contracts(bidding_round)
@@ -158,13 +158,12 @@ class ContractCreator:
     ) -> list[Subscription]:
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
         product_type_id = bidding_round.product_type_id
-        try:
-            renewing_subscriptions = AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
+        renewing_subscriptions = (
+            AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
                 reference_date=bidding_round.growing_period.start_date,
                 cache=cache,
             )
-        except KeyError:
-            return []
+        )
 
         created = []
         for subscription in renewing_subscriptions:
@@ -186,10 +185,6 @@ class ContractCreator:
             )
             if renewed_subscription.period_id != bidding_round.growing_period_id:
                 continue
-            if subscription.price_override == 0:
-                renewed_subscription.price_override = Decimal("0")
-            else:
-                renewed_subscription.price_override = None
             renewed_subscription.price_mode = (
                 Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
             )
