@@ -1,97 +1,65 @@
 from decimal import Decimal
 
-from django.db.models import QuerySet
-
-from tapir.associations.models import AssociationMembershipType
-from tapir.associations.services.association_membership_price_type_getter import (
-    AssociationMembershipTypePriceGetter,
-)
-from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
-from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
+from tapir.bidding_round.models import Bid, BiddingRound
 from tapir.bidding_round.serializers import RoundResultsResponseSerializer
-from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
-    BiddingRoundDeliveryChargeService,
+from tapir.bidding_round.services.bidding_round_auto_renewed_service import (
+    BiddingRoundAutoRenewedService,
 )
-from tapir.bidding_round.services.bidding_round_reference_value_service import (
-    BiddingRoundReferenceValueService,
+from tapir.bidding_round.services.bidding_round_bid_amount_service import (
+    BiddingRoundBidAmountService,
 )
-from tapir.bidding_round.services.product_size_service import ProductSizeService
-from tapir.pickup_locations.services.member_pickup_location_getter import (
-    MemberPickupLocationGetter,
+from tapir.bidding_round.services.bidding_round_financing_service import (
+    BiddingRoundFinancingService,
 )
-from tapir.subscriptions.services.automatic_subscription_renewal_service import (
-    AutomaticSubscriptionRenewalService,
-)
-
-from tapir.utils.shortcuts import get_from_cache_or_compute
-from tapir.utils.services.tapir_cache import TapirCache
-from tapir.wirgarten.models import Product, ProductType
-from tapir.wirgarten.utils import legal_status_is_association
-
-BID_RANGE_POSITION_MIN = Decimal("0")
-BID_RANGE_POSITION_MAX = Decimal("100")
-COVERAGE_STATUS_GREEN_PERCENT = 100.0
-COVERAGE_STATUS_YELLOW_PERCENT = 90.0
-RECOMMENDED_COVERAGE_PERCENT = 90.0
-LEVEL_KEYS = {1: "green", 2: "yellow", 3: "red"}
-BID_RANGE_LEVEL_KEYS = {1: "green", 2: "red"}
+from tapir.wirgarten.models import Product
 
 
 class BiddingRoundStatsService:
+    """Entry point for the bidding round statistics.
+
+    The amounts, the financing figures and the auto-renewed members live in
+    their own services; this class keeps the public API stable for callers.
+    """
+
     @classmethod
     def get_target_per_year(cls, bidding_round: BiddingRound) -> Decimal:
-        return bidding_round.target_amount_per_year or Decimal("0")
+        return BiddingRoundFinancingService.get_target_per_year(bidding_round)
 
     @classmethod
     def get_level_position(cls, level: int, bidding_round: BiddingRound) -> Decimal:
-        """Position of a bid level on the 0/100 axis.
-
-        The bid range has two levels (green at 0, red at 100); the simple
-        procedure keeps the 0/50/100 axis for one to three levels.
-        """
-        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            return Decimal("0") if level == 1 else Decimal("100")
-        return Decimal(str((level - 1) * 50))
+        return BiddingRoundBidAmountService.get_level_position(level, bidding_round)
 
     @classmethod
     def clamp_position(cls, position: Decimal) -> Decimal:
-        return min(max(position, BID_RANGE_POSITION_MIN), BID_RANGE_POSITION_MAX)
+        return BiddingRoundBidAmountService.clamp_position(position)
 
     @classmethod
     def get_default_position(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
-        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            return Decimal("50")
-        return cls.get_level_position(
-            cls.get_recommended_level(bidding_round, cache), bidding_round
-        )
+        return BiddingRoundFinancingService.get_default_position(bidding_round, cache)
 
-    @staticmethod
-    def get_counting_amount(bid: Bid) -> Decimal:
-        """The amount that counts for totals: the mid position of the range."""
-        if bid.round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            return (bid.amount_1 + bid.amount_2) / Decimal("2")
-        return bid.amount_2 if bid.amount_2 is not None else bid.amount_1
+    @classmethod
+    def get_counting_amount(cls, bid: Bid) -> Decimal:
+        return BiddingRoundBidAmountService.get_counting_amount(bid)
 
     @classmethod
     def get_amount_for_position(cls, bid: Bid, position: Decimal) -> Decimal:
-        """Amount per share at a position on the 0/100 axis.
-
-        The bid range interpolates linearly between green (0) and red (100).
-        A simple round has one amount per level, so the position snaps to the
-        nearest level instead of interpolating.
-        """
-        position = cls.clamp_position(position)
-        if bid.round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            return bid.amount_1 + (bid.amount_2 - bid.amount_1) * position / Decimal(
-                "100"
-            )
-        level = round(position / Decimal("50")) + 1
-        level = min(max(level, 1), bid.round.bid_levels or 1)
-        return getattr(bid, f"amount_{level}")
+        return BiddingRoundBidAmountService.get_amount_for_position(bid, position)
 
     @classmethod
     def get_effective_amount(cls, bid: Bid, position: Decimal) -> Decimal:
-        return cls.get_amount_for_position(bid, position)
+        return BiddingRoundBidAmountService.get_effective_amount(bid, position)
+
+    @classmethod
+    def get_bid_monthly_amount(cls, bid: Bid, position: Decimal) -> Decimal:
+        return BiddingRoundBidAmountService.get_bid_monthly_amount(bid, position)
+
+    @classmethod
+    def get_product_size(
+        cls, product: Product, bidding_round: BiddingRound, cache: dict
+    ) -> Decimal:
+        return BiddingRoundBidAmountService.get_product_size(
+            product, bidding_round, cache
+        )
 
     @classmethod
     def get_reached_per_year(
@@ -101,284 +69,51 @@ class BiddingRoundStatsService:
         *,
         cache: dict,
     ) -> Decimal:
-        if position is None:
-            position = cls.get_default_position(bidding_round, cache)
-        total = sum(
-            (
-                cls.get_bid_monthly_amount(bid, position) * 12
-                for bid in cls._bids(bidding_round, cache)
-            ),
-            Decimal("0"),
+        return BiddingRoundFinancingService.get_reached_per_year(
+            bidding_round, position, cache=cache
         )
-        if bidding_round.include_auto_renewed:
-            total += cls.get_auto_renewed_per_year(bidding_round, cache)
-        return total
 
     @classmethod
     def get_auto_renewed_by_member(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> dict:
-        return get_from_cache_or_compute(
-            cache,
-            ("bidding_round_auto_renewed", bidding_round.id),
-            lambda: cls._compute_auto_renewed_by_member(bidding_round, cache),
+        return BiddingRoundAutoRenewedService.get_auto_renewed_by_member(
+            bidding_round, cache
         )
-
-    @classmethod
-    def _compute_auto_renewed_by_member(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> dict:
-        bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
-        product_type_id = bidding_round.product_type_id
-        renewing_subscriptions = (
-            AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
-                reference_date=bidding_round.growing_period.start_date,
-                cache=cache,
-            )
-        )
-
-        result = {}
-        for subscription in renewing_subscriptions:
-            if subscription.member_id in bid_member_ids:
-                continue
-            if subscription.product.type_id != product_type_id:
-                continue
-            reference_value = BiddingRoundReferenceValueService.get_reference_value(
-                bidding_round, subscription.product, cache
-            ) or Decimal("0")
-            size = cls.get_product_size(subscription.product, bidding_round, cache)
-            monthly = reference_value * size * subscription.quantity
-            entry = result.setdefault(
-                subscription.member_id,
-                {
-                    "member_id": subscription.member_id,
-                    "member_name": str(subscription.member),
-                    "monthly_reference": Decimal("0"),
-                    "yearly_reference": Decimal("0"),
-                },
-            )
-            entry["monthly_reference"] += monthly
-            entry["yearly_reference"] += monthly * 12
-
-        for entry in result.values():
-            entry["monthly_reference"] = entry["monthly_reference"].quantize(
-                Decimal("0.01")
-            )
-            entry["yearly_reference"] = entry["yearly_reference"].quantize(
-                Decimal("0.01")
-            )
-
-        return result
 
     @classmethod
     def get_auto_renewed_per_year(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
-        return sum(
-            (
-                entry["yearly_reference"]
-                for entry in cls.get_auto_renewed_by_member(
-                    bidding_round, cache
-                ).values()
-            ),
-            Decimal("0"),
+        return BiddingRoundAutoRenewedService.get_auto_renewed_per_year(
+            bidding_round, cache
         )
 
     @classmethod
-    def _get_auto_renewed_shares(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> Decimal:
-        product_type_id = bidding_round.product_type_id
-        bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
-        subscriptions = (
-            AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
-                reference_date=bidding_round.growing_period.start_date,
-                cache=cache,
-            )
+    def get_auto_renewed_shares(cls, bidding_round, cache) -> Decimal:
+        return BiddingRoundAutoRenewedService.get_auto_renewed_shares(
+            bidding_round, cache
         )
-        total = Decimal("0")
-        for subscription in subscriptions:
-            if subscription.member_id in bid_member_ids:
-                continue
-            if subscription.product.type_id != product_type_id:
-                continue
-            total += (
-                cls.get_product_size(subscription.product, bidding_round, cache)
-                * subscription.quantity
-            )
-        return total
 
     @classmethod
     def build_financing_projection(
         cls, bidding_round, cache, include_auto_renewed=True
     ) -> dict:
-        target_per_year = cls.get_target_per_year(bidding_round)
-        capacity_shares = cls.get_capacity_shares(bidding_round, cache)
-        bid_shares = cls.get_current_shares(bidding_round, cache)
-
-        auto_renewed = (
-            cls.get_auto_renewed_by_member(bidding_round, cache)
-            if include_auto_renewed
-            else {}
+        return BiddingRoundFinancingService.build_financing_projection(
+            bidding_round, cache, include_auto_renewed
         )
-        auto_euro = sum(
-            (entry["yearly_reference"] for entry in auto_renewed.values()),
-            Decimal("0"),
-        )
-        auto_shares = (
-            cls._get_auto_renewed_shares(bidding_round, cache)
-            if include_auto_renewed
-            else Decimal("0")
-        )
-
-        extra_positions = cls.build_extra_positions(bidding_round, cache=cache)
-        membership_per_year = (
-            extra_positions["membership"]["reached_per_year"]
-            if extra_positions["membership"]["applicable"]
-            else Decimal("0")
-        )
-        delivery_charge_per_year = (
-            extra_positions["delivery_charge"]["reached_per_year"]
-            if extra_positions["delivery_charge"]["applicable"]
-            else Decimal("0")
-        )
-        fixed_per_year = auto_euro + membership_per_year + delivery_charge_per_year
-
-        def build_level(position):
-            reached_per_year = cls.get_reached_per_year(
-                bidding_round, position, cache=cache
-            )
-            average_per_share_per_month = (
-                reached_per_year / (bid_shares * 12) if bid_shares else Decimal("0")
-            )
-            return {
-                "reached_per_year": reached_per_year,
-                "average_per_share_per_month": average_per_share_per_month.quantize(
-                    Decimal("0.01")
-                ),
-            }
-
-        return {
-            "target_per_year": target_per_year,
-            "capacity_shares": capacity_shares,
-            "bid_shares": bid_shares,
-            "auto_shares": auto_shares,
-            "remaining_shares": max(
-                capacity_shares - bid_shares - auto_shares, Decimal("0")
-            ),
-            "fixed_per_year": fixed_per_year,
-            "auto_renew_per_year": auto_euro,
-            "membership_per_year": membership_per_year,
-            "delivery_charge_per_year": delivery_charge_per_year,
-            "membership_included_in_product_type": False,
-            "levels": {
-                "green": build_level(Decimal("0")),
-                "yellow": build_level(Decimal("50")),
-                "red": build_level(Decimal("100")),
-            },
-        }
 
     @classmethod
     def build_non_bidder_rate_per_share(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
-        position = cls.get_default_position(bidding_round, cache)
-        total_amount = Decimal("0")
-        total_shares = Decimal("0")
-        for bid in cls._bids(bidding_round, cache):
-            total_amount += cls.get_effective_amount(bid, position)
-            total_shares += cls.get_product_size(bid.product, bidding_round, cache)
-        if total_shares == 0:
-            return Decimal("0")
-        return (total_amount / total_shares).quantize(Decimal("0.01"))
+        return BiddingRoundFinancingService.build_non_bidder_rate_per_share(
+            bidding_round, cache
+        )
 
     @classmethod
     def build_extra_positions(cls, bidding_round: BiddingRound, cache: dict) -> dict:
-        product_type = bidding_round.product_type
-        return {
-            "membership": cls._get_membership_position(bidding_round, cache),
-            "delivery_charge": cls._get_delivery_charge_position(
-                bidding_round, product_type, cache
-            ),
-        }
-
-    @classmethod
-    def _get_membership_position(cls, bidding_round: BiddingRound, cache: dict) -> dict:
-        position = {
-            "label": "Mitgliedschaft",
-            "reached_per_year": Decimal("0"),
-            "applicable": False,
-        }
-        is_association = legal_status_is_association(cache)
-        if not is_association:
-            return position
-
-        membership_type = (
-            AssociationMembershipType.objects.filter(
-                deleted=False, hidden_in_bestell_wizard=False
-            )
-            .order_by("order_in_bestell_wizard")
-            .first()
-        )
-        if membership_type is None:
-            return position
-        price = AssociationMembershipTypePriceGetter.get_price(
-            membership_type=membership_type,
-            reference_date=bidding_round.growing_period.start_date,
-            cache=cache,
-        )
-        if not price:
-            return position
-        position["reached_per_year"] = price * 12 * bidding_round.bids.count()
-        position["applicable"] = True
-        return position
-
-    @classmethod
-    def _get_delivery_charge_position(
-        cls, bidding_round: BiddingRound, product_type: ProductType, cache: dict
-    ) -> dict:
-        position = {
-            "label": "Lieferzuschlag",
-            "reached_per_year": Decimal("0"),
-            "applicable": False,
-        }
-        if product_type is None:
-            return position
-
-        reference_date = bidding_round.growing_period.start_date
-        bids_per_pickup_location = {}
-        for bid in bidding_round.bids.all():
-            pickup_location_id = (
-                MemberPickupLocationGetter.get_member_pickup_location_id_from_cache(
-                    member_id=bid.member_id,
-                    reference_date=reference_date,
-                    cache=cache,
-                )
-            )
-            if pickup_location_id is None:
-                continue
-            bids_per_pickup_location[pickup_location_id] = (
-                bids_per_pickup_location.get(pickup_location_id, 0) + 1
-            )
-
-        charge_by_location = {
-            pickup_location_id: BiddingRoundDeliveryChargeService.get_yearly_delivery_charge(
-                pickup_location_id=pickup_location_id,
-                product_type=product_type,
-                growing_period=bidding_round.growing_period,
-                cache=cache,
-            )
-            for pickup_location_id in bids_per_pickup_location
-        }
-        position["reached_per_year"] = sum(
-            (
-                charge_by_location.get(pickup_location_id, Decimal("0")) * count
-                for pickup_location_id, count in bids_per_pickup_location.items()
-            ),
-            Decimal("0"),
-        )
-        position["applicable"] = position["reached_per_year"] > 0
-        return position
+        return BiddingRoundFinancingService.build_extra_positions(bidding_round, cache)
 
     @classmethod
     def get_coverage_percent(
@@ -388,27 +123,8 @@ class BiddingRoundStatsService:
         *,
         cache: dict,
     ) -> float:
-        target = cls.get_target_per_year(bidding_round)
-        if target == 0:
-            return 0.0
-        return float(
-            cls.get_reached_per_year(bidding_round, position, cache=cache)
-            / target
-            * 100
-        )
-
-    @classmethod
-    def get_product_size(
-        cls, product: Product, bidding_round: BiddingRound, cache: dict
-    ) -> Decimal:
-        price = BiddingRoundProductPrice.objects.filter(
-            round=bidding_round,
-            product=product,
-        ).first()
-        if price is not None and price.size is not None:
-            return Decimal(price.size)
-        return ProductSizeService.get_size(
-            product, bidding_round.growing_period, cache=cache
+        return BiddingRoundFinancingService.get_coverage_percent(
+            bidding_round, position, cache=cache
         )
 
     @classmethod
@@ -419,18 +135,9 @@ class BiddingRoundStatsService:
         *,
         cache: dict,
     ) -> Decimal:
-        if position is None:
-            position = cls.get_default_position(bidding_round, cache)
-        total_amount = Decimal("0")
-        total_shares = Decimal("0")
-        for bid in cls._bids(bidding_round, cache):
-            total_amount += cls.get_bid_monthly_amount(bid, position)
-            total_shares += (
-                cls.get_product_size(bid.product, bidding_round, cache) * bid.quantity
-            )
-        if total_shares == 0:
-            return Decimal("0")
-        return total_amount / total_shares
+        return BiddingRoundFinancingService.get_bidder_average_per_share_per_month(
+            bidding_round, position, cache=cache
+        )
 
     @classmethod
     def get_bidder_average_per_month(
@@ -440,36 +147,13 @@ class BiddingRoundStatsService:
         *,
         cache: dict,
     ) -> Decimal:
-        if position is None:
-            position = cls.get_default_position(bidding_round, cache)
-        amounts = [
-            cls.get_bid_monthly_amount(bid, position)
-            for bid in cls._bids(bidding_round, cache)
-        ]
-        if not amounts:
-            return Decimal("0")
-        return sum(amounts, Decimal("0")) / len(amounts)
-
-    @classmethod
-    def get_bid_monthly_amount(cls, bid: Bid, position: Decimal) -> Decimal:
-        return cls.get_effective_amount(bid, position) * bid.quantity
+        return BiddingRoundFinancingService.get_bidder_average_per_month(
+            bidding_round, position, cache=cache
+        )
 
     @classmethod
     def get_recommended_level(cls, bidding_round: BiddingRound, cache: dict) -> int:
-        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            return 2
-        levels = max(1, min(3, bidding_round.bid_levels))
-        for level in range(1, levels + 1):
-            if (
-                cls.get_coverage_percent(
-                    bidding_round,
-                    cls.get_level_position(level, bidding_round),
-                    cache=cache,
-                )
-                >= RECOMMENDED_COVERAGE_PERCENT
-            ):
-                return level
-        return levels
+        return BiddingRoundFinancingService.get_recommended_level(bidding_round, cache)
 
     @classmethod
     def get_coverage_status(
@@ -479,115 +163,33 @@ class BiddingRoundStatsService:
         *,
         cache: dict,
     ) -> str:
-        coverage = cls.get_coverage_percent(bidding_round, position, cache=cache)
-        if coverage >= COVERAGE_STATUS_GREEN_PERCENT:
-            return "green"
-        if coverage >= COVERAGE_STATUS_YELLOW_PERCENT:
-            return "yellow"
-        return "red"
+        return BiddingRoundFinancingService.get_coverage_status(
+            bidding_round, position, cache=cache
+        )
 
     @classmethod
     def build_levels_evaluation(cls, bidding_round: BiddingRound, cache: dict) -> dict:
-        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            level_keys = BID_RANGE_LEVEL_KEYS
-        else:
-            level_keys = LEVEL_KEYS
-        return {
-            level_key: {
-                "reached_per_year": str(
-                    cls.get_reached_per_year(
-                        bidding_round,
-                        cls.get_level_position(level, bidding_round),
-                        cache=cache,
-                    )
-                ),
-                "coverage_percent": cls.get_coverage_percent(
-                    bidding_round,
-                    cls.get_level_position(level, bidding_round),
-                    cache=cache,
-                ),
-                "coverage_status": cls.get_coverage_status(
-                    bidding_round,
-                    cls.get_level_position(level, bidding_round),
-                    cache=cache,
-                ),
-                "bidder_average_per_month": str(
-                    cls.get_bidder_average_per_month(
-                        bidding_round,
-                        cls.get_level_position(level, bidding_round),
-                        cache=cache,
-                    )
-                ),
-            }
-            for level, level_key in level_keys.items()
-        }
+        return BiddingRoundFinancingService.build_levels_evaluation(
+            bidding_round, cache
+        )
 
     @classmethod
     def get_capacity_shares(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
-        capacity = TapirCache.get_product_type_capacity_at_date(
-            cache=cache,
-            product_type=bidding_round.product_type,
-            reference_date=bidding_round.growing_period.start_date,
-        )
-        if capacity is None or capacity.capacity is None:
-            return Decimal("0")
-        return Decimal(capacity.capacity).quantize(Decimal("0.01"))
+        return BiddingRoundFinancingService.get_capacity_shares(bidding_round, cache)
 
     @classmethod
     def get_current_shares(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
-        total = Decimal("0")
-        for bid in cls._bids(bidding_round, cache):
-            total += (
-                cls.get_product_size(bid.product, bidding_round, cache) * bid.quantity
-            )
-        return total
-
-    @classmethod
-    def get_auto_renewed_shares(cls, bidding_round, cache) -> Decimal:
-        if not bidding_round.include_auto_renewed:
-            return Decimal("0")
-        return cls._get_auto_renewed_shares(bidding_round, cache)
+        return BiddingRoundFinancingService.get_current_shares(bidding_round, cache)
 
     @classmethod
     def get_utilization_percent(cls, capacity: Decimal, current: Decimal) -> float:
-        if capacity == 0:
-            return 0.0
-        return float(current / capacity * 100)
+        return BiddingRoundFinancingService.get_utilization_percent(capacity, current)
 
     @classmethod
     def build_public_evaluation(cls, bidding_round: BiddingRound, cache: dict) -> dict:
-        position = cls.get_default_position(bidding_round, cache)
-        capacity_shares = cls.get_capacity_shares(bidding_round, cache)
-        current_shares = cls.get_current_shares(
+        return BiddingRoundFinancingService.build_public_evaluation(
             bidding_round, cache
-        ) + cls.get_auto_renewed_shares(bidding_round, cache)
-        return {
-            "bidding_procedure": bidding_round.bidding_procedure,
-            "bid_levels": bidding_round.bid_levels,
-            "recommended_level": cls.get_recommended_level(bidding_round, cache),
-            "bid_range_position": float(position),
-            "coverage_status": cls.get_coverage_status(
-                bidding_round, position, cache=cache
-            ),
-            "target_per_year": str(cls.get_target_per_year(bidding_round)),
-            "capacity_shares": str(capacity_shares),
-            "current_shares": str(current_shares),
-            "utilization_percent": cls.get_utilization_percent(
-                capacity_shares, current_shares
-            ),
-            "coverage_percent": cls.get_coverage_percent(
-                bidding_round, position, cache=cache
-            ),
-            "bidder_average_per_month": str(
-                cls.get_bidder_average_per_month(bidding_round, position, cache=cache)
-            ),
-            "bidder_average_per_share_per_month": str(
-                cls.get_bidder_average_per_share_per_month(
-                    bidding_round, position, cache=cache
-                ).quantize(Decimal("0.01"))
-            ),
-            "levels": cls.build_levels_evaluation(bidding_round, cache),
-        }
+        )
 
     @classmethod
     def build_admin_evaluation(
@@ -597,11 +199,15 @@ class BiddingRoundStatsService:
         position: Decimal | None = None,
     ) -> dict:
         if position is None:
-            position = cls.get_default_position(bidding_round, cache)
-        position = cls.clamp_position(position)
+            position = BiddingRoundFinancingService.get_default_position(
+                bidding_round, cache
+            )
+        position = BiddingRoundBidAmountService.clamp_position(position)
         bids = bidding_round.bids.select_related("member", "product", "round")
         auto_renewed = (
-            cls.get_auto_renewed_by_member(bidding_round, cache)
+            BiddingRoundAutoRenewedService.get_auto_renewed_by_member(
+                bidding_round, cache
+            )
             if bidding_round.include_auto_renewed
             else {}
         )
@@ -616,34 +222,41 @@ class BiddingRoundStatsService:
                 )
             ),
             "auto_renewed": list(auto_renewed.values()),
-            "extra_positions": cls.build_extra_positions(bidding_round, cache),
+            "extra_positions": BiddingRoundFinancingService.build_extra_positions(
+                bidding_round, cache
+            ),
             "non_bidder_rate_per_share": str(
-                cls.build_non_bidder_rate_per_share(bidding_round, cache)
+                BiddingRoundFinancingService.build_non_bidder_rate_per_share(
+                    bidding_round, cache
+                )
             ),
             "bid_range_position": float(position),
-            "recommended_level": cls.get_recommended_level(bidding_round, cache),
-            "coverage_status": cls.get_coverage_status(
+            "recommended_level": BiddingRoundFinancingService.get_recommended_level(
+                bidding_round, cache
+            ),
+            "coverage_status": BiddingRoundFinancingService.get_coverage_status(
                 bidding_round, position, cache=cache
             ),
-            "levels": cls.build_levels_evaluation(bidding_round, cache),
-            "target_per_year": str(cls.get_target_per_year(bidding_round)),
-            "reached_per_year": str(
-                cls.get_reached_per_year(bidding_round, position, cache=cache)
+            "levels": BiddingRoundFinancingService.build_levels_evaluation(
+                bidding_round, cache
             ),
-            "coverage_percent": cls.get_coverage_percent(
+            "target_per_year": str(
+                BiddingRoundFinancingService.get_target_per_year(bidding_round)
+            ),
+            "reached_per_year": str(
+                BiddingRoundFinancingService.get_reached_per_year(
+                    bidding_round, position, cache=cache
+                )
+            ),
+            "coverage_percent": BiddingRoundFinancingService.get_coverage_percent(
                 bidding_round, position, cache=cache
             ),
             "bidder_count": bids.count(),
             "bidder_average_per_month": str(
-                cls.get_bidder_average_per_month(bidding_round, position, cache=cache)
+                BiddingRoundFinancingService.get_bidder_average_per_month(
+                    bidding_round, position, cache=cache
+                )
             ),
             "bids": bids,
         }
         return RoundResultsResponseSerializer(data, context={"position": position}).data
-
-    @classmethod
-    def _bids(cls, bidding_round: BiddingRound, cache: dict) -> QuerySet:
-        key = ("bidding_round_bids", bidding_round.id)
-        if key not in cache:
-            cache[key] = list(bidding_round.bids.select_related("product", "round"))
-        return cache[key]
