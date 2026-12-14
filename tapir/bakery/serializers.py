@@ -213,6 +213,7 @@ class BreadDetailSerializer(serializers.ModelSerializer):
             "name",
             "picture",
             "description",
+            "ingredients_text",
             "weight",
             "labels",
             "label_names",

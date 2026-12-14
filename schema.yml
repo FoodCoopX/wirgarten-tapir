@@ -11567,6 +11567,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -11786,6 +11789,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -11861,6 +11867,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -17147,6 +17156,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double

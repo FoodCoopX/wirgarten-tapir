@@ -1,7 +1,9 @@
 import datetime
 
 from django.conf import settings
-from django.utils.html import escape
+from django.template.defaultfilters import linebreaksbr
+from django.utils.html import escape, format_html
+from django.utils.safestring import mark_safe
 from tapir.mail.models import StaticSegmentRecipient
 
 from tapir.bakery.models import Bread
@@ -31,7 +33,7 @@ class BreadMailTokenService:
     NOT_APPLICABLE = "Keine Angabe"
     BREADS_NOT_SET_YET = "Brote noch nicht festgelegt"
     JOKER_TAKEN = "Joker genommen, keine Brotlieferung"
-    PICTURE_WIDTH = 240
+    PICTURE_WIDTH = 160
 
     @classmethod
     def breads_this_week(
@@ -124,27 +126,68 @@ class BreadMailTokenService:
     def _format(cls, delivery_date: datetime.date, breads: list[Bread]) -> str:
         day = f"{OPTIONS_WEEKDAYS[delivery_date.weekday()][1]}, {format_date(delivery_date)}"
         return (
-            day
-            + "<br>"
-            + "<br><br>".join(cls._format_bread(bread=bread) for bread in breads)
+            escape(day)
+            + "<br><br>"
+            + "<br>".join(cls._format_bread(bread=bread) for bread in breads)
         )
 
     @classmethod
     def _format_bread(cls, bread: Bread) -> str:
-        lines = [escape(bread.name)]
-        if bread.picture:
-            lines.append(cls._format_picture(bread=bread))
-        if bread.description:
-            lines.append(escape(bread.description))
-        ingredients = [content.ingredient.name for content in bread.contents.all()]
-        if ingredients:
-            lines.append(escape("Zutaten: " + ", ".join(ingredients)))
-        return "<br>".join(lines)
+        rows = [
+            format_html(
+                '<tr><td style="font-size:1.4em;font-weight:bold;">{}</td>'
+                '<td style="text-align:right;font-style:italic;white-space:nowrap;">{} g</td></tr>',
+                bread.name,
+                f"{bread.weight:g}".replace(".", ","),
+            )
+        ]
+        picture_and_description = cls._format_picture_and_description(bread=bread)
+        if picture_and_description:
+            rows.append(
+                format_html(
+                    '<tr><td colspan="2" style="padding-top:8px;">{}</td></tr>',
+                    picture_and_description,
+                )
+            )
+        if bread.ingredients_text:
+            rows.append(
+                format_html(
+                    '<tr><td colspan="2" style="padding-top:8px;"><b>Zutaten:</b> {}</td></tr>',
+                    linebreaksbr(bread.ingredients_text),
+                )
+            )
+        return format_html(
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+            'style="width:100%;max-width:600px;border-collapse:collapse;">{}</table>',
+            mark_safe("".join(rows)),
+        )
+
+    @classmethod
+    def _format_picture_and_description(cls, bread: Bread) -> str:
+        description = linebreaksbr(bread.description)
+        if not bread.picture:
+            return description
+        picture = cls._format_picture(bread=bread)
+        if not bread.description:
+            return picture
+        return format_html(
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+            'style="border-collapse:collapse;"><tr>'
+            '<td style="vertical-align:top;padding-right:12px;">{}</td>'
+            '<td style="vertical-align:top;">{}</td>'
+            "</tr></table>",
+            picture,
+            description,
+        )
 
     @classmethod
     def _format_picture(cls, bread: Bread) -> str:
         url = settings.SITE_URL + BreadPictureUrlService.get_url(bread=bread)
-        return (
-            f'<img src="{escape(url)}" alt="{escape(bread.name)}" width="{cls.PICTURE_WIDTH}" '
-            f'style="width:{cls.PICTURE_WIDTH}px;max-width:100%;height:auto;">'
+        return format_html(
+            '<img src="{}" alt="{}" width="{}" '
+            'style="width:{}px;max-width:100%;height:auto;border-radius:6px;">',
+            url,
+            bread.name,
+            cls.PICTURE_WIDTH,
+            cls.PICTURE_WIDTH,
         )

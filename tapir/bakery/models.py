@@ -48,6 +48,10 @@ class Bread(TapirModel):
     description = models.TextField(
         blank=True, help_text="Description text for the bread"
     )
+    ingredients_text = models.TextField(
+        blank=True,
+        help_text="Free-text ingredient list, shown in the bread mail tokens",
+    )
     weight = models.FloatField(
         validators=[MinValueValidator(0)],
         help_text="Weight in grams",

@@ -88,6 +88,12 @@ export interface BreadList {
    */
   description?: string;
   /**
+   * Free-text ingredient list, shown in the bread mail tokens
+   * @type {string}
+   * @memberof BreadList
+   */
+  ingredientsText?: string;
+  /**
    * Weight in grams
    * @type {number}
    * @memberof BreadList
@@ -195,6 +201,8 @@ export function BreadListFromJSONTyped(
     name: json["name"],
     picture: json["picture"] == null ? undefined : json["picture"],
     description: json["description"] == null ? undefined : json["description"],
+    ingredientsText:
+      json["ingredients_text"] == null ? undefined : json["ingredients_text"],
     weight: json["weight"],
     piecesPerStoveLayer:
       json["pieces_per_stove_layer"] == null
@@ -246,6 +254,7 @@ export function BreadListToJSONTyped(
     name: value["name"],
     picture: value["picture"],
     description: value["description"],
+    ingredients_text: value["ingredientsText"],
     weight: value["weight"],
     pieces_per_stove_layer: value["piecesPerStoveLayer"],
     one_batch_can_be_baked_in_more_than_one_stove:
