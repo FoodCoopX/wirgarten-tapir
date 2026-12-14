@@ -3,7 +3,7 @@ import { RefObject, useEffect, useRef, useState } from "react";
 const MIN_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 50;
 const RESIZE_DELAY_MS = 200;
-const ESTIMATED_ROW_HEIGHT_PX = 38;
+export const FITTING_ROW_HEIGHT_PX = 37.4;
 
 interface UseFittingPageSizeParams {
   containerRef: RefObject<HTMLElement | null>;
@@ -12,6 +12,7 @@ interface UseFittingPageSizeParams {
 }
 
 // Returns undefined until the container has been measured.
+// The container needs a fixed height and overflow "scroll", rows a height of FITTING_ROW_HEIGHT_PX.
 export function useFittingPageSize({
   containerRef,
   pageIndex,
@@ -27,16 +28,8 @@ export function useFittingPageSize({
     function measure(container: HTMLElement) {
       const headerHeight =
         container.querySelector("thead")?.getBoundingClientRect().height ?? 0;
-      const rowHeights = Array.from(
-        container.querySelectorAll("tbody tr"),
-        (row) => row.getBoundingClientRect().height,
-      );
-      const rowHeight =
-        rowHeights.length > 0
-          ? Math.min(...rowHeights)
-          : ESTIMATED_ROW_HEIGHT_PX;
       const nbRows = Math.floor(
-        (container.clientHeight - headerHeight) / rowHeight,
+        (container.clientHeight - headerHeight) / FITTING_ROW_HEIGHT_PX,
       );
       setPageSize(Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, nbRows)));
     }
@@ -48,8 +41,6 @@ export function useFittingPageSize({
       timeout = setTimeout(() => measure(container), RESIZE_DELAY_MS);
     });
     observer.observe(container);
-    const table = container.querySelector("table");
-    if (table) observer.observe(table);
     return () => {
       clearTimeout(timeout);
       observer.disconnect();

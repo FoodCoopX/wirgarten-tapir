@@ -225,7 +225,7 @@ const SubscriptionList: React.FC = () => {
           <Card.Body
             ref={tableContainerRef}
             className={"p-0"}
-            style={{ height: "calc(100vh - 14em)", overflowY: "scroll" }}
+            style={{ height: "calc(100vh - 14em)", overflow: "scroll" }}
           >
             <SubscriptionListTable
               rows={listPage?.results ?? []}

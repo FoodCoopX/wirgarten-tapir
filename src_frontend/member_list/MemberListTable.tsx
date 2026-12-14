@@ -3,6 +3,7 @@ import { Table } from "react-bootstrap";
 import { MemberListRow } from "../api-client";
 import PlaceholderTableRows from "../components/PlaceholderTableRows.tsx";
 import SortableTableHeader from "../components/SortableTableHeader.tsx";
+import { FITTING_ROW_HEIGHT_PX } from "../hooks/useFittingPageSize.ts";
 import { useStickyColumns } from "../hooks/useStickyColumns.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
@@ -140,7 +141,7 @@ const MemberListTable: React.FC<MemberListTableProps> = ({
               className={
                 row.id === selectedMemberId ? "table-primary" : undefined
               }
-              style={{ cursor: "pointer" }}
+              style={{ cursor: "pointer", height: FITTING_ROW_HEIGHT_PX }}
               onClick={() => onRowClicked(row)}
               onDoubleClick={() => onRowDoubleClicked(row)}
             >

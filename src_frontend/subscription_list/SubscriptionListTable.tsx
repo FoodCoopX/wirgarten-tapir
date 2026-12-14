@@ -3,6 +3,7 @@ import { Table } from "react-bootstrap";
 import { SubscriptionListRow } from "../api-client";
 import PlaceholderTableRows from "../components/PlaceholderTableRows.tsx";
 import SortableTableHeader from "../components/SortableTableHeader.tsx";
+import { FITTING_ROW_HEIGHT_PX } from "../hooks/useFittingPageSize.ts";
 import { useStickyColumns } from "../hooks/useStickyColumns.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
@@ -94,7 +95,7 @@ const SubscriptionListTable: React.FC<SubscriptionListTableProps> = ({
               className={
                 row.id === selectedSubscriptionId ? "table-primary" : undefined
               }
-              style={{ cursor: "pointer" }}
+              style={{ cursor: "pointer", height: FITTING_ROW_HEIGHT_PX }}
               onClick={() => onRowClicked(row)}
               onDoubleClick={() => onRowDoubleClicked(row)}
             >
