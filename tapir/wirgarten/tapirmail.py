@@ -136,6 +136,9 @@ def _register_tokens():
             "Mitglieder-FAQ Link": lambda cache: get_parameter_value(
                 ParameterKeys.SITE_FAQ_LINK, cache=cache
             ),
+            "Allgemeines FAQ Link": lambda cache: get_parameter_value(
+                ParameterKeys.SITE_GENERAL_FAQ_LINK, cache=cache
+            ),
             "Satzung Link": lambda cache: get_parameter_value(
                 ParameterKeys.COOP_STATUTE_LINK, cache=cache
             ),

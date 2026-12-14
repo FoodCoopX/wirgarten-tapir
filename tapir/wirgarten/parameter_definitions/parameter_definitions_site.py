@@ -116,12 +116,27 @@ class ParameterDefinitionsSite:
 
         importer.parameter_definition(
             key=ParameterKeys.SITE_FAQ_LINK,
-            label="Link zum Mitglieder-FAQ",
+            label="Link zur Anleitung für den Mitgliederbereich",
             datatype=TapirParameterDatatype.STRING,
             initial_value="https://betrieb.de/faq",
-            description="Der Link zum FAQ für Mitglieder",
+            description="Link zu einer Anleitung, die Mitgliedern erklärt, wie sie den Mitgliederbereich nutzen "
+            "(z. B. das Mitglieder-FAQ zum Start von Tapir). "
+            "Wird im Mitgliederbereich in der Karte „Hilfe & Infos“ als „Anleitung zum Mitgliederbereich“ angezeigt. "
+            "Wenn das Feld leer bleibt, wird der Eintrag nicht angezeigt.",
             category=ParameterCategory.SITE,
-            meta=ParameterMeta(validators=[URLValidator()]),
+            meta=ParameterMeta(validators=[validate_optional_url]),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.SITE_GENERAL_FAQ_LINK,
+            label="Link zum allgemeinen FAQ",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description="Link zu euren häufigen Fragen auf der Website, z. B. wie Ernteanteile, Abholung und Mitgliedschaft funktionieren. "
+            "Wird im Mitgliederbereich in der Karte „Hilfe & Infos“ als „Allgemeines FAQ“ angezeigt. "
+            "Wenn das Feld leer bleibt, wird der Eintrag nicht angezeigt.",
+            category=ParameterCategory.SITE,
+            meta=ParameterMeta(validators=[validate_optional_url]),
         )
 
         importer.parameter_definition(
