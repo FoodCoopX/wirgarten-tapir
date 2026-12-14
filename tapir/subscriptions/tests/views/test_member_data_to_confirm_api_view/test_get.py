@@ -1,3 +1,5 @@
+import datetime
+
 from django.urls import reverse
 from rest_framework import status
 
@@ -44,10 +46,12 @@ class TestMemberDataToConfirmView(TapirIntegrationTest):
         created_subscription = self.create_unconfirmed_creation(member=member)
         cancelled_subscription = self.create_unconfirmed_cancellation(member=member)
         changed_subscription_before = self.create_unconfirmed_cancellation(
-            member=member
+            member=member, end_date=datetime.date(year=2023, month=6, day=30)
         )
         changed_subscription_after = self.create_unconfirmed_creation(
-            member=member, product=changed_subscription_before.product
+            member=member,
+            product=changed_subscription_before.product,
+            start_date=datetime.date(year=2023, month=7, day=1),
         )
         purchase = CoopShareTransactionFactory.create(
             member=member, quantity=3, admin_confirmed=None
