@@ -360,7 +360,7 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
 
         return str(
             BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
+                bid, self.context.get("position")
             )
         )
 
@@ -371,7 +371,7 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
 
         return str(
             BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
+                bid, self.context.get("position")
             )
             * 12
         )

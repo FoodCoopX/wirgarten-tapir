@@ -73,12 +73,16 @@ class TestBidValidator(TapirIntegrationTest):
         with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
             BidValidator.validate(
                 bidding_round,
-                BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
+                BidInput(
+                    product_id=product.id,
+                    quantity=1,
+                    amount_1=Decimal("139.99"),
+                ),
                 cache={},
             )
 
         bid_input = BidInput(
-            product_id=product.id, quantity=1, amount_1=Decimal("70.00")
+            product_id=product.id, quantity=1, amount_1=Decimal("140.00")
         )
         self.assertEqual(
             bid_input, BidValidator.validate(bidding_round, bid_input, cache={})
@@ -208,7 +212,7 @@ class TestBidValidator(TapirIntegrationTest):
                 cache={},
             )
 
-    def test_validate_bidRange_givenBothAmounts_accepts(self):
+    def test_validate_bidRangeWithBothAmounts_accepts(self):
         bidding_round, product = self._create_active_round_with_price(
             bid_levels=2, bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
         )
@@ -228,7 +232,7 @@ class TestBidValidator(TapirIntegrationTest):
         self.assertEqual(Decimal("90.00"), validated.amount_2)
         self.assertIsNone(validated.amount_3)
 
-    def test_validate_bidRange_withoutRed_raisesValidationError(self):
+    def test_validate_bidRangeWithoutRedAmount_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price(
             bid_levels=2, bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
         )
@@ -244,7 +248,7 @@ class TestBidValidator(TapirIntegrationTest):
                 cache={},
             )
 
-    def test_validate_bidRange_withThirdAmount_raisesValidationError(self):
+    def test_validate_bidRangeWithThirdAmount_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price(
             bid_levels=2, bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
         )
@@ -262,7 +266,7 @@ class TestBidValidator(TapirIntegrationTest):
                 cache={},
             )
 
-    def test_validate_bidRange_givenDescendingAmounts_raisesValidationError(self):
+    def test_validate_bidRangeWithDescendingAmounts_raisesValidationError(self):
         bidding_round, product = self._create_active_round_with_price(
             bid_levels=2, bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
         )
@@ -279,7 +283,7 @@ class TestBidValidator(TapirIntegrationTest):
                 cache={},
             )
 
-    def test_validate_bidRange_withQuantity_accepts(self):
+    def test_validate_bidRangeWithQuantity_accepts(self):
         bidding_round, product = self._create_active_round_with_price(
             bid_levels=2, bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE
         )

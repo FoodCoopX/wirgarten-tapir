@@ -105,17 +105,15 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         )
 
         for position, expected in (
-            (0, Decimal("70.00")),
-            (25, Decimal("75.00")),
-            (50, Decimal("80.00")),
-            (75, Decimal("85.00")),
-            (100, Decimal("90.00")),
+            (Decimal("0"), Decimal("70.00")),
+            (Decimal("25"), Decimal("75.00")),
+            (Decimal("50"), Decimal("80.00")),
+            (Decimal("75"), Decimal("85.00")),
+            (Decimal("100"), Decimal("90.00")),
         ):
             self.assertEqual(
                 expected,
-                BiddingRoundStatsService.get_amount_for_position(
-                    bid, position, bidding_round
-                ),
+                BiddingRoundStatsService.get_amount_for_position(bid, position),
             )
 
     def test_getAmountForPosition_bidRangeWithZeroGreen_keepsZero(self):
@@ -130,30 +128,96 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
 
         self.assertEqual(
             Decimal("0.00"),
-            BiddingRoundStatsService.get_amount_for_position(bid, 0, bidding_round),
+            BiddingRoundStatsService.get_amount_for_position(bid, Decimal("0")),
         )
         self.assertEqual(
             Decimal("45.00"),
-            BiddingRoundStatsService.get_amount_for_position(bid, 50, bidding_round),
+            BiddingRoundStatsService.get_amount_for_position(bid, Decimal("50")),
         )
 
-    def test_getAmountForPosition_simpleWithoutFurtherLevels_repeatsTheAmount(self):
+    def test_getAmountForPosition_simpleWithOneLevel_repeatsTheAmount(self):
         bidding_round = BiddingRoundFactory.create(
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE, bid_levels=1
         )
         bid = BidFactory.create(round=bidding_round, amount_1=Decimal("80.00"))
 
-        for position in (0, 50, 100):
+        for position in (Decimal("0"), Decimal("50"), Decimal("100")):
             self.assertEqual(
                 Decimal("80.00"),
-                BiddingRoundStatsService.get_amount_for_position(
-                    bid, position, bidding_round
-                ),
+                BiddingRoundStatsService.get_amount_for_position(bid, position),
             )
 
-    def test_clampPosition_invalidValue_fallsBackToMiddle(self):
+    def test_getAmountForPosition_simpleWithTwoLevels_snapsToTheLevel(self):
+        bidding_round = BiddingRoundFactory.create(
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE, bid_levels=2
+        )
+        bid = BidFactory.create(
+            round=bidding_round,
+            amount_1=Decimal("80.00"),
+            amount_2=Decimal("100.00"),
+        )
+
+        for position, expected in (
+            (Decimal("0"), Decimal("80.00")),
+            (Decimal("25"), Decimal("80.00")),
+            (Decimal("50"), Decimal("100.00")),
+            (Decimal("75"), Decimal("100.00")),
+            (Decimal("100"), Decimal("100.00")),
+        ):
+            self.assertEqual(
+                expected,
+                BiddingRoundStatsService.get_amount_for_position(bid, position),
+            )
+
+    def test_getAmountForPosition_simpleWithThreeLevels_snapsToTheLevel(self):
+        bidding_round = BiddingRoundFactory.create(
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE, bid_levels=3
+        )
+        bid = BidFactory.create(
+            round=bidding_round,
+            amount_1=Decimal("80.00"),
+            amount_2=Decimal("90.00"),
+            amount_3=Decimal("100.00"),
+        )
+
+        for position, expected in (
+            (Decimal("0"), Decimal("80.00")),
+            (Decimal("25"), Decimal("80.00")),
+            (Decimal("50"), Decimal("90.00")),
+            (Decimal("75"), Decimal("100.00")),
+            (Decimal("100"), Decimal("100.00")),
+        ):
+            self.assertEqual(
+                expected,
+                BiddingRoundStatsService.get_amount_for_position(bid, position),
+            )
+
+    def test_clampPosition_belowMinimum_returnsMinimum(self):
         self.assertEqual(
-            Decimal("50"), BiddingRoundStatsService.clamp_position("not-a-number")
+            Decimal("0"), BiddingRoundStatsService.clamp_position(Decimal("-10"))
+        )
+
+    def test_clampPosition_inRange_keepsThePosition(self):
+        self.assertEqual(
+            Decimal("50"), BiddingRoundStatsService.clamp_position(Decimal("50"))
+        )
+
+    def test_clampPosition_aboveMaximum_returnsMaximum(self):
+        self.assertEqual(
+            Decimal("100"), BiddingRoundStatsService.clamp_position(Decimal("150"))
+        )
+
+    def test_getBidMonthlyAmount_withTwoShares_multipliesTheAmountByTheQuantity(self):
+        bidding_round = BiddingRoundFactory.create(
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE, bid_levels=1
+        )
+        bid = BidFactory.create(
+            round=bidding_round, quantity=2, amount_1=Decimal("80.00")
+        )
+
+        self.assertEqual(
+            Decimal("160.00"),
+            BiddingRoundStatsService.get_bid_monthly_amount(bid, Decimal("0")),
         )
 
     def test_getRecommendedLevel_bidRange_returnsSecondLevelAndMiddlePosition(self):
