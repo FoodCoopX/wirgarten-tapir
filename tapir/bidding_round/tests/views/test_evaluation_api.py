@@ -253,6 +253,8 @@ class TestRoundResultsView(EvaluationApiTestBase):
             ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 cache={},
+                bid_ids=None,
+                bid_level=None,
                 actor=bid.member,
                 create_auto_renewed_contracts=True,
             )

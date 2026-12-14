@@ -176,7 +176,7 @@ class NonBidderContributionService:
             floor_monthly_total += size * subscription.quantity * rate
 
         previous_monthly_total = BiddingRoundPreviousAmountService.get_previous_amount(
-            member.id, bidding_round, product_type_ids, cache
+            member.id, bidding_round, [product_type_id], cache
         ) or Decimal("0")
         target_monthly_total = max(floor_monthly_total, previous_monthly_total)
         current_contribution = (

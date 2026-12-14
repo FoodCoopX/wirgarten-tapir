@@ -223,10 +223,8 @@ class BiddingRoundViewService:
         )
 
         if effective_position is None:
-            return BiddingRoundStatsService.get_counting_amount(bid, bidding_round)
-        return BiddingRoundStatsService.get_effective_amount(
-            bid, effective_position, bidding_round
-        )
+            return BiddingRoundStatsService.get_counting_amount(bid)
+        return BiddingRoundStatsService.get_effective_amount(bid, effective_position)
 
     @classmethod
     def serialize_bid(

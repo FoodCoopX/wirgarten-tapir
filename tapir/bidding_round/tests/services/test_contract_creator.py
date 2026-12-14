@@ -865,7 +865,12 @@ class TestContractCreator(TapirIntegrationTest):
         )
 
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         link = BiddingRoundCreatedSubscription.objects.get(
@@ -897,6 +902,8 @@ class TestContractCreator(TapirIntegrationTest):
             ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 cache={},
+                bid_ids=None,
+                bid_level=None,
                 actor=bid.member,
                 create_auto_renewed_contracts=True,
             )
@@ -941,6 +948,8 @@ class TestContractCreator(TapirIntegrationTest):
             result = ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 cache={},
+                bid_ids=None,
+                bid_level=None,
                 actor=bid.member,
                 create_auto_renewed_contracts=True,
                 auto_renewed_member_ids=[selected_member.id],
@@ -1059,5 +1068,10 @@ class TestContractCreator(TapirIntegrationTest):
             "Die Preise der Anteilsgrößen müssen an das gesperrte Durchschnittsgebot angeglichen werden, bevor Verträge erstellt werden können.",
         ):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, actor=bid.member, bid_ids=[bid.id]
+                bidding_round,
+                cache={},
+                bid_ids=[bid.id],
+                bid_level=None,
+                create_auto_renewed_contracts=False,
+                actor=bid.member,
             )
