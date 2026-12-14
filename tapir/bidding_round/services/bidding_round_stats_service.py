@@ -22,6 +22,8 @@ from tapir.pickup_locations.services.member_pickup_location_getter import (
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
 )
+
+from tapir.utils.shortcuts import get_from_cache_or_compute
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import Product, ProductType
 from tapir.wirgarten.utils import legal_status_is_association
@@ -95,7 +97,7 @@ class BiddingRoundStatsService:
     def get_reached_per_year(
         cls,
         bidding_round: BiddingRound,
-        position: Decimal | float | None = None,
+        position: Decimal | None = None,
         *,
         cache: dict,
     ) -> Decimal:
@@ -108,39 +110,32 @@ class BiddingRoundStatsService:
             ),
             Decimal("0"),
         )
-        if cls.are_auto_renewed_included(bidding_round, cache):
+        if bidding_round.include_auto_renewed:
             total += cls.get_auto_renewed_per_year(bidding_round, cache)
         return total
-
-    @classmethod
-    def are_auto_renewed_included(
-        cls, bidding_round: BiddingRound, cache: dict
-    ) -> bool:
-        return bidding_round.include_auto_renewed
-
-    @classmethod
-    def _get_size(
-        cls, product: Product, bidding_round: BiddingRound, cache: dict
-    ) -> Decimal:
-        return cls.get_product_size(product, bidding_round, cache)
 
     @classmethod
     def get_auto_renewed_by_member(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> dict:
-        cache_key = ("bidding_round_auto_renewed", bidding_round.id)
-        if cache_key in cache:
-            return cache[cache_key]
+        return get_from_cache_or_compute(
+            cache,
+            ("bidding_round_auto_renewed", bidding_round.id),
+            lambda: cls._compute_auto_renewed_by_member(bidding_round, cache),
+        )
 
+    @classmethod
+    def _compute_auto_renewed_by_member(
+        cls, bidding_round: BiddingRound, cache: dict
+    ) -> dict:
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
         product_type_id = bidding_round.product_type_id
-        try:
-            renewing_subscriptions = AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
+        renewing_subscriptions = (
+            AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
                 reference_date=bidding_round.growing_period.start_date,
                 cache=cache,
             )
-        except KeyError:
-            renewing_subscriptions = []
+        )
 
         result = {}
         for subscription in renewing_subscriptions:
@@ -173,7 +168,6 @@ class BiddingRoundStatsService:
                 Decimal("0.01")
             )
 
-        cache[cache_key] = result
         return result
 
     @classmethod
@@ -196,14 +190,12 @@ class BiddingRoundStatsService:
     ) -> Decimal:
         product_type_id = bidding_round.product_type_id
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
-        try:
-            subscriptions = AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
+        subscriptions = (
+            AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
                 reference_date=bidding_round.growing_period.start_date,
                 cache=cache,
             )
-        except KeyError:
-            subscriptions = []
-
+        )
         total = Decimal("0")
         for subscription in subscriptions:
             if subscription.member_id in bid_member_ids:
@@ -211,7 +203,7 @@ class BiddingRoundStatsService:
             if subscription.product.type_id != product_type_id:
                 continue
             total += (
-                cls._get_size(subscription.product, bidding_round, cache)
+                cls.get_product_size(subscription.product, bidding_round, cache)
                 * subscription.quantity
             )
         return total
@@ -295,7 +287,7 @@ class BiddingRoundStatsService:
         total_shares = Decimal("0")
         for bid in cls._bids(bidding_round, cache):
             total_amount += cls.get_effective_amount(bid, position)
-            total_shares += cls._get_size(bid.product, bidding_round, cache)
+            total_shares += cls.get_product_size(bid.product, bidding_round, cache)
         if total_shares == 0:
             return Decimal("0")
         return (total_amount / total_shares).quantize(Decimal("0.01"))
@@ -317,10 +309,7 @@ class BiddingRoundStatsService:
             "reached_per_year": Decimal("0"),
             "applicable": False,
         }
-        try:
-            is_association = legal_status_is_association(cache)
-        except KeyError:
-            is_association = False
+        is_association = legal_status_is_association(cache)
         if not is_association:
             return position
 
@@ -395,7 +384,7 @@ class BiddingRoundStatsService:
     def get_coverage_percent(
         cls,
         bidding_round: BiddingRound,
-        position: Decimal | float | None = None,
+        position: Decimal | None = None,
         *,
         cache: dict,
     ) -> float:
@@ -426,7 +415,7 @@ class BiddingRoundStatsService:
     def get_bidder_average_per_share_per_month(
         cls,
         bidding_round: BiddingRound,
-        position: Decimal | float | None = None,
+        position: Decimal | None = None,
         *,
         cache: dict,
     ) -> Decimal:
@@ -447,7 +436,7 @@ class BiddingRoundStatsService:
     def get_bidder_average_per_month(
         cls,
         bidding_round: BiddingRound,
-        position: Decimal | float | None = None,
+        position: Decimal | None = None,
         *,
         cache: dict,
     ) -> Decimal:
@@ -486,7 +475,7 @@ class BiddingRoundStatsService:
     def get_coverage_status(
         cls,
         bidding_round: BiddingRound,
-        position: Decimal | float | None = None,
+        position: Decimal | None = None,
         *,
         cache: dict,
     ) -> str:
@@ -613,7 +602,7 @@ class BiddingRoundStatsService:
         bids = bidding_round.bids.select_related("member", "product", "round")
         auto_renewed = (
             cls.get_auto_renewed_by_member(bidding_round, cache)
-            if cls.are_auto_renewed_included(bidding_round, cache)
+            if bidding_round.include_auto_renewed
             else {}
         )
         data = {
