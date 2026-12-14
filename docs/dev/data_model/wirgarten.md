@@ -20,6 +20,7 @@ Referenced by:
 - [bidding_round](bidding_round.md): CASCADE 6
 - [deliveries](deliveries.md): CASCADE 5
 - [generic_exports](generic_exports.md): CASCADE 2
+- [invoice](invoice.md): PROTECT 1, SET_NULL 3
 - [payments](payments.md): CASCADE 3, PROTECT 1
 - [pickup_locations](pickup_locations.md): CASCADE 3
 - [solidarity_contribution](solidarity_contribution.md): CASCADE 1
@@ -1007,6 +1008,7 @@ References no other model.
 |---|---|---|
 | [generic_exports.AutomatedCsvExportResult](generic_exports.md#automatedcsvexportresult) | file | CASCADE |
 | [generic_exports.AutomatedPdfExportResult](generic_exports.md#automatedpdfexportresult) | file | CASCADE |
+| [invoice.Invoice](invoice.md#invoice) | pdf_file | SET_NULL |
 | [PaymentTransaction](#paymenttransaction) | csv_file | PROTECT |
 | [PaymentTransaction](#paymenttransaction) | xml_file | PROTECT |
 
@@ -1019,6 +1021,7 @@ References no other model.
 | [bidding_round.BiddingRound](bidding_round.md#biddinground) | growing_period | CASCADE |
 | [deliveries.CustomCycleScheduledDeliveryWeek](deliveries.md#customcyclescheduleddeliveryweek) | growing_period | CASCADE |
 | [deliveries.DeliveryDayAdjustment](deliveries.md#deliverydayadjustment) | growing_period | CASCADE |
+| [invoice.Invoice](invoice.md#invoice) | growing_period | SET_NULL |
 | [subscriptions.NoticePeriod](subscriptions.md#noticeperiod) | growing_period | CASCADE |
 | [ProductCapacity](#productcapacity) | period | CASCADE |
 | [Subscription](#subscription) | period | DO_NOTHING |
@@ -1057,6 +1060,7 @@ References no other model.
 | [bidding_round.Bid](bidding_round.md#bid) | member | CASCADE |
 | [deliveries.DeliveryDonation](deliveries.md#deliverydonation) | member | CASCADE |
 | [deliveries.Joker](deliveries.md#joker) | member | CASCADE |
+| [invoice.Invoice](invoice.md#invoice) | member | PROTECT |
 | [payments.MemberCredit](payments.md#membercredit) | member | CASCADE |
 | [payments.MemberPaymentRhythm](payments.md#memberpaymentrhythm) | member | CASCADE |
 | [payments.PaymentExportExclusionPeriod](payments.md#paymentexportexclusionperiod) | member | CASCADE |
@@ -1161,7 +1165,9 @@ Not referenced by other models.
 | coop_share_transaction | [CoopShareTransaction](#coopsharetransaction) | SET_NULL |
 | association_deposit_transaction | [associations.AssociationDepositTransaction](associations.md#associationdeposittransaction) | SET_NULL |
 
-Not referenced by other models.
+| Referenced by | Field | Kind |
+|---|---|---|
+| [invoice.InvoiceItem](invoice.md#invoiceitem) | payment | SET_NULL |
 
 ### PaymentTransaction
 

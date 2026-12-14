@@ -18,6 +18,7 @@ flowchart LR
     core
     deliveries
     generic_exports
+    invoice
     log
     payments
     pickup_locations
@@ -37,6 +38,8 @@ flowchart LR
     deliveries -->|"inherits 4"| log
     deliveries -->|"CASCADE 5"| wirgarten
     generic_exports -->|"CASCADE 2"| wirgarten
+    invoice -->|"inherits 2"| log
+    invoice -->|"PROTECT 1, SET_NULL 3"| wirgarten
     log -->|"CASCADE 1, PROTECT 1"| accounts
     payments -->|"PROTECT 1"| deliveries
     payments -->|"inherits 6"| log
@@ -63,6 +66,7 @@ flowchart LR
     click core href "core/"
     click deliveries href "deliveries/"
     click generic_exports href "generic_exports/"
+    click invoice href "invoice/"
     click log href "log/"
     click payments href "payments/"
     click pickup_locations href "pickup_locations/"
@@ -114,6 +118,12 @@ erDiagram
     LogEntry ||--o| JokerUsedLogEntry : "logentry_ptr CASCADE"
     ExportedFile ||--o{ AutomatedCsvExportResult : "file CASCADE"
     ExportedFile ||--o{ AutomatedPdfExportResult : "file CASCADE"
+    Member ||--o{ Invoice : "member PROTECT"
+    GrowingPeriod |o--o{ Invoice : "growing_period SET_NULL"
+    ExportedFile |o--o{ Invoice : "pdf_file SET_NULL"
+    LogEntry ||--o| InvoiceCreatedLogEntry : "logentry_ptr CASCADE"
+    LogEntry ||--o| InvoiceDeletedLogEntry : "logentry_ptr CASCADE"
+    Payment |o--o{ InvoiceItem : "payment SET_NULL"
     TapirUser |o--o{ LogEntry : "actor CASCADE"
     TapirUser |o--o{ LogEntry : "user PROTECT"
     Member ||--o{ MemberCredit : "member CASCADE"
@@ -218,6 +228,12 @@ classDiagram
         class AutomatedCsvExportResult
         class AutomatedPdfExportResult
     }
+    namespace invoice {
+        class Invoice
+        class InvoiceCreatedLogEntry
+        class InvoiceDeletedLogEntry
+        class InvoiceItem
+    }
     namespace log {
         class LogEntry {
             +save()
@@ -320,6 +336,12 @@ classDiagram
     LogEntry <|-- JokerUsedLogEntry
     AutomatedCsvExportResult "*" --> "1" ExportedFile : file CASCADE
     AutomatedPdfExportResult "*" --> "1" ExportedFile : file CASCADE
+    Invoice "*" --> "1" Member : member PROTECT
+    Invoice "*" --> "0..1" GrowingPeriod : growing_period SET_NULL
+    Invoice "*" --> "0..1" ExportedFile : pdf_file SET_NULL
+    LogEntry <|-- InvoiceCreatedLogEntry
+    LogEntry <|-- InvoiceDeletedLogEntry
+    InvoiceItem "*" --> "0..1" Payment : payment SET_NULL
     LogEntry "*" --> "0..1" TapirUser : actor CASCADE
     LogEntry "*" --> "0..1" TapirUser : user PROTECT
     MemberCredit "*" --> "1" Member : member CASCADE
@@ -398,6 +420,10 @@ classDiagram
     click ExportedFile href "wirgarten/#exportedfile"
     click GrowingPeriod href "wirgarten/#growingperiod"
     click InternalRecipientCategoryRegistration href "tapir_mail/#internalrecipientcategoryregistration"
+    click Invoice href "invoice/#invoice"
+    click InvoiceCreatedLogEntry href "invoice/#invoicecreatedlogentry"
+    click InvoiceDeletedLogEntry href "invoice/#invoicedeletedlogentry"
+    click InvoiceItem href "invoice/#invoiceitem"
     click Joker href "deliveries/#joker"
     click JokerCancelledLogEntry href "deliveries/#jokercancelledlogentry"
     click JokerUsedLogEntry href "deliveries/#jokerusedlogentry"
@@ -462,8 +488,8 @@ Code that runs when an object is saved or deleted: signal receivers and overridd
 
 Timestamps that Django sets automatically:
 
-- `auto_now`: updated_at (80 models)
-- `auto_now_add`: created_at (81 models), created_date (1 model), timestamp (2 models)
+- `auto_now`: updated_at (83 models)
+- `auto_now_add`: created_at (84 models), created_date (1 model), timestamp (2 models)
 
 ## Pages per app
 
@@ -479,6 +505,7 @@ All fields of each model; relations to models of other apps are drawn too.
 - [core](core.md): DatabaseWriteTest, MailingListTemplate
 - [deliveries](deliveries.md): CustomCycleScheduledDeliveryWeek, DeliveryDayAdjustment, DeliveryDonation, DeliveryDonationCancelledLogEntry, DeliveryDonationUsedLogEntry, Joker, JokerCancelledLogEntry, JokerUsedLogEntry
 - [generic_exports](generic_exports.md): AutomatedCsvExportResult, AutomatedPdfExportResult, CsvExport, PdfExport
+- [invoice](invoice.md): Invoice, InvoiceCreatedLogEntry, InvoiceDeletedLogEntry, InvoiceItem, InvoiceNumberSequence
 - [log](log.md): EmailLogEntry, LogEntry, TextLogEntry
 - [payments](payments.md): MemberCredit, MemberCreditCreatedLogEntry, MemberCreditSettledLogEntry, MemberPaymentRhythm, MemberPaymentRhythmChangeLogEntry, PaymentExportExclusionPeriod, PaymentExportExclusionPeriodCreatedLogEntry, PaymentExportExclusionPeriodDeletedLogEntry, PaymentExportExclusionPeriodUpdatedLogEntry
 - [pickup_locations](pickup_locations.md): MemberDeliveryAddressChangedLogEntry, PickupLocationBasketCapacity, PickupLocationChangedLogEntry, PickupLocationDeliveryCharge, ProductBasketSizeEquivalence
