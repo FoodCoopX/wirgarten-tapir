@@ -331,24 +331,26 @@ class BidSerializer(serializers.ModelSerializer):
 
         return str(
             BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
+                bid, self._get_position(bid)
             )
         )
 
-    def get_amount_per_year(self, bid: Bid) -> str:
-        return str(Decimal(self.get_effective_amount(bid)) * 12)
+    def _get_position(self, bid: Bid) -> Decimal:
         from tapir.bidding_round.services.bidding_round_stats_service import (
             BiddingRoundStatsService,
         )
 
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position"), bid.round
-            )
+        position = self.context.get("position")
+        if position is not None:
+            return position
+        return BiddingRoundStatsService.get_default_position(
+            bid.round, self.context.get("cache", {})
         )
 
+    def get_amount_per_year(self, bid: Bid) -> str:
+        return str(Decimal(self.get_effective_amount(bid)) * 12)
+
     def get_total_per_year(self, bid: Bid) -> str:
-        return self.get_amount_per_year(bid)
         return self.get_amount_per_year(bid)
 
 
@@ -557,20 +559,12 @@ class RoundStatsBidSerializer(serializers.ModelSerializer):
             BiddingRoundStatsService,
         )
 
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position")
+        position = self.context.get("position")
+        if position is None:
+            position = BiddingRoundStatsService.get_default_position(
+                bid.round, self.context.get("cache", {})
             )
-        )
-        from tapir.bidding_round.services.bidding_round_stats_service import (
-            BiddingRoundStatsService,
-        )
-
-        return str(
-            BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, self.context.get("position")
-            )
-        )
+        return str(BiddingRoundStatsService.get_bid_monthly_amount(bid, position))
 
     def get_amount_per_year(self, bid: Bid) -> str:
         return str(Decimal(self.get_amount_per_month(bid)) * 12)

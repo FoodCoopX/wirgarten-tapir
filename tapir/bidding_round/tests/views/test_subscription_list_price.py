@@ -43,7 +43,12 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
             bid_amount=Decimal("80.00"), standard_price=Decimal("50.00")
         )
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member, bid_ids=[bid.id]
+            bidding_round,
+            cache={},
+            bid_ids=[bid.id],
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         subscription = self._get_listed_subscription(period, bid.member)
@@ -92,6 +97,8 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
             ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 cache={},
+                bid_ids=None,
+                bid_level=None,
                 actor=bid.member,
                 create_auto_renewed_contracts=True,
             )

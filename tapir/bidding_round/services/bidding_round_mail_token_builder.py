@@ -48,15 +48,13 @@ class BiddingRoundMailTokenBuilder:
         cls, bid: Bid, position: Decimal | float | None
     ) -> Decimal:
         return (
-            BiddingRoundStatsService.get_bid_monthly_amount(bid, position, bid.round)
+            BiddingRoundStatsService.get_bid_monthly_amount(bid, position)
             * 12
         )
 
     @classmethod
     def _build_bid_html(cls, bid: Bid, position: Decimal | float | None) -> str:
-        monthly = BiddingRoundStatsService.get_bid_monthly_amount(
-            bid, position, bid.round
-        )
+        monthly = BiddingRoundStatsService.get_bid_monthly_amount(bid, position)
         quantity_label = "1 Anteil" if bid.quantity == 1 else f"{bid.quantity} Anteile"
         return (
             f"{escape(bid.round.product_type.name)} "

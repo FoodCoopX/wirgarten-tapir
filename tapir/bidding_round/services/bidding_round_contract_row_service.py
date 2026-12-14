@@ -115,9 +115,7 @@ class BiddingRoundContractRowService:
             if bid is not None:
                 row["bid_amounts"] = cls._get_bid_amounts(bid)
                 if bid.product_id == subscription.product_id:
-                    effective_amount = BiddingRoundStatsService.get_effective_amount(
-                        bid, position, bidding_round
-                    )
+                    effective_amount = BiddingRoundStatsService.get_effective_amount(bid, position)
                     row["bid_effective_amount"] = effective_amount
                     row["amount_per_month"] += effective_amount * subscription.quantity
                     continue
