@@ -311,6 +311,14 @@ if ENABLE_JASMIN:
             f"FIELD_ENCRYPTION_KEY must be set in production (and must not be the dev default)., DEUBG IS: {DEBUG}"
         )
 
+    DEFAULT_INVOICE_HASH_KEY = "dev-invoice-hash-key"
+    INVOICE_HASH_KEY = env.str("INVOICE_HASH_KEY", DEFAULT_INVOICE_HASH_KEY)
+    if not DEBUG and INVOICE_HASH_KEY == DEFAULT_INVOICE_HASH_KEY:
+        raise ValueError(
+            "INVOICE_HASH_KEY must be set in production (and must not be the dev default)."
+        )
+    INVOICE_HASH_KEY_FALLBACKS = []
+
     SIMPLE_JWT = {
         "REFRESH_TOKEN_LIFETIME": datetime.timedelta(days=7),
     }
