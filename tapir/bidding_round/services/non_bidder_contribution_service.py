@@ -39,10 +39,6 @@ class NonBidderContributionService:
         return Decimal(price.size) if price is not None and price.size else Decimal("1")
 
     @classmethod
-    def _get_product_type_ids(cls, bidding_round) -> set[str]:
-        return {bidding_round.product_type_id}
-
-    @classmethod
     def _get_bid_member_ids(cls, bidding_round) -> set[str]:
         return set(bidding_round.bids.values_list("member_id", flat=True))
 
@@ -50,17 +46,17 @@ class NonBidderContributionService:
     def _filter_non_bidder_subscriptions(
         cls,
         subscriptions,
-        product_type_ids,
-        bid_member_ids,
+        product_type_id: str,
+        bid_member_ids: set[str],
         member_id=None,
     ) -> list[Subscription]:
         """Keep the round's subscriptions whose member did not bid and whose
-        product belongs to one of the round's product types. Optionally
-        restricted to a single member."""
+        product belongs to the round's product type. Optionally restricted to a
+        single member."""
         return [
             subscription
             for subscription in subscriptions
-            if subscription.product.type_id in product_type_ids
+            if subscription.product.type_id == product_type_id
             and subscription.member_id not in bid_member_ids
             and (member_id is None or subscription.member_id == member_id)
         ]
@@ -69,7 +65,7 @@ class NonBidderContributionService:
     def apply_non_bidder_contributions(cls, bidding_round, actor, cache) -> list[str]:
         rate = cls._get_rate(bidding_round, cache)
 
-        product_type_ids = cls._get_product_type_ids(bidding_round)
+        product_type_id = bidding_round.product_type_id
         bid_member_ids = cls._get_bid_member_ids(bidding_round)
         period = bidding_round.growing_period
 
@@ -81,7 +77,7 @@ class NonBidderContributionService:
         member_ids = {
             subscription.member_id
             for subscription in cls._filter_non_bidder_subscriptions(
-                renewing_subscriptions, product_type_ids, bid_member_ids
+                renewing_subscriptions, product_type_id, bid_member_ids
             )
         }
         member_ids.update(
@@ -89,10 +85,10 @@ class NonBidderContributionService:
             for subscription in cls._filter_non_bidder_subscriptions(
                 Subscription.objects.filter(
                     period=period,
-                    product__type_id__in=product_type_ids,
+                    product__type_id=product_type_id,
                     cancellation_ts__isnull=True,
                 ).select_related("product"),
-                product_type_ids,
+                product_type_id,
                 bid_member_ids,
             )
         )
@@ -106,7 +102,7 @@ class NonBidderContributionService:
                 actor=actor,
                 cache=cache,
                 rate=rate,
-                product_type_ids=product_type_ids,
+                product_type_id=product_type_id,
                 bid_member_ids=bid_member_ids,
             ):
                 applied.append(member_id)
@@ -119,18 +115,13 @@ class NonBidderContributionService:
         bidding_round,
         actor,
         cache,
-        rate=None,
+        product_type_id: str,
+        bid_member_ids: set[str],
+        rate: Decimal | None = None,
         contribution_start_date=None,
-        product_type_ids=None,
-        bid_member_ids=None,
     ) -> SolidarityContribution | None:
         if rate is None:
             rate = cls._get_rate(bidding_round, cache)
-
-        if product_type_ids is None:
-            product_type_ids = cls._get_product_type_ids(bidding_round)
-        if bid_member_ids is None:
-            bid_member_ids = cls._get_bid_member_ids(bidding_round)
 
         if member.id in bid_member_ids:
             return None
@@ -142,17 +133,17 @@ class NonBidderContributionService:
             Subscription.objects.filter(
                 member=member,
                 period=period,
-                product__type_id__in=product_type_ids,
+                product__type_id=product_type_id,
                 cancellation_ts__isnull=True,
             ).select_related("product"),
-            product_type_ids,
+            product_type_id,
             bid_member_ids,
         )
         basis_subscriptions = next_period_subscriptions or cls._filter_non_bidder_subscriptions(
             AutomaticSubscriptionRenewalService.get_subscriptions_that_will_be_renewed(
                 reference_date=reference_date, cache=cache
             ),
-            product_type_ids,
+            product_type_id,
             bid_member_ids,
             member_id=member.id,
         )
@@ -215,6 +206,8 @@ class NonBidderContributionService:
             bidding_round=bidding_round,
             actor=actor,
             cache=cache,
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids=cls._get_bid_member_ids(bidding_round),
             contribution_start_date=contract_start_date,
         )
 
