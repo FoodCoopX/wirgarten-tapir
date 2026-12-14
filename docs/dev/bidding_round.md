@@ -62,8 +62,8 @@ flowchart LR
 |---|---|---|
 | Beitragsrunde (Bietrunde) | `BiddingRound` | The yearly round in which members submit their contribution bids. |
 | Zu deckendes Jahresbudget | `target_amount_per_year` | The total the season's contributions should cover, derived from the Wirtschaftsplan. It is the reference for coverage, not `reference_value * shares`. |
-| Richtwert | `reference_value` | Orientation amount per base share and month, derived from `ProductPrice.price / ProductPrice.size` of the contract period. Read-only in the admin form; live until the average bid is locked, then frozen. See ADR 0001 E16. |
-| Mindestbeitrag | `min_amount` | Lower bound per month for one share of the product's size. The bid validator compares the per-share amount with `min_amount / size`; it may not exceed the size's reference price (`reference_value × size`). |
+| Richtwert | `reference_value` | Orientation amount per base share and month, derived from `ProductPrice.price / ProductPrice.size` of the contract period. Members bid their monthly amount for one share of their chosen size, so the form shows `reference_value × size`. Read-only in the admin form; live until the average bid is locked, then frozen. See ADR 0001 E16. |
+| Mindestbeitrag | `min_amount` | Lower bound per month for one share of the product's size. The bid validator compares the bid amount directly with `min_amount`; it may not exceed the size's reference price (`reference_value × size`). |
 | Anteilsgröße (Äquivalent) | `size` | Factor that converts a share size to the simple share. Taken from `ProductPrice.size` of the contract period; not editable in the round. The product configuration locks price and size while a round is active. |
 | Deckung | `coverage_percent` | Reached contributions divided by the annual budget to cover. |
 | Auslastung | `utilization_percent` | Allocated shares (bids plus auto-renewed contracts when the round includes them) divided by the available shares. |
@@ -632,13 +632,13 @@ registered with their MJML drafts and these tokens:
 The member split follows the automatic renewal setting: with automatic renewal on, about 60 % bid,
 30 % keep renewing automatically and 10 % are cancelled; without automatic renewal, about 90 % bid
 and 10 % are cancelled. Bidders use their existing product, size and quantity. The active round uses
-the calibrated middle amount. The two closed calibration rounds derive their amounts from the
-target: with the fixed contributions from delivery charges, membership fees and auto-renewed
-reference values, the bid range reaches about 81 % (green) and 101 % (red), so its middle position
-is 91 %, and the simple round with three levels reaches 81/91/109 %. Vierlande keeps the fixed target
-amount; other organisations derive it from the reference bids plus the fixed contributions. If the
-fixed contributions exceed the target, the generator falls back to the reference value scaled by the
-ratios.
+the reference amount (`1.0 × reference × size`). The two closed rounds use fixed multiples of the
+reference amount per share: the bid range takes `0.9` (green) and `1.1` (red), the simple round with
+three levels takes `0.9/1.0/1.1`. With the fixed contributions from delivery charges, membership fees
+and auto-renewed reference values, the bid range reaches about 82 % (green) and 100 % (red), so its
+middle position is 91 %, and the simple round with three levels reaches 82/91/100 %. Vierlande keeps
+the fixed target amount; other organisations derive it from the reference bids plus the fixed
+contributions.
 
 The VIERLANDE profile enables `ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS`; the payment
 history built at the end of `populate` therefore contains no membership payments for members with

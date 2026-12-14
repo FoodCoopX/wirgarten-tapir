@@ -53,10 +53,10 @@ Monat. Er wird pro Anteilsgröße frei gepflegt und darf den Richtwert der Antei
 - Er ist kein Preis und kein Zielwert, sondern eine Schutzgrenze.
 - Er gilt für jedes einzelne Gebot. Beim Gebot mit Gebotsspanne müssen sowohl der Wunschbetrag
   (Grün) als auch die Schmerzgrenze (Rot) mindestens den Mindestbeitrag erreichen.
-- Im Gebotsformular wird er auf den Wert je Anteil umgerechnet
-  (Mindestbeitrag ÷ Anteilsgröße), weil Gebote je Anteil abgegeben werden.
+- Das Gebot ist der Monatsbetrag des Mitglieds für einen Anteil der gewählten Anteilsgröße; der
+  Mindestbeitrag gilt dafür direkt, ohne Umrechnung.
 - Bei mehreren Anteilen multipliziert sich die Untergrenze mit der Anzahl der Anteile; geprüft
-  wird jedes eingegebene Gebot weiterhin je Anteil.
+  wird jedes eingegebene Gebot weiterhin je Anteil der gewählten Anteilsgröße.
 - Er darf den Richtwert der Anteilsgröße nicht übersteigen.
 
 ## Anteilsgröße (Äquivalent)
