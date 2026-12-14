@@ -49,7 +49,11 @@ class TestContractCreator(TapirIntegrationTest):
 
         with self.assertRaises(ValidationError):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, bid_ids=None, bid_level=None
+                bidding_round,
+                cache={},
+                bid_ids=None,
+                bid_level=None,
+                create_auto_renewed_contracts=False,
             )
 
     def _add_lower_bid(self, bidding_round, product, quantity=1):
@@ -67,7 +71,12 @@ class TestContractCreator(TapirIntegrationTest):
         self._add_lower_bid(bidding_round, product)
 
         result = ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=[bid.id], bid_level=None, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=[bid.id],
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         self.assertEqual([], result.errors)
@@ -101,7 +110,12 @@ class TestContractCreator(TapirIntegrationTest):
             bid_amount=Decimal("80.00"), standard_price=Decimal("50.00")
         )
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=None, bid_level=None, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
         bid.amount_1 = Decimal("95.00")
         bid.save(update_fields=["amount_1", "updated_at"])
@@ -124,7 +138,12 @@ class TestContractCreator(TapirIntegrationTest):
         self._add_lower_bid(bidding_round, product, quantity=2)
 
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=[bid.id], bid_level=None, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=[bid.id],
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         subscription = Subscription.objects.get(member=bid.member, product=product)
@@ -151,7 +170,12 @@ class TestContractCreator(TapirIntegrationTest):
         self._add_lower_bid(bidding_round, product, quantity=3)
 
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=[bid.id], bid_level=None, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=[bid.id],
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         existing.refresh_from_db()
@@ -193,7 +217,12 @@ class TestContractCreator(TapirIntegrationTest):
         )
 
         result = ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=None, bid_level=None, actor=member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=member,
         )
 
         self.assertEqual([], result.errors)
@@ -230,7 +259,12 @@ class TestContractCreator(TapirIntegrationTest):
         )
 
         result = ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=None, bid_level=None, actor=member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=member,
         )
 
         self.assertEqual(1, len(result.errors))
@@ -247,12 +281,22 @@ class TestContractCreator(TapirIntegrationTest):
             bid_amount=Decimal("80.00"), standard_price=Decimal("50.00")
         )
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=None, bid_level=None, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         with self.assertRaises(ValidationError):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, bid_ids=None, bid_level=None, actor=bid.member
+                bidding_round,
+                cache={},
+                bid_ids=None,
+                bid_level=None,
+                create_auto_renewed_contracts=False,
+                actor=bid.member,
             )
 
     def test_createContracts_whenAnotherRoundInPeriodHasContracts_raisesValidationError(
@@ -269,7 +313,12 @@ class TestContractCreator(TapirIntegrationTest):
 
         with self.assertRaises(ValidationError):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, bid_ids=None, bid_level=None, actor=bid.member
+                bidding_round,
+                cache={},
+                bid_ids=None,
+                bid_level=None,
+                create_auto_renewed_contracts=False,
+                actor=bid.member,
             )
 
     def test_createContracts_withSelectedBidIds_createsOnlyThose(self):
@@ -281,7 +330,12 @@ class TestContractCreator(TapirIntegrationTest):
         )
 
         result = ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=[bid.id], bid_level=None, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=[bid.id],
+            bid_level=None,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         self.assertEqual(1, len(result.subscriptions))
@@ -297,7 +351,12 @@ class TestContractCreator(TapirIntegrationTest):
         )
 
         result = ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=None, bid_level=2, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=2,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         self.assertEqual([], result.errors)
@@ -315,7 +374,12 @@ class TestContractCreator(TapirIntegrationTest):
         )
 
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, bid_ids=None, bid_level=1, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            bid_level=1,
+            create_auto_renewed_contracts=False,
+            actor=bid.member,
         )
 
         subscription = Subscription.objects.get(member=bid.member, product=product)
@@ -414,6 +478,58 @@ class TestContractCreator(TapirIntegrationTest):
                 member=non_bidder, start_date=period.start_date
             ).exists()
         )
+
+    def test_createContracts_withAutoRenewedAndCustomPrice_keepsTheCustomPrice(self):
+        bidding_round, bid, product, period = self._create_closed_round_with_bid(
+            bid_amount=Decimal("80.00"), standard_price=Decimal("50.00")
+        )
+        non_bidder = MemberFactory.create()
+        previous_period = GrowingPeriodFactory.create(
+            start_date=period.start_date - datetime.timedelta(days=365),
+            end_date=period.start_date - datetime.timedelta(days=1),
+        )
+        current_subscription = SubscriptionFactory.create(
+            member=non_bidder,
+            product=product,
+            period=previous_period,
+            quantity=1,
+            start_date=previous_period.start_date,
+            end_date=previous_period.end_date,
+        )
+        renewed_subscription = SubscriptionFactory.build(
+            member=non_bidder,
+            product=product,
+            period=period,
+            quantity=1,
+            start_date=period.start_date,
+            end_date=period.end_date,
+            mandate_ref=MandateReferenceFactory.create(member=non_bidder),
+            price_override=Decimal("120.00"),
+        )
+
+        with (
+            patch.object(
+                AutomaticSubscriptionRenewalService,
+                "get_subscriptions_that_will_be_renewed",
+                return_value={current_subscription},
+            ),
+            patch.object(
+                AutomaticSubscriptionRenewalService,
+                "build_renewed_subscription",
+                return_value=renewed_subscription,
+            ),
+        ):
+            ContractCreator.create_contracts_from_bids(
+                bidding_round,
+                cache={},
+                bid_ids=None,
+                bid_level=None,
+                create_auto_renewed_contracts=True,
+                actor=bid.member,
+            )
+
+        renewed_subscription.refresh_from_db()
+        self.assertEqual(Decimal("120.00"), renewed_subscription.price_override)
 
     def _create_closed_round_with_bid(self, bid_amount, standard_price, quantity=1):
         period = GrowingPeriodFactory.create(
