@@ -5,12 +5,17 @@ from tapir.deliveries.services.delivery_date_calculator import DeliveryDateCalcu
 from tapir.pickup_locations.services.pickup_location_delivery_charge_service import (
     PickupLocationDeliveryChargeService,
 )
+from tapir.wirgarten.models import GrowingPeriod, ProductType
 
 
 class BiddingRoundDeliveryChargeService:
     @classmethod
     def get_yearly_delivery_charge(
-        cls, pickup_location_id, product_type, growing_period, cache
+        cls,
+        pickup_location_id: str | None,
+        product_type: ProductType,
+        growing_period: GrowingPeriod,
+        cache: dict,
     ) -> Decimal:
         if not pickup_location_id or product_type is None or growing_period is None:
             return Decimal("0.00")

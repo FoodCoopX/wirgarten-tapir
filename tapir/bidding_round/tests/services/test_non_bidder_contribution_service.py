@@ -82,6 +82,8 @@ class TestNonBidderContributionService(TapirIntegrationTest):
             bidding_round=bidding_round,
             actor=bid.member,
             cache={},
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids={bid.member_id},
         )
 
         self.assertTrue(applied)
@@ -203,6 +205,8 @@ class TestNonBidderContributionService(TapirIntegrationTest):
             bidding_round=bidding_round,
             actor=bid.member,
             cache={},
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids={bid.member_id},
         )
 
         self.assertFalse(applied)
