@@ -38,7 +38,10 @@ class BiddingRoundFinancingService:
 
     @classmethod
     def get_default_position(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
-        if bidding_round.average_bid_locked_at is not None:
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_bid_range_position is not None
+        ):
             return BiddingRoundBidAmountService.clamp_position(
                 bidding_round.locked_bid_range_position
             )

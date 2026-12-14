@@ -197,7 +197,7 @@ class BiddingRoundService:
                     "Der Auf- oder Abschlag muss in 0,25-Euro-Schritten angegeben werden."
                 )
             )
-        position = BiddingRoundStatsService.clamp_position(position)
+        position = BiddingRoundStatsService.clamp_position(Decimal(str(position)))
         with transaction.atomic():
             locked = BiddingRound.objects.select_for_update().get(pk=bidding_round.pk)
             if locked.average_bid_locked_at is not None:

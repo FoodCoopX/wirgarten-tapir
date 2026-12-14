@@ -104,6 +104,25 @@ class BiddingRoundStatsService:
         )
 
     @classmethod
+    def build_locked_average_bid(
+        cls,
+        bidding_round: BiddingRound,
+        position: Decimal | None,
+        surcharge_percent: Decimal | None,
+        surcharge_on_bids: bool,
+        surcharge_on_average: bool,
+        cache: dict,
+    ) -> dict:
+        return BiddingRoundFinancingService.build_locked_average_bid(
+            bidding_round,
+            position,
+            surcharge_percent,
+            surcharge_on_bids,
+            surcharge_on_average,
+            cache,
+        )
+
+    @classmethod
     def build_non_bidder_rate_per_share(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:

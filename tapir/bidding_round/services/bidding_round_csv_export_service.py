@@ -41,7 +41,7 @@ class BiddingRoundCsvExportService:
                 cache=cache,
             )
             monthly_amount = BiddingRoundStatsService.get_bid_monthly_amount(
-                bid, position, bidding_round
+                bid, position
             )
             writer.writerow(
                 [
@@ -50,9 +50,7 @@ class BiddingRoundCsvExportService:
                     cls._sanitize_cell(bid.product.type.name),
                     cls._sanitize_cell(bid.product.name),
                     bid.quantity,
-                    BiddingRoundStatsService.get_effective_amount(
-                        bid, position, bidding_round
-                    ),
+                    BiddingRoundStatsService.get_effective_amount(bid, position),
                     monthly_amount,
                     monthly_amount * 12,
                     "ja" if bid.admin_confirmed else "nein",
