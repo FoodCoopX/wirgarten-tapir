@@ -139,6 +139,11 @@ Services: `web` (8000), `vite` (5173), `keycloak` (8080), `db` (5432), `redis` (
 
   This is a guideline, not a template: a step that takes only a few lines (e.g. a single `save()` under
   `transaction.atomic()`) stays in the view instead of getting its own service.
+- **Required parameters**: in new code, make a parameter required unless omitting it is meaningful. Do not add a
+  default just so a call site stays short: callers pass `None`, `False` or `[]` explicitly, so the decision is
+  visible where it is made. When in doubt, prefer a required parameter over an optional one; a default is right
+  when absence carries meaning (`actor: TapirUser | None = None` marks an automated task), for legacy callers
+  (`cache`, see below) or when the surrounding API already declares the input optional.
 - **`cache` parameter**: a plain `dict` passed through service functions as a per-request query cache. Create it at the
   origin (view `__init__`, first lines of a command) and pass it down. Request-scoped, so usually no invalidation; if
   needed see `tapir.utils.services.tapir_cache_manager.TapirCacheManager`. Optional only for legacy callers — **make it
