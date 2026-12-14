@@ -109,7 +109,6 @@ class ContractCreator:
         bidding_round: BiddingRound,
         cache: dict,
         bid_ids: list[str] | None,
-        create_auto_renewed_contracts: bool,
         actor: TapirUser | None = None,
         auto_renewed_member_ids: list[str] | None = None,
     ) -> ContractCreationResult:
@@ -377,7 +376,6 @@ class ContractCreator:
                 actor,
                 cache,
                 position,
-                bidding_round,
             )
         return new_subscriptions
 
@@ -409,7 +407,6 @@ class ContractCreator:
             cache,
             always_record=True,
         ):
-            renewed_subscription.price_override = previous_subscription.price_override
             renewed_subscription.price_mode = (
                 Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
             )
@@ -429,6 +426,10 @@ class ContractCreator:
                 bidding_round=bidding_round,
                 actor=actor,
                 cache=cache,
+                product_type_id=bidding_round.product_type_id,
+                bid_member_ids=set(
+                    bidding_round.bids.values_list("member_id", flat=True)
+                ),
             )
         return renewed_subscription
 
@@ -658,8 +659,7 @@ class ContractCreator:
             Decimal("0"),
         )
         bid_monthly_total = PriceRoundingService.round_up(
-            BiddingRoundStatsService.get_effective_amount(bid, position)
-            * bid.quantity,
+            BiddingRoundStatsService.get_effective_amount(bid, position) * bid.quantity,
             PriceRoundingService.get_step(bid.round),
         )
         contribution = bid_monthly_total - contract_monthly_total

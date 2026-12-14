@@ -119,7 +119,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
     def test_revertMember_restoresThePreState(self):
         bidding_round, bid, product, _period = self._closed_round_with_bid()
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
         subscription = Subscription.objects.get(member=bid.member, product=product)
 
@@ -159,7 +162,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             existing.notice_period_unit,
         )
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
 
         RoundMemberEffectService.revert_member(
@@ -226,7 +232,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
         bid.save()
 
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=member,
         )
         self.assertFalse(Subscription.objects.filter(pk=old_pk).exists())
         new_subscription = Subscription.objects.get(member=member, product=new_product)
@@ -249,7 +258,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             admin_confirmed=get_now(cache={}),
         )
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
         other_subscription = Subscription.objects.get(
             member=other_bid.member, product=product
@@ -276,7 +288,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
     def test_revertMember_calledTwice_isSkipped(self):
         bidding_round, bid, _product, _period = self._closed_round_with_bid()
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
         RoundMemberEffectService.revert_member(
             bidding_round, bid.member, actor=bid.member, cache={}
@@ -292,7 +307,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
     def test_revertMember_withDivergence_raisesWithoutWriting(self):
         bidding_round, bid, product, _period = self._closed_round_with_bid()
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
         subscription = Subscription.objects.get(member=bid.member, product=product)
         subscription.quantity = 5
@@ -314,7 +332,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
     def test_revertMember_withDivergenceAndForce_restoresThePreState(self):
         bidding_round, bid, product, _period = self._closed_round_with_bid()
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
         subscription = Subscription.objects.get(member=bid.member, product=product)
         subscription.quantity = 5
@@ -338,7 +359,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
     def test_revertMember_withForceWithoutReason_raisesValidationError(self):
         bidding_round, bid, _product, _period = self._closed_round_with_bid()
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
 
         with pytest.raises(ValidationError):
@@ -365,6 +389,7 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 cache={},
+                bid_ids=None,
                 actor=bid.member,
                 auto_renewed_member_ids=[],
             )
@@ -407,6 +432,7 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 cache={},
+                bid_ids=None,
                 actor=bid.member,
                 auto_renewed_member_ids=[],
             )
@@ -446,7 +472,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
             return_value={current},
         ):
             ContractCreator.create_contracts_from_bids(
-                bidding_round, cache={}, actor=bid.member
+                bidding_round,
+                cache={},
+                bid_ids=None,
+                actor=bid.member,
             )
             RoundMemberEffectService.revert_member(
                 bidding_round, non_bidder, actor=bid.member, cache={}
@@ -459,7 +488,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
     def test_crossRoundConflicts_withSecondRoundEffect_reportsConflict(self):
         round_a, bid_a, product, _period = self._closed_round_with_bid()
         ContractCreator.create_contracts_from_bids(
-            round_a, cache={}, actor=bid_a.member
+            round_a,
+            cache={},
+            bid_ids=None,
+            actor=bid_a.member,
         )
         subscription = Subscription.objects.get(member=bid_a.member, product=product)
         effect_a = BiddingRoundMemberEffect.objects.get(
@@ -509,7 +541,10 @@ class TestRoundMemberEffectRevert(TapirIntegrationTest):
         bidding_round, bid, _product, _period = self._closed_round_with_bid()
         self.assertEqual([], RoundMemberEffectService.mandate_ref_ids(bid.member))
         ContractCreator.create_contracts_from_bids(
-            bidding_round, cache={}, actor=bid.member
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            actor=bid.member,
         )
         self.assertEqual(1, len(RoundMemberEffectService.mandate_ref_ids(bid.member)))
 

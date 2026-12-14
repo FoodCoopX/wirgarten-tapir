@@ -238,6 +238,8 @@ class NonBidderContributionService:
             bidding_round=bidding_round,
             actor=actor,
             cache=cache,
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids=set(bidding_round.bids.values_list("member_id", flat=True)),
             contribution_start_date=contract_start_date,
         )
 

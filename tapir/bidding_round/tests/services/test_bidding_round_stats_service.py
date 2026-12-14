@@ -954,7 +954,6 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
     def test_buildExtraPositions_membershipFeeWaivedWithProducts_isNotApplicable(
         self,
     ):
-        ParameterDefinitions().import_definitions(bulk_create=True)
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )

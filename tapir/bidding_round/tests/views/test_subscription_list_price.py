@@ -46,7 +46,6 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
             bidding_round,
             cache={},
             bid_ids=[bid.id],
-            create_auto_renewed_contracts=False,
             actor=bid.member,
         )
 
