@@ -47,8 +47,7 @@ class ParameterDefinitionsJokers:
             datatype=TapirParameterDatatype.STRING,
             initial_value=JOKER_TERM_JOKER,
             description="Wie Joker für Mitglieder heißen: 'Joker einsetzen' oder 'Pause einlegen'. "
-            "Gilt im Mitgliederbereich (Kachel 'Abholung' und Joker-Verwaltung), auf der Brotauswahl-Seite, "
-            "in den Mail-Tokens 'Brote der Woche' und 'Brote der nächsten Woche' "
+            "Gilt im Mitgliederbereich (Kachel 'Abholung' und Joker-Verwaltung) "
             "und in der Berechnung neuer Joker-Gutschriften. "
             "Admin-Bereich, Exporte und Datenauskunft bleiben bei 'Joker', "
             "die Texte der Joker-Mails werden im Mail-Modul angepasst.",
