@@ -1,6 +1,6 @@
 import datetime
 
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from django.urls import reverse
 
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -23,6 +23,12 @@ class TestPickupLocationCfgView(TapirIntegrationTest):
         self.decommissioned = PickupLocationFactory.create(
             name="decommissioned", end_date=datetime.date(2000, 1, 30)
         )
+
+    def _context(self):
+        view = PickupLocationCfgView()
+        view.request = RequestFactory().get(reverse("wirgarten:pickup_locations"))
+        view.kwargs = {}
+        return view.get_context_data()
 
     def _filtered_names(self, **query):
         view = PickupLocationCfgView()
@@ -55,3 +61,11 @@ class TestPickupLocationCfgView(TapirIntegrationTest):
     ):
         PickupLocationFactory.create(name="other", street="Sonnenweg 2")
         self.assertEqual({"other"}, self._filtered_names(search="Sonnenweg"))
+
+    @override_settings(ENABLE_JASMIN=True)
+    def test_getContextData_pickingModuleEnabled_pickingHintsEnabled(self):
+        self.assertTrue(self._context()["picking_enabled"])
+
+    @override_settings(ENABLE_JASMIN=False)
+    def test_getContextData_pickingModuleDisabled_pickingHintsDisabled(self):
+        self.assertFalse(self._context()["picking_enabled"])
