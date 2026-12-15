@@ -1106,7 +1106,6 @@ class TapirCache:
                     year=year, delivery_week=delivery_week, bread__is_active=True
                 )
                 .select_related("bread")
-                .prefetch_related("bread__contents__ingredient")
                 .order_by("bread__name")
             ):
                 breads_by_delivery_day.setdefault(entry.delivery_day, []).append(

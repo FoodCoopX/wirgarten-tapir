@@ -80,11 +80,13 @@ const TriggerInput: React.FC<TriggerInputProps> = ({
 
     if (!selectedTriggerDefinition) return;
 
-    const knownTriggerFields = selectedTriggerDefinition.fieldDefinitions.map(
-      (fieldDefinition) => fieldDefinition.fieldName,
+    const knownTriggerFields = new Set(
+      selectedTriggerDefinition.fieldDefinitions.map(
+        (fieldDefinition) => fieldDefinition.fieldName,
+      ),
     );
     for (const key in newTriggerData.triggerFieldValues) {
-      if (!knownTriggerFields.includes(key)) {
+      if (!knownTriggerFields.has(key)) {
         delete newTriggerData.triggerFieldValues[key];
       }
     }
@@ -124,19 +126,18 @@ const TriggerInput: React.FC<TriggerInputProps> = ({
         )}
       </Form.Group>
       <br />
-      {selectedTriggerDefinition &&
-        selectedTriggerDefinition.fieldDefinitions.map((fieldDefinition) => (
-          <TapirMailFormGroup
-            key={fieldDefinition.fieldName}
-            label={fieldDefinition.label}
-            type={fieldDefinition.type}
-            value={triggerData.triggerFieldValues[fieldDefinition.fieldName]}
-            additionalData={fieldDefinition.additionalData}
-            onChange={(value) => {
-              handleTriggerDataChange(fieldDefinition.fieldName, value);
-            }}
-          />
-        ))}
+      {selectedTriggerDefinition?.fieldDefinitions.map((fieldDefinition) => (
+        <TapirMailFormGroup
+          key={fieldDefinition.fieldName}
+          label={fieldDefinition.label}
+          type={fieldDefinition.type}
+          value={triggerData.triggerFieldValues[fieldDefinition.fieldName]}
+          additionalData={fieldDefinition.additionalData}
+          onChange={(value) => {
+            handleTriggerDataChange(fieldDefinition.fieldName, value);
+          }}
+        />
+      ))}
     </div>
   );
 };

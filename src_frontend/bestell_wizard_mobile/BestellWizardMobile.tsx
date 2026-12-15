@@ -551,7 +551,6 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
         settings,
         shoppingCart,
         productTypesInWaitingList,
-        becomeMemberNow,
         waitingListEntryDetails,
       )
     ) {

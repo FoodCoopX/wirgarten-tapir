@@ -83,6 +83,10 @@ Routing: [tapir/urls.py](tapir/urls.py) includes per-app `urls.py`; apps mix DRF
     - `primary`: does something permanent (save, send a mail).
     - `danger` / `outline-danger`: only for deletions, instead of `primary` / `outline-primary` with the same
       rules (`outline-danger` opens the delete confirmation, `danger` deletes).
+    - Exception, toolbars of list pages with several groups of buttons (e.g. member and contract list): create and
+      export buttons are `outline-success`, so that group stands out from look-up (`outline-secondary`), change
+      (`outline-primary`) and deletion (`outline-danger`) buttons. Each group is a react-bootstrap `ButtonGroup`; the
+      toolbar is a right-aligned `d-flex flex-wrap justify-content-end gap-3` so whole groups wrap on narrow screens.
 
 ## Commands
 

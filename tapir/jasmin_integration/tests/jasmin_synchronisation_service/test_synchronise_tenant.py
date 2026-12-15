@@ -77,7 +77,8 @@ class TestSynchroniseTenant(TapirIntegrationTest):
         for key, value in {
             ParameterKeys.SITE_NAME: "WirGarten Lüneburg eG",
             ParameterKeys.SITE_STREET: "Vögelser Str. 25",
-            ParameterKeys.SITE_CITY: "21339 Lüneburg",
+            ParameterKeys.SITE_POSTCODE: "21339",
+            ParameterKeys.SITE_CITY: "Lüneburg",
             ParameterKeys.SITE_EMAIL: "kontakt@example.com",
             ParameterKeys.SITE_ADMIN_TELEPHONE: "+49 4131 123456",
             ParameterKeys.SITE_WEBSITE_LINK: "https://lueneburg.example.com",

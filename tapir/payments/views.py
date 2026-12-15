@@ -40,6 +40,7 @@ from tapir.payments.models import (
 from tapir.payments.serializers import (
     MemberPaymentRhythmDataSerializer,
     FuturePaymentsResponseSerializer,
+    PastPaymentsResponseSerializer,
     ExtendedMemberCreditSerializer,
     MemberCreditCreateSerializer,
     CabLoggedInUserChangeTargetsPaymentRhythmResponseSerializer,
@@ -56,6 +57,9 @@ from tapir.payments.serializers import (
 )
 from tapir.payments.services.payment_export_exclusion_period_service import (
     PaymentExportExclusionPeriodService,
+)
+from tapir.payments.services.payments_help_text_settings_builder import (
+    PaymentsHelpTextSettingsBuilder,
 )
 from tapir.payments.services.payment_export_exclusion_period_validator import (
     PaymentExportExclusionPeriodValidator,
@@ -164,6 +168,10 @@ class GetFutureMemberPaymentsApiView(APIView):
                     "credits": member_credits,
                     "trial_period_enabled": get_parameter_value(
                         key=ParameterKeys.TRIAL_PERIOD_ENABLED, cache=self.cache
+                    ),
+                    "help_text_settings": PaymentsHelpTextSettingsBuilder.build_settings(
+                        member=get_object_or_404(Member, id=member_id),
+                        cache=self.cache,
                     ),
                 },
                 context={"cache": self.cache},
@@ -406,7 +414,7 @@ class GetPastMemberPaymentsApiView(APIView):
         self.cache = {}
 
     @extend_schema(
-        responses={200: FuturePaymentsResponseSerializer},
+        responses={200: PastPaymentsResponseSerializer},
         parameters=[OpenApiParameter(name="member_id", type=str)],
     )
     def get(self, request):
@@ -431,7 +439,7 @@ class GetPastMemberPaymentsApiView(APIView):
         ).order_by("-due_date")
 
         return Response(
-            FuturePaymentsResponseSerializer(
+            PastPaymentsResponseSerializer(
                 {
                     "payments": sorted(
                         extended_payments,

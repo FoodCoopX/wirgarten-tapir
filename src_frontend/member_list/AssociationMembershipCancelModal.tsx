@@ -22,13 +22,13 @@ interface AssociationMembershipCancelModalProps {
   memberId: string;
   show: boolean;
   onHide: () => void;
-  reloadData: () => void;
+  onChanged: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
 }
 
 const AssociationMembershipCancelModal: React.FC<
   AssociationMembershipCancelModalProps
-> = ({ memberId, show, onHide, reloadData, setToastDatas }) => {
+> = ({ memberId, show, onHide, onChanged, setToastDatas }) => {
   const associationApi = useApi(AssociationsApi);
   const coopApi = useApi(CoopApi);
   const [loading, setLoading] = useState(true);
@@ -97,7 +97,8 @@ const AssociationMembershipCancelModal: React.FC<
       })
       .then((response) => {
         if (response.orderConfirmed) {
-          location.reload();
+          onHide();
+          onChanged();
         } else {
           alert(response.error);
         }

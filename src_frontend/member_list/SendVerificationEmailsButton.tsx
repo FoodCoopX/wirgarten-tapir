@@ -6,14 +6,27 @@ import {
   UnverifiedMembersResponse,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
-import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
 type Step = "list" | "confirm" | "sent";
 
-const SendVerificationEmailsButton: React.FC = () => {
+interface SendVerificationEmailsButtonProps {
+  setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+}
+
+function formatDuration(seconds: number) {
+  if (seconds < 60) {
+    return "weniger als eine Minute";
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? "ca. eine Minute" : `ca. ${minutes} Minuten`;
+}
+
+const SendVerificationEmailsButton: React.FC<
+  SendVerificationEmailsButtonProps
+> = ({ setToastDatas }) => {
   const accountsApi = useApi(AccountsApi);
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -22,7 +35,6 @@ const SendVerificationEmailsButton: React.FC = () => {
     useState<UnverifiedMembersResponse>();
   const [sendResult, setSendResult] =
     useState<SendVerificationEmailsResponse>();
-  const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   const members = unverifiedMembers?.members ?? [];
   const sendingInProgress = unverifiedMembers?.sendingInProgress ?? false;
@@ -62,14 +74,6 @@ const SendVerificationEmailsButton: React.FC = () => {
         ),
       )
       .finally(() => setLoading(false));
-  }
-
-  function formatDuration(seconds: number) {
-    if (seconds < 60) {
-      return "weniger als eine Minute";
-    }
-    const minutes = Math.ceil(seconds / 60);
-    return minutes === 1 ? "ca. eine Minute" : `ca. ${minutes} Minuten`;
   }
 
   function buildListMessage() {
@@ -273,10 +277,6 @@ const SendVerificationEmailsButton: React.FC = () => {
           {footer}
         </Modal.Footer>
       </Modal>
-      <TapirToastContainer
-        toastDatas={toastDatas}
-        setToastDatas={setToastDatas}
-      />
     </>
   );
 };

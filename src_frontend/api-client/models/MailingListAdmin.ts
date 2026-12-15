@@ -26,10 +26,10 @@ export interface MailingListAdmin {
   name: string;
   /**
    *
-   * @type {number}
+   * @type {string}
    * @memberof MailingListAdmin
    */
-  nbRecipients: number;
+  displayName: string;
   /**
    *
    * @type {boolean}
@@ -53,6 +53,12 @@ export interface MailingListAdmin {
    * @type {number}
    * @memberof MailingListAdmin
    */
+  nbRecipients: number;
+  /**
+   *
+   * @type {number}
+   * @memberof MailingListAdmin
+   */
   nbHeldMessages: number;
 }
 
@@ -63,12 +69,14 @@ export function instanceOfMailingListAdmin(
   value: object,
 ): value is MailingListAdmin {
   if (!("name" in value) || value["name"] === undefined) return false;
-  if (!("nbRecipients" in value) || value["nbRecipients"] === undefined)
+  if (!("displayName" in value) || value["displayName"] === undefined)
     return false;
   if (!("advertised" in value) || value["advertised"] === undefined)
     return false;
   if (!("moderated" in value) || value["moderated"] === undefined) return false;
   if (!("description" in value) || value["description"] === undefined)
+    return false;
+  if (!("nbRecipients" in value) || value["nbRecipients"] === undefined)
     return false;
   if (!("nbHeldMessages" in value) || value["nbHeldMessages"] === undefined)
     return false;
@@ -88,10 +96,11 @@ export function MailingListAdminFromJSONTyped(
   }
   return {
     name: json["name"],
-    nbRecipients: json["nb_recipients"],
+    displayName: json["display_name"],
     advertised: json["advertised"],
     moderated: json["moderated"],
     description: json["description"],
+    nbRecipients: json["nb_recipients"],
     nbHeldMessages: json["nb_held_messages"],
   };
 }
@@ -110,10 +119,11 @@ export function MailingListAdminToJSONTyped(
 
   return {
     name: value["name"],
-    nb_recipients: value["nbRecipients"],
+    display_name: value["displayName"],
     advertised: value["advertised"],
     moderated: value["moderated"],
     description: value["description"],
+    nb_recipients: value["nbRecipients"],
     nb_held_messages: value["nbHeldMessages"],
   };
 }

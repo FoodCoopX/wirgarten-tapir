@@ -164,6 +164,34 @@ class TestExpandPatternContracts(TapirIntegrationTest):
 
         self.assertEqual("Halbjährlich", result)
 
+    def test_expandPatternContracts_paymentPeriodWithinOneYear_yearShownOnlyAtEnd(
+        self,
+    ):
+        self.payment.subscription_payment_range_start = datetime.date(
+            year=2027, month=1, day=11
+        )
+        self.payment.subscription_payment_range_end = datetime.date(
+            year=2027, month=1, day=31
+        )
+
+        result = self._expand_token(IntendedUseTokens.PAYMENT_PERIOD)
+
+        self.assertEqual("11.01.-31.01.2027", result)
+
+    def test_expandPatternContracts_paymentPeriodOverYearChange_yearShownOnBothDates(
+        self,
+    ):
+        self.payment.subscription_payment_range_start = datetime.date(
+            year=2026, month=11, day=1
+        )
+        self.payment.subscription_payment_range_end = datetime.date(
+            year=2027, month=1, day=31
+        )
+
+        result = self._expand_token(IntendedUseTokens.PAYMENT_PERIOD)
+
+        self.assertEqual("01.11.2026-31.01.2027", result)
+
     def test_expandPatternContracts_patternIsMultiline_patternIsStripedAndLinesArePreserved(
         self,
     ):

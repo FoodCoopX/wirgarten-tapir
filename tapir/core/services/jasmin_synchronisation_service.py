@@ -544,14 +544,13 @@ class JasminSynchronisationService:
 
     @classmethod
     def synchronise_tenant(cls, api: JasminApiClient, cache: dict):
-        zip_code, city = cls.split_zip_code_and_city(
-            get_parameter_value(key=ParameterKeys.SITE_CITY, cache=cache)
-        )
         tapir_data = {
             "name": get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache),
             "address": get_parameter_value(key=ParameterKeys.SITE_STREET, cache=cache),
-            "zip_code": zip_code,
-            "city": city,
+            "zip_code": get_parameter_value(
+                key=ParameterKeys.SITE_POSTCODE, cache=cache
+            ),
+            "city": get_parameter_value(key=ParameterKeys.SITE_CITY, cache=cache),
             "email": get_parameter_value(key=ParameterKeys.SITE_EMAIL, cache=cache),
             "phone_number": get_parameter_value(
                 key=ParameterKeys.SITE_ADMIN_TELEPHONE, cache=cache
@@ -569,13 +568,6 @@ class JasminSynchronisationService:
         }
         if changed_fields:
             api.update(TenantViewSet, tenant.pk, changed_fields)
-
-    @staticmethod
-    def split_zip_code_and_city(zip_code_and_city: str) -> tuple[str, str]:
-        match = re.fullmatch(r"(\d+)\s+(.+)", zip_code_and_city.strip())
-        if match is None:
-            return "", zip_code_and_city.strip()
-        return match.group(1), match.group(2)
 
     @classmethod
     def synchronize_deliveries(cls, api: JasminApiClient, cache: dict) -> list[str]:

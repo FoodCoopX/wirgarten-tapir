@@ -234,7 +234,6 @@ div.option.selected {
 .custom-sidebar {
   --sidebar-top-padding: 4.5em;
   width: 4em;
-  transition: width 0.3s ease;
   position: absolute;
   white-space: nowrap;
   z-index: 990;
@@ -248,6 +247,12 @@ div.option.selected {
 
 .sidebar-group {
   margin-top: 1em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .custom-sidebar {
+    transition: width 0.3s ease;
+  }
 }
 
 .custom-sidebar:hover {

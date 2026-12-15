@@ -11,6 +11,17 @@ interface ProductBaseProps {
   enableDeliveryCharge: boolean;
 }
 
+function requireSelectedLocation(): string | null {
+  const pickupLocationId = getParameterFromUrl(
+    URL_PARAMETER_PICKUP_LOCATION_ID,
+  );
+  if (!pickupLocationId) {
+    alert("Du musst erst den Abholort, den du editieren möchtest, auswählen.");
+    return null;
+  }
+  return pickupLocationId;
+}
+
 const PickupLocationCapacityBase: React.FC<ProductBaseProps> = ({
   enableDeliveryCharge,
 }) => {
@@ -20,19 +31,6 @@ const PickupLocationCapacityBase: React.FC<ProductBaseProps> = ({
     null,
   );
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
-
-  function requireSelectedLocation(): string | null {
-    const pickupLocationId = getParameterFromUrl(
-      URL_PARAMETER_PICKUP_LOCATION_ID,
-    );
-    if (!pickupLocationId) {
-      alert(
-        "Du musst erst den Abholort, den du editieren möchtest, auswählen.",
-      );
-      return null;
-    }
-    return pickupLocationId;
-  }
 
   function onCapacityClick() {
     const pickupLocationId = requireSelectedLocation();

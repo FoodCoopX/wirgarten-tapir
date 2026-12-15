@@ -22,6 +22,12 @@ Erste Abholung am: {{BestellWizard: Mitgliedschaft + Ernteanteile.Erste Abholung
 Gesamtbetrag monatlich: {{BestellWizard: Mitgliedschaft + Ernteanteile.Gesamtbetrag monatlich}} € <br />
 Abbuchungsrhythmus: {{BestellWizard: Mitgliedschaft + Ernteanteile.Abbuchungsrhythmus}} <br />
 
+<br />SEPA-Lastschrift Vorankündigung: <br />
+Nächster Einzug am: {{Empfänger (extra).Nächster Einzug - Datum}} <br />
+Wiederkehrender Betrag: {{Empfänger (extra).Wiederkehrender Betrag}} € <br />
+Einmaliger Betrag: {{Empfänger (extra).Einmaliger Betrag}} € <br />
+Mandatsreferenz: {{Empfänger (extra).Mandatsreferenz}} <br /><br />
+
 Wir prüfen nun die Bestellung und melden uns bei dir, sobald dies geschehen ist. <br /><br />
 
 Wir freuen uns sehr über dein Interesse. <br /><br />

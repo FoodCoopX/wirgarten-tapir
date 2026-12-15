@@ -32,6 +32,7 @@ from tapir.core.serializers import (
     MailingListUnsubscribeRecipientRequestSerializer,
     MailingListSubscribeInternalRecipientRequestSerializer,
     MemberMailingListDataResponseSerializer,
+    MailingListSummarySerializer,
 )
 from tapir.core.services.mailman.held_message_serializer_data_builder import (
     HeldMessageSerializerDataBuilder,
@@ -54,6 +55,9 @@ from tapir.core.services.mailman.mailing_list_settings_updater import (
 )
 from tapir.core.services.mailman.mailing_list_template_serializer_data_builder import (
     MailingListTemplateSerializerDataBuilder,
+)
+from tapir.core.services.mailman.mailing_list_subscription_checker import (
+    MailingListSubscriptionChecker,
 )
 from tapir.core.services.mailman.mailing_lists_enabled_checker import (
     MailingListsEnabledChecker,
@@ -152,6 +156,7 @@ class MailingListCreateView(APIView):
         MailingListSettingsUpdater.update_settings(
             mailing_list=created_list,
             advertised=create_serializer.validated_data["advertised"],
+            display_name=create_serializer.validated_data["display_name"],
             description=create_serializer.validated_data["description"],
             moderated=create_serializer.validated_data["moderated"],
         )
@@ -185,6 +190,7 @@ class MailingListEditView(APIView):
         MailingListSettingsUpdater.update_settings(
             mailing_list=mailing_list,
             advertised=serializer.validated_data["advertised"],
+            display_name=serializer.validated_data["display_name"],
             description=serializer.validated_data["description"],
             moderated=serializer.validated_data["moderated"],
         )
@@ -346,7 +352,7 @@ class MailingListRecipientListView(APIView):
         )
         recipients = [
             {
-                "address": str(recipient.address),
+                "address": recipient.email,
                 "user_confirmed": True,
             }
             for recipient in mailing_list.members
@@ -475,7 +481,9 @@ class MailingListUnsubscribeRecipientView(APIView):
             list_name=serializer.validated_data["list_name"], cache=cache
         )
         address = serializer.validated_data["address"]
-        if address in {str(member.address) for member in mailing_list.members}:
+        if MailingListSubscriptionChecker.is_member_subscribed_to_list(
+            email=address, mailing_list=mailing_list
+        ):
             mailing_list.unsubscribe(
                 email=serializer.validated_data["address"], pre_confirmed=True
             )
@@ -574,6 +582,27 @@ class MemberMailingListDataView(APIView):
         return Response(
             MemberMailingListDataResponseSerializer(
                 MailingListSelfService.build_list_data(
+                    email=member.email, include_advertised_lists=True, cache={}
+                )
+            ).data
+        )
+
+
+class MemberMailingListSummaryView(APIView):
+    @extend_schema(
+        parameters=[OpenApiParameter(name="member_id", type=str, required=True)],
+        responses={200: MailingListSummarySerializer()},
+    )
+    def get(self, request):
+        MailingListsEnabledChecker.check_mailing_lists_enabled()
+
+        member_id = request.query_params.get("member_id")
+        check_permission_or_self(pk=member_id, request=request)
+        member = get_object_or_404(Member, id=member_id)
+
+        return Response(
+            MailingListSummarySerializer(
+                MailingListSelfService.build_summary(
                     email=member.email, include_advertised_lists=True, cache={}
                 )
             ).data

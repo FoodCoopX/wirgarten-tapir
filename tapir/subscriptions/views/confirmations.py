@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -141,14 +142,28 @@ class MemberDataToConfirmApiView(APIView):
 
         classified_changes = ClassifiedSubscriptionChanges()
         for change in changes_by_product_type.values():
-            if len(change.subscription_cancellations) == 0:
-                classified_changes.creations.extend(change.subscription_creations)
-            elif len(change.subscription_creations) == 0:
-                classified_changes.cancellations.extend(
-                    change.subscription_cancellations
-                )
-            else:
-                classified_changes.changes.append(change)
+            creation_start_dates = {
+                creation.start_date for creation in change.subscription_creations
+            }
+            cancellation_end_dates = {
+                cancellation.end_date
+                for cancellation in change.subscription_cancellations
+            }
+            linked_change = ProductTypeSubscriptionChange(
+                product_type=change.product_type
+            )
+            for creation in change.subscription_creations:
+                if creation.start_date - timedelta(days=1) in cancellation_end_dates:
+                    linked_change.subscription_creations.append(creation)
+                else:
+                    classified_changes.creations.append(creation)
+            for cancellation in change.subscription_cancellations:
+                if cancellation.end_date + timedelta(days=1) in creation_start_dates:
+                    linked_change.subscription_cancellations.append(cancellation)
+                else:
+                    classified_changes.cancellations.append(cancellation)
+            if len(linked_change.subscription_creations) > 0:
+                classified_changes.changes.append(linked_change)
         return classified_changes
 
     @staticmethod

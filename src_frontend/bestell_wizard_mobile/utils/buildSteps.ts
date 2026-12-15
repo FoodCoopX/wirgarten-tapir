@@ -59,7 +59,6 @@ export function buildSteps(
       waitingListEntryDetails,
       shoppingCart,
       productTypesInWaitingList,
-      becomeMemberNow,
     )
   ) {
     newSteps.push("7_solidarity_contribution");
@@ -126,7 +125,6 @@ export function buildSteps(
       waitingListEntryDetails,
       shoppingCart,
       productTypesInWaitingList,
-      becomeMemberNow,
     )
   ) {
     newSteps.push("7_solidarity_contribution");
@@ -223,7 +221,6 @@ function shouldShowStepSolidarityContribution(
   waitingListEntryDetails: PublicWaitingListEntryDetails | undefined,
   shoppingCart: ShoppingCart,
   productTypesInWaitingList: Set<PublicProductType>,
-  becomeMemberNow: boolean | null,
 ) {
   if (waitingListEntryDetails !== undefined) {
     return waitingListEntryDetails.shouldShowSolidarityStep;
@@ -233,7 +230,6 @@ function shouldShowStepSolidarityContribution(
     settings,
     shoppingCart,
     productTypesInWaitingList,
-    becomeMemberNow,
     waitingListEntryDetails,
   );
 }
@@ -243,7 +239,6 @@ function shouldShowStepSolidarityContributionBeforeStepPickupLocation(
   waitingListEntryDetails: PublicWaitingListEntryDetails | undefined,
   shoppingCart: ShoppingCart,
   productTypesInWaitingList: Set<PublicProductType>,
-  becomeMemberNow: boolean | null,
 ) {
   if (
     !shouldShowStepSolidarityContribution(
@@ -251,7 +246,6 @@ function shouldShowStepSolidarityContributionBeforeStepPickupLocation(
       waitingListEntryDetails,
       shoppingCart,
       productTypesInWaitingList,
-      becomeMemberNow,
     )
   ) {
     return false;
@@ -269,7 +263,6 @@ function shouldShowStepSolidarityContributionBeforeStepPersonalData(
   waitingListEntryDetails: PublicWaitingListEntryDetails | undefined,
   shoppingCart: ShoppingCart,
   productTypesInWaitingList: Set<PublicProductType>,
-  becomeMemberNow: boolean | null,
 ) {
   if (
     !shouldShowStepSolidarityContribution(
@@ -277,7 +270,6 @@ function shouldShowStepSolidarityContributionBeforeStepPersonalData(
       waitingListEntryDetails,
       shoppingCart,
       productTypesInWaitingList,
-      becomeMemberNow,
     )
   ) {
     return false;
@@ -290,7 +282,6 @@ function shouldShowStepSolidarityContributionBeforeStepPersonalData(
       waitingListEntryDetails,
       shoppingCart,
       productTypesInWaitingList,
-      becomeMemberNow,
     )
   );
 }

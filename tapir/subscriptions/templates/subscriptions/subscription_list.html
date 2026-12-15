@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% load django_vite %}
+{% block head %}
+    {% vite_asset 'subscription_list/subscription_list_entry.tsx' %}
+{% endblock head %}
+{% block title %}
+    Verträge - {{ block.super }}
+{% endblock %}
+{% block content %}
+    {% csrf_token %}
+    <span id="subscription_list"></span>
+{% endblock content %}

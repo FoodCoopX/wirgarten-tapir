@@ -8,7 +8,7 @@ interface TapirButtonProps {
   icon?: React.ComponentType<{ style?: React.CSSProperties }>;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
-  size?: "sm" | "lg" | undefined;
+  size?: "sm" | "lg";
   style?: React.CSSProperties;
   notification?: number;
 }

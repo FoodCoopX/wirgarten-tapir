@@ -84,7 +84,10 @@ const MailingListTable: React.FC<MailingListsTableProps> = ({
         <tbody>
           {mailingLists.map((mailingList) => (
             <tr key={mailingList.name}>
-              <td>{mailingList.name}</td>
+              <td>
+                <div className={"fw-bold"}>{mailingList.displayName}</div>
+                <div className={"text-muted small"}>{mailingList.name}</div>
+              </td>
               <td>
                 <div className={"text-wrap"} style={{ maxWidth: "50dvw" }}>
                   {mailingList.description}

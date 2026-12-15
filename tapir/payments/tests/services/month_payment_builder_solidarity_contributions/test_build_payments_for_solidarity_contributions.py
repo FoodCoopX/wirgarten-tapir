@@ -3,6 +3,7 @@ from decimal import Decimal
 from unittest.mock import patch, Mock, call
 
 from django.urls import reverse
+from django.utils import timezone
 
 from tapir.configuration.models import TapirParameter
 from tapir.payments.models import MemberPaymentRhythm, MemberCredit
@@ -440,6 +441,9 @@ class TestBuildPaymentsForSolidarityContributions(TapirIntegrationTest):
         )
         credit = MemberCredit.objects.get()
         self.assertEqual(Decimal("30.00"), credit.amount)
+        # Only a settled credit is offset; the admin marks it as beglichen before the next run.
+        credit.settled_on = timezone.now()
+        credit.save()
 
         result = MonthPaymentBuilderSolidarityContributions.build_payments_for_solidarity_contributions(
             current_month=datetime.date(year=2020, month=7, day=1),
@@ -504,6 +508,9 @@ class TestBuildPaymentsForSolidarityContributions(TapirIntegrationTest):
         )
         credit = MemberCredit.objects.get()
         self.assertEqual(Decimal("60.00"), credit.amount)
+        # Only a settled credit is offset; the admin marks it as beglichen before the next run.
+        credit.settled_on = timezone.now()
+        credit.save()
 
         result = MonthPaymentBuilderSolidarityContributions.build_payments_for_solidarity_contributions(
             current_month=datetime.date(year=2020, month=7, day=1),

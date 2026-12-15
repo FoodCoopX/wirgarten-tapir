@@ -48,6 +48,12 @@ export interface BreadDetail {
    */
   description?: string;
   /**
+   * Free-text ingredient list, shown in the bread mail tokens
+   * @type {string}
+   * @memberof BreadDetail
+   */
+  ingredientsText?: string;
+  /**
    * Weight in grams
    * @type {number}
    * @memberof BreadDetail
@@ -136,6 +142,8 @@ export function BreadDetailFromJSONTyped(
     name: json["name"],
     picture: json["picture"] == null ? undefined : json["picture"],
     description: json["description"] == null ? undefined : json["description"],
+    ingredientsText:
+      json["ingredients_text"] == null ? undefined : json["ingredients_text"],
     weight: json["weight"],
     labels: (json["labels"] as Array<any>).map(BreadLabelFromJSON),
     labelNames: json["label_names"],
@@ -172,6 +180,7 @@ export function BreadDetailToJSONTyped(
     name: value["name"],
     picture: value["picture"],
     description: value["description"],
+    ingredients_text: value["ingredientsText"],
     weight: value["weight"],
     is_active: value["isActive"],
   };

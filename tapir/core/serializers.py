@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from tapir.core.filters.member_list_filter import ContractStatusFilterState
 from tapir.mail.models import MailCategory
 from tapir.wirgarten.serializers import MemberExtraEmailSerializer
 
@@ -40,21 +41,23 @@ class MemberExtraEmailSendManagementLinkRequest(serializers.Serializer):
 
 class MailingListSerializer(serializers.Serializer):
     name = serializers.CharField()
-    nb_recipients = serializers.IntegerField()
+    display_name = serializers.CharField()
     advertised = serializers.BooleanField()
     moderated = serializers.BooleanField()
     description = serializers.CharField()
 
 
 class MailingListAdminSerializer(MailingListSerializer):
+    nb_recipients = serializers.IntegerField()
     nb_held_messages = serializers.IntegerField()
 
 
 class MailingListCreateSerializer(serializers.Serializer):
     name = serializers.CharField()
+    display_name = serializers.CharField(allow_blank=True)
     advertised = serializers.BooleanField()
     moderated = serializers.BooleanField()
-    description = serializers.CharField()
+    description = serializers.CharField(allow_blank=True)
 
 
 class MailingListRecipientExtraEmailMemberSerializer(serializers.Serializer):
@@ -110,6 +113,19 @@ class MemberMailingListDataResponseSerializer(serializers.Serializer):
     waiting_for_confirmation_lists = serializers.ListField(
         child=serializers.CharField()
     )
+
+
+class MailingListSummaryEntrySerializer(serializers.Serializer):
+    name = serializers.CharField()
+    display_name = serializers.CharField()
+    advertised = serializers.BooleanField()
+
+
+class MailingListSummarySerializer(serializers.Serializer):
+    belongs_to_former_member = serializers.BooleanField()
+    nb_available_lists = serializers.IntegerField()
+    subscribed_lists = MailingListSummaryEntrySerializer(many=True)
+    invitations = MailingListSummaryEntrySerializer(many=True)
 
 
 class MemberDataFieldSerializer(serializers.Serializer):
@@ -182,7 +198,7 @@ class SubscriptionManagementDataSerializer(serializers.Serializer):
     address = serializers.CharField()
     extra = SubscriptionManagementExtraPartSerializer(allow_null=True)
     external = SubscriptionManagementExternalPartSerializer(allow_null=True)
-    mailing_lists = MemberMailingListDataResponseSerializer(allow_null=True)
+    mailing_lists = MailingListSummarySerializer(allow_null=True)
 
 
 class SubscriptionManagementCategoriesRequest(serializers.Serializer):
@@ -212,3 +228,49 @@ class MailingListTemplateUpdateRequestSerializer(serializers.Serializer):
     template_name = serializers.CharField()
     list_name = serializers.CharField(required=False, allow_null=True)
     text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+
+
+class SelectOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+
+
+class MemberListRowSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    member_number = serializers.CharField(allow_null=True)
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    email = serializers.CharField()
+    email_verified = serializers.BooleanField()
+    phone_number = serializers.CharField(allow_null=True)
+    coop_shares_total_value = serializers.FloatField(allow_null=True)
+    deposit_agreed = serializers.FloatField(allow_null=True)
+    deposit_exported = serializers.FloatField(allow_null=True)
+    deposit_agreement_requested = serializers.BooleanField(allow_null=True)
+    monthly_payment = serializers.FloatField()
+    current_contribution = serializers.FloatField(allow_null=True)
+    future_contribution_amount = serializers.FloatField(allow_null=True)
+    future_contribution_start_date = serializers.DateField(allow_null=True)
+    pickup_location_name = serializers.CharField(allow_null=True)
+    has_pickup_location_without_subscription = serializers.BooleanField()
+    entry_date = serializers.DateField(allow_null=True)
+    exit_date = serializers.DateField(allow_null=True)
+
+
+class MemberListPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    results = MemberListRowSerializer(many=True)
+
+
+class MemberListConfigSerializer(serializers.Serializer):
+    is_cooperative = serializers.BooleanField()
+    is_association = serializers.BooleanField()
+    show_deposits = serializers.BooleanField()
+    delivery_charge_enabled = serializers.BooleanField()
+    pickup_locations = SelectOptionSerializer(many=True)
+    membership_types = SelectOptionSerializer(many=True)
+    deposit_statuses = SelectOptionSerializer(many=True)
+    contract_status_filter_state = serializers.ChoiceField(
+        choices=ContractStatusFilterState.choices
+    )
+    contract_statuses = SelectOptionSerializer(many=True)

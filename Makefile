@@ -103,6 +103,9 @@ schema: ## Regenerate schema.yml and the TypeScript API client
 	$(IN_WEB) ./scripts/generate_api_schema.sh
 	$(IN_VITE) ./scripts/generate_api_clients.sh
 
+data-model: ## Regenerate the data model pages in docs/dev/data_model
+	$(IN_WEB) poetry run python manage.py mermaid_model_diagrams
+
 ## --- Release --------------------------------------------------------------
 
 publish-docker-image:

@@ -19,6 +19,11 @@ import {
 } from "./ExtendedPayment";
 import type { MemberCredit } from "./MemberCredit";
 import { MemberCreditFromJSON, MemberCreditToJSON } from "./MemberCredit";
+import type { PaymentsHelpTextSettings } from "./PaymentsHelpTextSettings";
+import {
+  PaymentsHelpTextSettingsFromJSON,
+  PaymentsHelpTextSettingsToJSON,
+} from "./PaymentsHelpTextSettings";
 
 /**
  *
@@ -44,6 +49,12 @@ export interface FuturePaymentsResponse {
    * @memberof FuturePaymentsResponse
    */
   trialPeriodEnabled: boolean;
+  /**
+   *
+   * @type {PaymentsHelpTextSettings}
+   * @memberof FuturePaymentsResponse
+   */
+  helpTextSettings: PaymentsHelpTextSettings;
 }
 
 /**
@@ -58,6 +69,8 @@ export function instanceOfFuturePaymentsResponse(
     !("trialPeriodEnabled" in value) ||
     value["trialPeriodEnabled"] === undefined
   )
+    return false;
+  if (!("helpTextSettings" in value) || value["helpTextSettings"] === undefined)
     return false;
   return true;
 }
@@ -79,6 +92,9 @@ export function FuturePaymentsResponseFromJSONTyped(
     payments: (json["payments"] as Array<any>).map(ExtendedPaymentFromJSON),
     credits: (json["credits"] as Array<any>).map(MemberCreditFromJSON),
     trialPeriodEnabled: json["trial_period_enabled"],
+    helpTextSettings: PaymentsHelpTextSettingsFromJSON(
+      json["help_text_settings"],
+    ),
   };
 }
 
@@ -100,5 +116,8 @@ export function FuturePaymentsResponseToJSONTyped(
     payments: (value["payments"] as Array<any>).map(ExtendedPaymentToJSON),
     credits: (value["credits"] as Array<any>).map(MemberCreditToJSON),
     trial_period_enabled: value["trialPeriodEnabled"],
+    help_text_settings: PaymentsHelpTextSettingsToJSON(
+      value["helpTextSettings"],
+    ),
   };
 }

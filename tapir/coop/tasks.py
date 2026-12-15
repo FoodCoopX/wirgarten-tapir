@@ -9,6 +9,9 @@ from tapir.mail.triggers.transactional_trigger import (
 )
 
 from tapir.associations.models import AssociationMembership
+from tapir.associations.services.association_membership_price_type_getter import (
+    AssociationMembershipTypePriceGetter,
+)
 from tapir.associations.services.association_deposit_mail_token_provider import (
     AssociationDepositMailTokenProvider,
 )
@@ -222,6 +225,13 @@ def _fire_association_membership_entry_trigger(member: Member, cache: dict):
             token_data={
                 "membership_type_name": membership.type.name,
                 "membership_start_date": membership.start_date,
+                "membership_monthly_price": format_currency(
+                    AssociationMembershipTypePriceGetter.get_price(
+                        membership_type=membership.type,
+                        reference_date=membership.start_date,
+                        cache=cache,
+                    )
+                ),
             }
             | AssociationDepositMailTokenProvider.build_tokens(
                 member=member, cache=cache

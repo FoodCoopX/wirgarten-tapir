@@ -23,6 +23,46 @@ import { addCsrfToken } from "../utils/requests";
 
 registerPlugin(FilePondPluginImageExifOrientation, FilePondPluginImagePreview);
 
+function onFilePondInit() {
+  FilePondJs.setOptions({
+    server: {
+      url: (env.REACT_APP_API_ROOT as string) + "/api/media_library/filepond",
+      process: {
+        url: "/process/",
+        method: "POST",
+        ondata: addCsrfToken,
+      },
+      revert: "/revert/",
+      restore: "/restore/",
+      load: "/load/?target=",
+      fetch: "/fetch/?target=",
+    },
+    labelIdle:
+      'Dateien hierher ziehen oder <span class="filepond--label-action">durchsuchen</span>',
+    labelInvalidField: "Das Feld enthält ungültige Dateien",
+    labelFileWaitingForSize: "Dateigröße wird ermittelt",
+    labelFileSizeNotAvailable: "Dateigröße nicht verfügbar",
+    labelFileLoading: "Wird geladen",
+    labelFileLoadError: "Fehler beim Laden",
+    labelFileProcessing: "Wird hochgeladen",
+    labelFileProcessingComplete: "Hochgeladen",
+    labelFileProcessingAborted: "Hochladen abgebrochen",
+    labelFileProcessingError: "Fehler beim Hochladen",
+    labelFileProcessingRevertError: "Fehler beim Zurücksetzen",
+    labelFileRemoveError: "Fehler beim Entfernen",
+    labelTapToCancel: "Klicken zum Abbrechen",
+    labelTapToRetry: "Klicken zum Wiederholen",
+    labelTapToUndo: "Klicken zum Rückgängigmachen",
+    labelButtonRemoveItem: "Entfernen",
+    labelButtonAbortItemLoad: "Abbrechen",
+    labelButtonRetryItemLoad: "Wiederholen",
+    labelButtonAbortItemProcessing: "Abbrechen",
+    labelButtonUndoItemProcessing: "Rückgängig",
+    labelButtonRetryItemProcessing: "Wiederholen",
+    labelButtonProcessItem: "Hochladen",
+  });
+}
+
 export default function MediaLibrary() {
   const [storedUploads, setStoredUploads] = useState<StoredUpload[]>([]);
   const [storedUploadsPage, setStoredUploadsPage] = useState(0);
@@ -34,46 +74,6 @@ export default function MediaLibrary() {
   const apiClient = useApi(TapirmailApi);
   const showAlert = useAlert();
   const pond = useRef<FilePond>(null);
-
-  function onFilePondInit() {
-    FilePondJs.setOptions({
-      server: {
-        url: (env.REACT_APP_API_ROOT as string) + "/api/media_library/filepond",
-        process: {
-          url: "/process/",
-          method: "POST",
-          ondata: addCsrfToken,
-        },
-        revert: "/revert/",
-        restore: "/restore/",
-        load: "/load/?target=",
-        fetch: "/fetch/?target=",
-      },
-      labelIdle:
-        'Dateien hierher ziehen oder <span class="filepond--label-action">durchsuchen</span>',
-      labelInvalidField: "Das Feld enthält ungültige Dateien",
-      labelFileWaitingForSize: "Dateigröße wird ermittelt",
-      labelFileSizeNotAvailable: "Dateigröße nicht verfügbar",
-      labelFileLoading: "Wird geladen",
-      labelFileLoadError: "Fehler beim Laden",
-      labelFileProcessing: "Wird hochgeladen",
-      labelFileProcessingComplete: "Hochgeladen",
-      labelFileProcessingAborted: "Hochladen abgebrochen",
-      labelFileProcessingError: "Fehler beim Hochladen",
-      labelFileProcessingRevertError: "Fehler beim Zurücksetzen",
-      labelFileRemoveError: "Fehler beim Entfernen",
-      labelTapToCancel: "Klicken zum Abbrechen",
-      labelTapToRetry: "Klicken zum Wiederholen",
-      labelTapToUndo: "Klicken zum Rückgängigmachen",
-      labelButtonRemoveItem: "Entfernen",
-      labelButtonAbortItemLoad: "Abbrechen",
-      labelButtonRetryItemLoad: "Wiederholen",
-      labelButtonAbortItemProcessing: "Abbrechen",
-      labelButtonUndoItemProcessing: "Rückgängig",
-      labelButtonRetryItemProcessing: "Wiederholen",
-      labelButtonProcessItem: "Hochladen",
-    });
-  }
 
   function updateStoredUploadsList() {
     apiClient

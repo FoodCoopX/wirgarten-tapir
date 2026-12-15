@@ -1,32 +1,45 @@
-import "dayjs/locale/de";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { CoopApi, Member } from "../api-client";
 import ConfirmDeleteModal from "../components/ConfirmDeleteModal.tsx";
 import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
-import { getParameterFromUrl } from "../product_config/get_parameter_from_url.ts";
+import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
-const MemberDeleteButton: React.FC = () => {
+interface MemberDeleteButtonProps {
+  memberId: string | undefined;
+  onDeleted: () => void;
+  setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+}
+
+const MemberDeleteButton: React.FC<MemberDeleteButtonProps> = ({
+  memberId,
+  onDeleted,
+  setToastDatas,
+}) => {
   const coopApi = useApi(CoopApi);
   const [showModal, setShowModal] = useState(false);
-  const [memberId, setMemberId] = useState();
   const [loading, setLoading] = useState(false);
   const [member, setMember] = useState<Member>();
 
-  useEffect(() => {
-    if (memberId === undefined) return;
+  function openModal() {
+    if (!memberId) return;
 
+    setShowModal(true);
+    setMember(undefined);
     setLoading(true);
-
     coopApi
       .coopMembersRetrieve({ id: memberId })
       .then(setMember)
       .catch((error) =>
-        handleRequestError(error, "Fehler beim Laden der Mitgliedsdaten"),
+        handleRequestError(
+          error,
+          "Fehler beim Laden der Mitgliedsdaten",
+          setToastDatas,
+        ),
       )
       .finally(() => setLoading(false));
-  }, [memberId]);
+  }
 
   function buildMemberName() {
     if (member === undefined) return "Keine Member-Daten";
@@ -43,11 +56,15 @@ const MemberDeleteButton: React.FC = () => {
     coopApi
       .coopApiDeleteMemberDestroy({ memberId: memberId })
       .then(() => {
-        location.reload();
         setShowModal(false);
+        onDeleted();
       })
       .catch((error) =>
-        handleRequestError(error, "Fehler beim Löschen des Mitglieds"),
+        handleRequestError(
+          error,
+          "Fehler beim Löschen des Mitglieds",
+          setToastDatas,
+        ),
       )
       .finally(() => setLoading(false));
   }
@@ -57,15 +74,8 @@ const MemberDeleteButton: React.FC = () => {
       <TapirButton
         icon={"person_remove"}
         variant={"outline-danger"}
-        onClick={() => {
-          const memberId = getParameterFromUrl("member");
-          if (!memberId) {
-            alert("Du musst erst das Mitglied auswählen.");
-            return;
-          }
-          setMemberId(memberId);
-          setShowModal(true);
-        }}
+        onClick={openModal}
+        disabled={!memberId}
         tooltip={"Mitglied löschen"}
         tootlipPosition={"bottom"}
       />

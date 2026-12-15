@@ -30,6 +30,9 @@ from tapir.wirgarten.utils import (
 class MemberSegmentProvider:
     SEGMENT_ID_ALL_MEMBERS = "members.all"
     SEGMENT_ID_WITH_HOME_DELIVERY_THIS_WEEK = "members.with_home_delivery_this_week"
+    SEGMENT_ID_WITH_CANCELLED_SHARES_IN_PREVIOUS_YEAR = (
+        "members.with_cancelled_shares_in_previous_year"
+    )
 
     @classmethod
     def get_member_segments(cls):
@@ -65,7 +68,7 @@ class MemberSegmentProvider:
                 get_available_columns=MemberColumnProvider.get_member_columns,
             ),
             ExportSegment(
-                id="members.with_cancelled_shares_in_previous_year",
+                id=cls.SEGMENT_ID_WITH_CANCELLED_SHARES_IN_PREVIOUS_YEAR,
                 display_name="Mitglieder mit gekündigte Anteile im Vorjahr",
                 description="",
                 get_queryset=cls.get_queryset_members_with_cancelled_shares_in_previous_year,
@@ -189,14 +192,13 @@ class MemberSegmentProvider:
     ):
         from tapir.wirgarten.models import CoopShareTransaction, Member
 
-        year = reference_datetime.year
-        timerange = (
-            datetime.date(year - 1, 1, 1),
-            datetime.date(year, 1, 1) - datetime.timedelta(milliseconds=1),
-        )
-        return Member.objects.filter(
-            coopsharetransaction__transaction_type=CoopShareTransaction.CoopShareTransactionType.CANCELLATION,
-            coopsharetransaction__valid_at__range=timerange,
+        return (
+            Member.objects.filter(
+                coopsharetransaction__transaction_type=CoopShareTransaction.CoopShareTransactionType.CANCELLATION,
+                coopsharetransaction__valid_at__year=reference_datetime.year - 1,
+            )
+            .distinct()
+            .order_by("member_no")
         )
 
     @classmethod

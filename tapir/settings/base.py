@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "tapir.pickup_locations",
     "tapir.waiting_list",
     "tapir.payments",
+    "tapir.invoice",
     "tapir.products",
     "tapir.bestell_wizard",
     "tapir.solidarity_contribution",
@@ -229,6 +230,7 @@ MAILMAN_ADMIN_PASSWORD = env.str("MAILMAN_ADMIN_PASSWORD", default="restpass")
 MAILING_LISTS_ENABLED = env.bool("MAILING_LISTS_ENABLED", default=False)
 BAKERY_ENABLED = env.bool("BAKERY_ENABLED", default=False)
 BIDDING_ROUND_FEATURE_ENABLED = env.bool("BIDDING_ROUND_FEATURE_ENABLED", default=False)
+INVOICE_MODULE_ENABLED = env.bool("INVOICE_MODULE_ENABLED", default=False)
 
 CSRF_COOKIE_SAMESITE = "None"
 CSRF_COOKIE_SECURE = True
@@ -308,6 +310,14 @@ if ENABLE_JASMIN:
         raise ValueError(
             f"FIELD_ENCRYPTION_KEY must be set in production (and must not be the dev default)., DEUBG IS: {DEBUG}"
         )
+
+    DEFAULT_INVOICE_HASH_KEY = "dev-invoice-hash-key"
+    INVOICE_HASH_KEY = env.str("INVOICE_HASH_KEY", DEFAULT_INVOICE_HASH_KEY)
+    if not DEBUG and INVOICE_HASH_KEY == DEFAULT_INVOICE_HASH_KEY:
+        raise ValueError(
+            "INVOICE_HASH_KEY must be set in production (and must not be the dev default)."
+        )
+    INVOICE_HASH_KEY_FALLBACKS = []
 
     SIMPLE_JWT = {
         "REFRESH_TOKEN_LIFETIME": datetime.timedelta(days=7),

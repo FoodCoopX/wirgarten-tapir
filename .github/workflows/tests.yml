@@ -24,6 +24,8 @@ jobs:
         with:
           name: coverage-reports
           path: coverage.xml
+  data-model:
+    uses: ./.github/workflows/data-model.yml
   sonarcloud:
     needs: test
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository

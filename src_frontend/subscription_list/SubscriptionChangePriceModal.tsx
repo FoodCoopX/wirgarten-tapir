@@ -17,6 +17,7 @@ import { handleRequestError } from "../utils/handleRequestError.ts";
 
 interface SubscriptionChangePriceModalProps {
   onHide: () => void;
+  onChanged: () => void;
   show: boolean;
   subscriptionId: string;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
@@ -92,7 +93,7 @@ function getMode(subscription: SubscriptionDetails): PriceMode {
 
 const SubscriptionChangePriceModal: React.FC<
   SubscriptionChangePriceModalProps
-> = ({ onHide, show, subscriptionId, setToastDatas }) => {
+> = ({ onHide, onChanged, show, subscriptionId, setToastDatas }) => {
   const subscriptionsApi = useApi(SubscriptionsApi);
   const coopApi = useApi(CoopApi);
   const [loading, setLoading] = useState(true);
@@ -191,7 +192,7 @@ const SubscriptionChangePriceModal: React.FC<
       })
       .then((response) => {
         if (response.orderConfirmed) {
-          location.reload();
+          onChanged();
           onHide();
         } else {
           setError(response.error ?? undefined);

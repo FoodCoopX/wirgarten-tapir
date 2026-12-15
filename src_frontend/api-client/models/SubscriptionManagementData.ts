@@ -12,11 +12,11 @@
  * Do not edit the class manually.
  */
 
-import type { MemberMailingListDataResponse } from "./MemberMailingListDataResponse";
+import type { MailingListSummary } from "./MailingListSummary";
 import {
-  MemberMailingListDataResponseFromJSON,
-  MemberMailingListDataResponseToJSON,
-} from "./MemberMailingListDataResponse";
+  MailingListSummaryFromJSON,
+  MailingListSummaryToJSON,
+} from "./MailingListSummary";
 import type { SubscriptionManagementExternalPart } from "./SubscriptionManagementExternalPart";
 import {
   SubscriptionManagementExternalPartFromJSON,
@@ -54,10 +54,10 @@ export interface SubscriptionManagementData {
   external: SubscriptionManagementExternalPart | null;
   /**
    *
-   * @type {MemberMailingListDataResponse}
+   * @type {MailingListSummary}
    * @memberof SubscriptionManagementData
    */
-  mailingLists: MemberMailingListDataResponse | null;
+  mailingLists: MailingListSummary | null;
 }
 
 /**
@@ -91,7 +91,7 @@ export function SubscriptionManagementDataFromJSONTyped(
     address: json["address"],
     extra: SubscriptionManagementExtraPartFromJSON(json["extra"]),
     external: SubscriptionManagementExternalPartFromJSON(json["external"]),
-    mailingLists: MemberMailingListDataResponseFromJSON(json["mailing_lists"]),
+    mailingLists: MailingListSummaryFromJSON(json["mailing_lists"]),
   };
 }
 
@@ -113,6 +113,6 @@ export function SubscriptionManagementDataToJSONTyped(
     address: value["address"],
     extra: SubscriptionManagementExtraPartToJSON(value["extra"]),
     external: SubscriptionManagementExternalPartToJSON(value["external"]),
-    mailing_lists: MemberMailingListDataResponseToJSON(value["mailingLists"]),
+    mailing_lists: MailingListSummaryToJSON(value["mailingLists"]),
   };
 }

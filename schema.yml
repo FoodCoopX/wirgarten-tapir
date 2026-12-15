@@ -3,6 +3,28 @@ info:
   title: ''
   version: 0.0.0
 paths:
+  /accounts/api/resend_verification_email:
+    post:
+      operationId: accounts_api_resend_verification_email_create
+      parameters:
+      - in: query
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - accounts
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
   /accounts/api/unverified_members:
     get:
       operationId: accounts_api_unverified_members_retrieve
@@ -3920,6 +3942,104 @@ paths:
               schema:
                 type: boolean
           description: ''
+  /core/api/member_list:
+    get:
+      operationId: core_api_member_list_retrieve
+      parameters:
+      - in: query
+        name: contract_status
+        schema:
+          type: string
+          enum:
+          - Contract Cancelled
+          - Contract Renewed
+          - Undecided
+      - in: query
+        name: deposit_status
+        schema:
+          type: string
+          enum:
+          - outstanding
+          - requested
+      - in: query
+        name: email_verified
+        schema:
+          type: boolean
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: membership_type
+        schema:
+          type: string
+        description: One of the membership types of the list config
+      - in: query
+        name: o
+        schema:
+          type: string
+          enum:
+          - -coop_shares_total_value
+          - -current_member_contribution
+          - -email
+          - -first_name_sort_key
+          - -last_name_sort_key
+          - -member_no
+          - -monthly_payment
+          - -organisation_entry_date
+          - -organisation_exit_date
+          - coop_shares_total_value
+          - current_member_contribution
+          - email
+          - first_name_sort_key
+          - last_name_sort_key
+          - member_no
+          - monthly_payment
+          - organisation_entry_date
+          - organisation_exit_date
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: pickup_location
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListPage'
+          description: ''
+  /core/api/member_list_config:
+    get:
+      operationId: core_api_member_list_config_retrieve
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListConfig'
+          description: ''
   /core/api/member_mail_category_data:
     get:
       operationId: core_api_member_mail_category_data_retrieve
@@ -3989,6 +4109,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MemberMailingListDataResponse'
+          description: ''
+  /core/api/member_mailing_list_summary:
+    get:
+      operationId: core_api_member_mailing_list_summary_retrieve
+      parameters:
+      - in: query
+        name: member_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailingListSummary'
           description: ''
   /core/api/member_self_confirm:
     post:
@@ -4250,6 +4392,28 @@ paths:
             application/json:
               schema:
                 type: boolean
+          description: ''
+  /core/api/subscription_management/mailing_list_data:
+    get:
+      operationId: core_api_subscription_management_mailing_list_data_retrieve
+      parameters:
+      - in: query
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - core
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberMailingListDataResponse'
           description: ''
   /core/api/subscription_management/mailing_list_reject_invitation:
     post:
@@ -5179,6 +5343,69 @@ paths:
       responses:
         '204':
           description: No response body
+  /invoices/{invoice_id}:
+    post:
+      operationId: invoices_create
+      description: The server rendered admin table posts a form, the frontend uses
+        DELETE.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: invoices_destroy
+      description: While the feature flag is off, the invoice pages and endpoints
+        do not exist.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+  /invoices/{invoice_id}/recreate:
+    post:
+      operationId: invoices_recreate_create
+      description: 'Admin "neu erstellen": re-render with the current data, the number
+        stays the same.'
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
   /payments/api/can_logged_in_user_change_targets_payment_rhythm:
     get:
       operationId: payments_api_can_logged_in_user_change_targets_payment_rhythm_retrieve
@@ -5434,7 +5661,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FuturePaymentsResponse'
+                $ref: '#/components/schemas/PastPaymentsResponse'
           description: ''
   /payments/api/member_payment_rhythm_data:
     get:
@@ -6973,6 +7200,110 @@ paths:
             application/json:
               schema:
                 type: string
+          description: ''
+  /subscriptions/api/subscription_list:
+    get:
+      operationId: subscriptions_api_subscription_list_retrieve
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: membership_type
+        schema:
+          type: string
+          enum:
+          - mitglied
+          - nicht-mitglied
+          - student
+      - in: query
+        name: o
+        schema:
+          type: string
+          enum:
+          - -created_at
+          - -member__email
+          - -member__first_name
+          - -member__member_no
+          - created_at
+          - member__email
+          - member__first_name
+          - member__member_no
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: pickup_location
+        schema:
+          type: string
+      - in: query
+        name: product
+        schema:
+          type: string
+      - in: query
+        name: product__type
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_only_ended_contracts
+        schema:
+          type: boolean
+      - in: query
+        name: show_only_manual_trial_period
+        schema:
+          type: boolean
+      - in: query
+        name: show_only_price_override_zero
+        schema:
+          type: boolean
+      - in: query
+        name: show_only_trial_period
+        schema:
+          type: boolean
+      tags:
+      - subscriptions
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionListPage'
+          description: ''
+  /subscriptions/api/subscription_list_config:
+    get:
+      operationId: subscriptions_api_subscription_list_config_retrieve
+      tags:
+      - subscriptions
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionListConfig'
           description: ''
   /subscriptions/api/subscription_price_override:
     post:
@@ -11236,6 +11567,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -11455,6 +11789,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -11530,6 +11867,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -12097,6 +12437,16 @@ components:
             $ref: '#/components/schemas/MemberChangesSelectionRequest'
       required:
       - members
+    ContractStatusFilterStateEnum:
+      enum:
+      - hidden
+      - disabled
+      - enabled
+      type: string
+      description: |-
+        * `hidden` - Hidden
+        * `disabled` - Disabled
+        * `enabled` - Enabled
     ConvertWeekToDateForSubscriptionChangeResponse:
       type: object
       properties:
@@ -14445,8 +14795,11 @@ components:
             $ref: '#/components/schemas/MemberCredit'
         trial_period_enabled:
           type: boolean
+        help_text_settings:
+          $ref: '#/components/schemas/PaymentsHelpTextSettings'
       required:
       - credits
+      - help_text_settings
       - payments
       - trial_period_enabled
     GetCoopShareTransactionsResponse:
@@ -14738,6 +15091,104 @@ components:
           type: boolean
       required:
       - name
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 10
+        number:
+          type: string
+          nullable: true
+          maxLength: 64
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        status:
+          $ref: '#/components/schemas/InvoiceStatusEnum'
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        invoice_date:
+          type: string
+          format: date
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+          readOnly: true
+      required:
+      - created_at
+      - invoice_date
+      - items
+      - period_end
+      - period_start
+      - purpose
+    InvoiceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 10
+        description:
+          type: string
+          readOnly: true
+        kind:
+          type: string
+          maxLength: 64
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        unit_price_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        amount_net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        amount_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - amount_gross
+      - amount_net
+      - description
+      - quantity
+      - tax_rate
+      - unit_price_net
+    InvoiceStatusEnum:
+      enum:
+      - draft
+      - created
+      - sent
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Entwurf
+        * `created` - Erstellt
+        * `sent` - Versendet
+        * `cancelled` - Storniert
     Joker:
       type: object
       properties:
@@ -15000,8 +15451,8 @@ components:
       properties:
         name:
           type: string
-        nb_recipients:
-          type: integer
+        display_name:
+          type: string
         advertised:
           type: boolean
         moderated:
@@ -15011,27 +15462,30 @@ components:
       required:
       - advertised
       - description
+      - display_name
       - moderated
       - name
-      - nb_recipients
     MailingListAdmin:
       type: object
       properties:
         name:
           type: string
-        nb_recipients:
-          type: integer
+        display_name:
+          type: string
         advertised:
           type: boolean
         moderated:
           type: boolean
         description:
           type: string
+        nb_recipients:
+          type: integer
         nb_held_messages:
           type: integer
       required:
       - advertised
       - description
+      - display_name
       - moderated
       - name
       - nb_held_messages
@@ -15042,16 +15496,18 @@ components:
         name:
           type: string
           minLength: 1
+        display_name:
+          type: string
         advertised:
           type: boolean
         moderated:
           type: boolean
         description:
           type: string
-          minLength: 1
       required:
       - advertised
       - description
+      - display_name
       - moderated
       - name
     MailingListHeldMessage:
@@ -15164,6 +15620,39 @@ components:
       required:
       - list_name
       - member_id
+    MailingListSummary:
+      type: object
+      properties:
+        belongs_to_former_member:
+          type: boolean
+        nb_available_lists:
+          type: integer
+        subscribed_lists:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailingListSummaryEntry'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailingListSummaryEntry'
+      required:
+      - belongs_to_former_member
+      - invitations
+      - nb_available_lists
+      - subscribed_lists
+    MailingListSummaryEntry:
+      type: object
+      properties:
+        name:
+          type: string
+        display_name:
+          type: string
+        advertised:
+          type: boolean
+      required:
+      - advertised
+      - display_name
+      - name
     MailingListTemplate:
       type: object
       properties:
@@ -15860,6 +16349,139 @@ components:
       - used_joker_in_growing_period
       - used_jokers
       - weekday_limit
+    MemberListConfig:
+      type: object
+      properties:
+        is_cooperative:
+          type: boolean
+        is_association:
+          type: boolean
+        show_deposits:
+          type: boolean
+        delivery_charge_enabled:
+          type: boolean
+        pickup_locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        membership_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        deposit_statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        contract_status_filter_state:
+          $ref: '#/components/schemas/ContractStatusFilterStateEnum'
+        contract_statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+      required:
+      - contract_status_filter_state
+      - contract_statuses
+      - delivery_charge_enabled
+      - deposit_statuses
+      - is_association
+      - is_cooperative
+      - membership_types
+      - pickup_locations
+      - show_deposits
+    MemberListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberListRow'
+      required:
+      - count
+      - results
+    MemberListRow:
+      type: object
+      properties:
+        id:
+          type: string
+        member_number:
+          type: string
+          nullable: true
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+        email_verified:
+          type: boolean
+        phone_number:
+          type: string
+          nullable: true
+        coop_shares_total_value:
+          type: number
+          format: double
+          nullable: true
+        deposit_agreed:
+          type: number
+          format: double
+          nullable: true
+        deposit_exported:
+          type: number
+          format: double
+          nullable: true
+        deposit_agreement_requested:
+          type: boolean
+          nullable: true
+        monthly_payment:
+          type: number
+          format: double
+        current_contribution:
+          type: number
+          format: double
+          nullable: true
+        future_contribution_amount:
+          type: number
+          format: double
+          nullable: true
+        future_contribution_start_date:
+          type: string
+          format: date
+          nullable: true
+        pickup_location_name:
+          type: string
+          nullable: true
+        has_pickup_location_without_subscription:
+          type: boolean
+        entry_date:
+          type: string
+          format: date
+          nullable: true
+        exit_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - coop_shares_total_value
+      - current_contribution
+      - deposit_agreed
+      - deposit_agreement_requested
+      - deposit_exported
+      - email
+      - email_verified
+      - entry_date
+      - exit_date
+      - first_name
+      - future_contribution_amount
+      - future_contribution_start_date
+      - has_pickup_location_without_subscription
+      - id
+      - last_name
+      - member_number
+      - monthly_payment
+      - phone_number
+      - pickup_location_name
     MemberMailCategoryRequestRequest:
       type: object
       properties:
@@ -16420,6 +17042,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WaitingListEntryDetails'
+    PastPaymentsResponse:
+      type: object
+      properties:
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExtendedPayment'
+        credits:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberCredit'
+        trial_period_enabled:
+          type: boolean
+      required:
+      - credits
+      - payments
+      - trial_period_enabled
     PatchedAssociationMembershipTypePriceRequest:
       type: object
       properties:
@@ -16517,6 +17156,9 @@ components:
         description:
           type: string
           description: Description text for the bread
+        ingredients_text:
+          type: string
+          description: Free-text ingredient list, shown in the bread mail tokens
         weight:
           type: number
           format: double
@@ -17402,6 +18044,18 @@ components:
             $ref: '#/components/schemas/Payment'
       required:
       - payments
+    PaymentRhythmEnum:
+      enum:
+      - monthly
+      - quarterly
+      - semiannually
+      - yearly
+      type: string
+      description: |-
+        * `monthly` - Monatlich
+        * `quarterly` - Vierteljährlich
+        * `semiannually` - Halbjährlich
+        * `yearly` - Jährlich
     PaymentStatusEnum:
       enum:
       - PAID
@@ -17490,6 +18144,47 @@ components:
       - intended_use_by_mandate_ref
       - members_by_mandate_ref
       - payments_by_mandate_ref
+    PaymentsHelpTextSettings:
+      type: object
+      properties:
+        payment_due_day:
+          type: integer
+        payment_rhythm:
+          $ref: '#/components/schemas/PaymentRhythmEnum'
+        partial_month_proportional_mode_active:
+          type: boolean
+        partial_month_proportional_start_date:
+          type: string
+          format: date
+        joker_credits_enabled:
+          type: boolean
+        delivery_donation_enabled:
+          type: boolean
+        legal_status:
+          $ref: '#/components/schemas/LegalStatusEnum'
+        coop_share_instalment_amount:
+          type: number
+          format: double
+          nullable: true
+        product_types_priced_per_delivery:
+          type: array
+          items:
+            type: string
+        product_types_without_delivery:
+          type: array
+          items:
+            type: string
+      required:
+      - coop_share_instalment_amount
+      - delivery_donation_enabled
+      - joker_credits_enabled
+      - legal_status
+      - partial_month_proportional_mode_active
+      - partial_month_proportional_start_date
+      - payment_due_day
+      - payment_rhythm
+      - product_types_priced_per_delivery
+      - product_types_without_delivery
     PdfExportModel:
       type: object
       properties:
@@ -18398,6 +19093,19 @@ components:
       - name
       - reference_value
       - size
+    ProductSelectOption:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        product_type_id:
+          type: string
+      required:
+      - id
+      - label
+      - product_type_id
     ProductType:
       type: object
       properties:
@@ -18985,6 +19693,16 @@ components:
       required:
       - product
       - quantity
+    PurposeEnum:
+      enum:
+      - product_contracts
+      - association_membership
+      - coop_shares
+      type: string
+      description: |-
+        * `product_contracts` - Produktverträge und laufende Beiträge
+        * `association_membership` - Vereinsbeiträge
+        * `coop_shares` - Genossenschaftsanteile
     RecipientRequest:
       type: object
       properties:
@@ -19347,6 +20065,16 @@ components:
       - id
       - label
       - type
+    SelectOption:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+      required:
+      - id
+      - label
     SendVerificationEmailsResponse:
       type: object
       properties:
@@ -20157,6 +20885,127 @@ components:
       - renewal_start_date
       - start_date
       - updated_at
+    SubscriptionListConfig:
+      type: object
+      properties:
+        default_period_id:
+          type: string
+          nullable: true
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        pickup_locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        product_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSelectOption'
+        membership_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        trial_period_enabled:
+          type: boolean
+      required:
+      - default_period_id
+      - membership_types
+      - periods
+      - pickup_locations
+      - product_types
+      - products
+      - trial_period_enabled
+    SubscriptionListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        quantity_sum:
+          type: integer
+        filtered_member:
+          allOf:
+          - $ref: '#/components/schemas/AdminSubscriptionChangeMemberSummary'
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionListRow'
+      required:
+      - count
+      - filtered_member
+      - quantity_sum
+      - results
+    SubscriptionListRow:
+      type: object
+      properties:
+        id:
+          type: string
+        member_id:
+          type: string
+        member_number:
+          type: string
+          nullable: true
+        member_name:
+          type: string
+        member_email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        trial_end_date:
+          type: string
+          format: date
+          nullable: true
+        trial_disabled:
+          type: boolean
+        product_type_name:
+          type: string
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        monthly_price:
+          type: number
+          format: double
+        price_overridden:
+          type: boolean
+        pickup_location_name:
+          type: string
+          nullable: true
+      required:
+      - cancelled_at
+      - created_at
+      - end_date
+      - id
+      - member_email
+      - member_id
+      - member_name
+      - member_number
+      - monthly_price
+      - pickup_location_name
+      - price_overridden
+      - product_name
+      - product_type_name
+      - quantity
+      - start_date
+      - trial_disabled
+      - trial_end_date
     SubscriptionManagementCategoriesRequestRequest:
       type: object
       properties:
@@ -20199,7 +21048,7 @@ components:
           nullable: true
         mailing_lists:
           allOf:
-          - $ref: '#/components/schemas/MemberMailingListDataResponse'
+          - $ref: '#/components/schemas/MailingListSummary'
           nullable: true
       required:
       - address

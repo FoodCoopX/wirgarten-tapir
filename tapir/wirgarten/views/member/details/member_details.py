@@ -251,6 +251,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["show_mailing_list_content"] = settings.MAILING_LISTS_ENABLED
 
         self.add_delivery_address_context(context=context, today=today, cache=cache)
+        self.add_help_links_context(context=context, cache=cache)
 
         context["cache"] = cache
 
@@ -269,6 +270,15 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             PaymentExportExclusionPeriodService.get_current_or_next_period(
                 member_id=self.object.id, reference_date=today, cache=cache
             )
+        )
+
+    @staticmethod
+    def add_help_links_context(context: dict, cache: dict):
+        context["general_faq_link"] = get_parameter_value(
+            key=ParameterKeys.SITE_GENERAL_FAQ_LINK, cache=cache
+        )
+        context["member_area_guide_link"] = get_parameter_value(
+            key=ParameterKeys.SITE_FAQ_LINK, cache=cache
         )
 
     def add_delivery_address_context(

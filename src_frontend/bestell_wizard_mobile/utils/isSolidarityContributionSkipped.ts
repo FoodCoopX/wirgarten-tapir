@@ -4,22 +4,20 @@ import {
 } from "../../api-client";
 import { BestellWizardSettings } from "../../bestell_wizard/types/BestellWizardSettings.ts";
 import { ShoppingCart } from "../../bestell_wizard/types/ShoppingCart.ts";
-import { isOrderWaitingListOnly } from "./isOrderWaitingListOnly.ts";
+import { areAllOrderedProductsInWaitingList } from "../../bestell_wizard/utils/areAllOrderedProductsInWaitingList.ts";
 
 export function isSolidarityContributionSkipped(
   settings: BestellWizardSettings,
   shoppingCart: ShoppingCart,
   productTypesInWaitingList: Set<PublicProductType>,
-  becomeMemberNow: boolean | null,
   waitingListEntryDetails: PublicWaitingListEntryDetails | undefined,
 ) {
+  if (waitingListEntryDetails !== undefined) {
+    return false;
+  }
+
   return (
-    waitingListEntryDetails === undefined &&
-    isOrderWaitingListOnly(
-      settings,
-      shoppingCart,
-      productTypesInWaitingList,
-      becomeMemberNow,
-    )
+    settings.forceWaitingList ||
+    areAllOrderedProductsInWaitingList(shoppingCart, productTypesInWaitingList)
   );
 }

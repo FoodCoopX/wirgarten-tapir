@@ -95,6 +95,14 @@ The baking-plan solver needs `ortools`, the optional `bakery` extra in
 `pyproject.toml`. The Docker image installs it (`poetry install --extras bakery`); without it the solver endpoints
 answer 503.
 
+### Rechnungen (invoices)
+
+The invoice module is off by default and is switched on by setting both
+`INVOICE_MODULE_ENABLED` and the `INVOICE_ENABLED` parameter. `INVOICE_MODULE_ENABLED` is the
+temporary environment-level kill switch around the whole feature: while it is off, every invoice
+endpoint answers 404, the invoice configuration is hidden, and the cron tasks do nothing.
+`INVOICE_ENABLED` stays as the feature's own switch.
+
 ## Tests
 
 Tests are run with `pytest`, inside the `web` container:
@@ -207,15 +215,26 @@ In addition to the base services, this starts:
 - Mailman web UI at http://localhost:8002 (the user's email is admin@example.com, use the password reset
   function to set it. The reset mail will be accessible in Mailpit)
 
-## Class diagram
+## Data model
 
-[![models.png](models.png)](https://raw.githubusercontent.com/FoodCoopX/wirgarten-tapir/master/models.png)
+The data model is documented as [Mermaid](https://mermaid.js.org/) diagrams in
+[docs/dev/data_model](docs/dev/data_model/README.md). The overview shows the references between apps, the models
+referenced across apps and the triggers (signal receivers, overridden `save()`/`delete()`, automatic timestamps).
+Each app has its own page with an entity relationship diagram, a class diagram and one section per model that links
+the models it references and the models that reference it, across apps, so you can click through the relations.
+Relations show their `on_delete` behaviour. GitHub renders the diagrams directly.
 
-If this graph is outdated, you can re-generate it with:
+If the pages are outdated, re-generate them with:
 
 ```shell
-docker compose exec web sh -c "apt update && apt install -y graphviz graphviz-dev && poetry run pip install pygraphviz && poetry run python manage.py graph_models -a -g -o models.png"
+make data-model
 ```
+
+The documentation site (`docs.yml`) shows them too. There the classes and apps in the diagrams are links as well, and a
+lens magnifies large diagrams under the mouse pointer.
+
+CI regenerates the pages and fails if they differ from the committed ones (`data-model.yml`). If you change a model,
+regenerate the pages and commit them with your change.
 
 ## The other Tapir
 

@@ -11,6 +11,17 @@ LOG = logging.getLogger(__name__)
 
 class EmailVerificationService:
     @classmethod
+    def get_verified_keycloak_ids(cls) -> set[str]:
+        keycloak_users = KeycloakUserManager.get_keycloak_client().get_users(
+            query={"briefRepresentation": True}
+        )
+        return {
+            keycloak_user["id"]
+            for keycloak_user in keycloak_users
+            if keycloak_user.get("emailVerified")
+        }
+
+    @classmethod
     def is_user_email_verified(cls, user: KeycloakUser) -> bool:
         kc = KeycloakUserManager.get_keycloak_client()
         try:

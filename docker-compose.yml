@@ -15,6 +15,7 @@ x-tapir-environment: &tapir_environment
   EMAIL_BOUNCE_ADDRESS: tapir@example.com
   ENABLE_JASMIN: ${ENABLE_JASMIN:-0}
   BIDDING_ROUND_FEATURE_ENABLED: True
+  INVOICE_MODULE_ENABLED: "1"
 
 services:
   keycloak:

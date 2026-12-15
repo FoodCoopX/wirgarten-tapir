@@ -11,12 +11,10 @@ from tapir.bakery.models import Bread
 from tapir.bakery.services.bread_mail_token_service import BreadMailTokenService
 from tapir.bakery.tests.factories import (
     AvailableBreadsForDeliveryDayFactory,
-    BreadContentFactory,
     BreadDeliveryFactory,
     BreadFactory,
     BreadSpecificsPerDeliveryDayFactory,
     BreadSubscriptionFactory,
-    IngredientFactory,
 )
 from tapir.deliveries.config import JOKER_TERM_PAUSE
 from tapir.wirgarten.models import Member, PickupLocation
@@ -73,23 +71,63 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         name: str,
         delivery_day: int,
         description: str = "",
-        ingredients: tuple[str, ...] = (),
+        ingredients_text: str = "",
+        weight: float = 500,
         week: int = THIS_WEEK,
         is_active: bool = True,
     ) -> Bread:
         bread = BreadFactory.create(
-            name=name, description=description, is_active=is_active
+            name=name,
+            description=description,
+            ingredients_text=ingredients_text,
+            weight=weight,
+            is_active=is_active,
         )
-        for sort_order, ingredient_name in enumerate(ingredients):
-            BreadContentFactory.create(
-                bread=bread,
-                ingredient=IngredientFactory.create(name=ingredient_name),
-                sort_order=sort_order,
-            )
         AvailableBreadsForDeliveryDayFactory.create(
             year=YEAR, delivery_week=week, delivery_day=delivery_day, bread=bread
         )
         return bread
+
+    @staticmethod
+    def _expected_bread(name: str, weight: str = "500", rows: str = "") -> str:
+        return (
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+            'style="width:100%;max-width:600px;border-collapse:collapse;">'
+            f'<tr><td style="font-size:1.4em;font-weight:bold;">{name}</td>'
+            '<td style="text-align:right;font-style:italic;white-space:nowrap;">'
+            f"{weight} g</td></tr>"
+            f"{rows}</table>"
+        )
+
+    @staticmethod
+    def _expected_row(content: str) -> str:
+        return f'<tr><td colspan="2" style="padding-top:8px;">{content}</td></tr>'
+
+    def _create_member_and_bread_with_picture(
+        self, description: str
+    ) -> tuple[Member, Bread]:
+        media_root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media_root, ignore_errors=True)
+        pictures_override = override_settings(MEDIA_ROOT=media_root)
+        pictures_override.enable()
+        self.addCleanup(pictures_override.disable)
+        pickup_location = self._create_pickup_location(delivery_day=1)
+        member = self._create_member_with_bread_delivery(
+            pickup_location=pickup_location
+        )
+        bread = self._bake(name="Roggenbrot", delivery_day=1, description=description)
+        bread.picture = SimpleUploadedFile("roggen.png", b"fake-image-bytes")
+        bread.save()
+        return member, bread
+
+    @staticmethod
+    def _expected_picture(bread: Bread) -> str:
+        file_name = bread.picture.name.rsplit("/", 1)[-1]
+        return (
+            f'<img src="https://tapir.example.org/bakery/breads/{bread.id}/picture/?v={file_name}" '
+            'alt="Roggenbrot" width="160" '
+            'style="width:160px;max-width:100%;height:auto;border-radius:6px;">'
+        )
 
     def test_breadsThisWeek_default_returnsDayAndBreadsSortedByName(self):
         pickup_location = self._create_pickup_location(delivery_day=1)
@@ -100,23 +138,36 @@ class TestBreadMailTokenService(TapirIntegrationTest):
             name="Roggenbrot",
             delivery_day=1,
             description="Kräftig",
-            ingredients=("Roggen", "Salz"),
+            ingredients_text="ROGGENmehl 80%,\nSalz",
+            weight=1000,
         )
         self._bake(
             name="Dinkelkruste",
             delivery_day=1,
             description="Mild & locker",
-            ingredients=("Dinkel",),
+            ingredients_text="DINKELmehl",
+            weight=750.5,
         )
 
         self.assertEqual(
-            "Dienstag, 10.03.2026<br>"
-            "Dinkelkruste<br>Mild &amp; locker<br>Zutaten: Dinkel<br><br>"
-            "Roggenbrot<br>Kräftig<br>Zutaten: Roggen, Salz",
+            "Dienstag, 10.03.2026<br><br>"
+            + self._expected_bread(
+                name="Dinkelkruste",
+                weight="750,5",
+                rows=self._expected_row("Mild &amp; locker")
+                + self._expected_row("<b>Zutaten:</b> DINKELmehl"),
+            )
+            + "<br>"
+            + self._expected_bread(
+                name="Roggenbrot",
+                weight="1000",
+                rows=self._expected_row("Kräftig")
+                + self._expected_row("<b>Zutaten:</b> ROGGENmehl 80%,<br>Salz"),
+            ),
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
-    def test_breadsThisWeek_breadWithoutDescriptionNorIngredients_skipsEmptyLines(
+    def test_breadsThisWeek_breadWithoutDescriptionNorIngredients_showsOnlyNameAndWeight(
         self,
     ):
         pickup_location = self._create_pickup_location(delivery_day=1)
@@ -126,7 +177,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         self._bake(name="Roggenbrot", delivery_day=1)
 
         self.assertEqual(
-            "Dienstag, 10.03.2026<br>Roggenbrot",
+            "Dienstag, 10.03.2026<br><br>" + self._expected_bread(name="Roggenbrot"),
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
@@ -139,7 +190,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         self._bake(name="Dinkelkruste", delivery_day=3)
 
         self.assertEqual(
-            "Dienstag, 10.03.2026<br>Roggenbrot",
+            "Dienstag, 10.03.2026<br><br>" + self._expected_bread(name="Roggenbrot"),
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
@@ -152,31 +203,45 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         self._bake(name="Dinkelkruste", delivery_day=1, is_active=False)
 
         self.assertEqual(
-            "Dienstag, 10.03.2026<br>Roggenbrot",
+            "Dienstag, 10.03.2026<br><br>" + self._expected_bread(name="Roggenbrot"),
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
     @override_settings(SITE_URL="https://tapir.example.org")
-    def test_breadsThisWeek_breadWithPicture_showsThePictureBelowTheName(self):
-        media_root = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, media_root, ignore_errors=True)
-        pictures_override = override_settings(MEDIA_ROOT=media_root)
-        pictures_override.enable()
-        self.addCleanup(pictures_override.disable)
-        pickup_location = self._create_pickup_location(delivery_day=1)
-        member = self._create_member_with_bread_delivery(
-            pickup_location=pickup_location
+    def test_breadsThisWeek_breadWithPicture_showsThePictureNextToTheDescription(
+        self,
+    ):
+        member, bread = self._create_member_and_bread_with_picture(
+            description="Kräftig"
         )
-        bread = self._bake(name="Roggenbrot", delivery_day=1, description="Kräftig")
-        bread.picture = SimpleUploadedFile("roggen.png", b"fake-image-bytes")
-        bread.save()
 
-        file_name = bread.picture.name.rsplit("/", 1)[-1]
         self.assertEqual(
-            "Dienstag, 10.03.2026<br>Roggenbrot<br>"
-            f'<img src="https://tapir.example.org/bakery/breads/{bread.id}/picture/?v={file_name}" '
-            'alt="Roggenbrot" width="240" style="width:240px;max-width:100%;height:auto;">'
-            "<br>Kräftig",
+            "Dienstag, 10.03.2026<br><br>"
+            + self._expected_bread(
+                name="Roggenbrot",
+                rows=self._expected_row(
+                    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+                    'style="border-collapse:collapse;"><tr>'
+                    '<td style="vertical-align:top;padding-right:12px;">'
+                    + self._expected_picture(bread=bread)
+                    + '</td><td style="vertical-align:top;">Kräftig</td></tr></table>'
+                ),
+            ),
+            BreadMailTokenService.breads_this_week(recipient=member, cache={}),
+        )
+
+    @override_settings(SITE_URL="https://tapir.example.org")
+    def test_breadsThisWeek_breadWithPictureButNoDescription_showsOnlyThePicture(
+        self,
+    ):
+        member, bread = self._create_member_and_bread_with_picture(description="")
+
+        self.assertEqual(
+            "Dienstag, 10.03.2026<br><br>"
+            + self._expected_bread(
+                name="Roggenbrot",
+                rows=self._expected_row(self._expected_picture(bread=bread)),
+            ),
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
@@ -197,7 +262,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         )
 
         self.assertEqual(
-            "Dienstag, 10.03.2026<br>Roggenbrot",
+            "Dienstag, 10.03.2026<br><br>" + self._expected_bread(name="Roggenbrot"),
             BreadMailTokenService.breads_this_week(recipient=member, cache={}),
         )
 
@@ -285,6 +350,7 @@ class TestBreadMailTokenService(TapirIntegrationTest):
         self._bake(name="Vollkornbrot", delivery_day=3)
 
         self.assertEqual(
-            "Donnerstag, 19.03.2026<br>Dinkelkruste",
+            "Donnerstag, 19.03.2026<br><br>"
+            + self._expected_bread(name="Dinkelkruste"),
             BreadMailTokenService.breads_next_week(recipient=member, cache={}),
         )

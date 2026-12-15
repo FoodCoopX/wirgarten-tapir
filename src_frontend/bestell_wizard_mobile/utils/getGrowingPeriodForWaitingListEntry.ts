@@ -13,12 +13,12 @@ export function getGrowingPeriodForWaitingListEntry(
 
   return (
     growingPeriodChoices.find((growingPeriod) => {
-      const productIds = growingPeriod.productTypes.flatMap((productType) =>
-        productType.products.map((product) => product.id),
+      const productIds = new Set(
+        growingPeriod.productTypes.flatMap((productType) =>
+          productType.products.map((product) => product.id),
+        ),
       );
-      return wishedProductIds.every((productId) =>
-        productIds.includes(productId),
-      );
+      return wishedProductIds.every((productId) => productIds.has(productId));
     }) ?? growingPeriodChoices[0]
   );
 }

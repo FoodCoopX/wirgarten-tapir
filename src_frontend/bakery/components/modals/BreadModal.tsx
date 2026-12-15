@@ -29,6 +29,7 @@ export const BreadModal: React.FC<BreadModalProps> = ({
   const [formData, setFormData] = useState<BreadListRequest>({
     name: "",
     description: "",
+    ingredientsText: "",
     weight: 500,
     isActive: true,
     labels: [] as string[],
@@ -57,6 +58,7 @@ export const BreadModal: React.FC<BreadModalProps> = ({
       setFormData({
         name: bread.name,
         description: bread.description || "",
+        ingredientsText: bread.ingredientsText || "",
         weight: Number(bread.weight),
         isActive: bread.isActive,
         labels: labelIds,
@@ -210,6 +212,26 @@ export const BreadModal: React.FC<BreadModalProps> = ({
               }
               placeholder="Beschreibung des Brots..."
             />
+          </div>
+
+          <div className="mb-3">
+            <label htmlFor="ingredientsText" className="form-label fw-bold">
+              Zutaten für E-Mails
+            </label>
+            <textarea
+              className="form-control"
+              id="ingredientsText"
+              rows={3}
+              value={formData.ingredientsText}
+              onChange={(e) =>
+                setFormData({ ...formData, ingredientsText: e.target.value })
+              }
+              placeholder="z.B. WEIZENmehl 550 87%, Wasser, ROGGENmehl 1150 13%, Salz"
+            />
+            <small className="text-muted">
+              Wird nur in den E-Mail-Platzhaltern „Brote der Woche“ und „Brote
+              der nächsten Woche“ angezeigt.
+            </small>
           </div>
 
           <div className="mb-3">
@@ -539,7 +561,7 @@ export const BreadModal: React.FC<BreadModalProps> = ({
                         setFormData({
                           ...formData,
                           maxDirectOrderPercent: e.target.value
-                            ? parseInt(e.target.value)
+                            ? Number.parseInt(e.target.value)
                             : undefined,
                         })
                       }

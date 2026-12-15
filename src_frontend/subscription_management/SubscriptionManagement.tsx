@@ -104,17 +104,22 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
   }
 
   function buildMailingListsCard() {
-    if (!data?.mailingLists || data.mailingLists.availableLists.length === 0) {
+    if (!data?.mailingLists || data.mailingLists.nbAvailableLists === 0) {
       return null;
     }
 
     return (
       <MailingListsCard
         addressLabel={"dieser Adresse"}
-        loadListData={() =>
+        loadSummary={() =>
           api
             .coreApiSubscriptionManagementDataRetrieve({ token: token })
             .then((response) => response.mailingLists!)
+        }
+        loadAllLists={() =>
+          api.coreApiSubscriptionManagementMailingListDataRetrieve({
+            token: token,
+          })
         }
         subscribe={(listName) =>
           api.coreApiSubscriptionManagementMailingListSubscribeCreate(
@@ -166,7 +171,7 @@ const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({
   const hasNothingToManage =
     !data.extra &&
     !data.external &&
-    (!data.mailingLists || data.mailingLists.availableLists.length === 0);
+    (!data.mailingLists || data.mailingLists.nbAvailableLists === 0);
 
   return (
     <>

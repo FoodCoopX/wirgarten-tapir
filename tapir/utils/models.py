@@ -270,7 +270,7 @@ def get_country_code(full_country_name: str) -> str:
         if full_country_name in pair[1]:
             return pair[0]
 
-    raise Exception("Country code not found for " + full_country_name)
+    raise ValueError("Country code not found for " + full_country_name)
 
 
 def copy_user_info(source, target):
