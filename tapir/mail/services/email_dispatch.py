@@ -13,6 +13,7 @@ from django.utils import timezone
 from tapir.mail.addressed_recipient import AddressedRecipient
 from tapir.mail.config import BccProvider, ExternalConfig
 from tapir.mail.models import EmailConfigurationDispatch, EmailDispatch, ReleaseStatus
+from tapir.mail.services.bcc_copy import BccCopy
 from tapir.mail.services.email import build_email
 from tapir.mail.services.layout import render_email_mjml
 from tapir.mail.services.mjml import mjml2html
@@ -197,9 +198,11 @@ class SendEmailBatch:
                 .order_by("created_at")
                 .prefetch_related("email_configuration_dispatch")
                 .prefetch_related(
-                    "email_configuration_dispatch__email_configuration_version"
+                    "email_configuration_dispatch__email_configuration_version__email_configuration"
                 )
-                .prefetch_related("email_configuration_version")[:batch_size]
+                .prefetch_related("email_configuration_version__email_configuration")[
+                    :batch_size
+                ]
             )
             cls._send_batch(batch)
         finally:
@@ -222,9 +225,10 @@ class SendEmailBatch:
         sent_emails = {}
         try:
             with get_connection() as connection:
-                for email_message, email_dispatch in emails:
+                for email_message, bcc_copy, email_dispatch in emails:
                     success = cls.send_single_mail(
                         email_message=email_message,
+                        bcc_copy=bcc_copy,
                         email_dispatch=email_dispatch,
                         connection=connection,
                     )
@@ -234,7 +238,7 @@ class SendEmailBatch:
             LOG.exception(f"Error with SMTP connection: {e}")
             dispatches_to_update = [
                 email_dispatch
-                for email_message, email_dispatch in emails
+                for email_message, _, email_dispatch in emails
                 if email_message not in sent_emails
                 and email_dispatch.error_message is None
             ]
@@ -251,6 +255,7 @@ class SendEmailBatch:
     def send_single_mail(
         cls,
         email_message: EmailMultiAlternatives,
+        bcc_copy: EmailMultiAlternatives | None,
         email_dispatch: EmailDispatch,
         connection: BaseEmailBackend,
     ):
@@ -262,8 +267,6 @@ class SendEmailBatch:
             if smtp_response:
                 email_dispatch.smtp_response_code = smtp_response.code
                 email_dispatch.smtp_response_message = smtp_response.message
-
-            return True
         except Exception as e:
             LOG.exception(
                 f"Error while sending email to {email_dispatch.recipient}: {e}"
@@ -276,6 +279,27 @@ class SendEmailBatch:
             email_dispatch.save()
             RetryEmailDispatch.schedule_automatic_retry(email_dispatch, e)
             return False
+
+        if bcc_copy is not None:
+            cls._send_bcc_copy(
+                bcc_copy=bcc_copy,
+                email_dispatch=email_dispatch,
+                connection=connection,
+            )
+        return True
+
+    @staticmethod
+    def _send_bcc_copy(
+        bcc_copy: EmailMultiAlternatives,
+        email_dispatch: EmailDispatch,
+        connection: BaseEmailBackend,
+    ):
+        try:
+            connection.send_messages([bcc_copy])
+        except Exception as e:
+            LOG.exception(
+                f"Error while sending BCC copy of email to {email_dispatch.recipient}: {e}"
+            )
 
     @classmethod
     def _prepare_emails(cls, email_dispatches):
@@ -294,9 +318,10 @@ class SendEmailBatch:
                     )
 
                 html = replace_tokens(
-                    html_by_version_id[version.id],
-                    email_dispatch.recipient_tokens,
-                    email_dispatch.additional_tokens,
+                    mjml=html_by_version_id[version.id],
+                    source=f"email configuration '{version.email_configuration.name}' version {version.id}, email dispatch {email_dispatch.id}",
+                    recipient_tokens=email_dispatch.recipient_tokens,
+                    transactional_tokens=email_dispatch.additional_tokens,
                     cache=cache,
                 )
 
@@ -306,9 +331,13 @@ class SendEmailBatch:
                     recipients=[email_dispatch.recipient],
                     tracking_url=get_tracking_url(email_dispatch),
                     tracking_id=email_dispatch.id,
+                )
+                bcc_copy = BccCopy.build(
+                    original=email,
+                    html=html,
                     bcc_provider=cls._get_bcc_provider(email_dispatch),
                 )
-                emails.append((email, email_dispatch))
+                emails.append((email, bcc_copy, email_dispatch))
             except Exception as e:
                 LOG.exception(
                     f"Error while preparing email to {email_dispatch.recipient}: {e}"

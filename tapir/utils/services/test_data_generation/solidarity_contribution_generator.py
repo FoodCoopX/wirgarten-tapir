@@ -58,4 +58,5 @@ class SolidarityContributionGenerator:
             amount=random.choice(possible_amounts_for_this_member),
             start_date=subscription.start_date,
             end_date=subscription.end_date,
+            admin_confirmed=subscription.admin_confirmed,
         )

@@ -31,6 +31,9 @@ const MobileWizardFooter: React.FC<MobileWizardFooterProps> = ({
   showTestMenu,
   onTestData,
 }) => {
+  const isNavigationLocked =
+    hideButtonsOnLastStep && currentStep === steps.at(-1);
+
   function goToPreviousStep() {
     const currentIndex = steps.indexOf(currentStep);
     if (currentIndex - 1 < 0) {
@@ -51,7 +54,9 @@ const MobileWizardFooter: React.FC<MobileWizardFooterProps> = ({
   }
 
   function isProgressBarStepClickable(step: MobileWizardStep) {
-    return steps.indexOf(step) < steps.indexOf(currentStep);
+    return (
+      !isNavigationLocked && steps.indexOf(step) < steps.indexOf(currentStep)
+    );
   }
 
   return (
@@ -65,7 +70,7 @@ const MobileWizardFooter: React.FC<MobileWizardFooterProps> = ({
         style={{ width: "auto", height: "100%", paddingBottom: "0.5rem" }}
         className={"d-flex flex-column justify-content-end gap-2 mx-2"}
       >
-        {(!hideButtonsOnLastStep || currentStep !== steps.at(-1)) && (
+        {!isNavigationLocked && (
           <div
             className={
               "d-flex flex-row gap-2 align-items-center justify-content-center"

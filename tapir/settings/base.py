@@ -59,9 +59,11 @@ INSTALLED_APPS = [
     "tapir.pickup_locations",
     "tapir.waiting_list",
     "tapir.payments",
+    "tapir.invoice",
     "tapir.products",
     "tapir.bestell_wizard",
     "tapir.solidarity_contribution",
+    "tapir.bidding_round",
     "tapir.associations",
     "django_tables2",
     "django_filters",
@@ -90,6 +92,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "tapir.core.log_context.request_log_context_middleware.RequestLogContextMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "tapir.accounts.models.language_middleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -226,9 +229,37 @@ MAILMAN_ADMIN_USER = env.str("MAILMAN_ADMIN_USER", default="restadmin")
 MAILMAN_ADMIN_PASSWORD = env.str("MAILMAN_ADMIN_PASSWORD", default="restpass")
 MAILING_LISTS_ENABLED = env.bool("MAILING_LISTS_ENABLED", default=False)
 BAKERY_ENABLED = env.bool("BAKERY_ENABLED", default=False)
+BIDDING_ROUND_FEATURE_ENABLED = env.bool("BIDDING_ROUND_FEATURE_ENABLED", default=False)
+INVOICE_MODULE_ENABLED = env.bool("INVOICE_MODULE_ENABLED", default=False)
 
 CSRF_COOKIE_SAMESITE = "None"
 CSRF_COOKIE_SECURE = True
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "request_context": {
+            "()": "tapir.core.log_context.request_log_context_filter.RequestLogContextFilter",
+        },
+    },
+    "formatters": {
+        "default": {
+            "format": "%(asctime)s %(levelname)s %(name)s%(request_context)s: %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "default",
+            "filters": ["request_context"],
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",
+    },
+}
 
 
 ENABLE_JASMIN = env.bool("ENABLE_JASMIN", default=False)
@@ -280,9 +311,23 @@ if ENABLE_JASMIN:
             f"FIELD_ENCRYPTION_KEY must be set in production (and must not be the dev default)., DEUBG IS: {DEBUG}"
         )
 
+    DEFAULT_INVOICE_HASH_KEY = "dev-invoice-hash-key"
+    INVOICE_HASH_KEY = env.str("INVOICE_HASH_KEY", DEFAULT_INVOICE_HASH_KEY)
+    if not DEBUG and INVOICE_HASH_KEY == DEFAULT_INVOICE_HASH_KEY:
+        raise ValueError(
+            "INVOICE_HASH_KEY must be set in production (and must not be the dev default)."
+        )
+    INVOICE_HASH_KEY_FALLBACKS = []
+
     SIMPLE_JWT = {
         "REFRESH_TOKEN_LIFETIME": datetime.timedelta(days=7),
     }
+    SESSION_MAX_AGE = datetime.timedelta(days=30)
+    STEP_UP_TTL_SECONDS = 300
+
+    REST_FRAMEWORK["EXCEPTION_HANDLER"] = (
+        "tapir.jasmin_integration.exception_handler.handle_exception"
+    )
 
     # Jasmin runs with a single tenant, see tapir.jasmin_integration.db_backend.
     # Its schema doesn't exist: like all of Tapir's, Jasmin's tables are in the

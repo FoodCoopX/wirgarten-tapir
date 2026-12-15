@@ -1,0 +1,14 @@
+name: Run Jasmin integration tests
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  test-jasmin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run Jasmin tests
+        run: docker compose run -e ENABLE_JASMIN=1 web make test-jasmin

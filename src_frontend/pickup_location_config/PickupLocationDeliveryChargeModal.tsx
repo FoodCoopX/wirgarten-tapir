@@ -28,6 +28,15 @@ function formatAmount(amountAsString: string): string {
   return formatCurrency(Number.parseFloat(amountAsString));
 }
 
+function getTomorrowInputValue(): string {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const year = tomorrow.getFullYear();
+  const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+  const day = String(tomorrow.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 const PickupLocationDeliveryChargeModal: React.FC<
   PickupLocationDeliveryChargeModalProps
 > = ({ show, onHide, setToastDatas, pickupLocationId }) => {
@@ -47,15 +56,6 @@ const PickupLocationDeliveryChargeModal: React.FC<
 
   function isFutureEntry(entry: PickupLocationDeliveryChargeEntry): boolean {
     return entry.validFrom > toApiDate(new Date());
-  }
-
-  function getTomorrowInputValue(): string {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const year = tomorrow.getFullYear();
-    const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
-    const day = String(tomorrow.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
   }
 
   function loadEntries() {

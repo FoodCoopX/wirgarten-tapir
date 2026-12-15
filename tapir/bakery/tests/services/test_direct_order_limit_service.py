@@ -428,3 +428,60 @@ class TestDirectOrderLimitService(TapirIntegrationTest):
 
         self.assertIsNone(limits.groups[group.id].limit)
         self.assertIsNone(limits.remaining(bread.id))
+
+    def test_isOfferedToMembers_fixedPiecesAllHeldBackAsMinRest_isFalse(self):
+        bread = self._bread(max_pieces=20)
+        self._day_settings(bread, fixed_pieces=10, min_remaining_pieces=10)
+
+        self.assertFalse(self._limits().is_offered_to_members(bread.id))
+
+    def test_isOfferedToMembers_percentageZero_isFalse(self):
+        bread = self._bread(max_pieces=10, max_direct_order_percent=0)
+
+        self.assertFalse(self._limits().is_offered_to_members(bread.id))
+
+    def test_isOfferedToMembers_soldOut_isTrue(self):
+        bread = self._bread(max_pieces=2)
+        for _ in range(2):
+            self._order(bread)
+
+        limits = self._limits()
+
+        self.assertEqual(limits.remaining(bread.id), 0)
+        self.assertTrue(limits.is_offered_to_members(bread.id))
+
+    def test_isOfferedToMembers_limitLoweredToZeroAfterOrders_isTrue(self):
+        bread = self._bread(max_pieces=10, max_direct_order_percent=0)
+        self._order(bread)
+
+        self.assertTrue(self._limits().is_offered_to_members(bread.id))
+
+    def test_isOfferedToMembers_withoutLimit_isTrue(self):
+        bread = self._bread(max_pieces=None)
+
+        self.assertTrue(self._limits().is_offered_to_members(bread.id))
+
+    def test_isOfferedToMembers_breadNotBakedThatDay_isFalse(self):
+        bread = BreadFactory.create()
+
+        self.assertFalse(self._limits().is_offered_to_members(bread.id))
+
+    def test_isOfferedToMembers_groupLimitZero_onlyOffersTheBreadWithAnOpenDayMinimum(
+        self,
+    ):
+        # The group's 10 are all held back as Min. Rest, but 3 of Brot A's
+        # day minimum of 8 are baked on top of its Min. Rest anyway.
+        group = BreadGroupFactory.create(name="Teig1")
+        bread_a = self._bread(
+            name="Brot A", group=group, max_pieces=10, min_remaining_pieces=5
+        )
+        bread_b = self._bread(
+            name="Brot B", group=group, max_pieces=10, min_remaining_pieces=5
+        )
+        self._day_settings(bread_a, min_pieces=8)
+
+        limits = self._limits()
+
+        self.assertEqual(limits.groups[group.id].limit, 0)
+        self.assertTrue(limits.is_offered_to_members(bread_a.id))
+        self.assertFalse(limits.is_offered_to_members(bread_b.id))

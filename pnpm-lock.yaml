@@ -287,9 +287,6 @@ importers:
       filepond-plugin-image-preview:
         specifier: ^4.6.12
         version: 4.6.12(filepond@4.32.14)
-      mjml-browser:
-        specifier: ^4.18.0
-        version: 4.18.0
       react:
         specifier: ^18.3.1
         version: 18.3.1

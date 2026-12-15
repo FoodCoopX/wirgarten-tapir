@@ -2,16 +2,14 @@ import datetime
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Dict, Generic, TypeVar
+from typing import Dict
 
 from django.utils import timezone
-
-TriggerData = TypeVar("TriggerData")
 
 LOG = logging.getLogger(__name__)
 
 
-class Trigger(Generic[TriggerData], ABC):
+class Trigger[TriggerData](ABC):
     @dataclass
     class FieldDefinition:
         label: str

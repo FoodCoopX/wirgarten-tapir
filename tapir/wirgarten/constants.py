@@ -32,8 +32,10 @@ OPTIONS_WEEKDAYS = [
 
 class ParameterCategory:
     BESTELLWIZARD = "BestellWizard"
+    BIDDING_ROUND = "Beitragsrunde"
     BUSINESS = "{{legal_status}}"
     DELIVERY = "Lieferung"
+    INVOICE = "Rechnungen"
     JOKERS = "Joker"
     MAIL = "E-Mails"
     MEMBER_DASHBOARD = "Mitgliederbereich"

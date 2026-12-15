@@ -340,6 +340,7 @@ class BestellWizardOrderFulfiller:
             change_date=contract_start_date,
             cache=cache,
             amount=Decimal(str(contribution)),
+            admin_confirmed=None,
             actor=actor,
         )
 

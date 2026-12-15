@@ -39,6 +39,7 @@ class AssociationsConfig(AppConfig):
             tokens={
                 "Mitgliedschaft-Typ": "membership_type_name",
                 "Beitrittsdatum": "membership_start_date",
+                "Vereinsmitgliedschaft - Monatspreis": "membership_monthly_price",
             }
             | ASSOCIATION_DEPOSIT_MAIL_TOKENS,
             required=lambda cache: legal_status_is_association(cache=cache),

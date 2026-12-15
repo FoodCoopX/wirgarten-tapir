@@ -209,7 +209,10 @@ if (domNodeBankData) {
   const root = createRoot(domNodeBankData);
 
   root.render(
-    <MemberBankingDataBase memberId={domNodeBankData.dataset.memberId!} />,
+    <MemberBankingDataBase
+      memberId={domNodeBankData.dataset.memberId!}
+      showCoopShares={domNodeBankData.dataset.showCoopShares === "True"}
+    />,
   );
 }
 

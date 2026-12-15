@@ -5,7 +5,7 @@ import celery.schedules
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
-from tapir.settings.base import BASE_DIR, DEBUG, ENABLE_JASMIN
+from tapir.settings.base import BASE_DIR, DEBUG, ENABLE_JASMIN, MAILING_LISTS_ENABLED
 
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / "../.env.local")
@@ -31,6 +31,9 @@ DATABASES = {
         engine="tapir.jasmin_integration.db_backend" if ENABLE_JASMIN else None,
     ),
 }
+if ENABLE_JASMIN:
+    # The schema differs with Jasmin, --reuse-db must not share the test DB.
+    DATABASES["default"]["TEST"] = {"NAME": "test_tapir_jasmin"}
 
 
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default="redis://redis:6379")
@@ -89,7 +92,7 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": celery.schedules.crontab(hour="2", minute="10"),
     },
     "automatic_confirmation": {
-        "task": "tapir.subscriptions.tasks.automatic_confirmation_subscriptions_and_share_purchases",
+        "task": "tapir.subscriptions.tasks.automatic_confirmation",
         "schedule": celery.schedules.crontab(hour="9", minute="30"),
     },
     "create_payments_for_this_month": {
@@ -167,7 +170,11 @@ else:
         }
     }
 
-MAILING_LIST_DOMAIN = _smtp_host
+MAILING_LIST_DOMAIN = env.str("MAILING_LIST_DOMAIN", default="")
+if MAILING_LISTS_ENABLED and not MAILING_LIST_DOMAIN:
+    raise ImproperlyConfigured(
+        "MAILING_LIST_DOMAIN must be set when MAILING_LISTS_ENABLED is on"
+    )
 EMAIL_PORT_IMAP = env.str("EMAIL_PORT_IMAP", default=993)
 # The address that the client will see
 EMAIL_HOST_SENDER = email_setting("EMAIL_HOST_SENDER", "test_host_sender@example.com")

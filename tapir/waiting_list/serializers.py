@@ -3,6 +3,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from tapir.associations.models import AssociationDepositPaymentOption
+from tapir.core.config import LEGAL_STATUS_OPTIONS
 
 from tapir.deliveries.serializers import (
     SubscriptionSerializer,
@@ -165,3 +166,7 @@ class PublicConfirmWaitingListEntryRequestSerializer(serializers.Serializer):
     payment_rhythm = serializers.CharField()
     solidarity_contribution = serializers.FloatField()
     association_membership_type_id = serializers.CharField(allow_null=True)
+
+
+class WaitingListLegalStatusSerializer(serializers.Serializer):
+    legal_status = serializers.ChoiceField(choices=LEGAL_STATUS_OPTIONS)

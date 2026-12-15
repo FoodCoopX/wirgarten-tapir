@@ -10,6 +10,7 @@ interface NextButtonProps {
   showError?: boolean;
   loading?: boolean;
   isOrderStep?: boolean;
+  isWaitingListOnly?: boolean;
   stepActive: boolean;
 }
 
@@ -20,6 +21,7 @@ const NextStepButton: React.FC<NextButtonProps> = ({
   showError,
   loading,
   isOrderStep,
+  isWaitingListOnly,
   stepActive,
 }) => {
   function getButtonText() {
@@ -27,7 +29,9 @@ const NextStepButton: React.FC<NextButtonProps> = ({
       return text;
     }
     if (isOrderStep) {
-      return "Bestellung kostenpflichtig abschließen";
+      return isWaitingListOnly
+        ? "Wartelisteneintrag erzeugen"
+        : "Bestellung kostenpflichtig abschließen";
     }
     return "Weiter";
   }

@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from tapir.core.config import LEGAL_STATUS_OPTIONS
+from tapir.core.serializers import SelectOptionSerializer
 from tapir.deliveries.serializers import (
     SubscriptionSerializer,
 )
@@ -16,6 +17,7 @@ from tapir.products.serializers import (
     ProductTypeSerializer,
     ProductSerializer,
 )
+from tapir.solidarity_contribution.serializers import SolidarityContributionSerializer
 from tapir.subscriptions.config import NOTICE_PERIOD_UNIT_OPTIONS
 from tapir.subscriptions.services.renewal_cancellation_status_provider import (
     RenewalCancellationStatusProvider,
@@ -116,10 +118,12 @@ class MemberDataToConfirmSerializer(serializers.Serializer):
     subscription_cancellations = SubscriptionSerializer(many=True)
     subscription_creations = SubscriptionSerializer(many=True)
     subscription_changes = SubscriptionChangeSerializer(many=True)
-    subscriptions_deleted = SubscriptionChangeLogEntrySerializer(many=True)
+    subscription_deletions = SubscriptionChangeLogEntrySerializer(many=True)
     show_warning = serializers.BooleanField()
     cancellation_types = serializers.ListField(child=serializers.CharField())
     share_purchases = CoopShareTransactionSerializer(many=True)
+    solidarity_contributions = SolidarityContributionSerializer(many=True)
+    fingerprint = serializers.CharField()
 
 
 class OrderConfirmationResponseSerializer(serializers.Serializer):
@@ -186,11 +190,6 @@ class UpdateSubscriptionsRequestSerializer(serializers.Serializer):
     delivery_address = DeliveryAddressSerializer(required=False)
 
 
-class MemberProfileCapacityCheckRequestSerializer(serializers.Serializer):
-    member_id = serializers.CharField()
-    shopping_cart = serializers.DictField(child=serializers.IntegerField())
-
-
 class CancelSubscriptionsRequestSerializer(serializers.Serializer):
     member_id = serializers.CharField()
     product_ids = serializers.ListField(child=serializers.CharField(), required=False)
@@ -232,16 +231,36 @@ class ConvertWeekToDateForSubscriptionChangeResponseSerializer(serializers.Seria
     error = serializers.CharField(allow_null=True)
 
 
-class ConfirmSubscriptionChangesRequestSerializer(serializers.Serializer):
-    confirm_cancellation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_creation_ids = serializers.ListField(child=serializers.CharField())
-    confirm_purchase_ids = serializers.ListField(child=serializers.CharField())
-    confirm_deletion_ids = serializers.ListField(child=serializers.IntegerField())
+class MemberChangesSelectionSerializer(serializers.Serializer):
+    member_id = serializers.CharField()
+    fingerprint = serializers.CharField()
+
+
+class ConfirmMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+
+
+class RevokeMemberChangesRequestSerializer(serializers.Serializer):
+    members = MemberChangesSelectionSerializer(many=True)
+    put_on_waiting_list = serializers.BooleanField()
 
 
 class SubscriptionPriceOverrideChangeRequestSerializer(serializers.Serializer):
     subscription_id = serializers.CharField()
     price_override = serializers.FloatField(allow_null=True)
+    price_mode = serializers.CharField(required=False)
+
+    def validate_price_mode(self, value: str) -> str:
+        allowed = {
+            Subscription.PriceMode.STANDARD,
+            Subscription.PriceMode.CUSTOM,
+            Subscription.PriceMode.FREE,
+        }
+        if value not in allowed:
+            raise serializers.ValidationError(
+                "Dieser Preis-Modus wird von der Bietrunde gesetzt und ist hier nicht wählbar."
+            )
+        return value
 
 
 class SubscriptionDetailsSerializer(SubscriptionSerializer):
@@ -370,3 +389,46 @@ class AdminSubscriptionAdditionSerializer(serializers.Serializer):
     quantity = serializers.IntegerField()
     start_date = serializers.DateField()
     prerequisites = SubscriptionPrerequisitesInputSerializer()
+
+
+class SubscriptionListRowSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    member_id = serializers.CharField()
+    member_number = serializers.CharField(allow_null=True)
+    member_name = serializers.CharField()
+    member_email = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    cancelled_at = serializers.DateTimeField(allow_null=True)
+    trial_end_date = serializers.DateField(allow_null=True)
+    trial_disabled = serializers.BooleanField()
+    product_type_name = serializers.CharField()
+    product_name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    monthly_price = serializers.FloatField()
+    price_overridden = serializers.BooleanField()
+    pickup_location_name = serializers.CharField(allow_null=True)
+
+
+class SubscriptionListPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    quantity_sum = serializers.IntegerField()
+    filtered_member = AdminSubscriptionChangeMemberSummarySerializer(allow_null=True)
+    results = SubscriptionListRowSerializer(many=True)
+
+
+class ProductSelectOptionSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+    product_type_id = serializers.CharField()
+
+
+class SubscriptionListConfigSerializer(serializers.Serializer):
+    default_period_id = serializers.CharField(allow_null=True)
+    periods = SelectOptionSerializer(many=True)
+    pickup_locations = SelectOptionSerializer(many=True)
+    product_types = SelectOptionSerializer(many=True)
+    products = ProductSelectOptionSerializer(many=True)
+    membership_types = SelectOptionSerializer(many=True)
+    trial_period_enabled = serializers.BooleanField()

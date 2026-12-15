@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% load django_vite %}
+{% block head %}
+    {% vite_asset 'member_list/member_list_entry.tsx' %}
+{% endblock head %}
+{% block title %}
+    Mitglieder - {{ block.super }}
+{% endblock %}
+{% block content %}
+    {% csrf_token %}
+    <span id="member_list"></span>
+{% endblock content %}

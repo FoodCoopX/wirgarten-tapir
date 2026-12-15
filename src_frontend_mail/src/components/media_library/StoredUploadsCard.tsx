@@ -25,7 +25,9 @@ interface StoredUploadsCardProps {
   goToPage: (pageIndex: number) => void;
 }
 
-export default function StoredUploadsCard(props: StoredUploadsCardProps) {
+export default function StoredUploadsCard(
+  props: Readonly<StoredUploadsCardProps>,
+) {
   const showAlert = useAlert();
   const [uploadToDelete, setUploadToDelete] = useState<StoredUpload>();
 

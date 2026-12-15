@@ -36,7 +36,7 @@ const Step5BDeliveryModeChoice: React.FC<Step5BDeliveryModeChoiceProps> = ({
       />
       <div className={"d-flex flex-row gap-2"}>
         <TapirButton
-          text={"Abholung an einer Verteilstation"}
+          text={`Abholung (${settings.strings.pickupLocationLabel})`}
           variant={BUTTON_VARIANT}
           onClick={() => onDeliveryModeChosen("pickup")}
           icon={"storefront"}

@@ -20,3 +20,13 @@ markdown_extensions:
   - admonition
   - toc:
       permalink: true
+  # Renders the ```mermaid blocks of the data model pages (docs/dev/data_model) as diagrams
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_div_format
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.min.js
+  - javascripts/mermaid-init.js

@@ -19,6 +19,7 @@ from tapir.associations.models import (
     AssociationMembership,
 )
 from tapir.configuration.parameter import get_parameter_value
+from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.log.models import EmailLogEntry, LogEntry
 from tapir.payments.models import MemberCredit, MemberPaymentRhythm
 from tapir.solidarity_contribution.models import SolidarityContribution
@@ -290,6 +291,30 @@ DATA_SOURCES = [
         retention=RETENTION_UNTIL_LEAVING,
         model=OrderFeedback,
         member_lookup="member",
+    ),
+    DataSource(
+        key="invoices",
+        title="Rechnungen",
+        purpose="Rechnungsstellung und Buchhaltung.",
+        retention=RETENTION_BOOKKEEPING,
+        model=Invoice,
+        member_lookup="member",
+        exclude=frozenset({"pdf_file"}),
+        is_enabled=lambda cache: get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+        ),
+    ),
+    DataSource(
+        key="invoice_items",
+        title="Rechnungspositionen",
+        purpose="Aufschlüsselung der Rechnungen für die Buchhaltung.",
+        retention=RETENTION_BOOKKEEPING,
+        model=InvoiceItem,
+        member_lookup="invoice__member",
+        exclude=frozenset({"invoice"}),
+        is_enabled=lambda cache: get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+        ),
     ),
 ]
 

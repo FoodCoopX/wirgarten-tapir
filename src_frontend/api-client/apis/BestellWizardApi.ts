@@ -28,10 +28,6 @@ import {
 } from "../models/index";
 import * as runtime from "../runtime";
 
-export interface BestellWizardApiContractStartDateWaitingListEntryRetrieveRequest {
-  waitingListEntryId?: string;
-}
-
 export interface BestellWizardApiIsEmailAddressValidRetrieveRequest {
   email?: string;
 }
@@ -93,118 +89,6 @@ export class BestellWizardApi extends runtime.BaseAPI {
   ): Promise<BestellWizardBaseDataResponse> {
     const response =
       await this.bestellWizardApiBestellWizardBaseDataRetrieveRaw(
-        initOverrides,
-      );
-    return await response.value();
-  }
-
-  /**
-   */
-  async bestellWizardApiContractStartDateWaitingListEntryRetrieveRaw(
-    requestParameters: BestellWizardApiContractStartDateWaitingListEntryRetrieveRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<string>> {
-    const queryParameters: any = {};
-
-    if (requestParameters["waitingListEntryId"] != null) {
-      queryParameters["waiting_list_entry_id"] =
-        requestParameters["waitingListEntryId"];
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/bestell_wizard/api/contract_start_date_waiting_list_entry`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    if (this.isJsonMime(response.headers.get("content-type"))) {
-      return new runtime.JSONApiResponse<string>(response);
-    } else {
-      return new runtime.TextApiResponse(response) as any;
-    }
-  }
-
-  /**
-   */
-  async bestellWizardApiContractStartDateWaitingListEntryRetrieve(
-    requestParameters: BestellWizardApiContractStartDateWaitingListEntryRetrieveRequest = {},
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<string> {
-    const response =
-      await this.bestellWizardApiContractStartDateWaitingListEntryRetrieveRaw(
-        requestParameters,
-        initOverrides,
-      );
-    return await response.value();
-  }
-
-  /**
-   */
-  async bestellWizardApiEarliestContractStartDateRetrieveRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<string>> {
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/bestell_wizard/api/earliest_contract_start_date`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    if (this.isJsonMime(response.headers.get("content-type"))) {
-      return new runtime.JSONApiResponse<string>(response);
-    } else {
-      return new runtime.TextApiResponse(response) as any;
-    }
-  }
-
-  /**
-   */
-  async bestellWizardApiEarliestContractStartDateRetrieve(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<string> {
-    const response =
-      await this.bestellWizardApiEarliestContractStartDateRetrieveRaw(
         initOverrides,
       );
     return await response.value();

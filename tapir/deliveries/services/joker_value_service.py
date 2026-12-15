@@ -4,6 +4,10 @@ from decimal import Decimal
 from django.utils.formats import date_format
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.deliveries.config import JOKER_CREDIT_CALCULATION_MODE_PER_GROWING_PERIOD
+from tapir.deliveries.services.growing_period_delivery_date_counter import (
+    GrowingPeriodDeliveryDateCounter,
+)
 from tapir.deliveries.services.member_specific_delivery_day_calculator import (
     MemberSpecificDeliveryDayCalculator,
 )
@@ -291,6 +295,33 @@ class JokerValueService:
         delivery_date: datetime.date,
         cache: dict,
     ) -> CalculationPart:
+        build_part = (
+            cls._build_per_growing_period_part
+            if get_parameter_value(
+                key=ParameterKeys.JOKERS_CREDIT_CALCULATION_MODE, cache=cache
+            )
+            == JOKER_CREDIT_CALCULATION_MODE_PER_GROWING_PERIOD
+            else cls._build_per_month_part
+        )
+        return build_part(
+            name=name,
+            monthly_amount=monthly_amount,
+            member_id=member_id,
+            product_type=product_type,
+            delivery_date=delivery_date,
+            cache=cache,
+        )
+
+    @classmethod
+    def _build_per_month_part(
+        cls,
+        name: str,
+        monthly_amount: Decimal,
+        member_id: str,
+        product_type: ProductType,
+        delivery_date: datetime.date,
+        cache: dict,
+    ) -> CalculationPart:
         number_of_dates = MonthlyDeliveryDateCounter.count_delivery_dates_in_month(
             member_id=member_id,
             product_type=product_type,
@@ -300,7 +331,7 @@ class JokerValueService:
             cache=cache,
         )
         value = Decimal(0) if number_of_dates == 0 else monthly_amount / number_of_dates
-        calculation = cls._build_proportional_calculation(
+        calculation = cls._build_per_month_calculation(
             monthly_amount=monthly_amount,
             number_of_dates=number_of_dates,
             month=delivery_date,
@@ -311,7 +342,35 @@ class JokerValueService:
         )
 
     @classmethod
-    def _build_proportional_calculation(
+    def _build_per_growing_period_part(
+        cls,
+        name: str,
+        monthly_amount: Decimal,
+        member_id: str,
+        product_type: ProductType,
+        delivery_date: datetime.date,
+        cache: dict,
+    ) -> CalculationPart:
+        basis = GrowingPeriodDeliveryDateCounter.get_basis(
+            member_id=member_id,
+            product_type=product_type,
+            reference_date=delivery_date,
+            cache=cache,
+        )
+        if basis.number_of_delivery_dates == 0:
+            return CalculationPart(
+                explanation=f"{name}: keine Liefertermine in der Vertragsperiode = {format_currency(0)} €",
+                value=Decimal(0),
+            )
+
+        value = monthly_amount * basis.number_of_months / basis.number_of_delivery_dates
+        return CalculationPart(
+            explanation=f"{name}: {format_currency(monthly_amount)} € monatlich × {basis.number_of_months} Monate ÷ {basis.number_of_delivery_dates} Liefertermine der Vertragsperiode = {format_currency(value)} €",
+            value=value,
+        )
+
+    @classmethod
+    def _build_per_month_calculation(
         cls, monthly_amount: Decimal, number_of_dates: int, month: datetime.date
     ) -> str:
         dates_label = "Liefertermin" if number_of_dates == 1 else "Liefertermine"

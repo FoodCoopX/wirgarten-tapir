@@ -7,7 +7,6 @@ import {
 import TapirButton from "../components/TapirButton.tsx";
 import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
-import { getParameterFromUrl } from "../product_config/get_parameter_from_url.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 
@@ -46,27 +45,6 @@ const MemberSearchInput: React.FC<MemberSearchInputProps> = ({
     AdminSubscriptionChangeMemberSummary[]
   >([]);
   const [searching, setSearching] = useState(false);
-  const [preselecting, setPreselecting] = useState(false);
-
-  useEffect(() => {
-    const subscriptionId = getParameterFromUrl("contract");
-    if (!subscriptionId || memberId !== undefined) {
-      return;
-    }
-
-    setPreselecting(true);
-    api
-      .subscriptionsSubscriptionsRetrieve({ id: subscriptionId })
-      .then((subscription) => setMemberId(subscription.member))
-      .catch((error) =>
-        handleRequestError(
-          error,
-          "Fehler beim Laden des ausgewählten Vertrags",
-          setToastDatas,
-        ),
-      )
-      .finally(() => setPreselecting(false));
-  }, []);
 
   useEffect(() => {
     if (search.trim() === "") {
@@ -99,10 +77,6 @@ const MemberSearchInput: React.FC<MemberSearchInputProps> = ({
       clearTimeout(timeout);
     };
   }, [search]);
-
-  if (preselecting) {
-    return <Spinner size={"sm"} />;
-  }
 
   if (memberId !== undefined) {
     return (

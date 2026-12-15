@@ -1,3 +1,4 @@
+from django.test import override_settings
 from collections import Counter
 from decimal import Decimal
 from unittest.mock import patch
@@ -55,6 +56,7 @@ SMALL_TOTAL_MEMBER_COUNT = 40
 SMALL_SHARE_MEMBER_COUNT = sum(variant["count"] for variant in SMALL_VARIANTS)
 
 
+@override_settings(MAILING_LISTS_ENABLED=False)
 class TestVierlandeGenerator(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):

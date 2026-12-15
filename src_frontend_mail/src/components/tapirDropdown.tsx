@@ -25,7 +25,7 @@ const TapirDropdown = <T extends Choice>({
       variant={selectedChoice ? "primary" : "outline-primary"}
       onSelect={(selected_index) => {
         onChoiceSelected(
-          selected_index ? choices[parseInt(selected_index)] : null,
+          selected_index ? choices[Number.parseInt(selected_index)] : null,
         );
       }}
     >

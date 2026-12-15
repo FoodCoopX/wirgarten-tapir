@@ -63,13 +63,15 @@ class TestBreadPictureView(TapirIntegrationTest):
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-    def test_get_unauthenticated_redirectsToLogin(self):
+    def test_get_unauthenticated_returnsFile(self):
+        # Mail clients load the picture without a session.
         bread = self.create_bread_with_picture()
         self.client.logout()
 
         response = self.client.get(reverse("bakery:bread-picture", args=[bread.id]))
 
-        self.assertEqual(response.status_code, status.HTTP_302_FOUND)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(b"".join(response.streaming_content), PICTURE_CONTENT)
 
     def test_serializer_breadHasPicture_returnsUrlOfPictureView(self):
         bread = self.create_bread_with_picture()

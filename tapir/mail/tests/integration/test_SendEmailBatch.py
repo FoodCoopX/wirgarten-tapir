@@ -1,15 +1,19 @@
 from tapir.wirgarten.parameters import ParameterDefinitions
 import datetime
+import smtplib
 from unittest.mock import patch
 
 from dateutil.relativedelta import relativedelta
 from django.core import mail
+from django.core.mail import EmailMessage
+from django.core.mail.backends import locmem
 
 from tapir.mail.config import ExternalConfig
 from tapir.mail.models import EmailDispatch, ReleaseStatus
 from tapir.mail.services.email import _get_dispatch_id_from_email_return_path
 from tapir.mail.services.email_dispatch import RetryEmailDispatch, SendEmailBatch
 from tapir.mail.services.mjml import mjml2html
+from tapir.mail.services.tracking import get_tracking_url
 from tapir.mail.tests.factories import (
     EmailConfigurationDispatchFactory,
     EmailConfigurationVersionFactory,
@@ -21,6 +25,8 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 from tapir.mail.triggers.transactional_trigger import TransactionalTrigger
 
 
+@patch.object(ExternalConfig, "MASS_MAIL_BCC_PROVIDER", None)
+@patch.object(ExternalConfig, "TRANSACTIONAL_MAIL_BCC_PROVIDER", None)
 class SendEmailBatchTest(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
@@ -333,67 +339,61 @@ class SendEmailBatchTest(TapirIntegrationTest):
             EmailDispatch.objects.filter(next_retry__isnull=False).count(), 0
         )
 
-    def test_sendEmailDispatches_mailIsMassMailAndBccProviderDefined_sendMailWithBcc(
+    def test_sendEmailDispatches_mailIsMassMailAndBccProviderDefined_sendsSeparateBccCopyWithoutTracking(
         self,
     ):
-        email_dispatch = EmailDispatchFactory.create(
-            sent_time=None,
-            email_configuration_dispatch__email_configuration_version__status=ReleaseStatus.RELEASED,
-        )
-        email_dispatch.email_configuration_dispatch.email_configuration_version.triggers = [
-            build_time_trigger_dict(
-                scheduled_time=self.NOW - datetime.timedelta(days=1)
-            )
-        ]
-        email_dispatch.email_configuration_dispatch.email_configuration_version.save()
-
+        email_dispatch = self._create_mass_mail_dispatch()
         ExternalConfig.MASS_MAIL_BCC_PROVIDER = lambda: "test_bcc@example.com"
 
         SendEmailBatch.send_email_dispatches(batch_size=1)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(["test_bcc@example.com"], mail.outbox[0].bcc)
 
-    def test_sendEmailDispatches_mailIsMassMailAndBccProviderNotDefined_sendMailWithoutBcc(
+        self.assertEqual(2, len(mail.outbox))
+        member_mail, bcc_copy = mail.outbox
+        self.assertEqual([email_dispatch.recipient], member_mail.to)
+        self.assertEqual([], member_mail.bcc)
+        self.assertEqual(["test_bcc@example.com"], bcc_copy.to)
+        tracking_url = get_tracking_url(email_dispatch)
+        self.assertIn(tracking_url, member_mail.body)
+        self.assertNotIn(tracking_url, bcc_copy.body)
+
+    def test_sendEmailDispatches_bccCopyFails_dispatchMarkedAsSent(self):
+        email_dispatch = self._create_mass_mail_dispatch()
+        ExternalConfig.MASS_MAIL_BCC_PROVIDER = lambda: "test_bcc@example.com"
+        send_messages = locmem.EmailBackend.send_messages
+
+        def fail_for_bcc_copy(
+            backend: locmem.EmailBackend, messages: list[EmailMessage]
+        ):
+            if messages[0].to == ["test_bcc@example.com"]:
+                raise smtplib.SMTPException("BCC copy failed")
+            return send_messages(backend, messages)
+
+        with patch.object(
+            locmem.EmailBackend,
+            "send_messages",
+            autospec=True,
+            side_effect=fail_for_bcc_copy,
+        ):
+            SendEmailBatch.send_email_dispatches(batch_size=1)
+
+        self.assertEqual(1, len(mail.outbox))
+        email_dispatch.refresh_from_db()
+        self.assertIsNotNone(email_dispatch.sent_time)
+        self.assertIsNone(email_dispatch.error_message)
+        self.assertEqual(1, EmailDispatch.objects.count())
+
+    def test_sendEmailDispatches_mailIsMassMailAndBccProviderNotDefined_sendsNoBccCopy(
         self,
     ):
-        email_dispatch = EmailDispatchFactory.create(
-            sent_time=None,
-            email_configuration_dispatch__email_configuration_version__status=ReleaseStatus.RELEASED,
-        )
-        email_dispatch.email_configuration_dispatch.email_configuration_version.triggers = [
-            build_time_trigger_dict(
-                scheduled_time=self.NOW - datetime.timedelta(days=1)
-            )
-        ]
-        email_dispatch.email_configuration_dispatch.email_configuration_version.save()
-
+        self._create_mass_mail_dispatch()
         ExternalConfig.MASS_MAIL_BCC_PROVIDER = None
 
         SendEmailBatch.send_email_dispatches(batch_size=1)
-        self.assertEqual(len(mail.outbox), 1)
+
+        self.assertEqual(1, len(mail.outbox))
         self.assertEqual([], mail.outbox[0].bcc)
 
-    def test_sendEmailDispatches_mailIsMassMailAndBccProviderGivesEmptyValue_sendMailWithoutBcc(
-        self,
-    ):
-        email_dispatch = EmailDispatchFactory.create(
-            sent_time=None,
-            email_configuration_dispatch__email_configuration_version__status=ReleaseStatus.RELEASED,
-        )
-        email_dispatch.email_configuration_dispatch.email_configuration_version.triggers = [
-            build_time_trigger_dict(
-                scheduled_time=self.NOW - datetime.timedelta(days=1)
-            )
-        ]
-        email_dispatch.email_configuration_dispatch.email_configuration_version.save()
-
-        ExternalConfig.MASS_MAIL_BCC_PROVIDER = lambda: ""
-
-        SendEmailBatch.send_email_dispatches(batch_size=1)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual([], mail.outbox[0].bcc)
-
-    def test_sendEmailDispatches_mailIsTransactionalMailAndProviderIsDefined_sendMailWithBcc(
+    def test_sendEmailDispatches_mailIsTransactionalMailAndProviderIsDefined_sendsBccCopyToTransactionalAddress(
         self,
     ):
         email_dispatch = EmailDispatchFactory.create(
@@ -411,5 +411,20 @@ class SendEmailBatchTest(TapirIntegrationTest):
         )
 
         SendEmailBatch.send_email_dispatches(batch_size=1)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(["transactional_mail_bcc@example.com"], mail.outbox[0].bcc)
+
+        self.assertEqual(2, len(mail.outbox))
+        self.assertEqual(["transactional_mail_bcc@example.com"], mail.outbox[1].to)
+
+    def _create_mass_mail_dispatch(self) -> EmailDispatch:
+        email_dispatch = EmailDispatchFactory.create(
+            sent_time=None,
+            email_configuration_dispatch__email_configuration_version__status=ReleaseStatus.RELEASED,
+            email_configuration_dispatch__email_configuration_version__subject=self.SUBJECT,
+        )
+        email_dispatch.email_configuration_dispatch.email_configuration_version.triggers = [
+            build_time_trigger_dict(
+                scheduled_time=self.NOW - datetime.timedelta(days=1)
+            )
+        ]
+        email_dispatch.email_configuration_dispatch.email_configuration_version.save()
+        return email_dispatch

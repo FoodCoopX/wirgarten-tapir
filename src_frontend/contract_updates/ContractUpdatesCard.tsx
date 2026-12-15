@@ -11,6 +11,7 @@ import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { toApiDate } from "../utils/apiDate.ts";
+import { formatCurrency } from "../utils/formatCurrency.ts";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
 import { getMinimumDate } from "../utils/getMinimumDate.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
@@ -97,7 +98,7 @@ const ContractUpdatesCard: React.FC = () => {
               </li>
             );
           })}
-          {memberDataToConfirm.subscriptionsDeleted.map((deleted) => {
+          {memberDataToConfirm.subscriptionDeletions.map((deleted) => {
             return (
               <li key={deleted.id}>
                 Kündigung am {formatDateNumeric(deleted.createdDate)} vor
@@ -151,6 +152,18 @@ const ContractUpdatesCard: React.FC = () => {
                 : ""}
             </li>
           ))}
+          {memberDataToConfirm.solidarityContributions.map((contribution) => (
+            <li
+              key={contribution.id}
+              className={contribution.autoConfirmed ? "text-warning" : ""}
+            >
+              Solidarbeitrag: {formatCurrency(Number(contribution.amount))} pro
+              Monat ab {formatDateNumeric(contribution.startDate)}
+              {contribution.autoConfirmed
+                ? " (automatische Bestätigung schon versendet)"
+                : ""}
+            </li>
+          ))}
         </ul>
       </>
     );
@@ -177,10 +190,19 @@ const ContractUpdatesCard: React.FC = () => {
       ];
     }
 
-    if ("subscriptionsDeleted" in data) {
+    if ("solidarityContributions" in data) {
       dates = [
         ...dates,
-        ...data.subscriptionsDeleted.map((deleted) =>
+        ...data.solidarityContributions.map(
+          (contribution) => contribution.startDate,
+        ),
+      ];
+    }
+
+    if ("subscriptionDeletions" in data) {
+      dates = [
+        ...dates,
+        ...data.subscriptionDeletions.map((deleted) =>
           toApiDate(deleted.createdDate),
         ),
       ];
@@ -193,70 +215,20 @@ const ContractUpdatesCard: React.FC = () => {
     return getMinimumDate(dates);
   }
 
-  function getCreationIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.subscriptionCreations.map(
-          (subscriptions) => subscriptions.id!,
-        ),
-      );
-      for (const temp of change.subscriptionChanges) {
-        ids.push(
-          ...temp.subscriptionCreations.map((subscription) => subscription.id!),
-        );
-      }
-    }
-    return ids;
-  }
-
-  function getCancellationIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.subscriptionCancellations.map(
-          (subscriptions) => subscriptions.id!,
-        ),
-      );
-      for (const temp of change.subscriptionChanges) {
-        ids.push(
-          ...temp.subscriptionCancellations.map(
-            (subscription) => subscription.id!,
-          ),
-        );
-      }
-    }
-    return ids;
-  }
-
-  function getSharePurchaseIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(...change.sharePurchases.map((purchase) => purchase.id!));
-    }
-    return ids;
-  }
-
-  function getDeletionIdsToConfirm() {
-    const ids = [];
-    for (const change of selectedChanges) {
-      ids.push(
-        ...change.subscriptionsDeleted.map((subscription) => subscription.id!),
-      );
-    }
-    return ids;
+  function getSelectedMembers() {
+    return Array.from(selectedChanges).map((change) => ({
+      memberId: change.member.id!,
+      fingerprint: change.fingerprint,
+    }));
   }
 
   function onConfirm() {
     setLoading(true);
 
     subscriptionsApi
-      .subscriptionsApiConfirmSubscriptionChangesCreate({
-        confirmSubscriptionChangesRequestRequest: {
-          confirmCreationIds: getCreationIdsToConfirm(),
-          confirmCancellationIds: getCancellationIdsToConfirm(),
-          confirmPurchaseIds: getSharePurchaseIdsToConfirm(),
-          confirmDeletionIds: getDeletionIdsToConfirm(),
+      .subscriptionsApiConfirmMemberChangesCreate({
+        confirmMemberChangesRequestRequest: {
+          members: getSelectedMembers(),
         },
       })
       .then(() => {
@@ -264,50 +236,34 @@ const ContractUpdatesCard: React.FC = () => {
         setSelectedChanges(new Set());
         loadList();
       })
-      .catch((error) =>
-        handleRequestError(error, "Fehler beim Bestätigen", setToastDatas),
-      )
+      .catch((error) => {
+        handleRequestError(error, "Fehler beim Bestätigen", setToastDatas);
+        setSelectedChanges(new Set());
+        loadList();
+      })
       .finally(() => setLoading(false));
   }
 
-  function isAtLeastOneCancellationSelected() {
-    for (const change of selectedChanges) {
-      if (change.subscriptionCancellations.length > 0) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   function onConfirmRevoke(putOnWaitingList: boolean) {
-    if (isAtLeastOneCancellationSelected()) {
-      alert("Kündigungen können nicht widerrufen werden.");
-      return;
-    }
-
     setLoading(true);
 
-    let coopSharePurchaseIds: string[] = [];
-    for (const change of selectedChanges) {
-      coopSharePurchaseIds.push(
-        ...change.sharePurchases.map((purchase) => purchase.id!),
-      );
-    }
-
     subscriptionsApi
-      .subscriptionsApiRevokeChangesCreate({
-        subscriptionCreationIds: getCreationIdsToConfirm(),
-        coopSharePurchaseIds: coopSharePurchaseIds,
-        putOnWaitingList: putOnWaitingList,
+      .subscriptionsApiRevokeMemberChangesCreate({
+        revokeMemberChangesRequestRequest: {
+          members: getSelectedMembers(),
+          putOnWaitingList: putOnWaitingList,
+        },
       })
       .then(() => {
         setConfirmedChanges(new Set(selectedChanges));
         setSelectedChanges(new Set());
         loadList();
       })
-      .catch((error) =>
-        handleRequestError(error, "Fehler beim Widerrufen", setToastDatas),
-      )
+      .catch((error) => {
+        handleRequestError(error, "Fehler beim Widerrufen", setToastDatas);
+        setSelectedChanges(new Set());
+        loadList();
+      })
       .finally(() => {
         setLoading(false);
         setShowRevokeConfirmModal(false);
@@ -334,14 +290,15 @@ const ContractUpdatesCard: React.FC = () => {
     return (
       change.subscriptionCreations.length > 0 ||
       change.subscriptionChanges.length > 0 ||
-      change.sharePurchases.length > 0
+      change.sharePurchases.length > 0 ||
+      change.solidarityContributions.length > 0
     );
   }
 
   function doesChangeHaveCancellations(change: MemberDataToConfirm) {
     return (
       change.subscriptionCancellations.length > 0 ||
-      change.subscriptionsDeleted.length > 0
+      change.subscriptionDeletions.length > 0
     );
   }
 
@@ -355,7 +312,25 @@ const ContractUpdatesCard: React.FC = () => {
     return false;
   }
 
+  function doesSelectionContainCancellations(): boolean {
+    for (const memberChanges of selectedChanges) {
+      if (
+        memberChanges.subscriptionCancellations.length > 0 ||
+        memberChanges.subscriptionChanges.length > 0 ||
+        memberChanges.subscriptionDeletions.length > 0
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   function getRevokeButtonText() {
+    if (doesSelectionContainCancellations()) {
+      return "Kündigungen und Vertragsänderungen können nicht widerrufen werden";
+    }
+
     if (doesSelectionContainChangesThatAreAlreadyValid()) {
       return "Nur zukünftige Zeichnungen können widerrufen werden";
     }
@@ -388,6 +363,7 @@ const ContractUpdatesCard: React.FC = () => {
                     text={getRevokeButtonText()}
                     disabled={
                       selectedChanges.size === 0 ||
+                      doesSelectionContainCancellations() ||
                       doesSelectionContainChangesThatAreAlreadyValid()
                     }
                     icon={"contract_delete"}

@@ -155,6 +155,12 @@ export interface PickupLocation {
   isHomeDelivery?: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof PickupLocation
+   */
+  hiddenInBestellWizard?: boolean;
+  /**
+   *
    * @type {string}
    * @memberof PickupLocation
    */
@@ -224,6 +230,10 @@ export function PickupLocationFromJSONTyped(
         : json["show_details_in_basket_totals_export"],
     isHomeDelivery:
       json["is_home_delivery"] == null ? undefined : json["is_home_delivery"],
+    hiddenInBestellWizard:
+      json["hidden_in_bestell_wizard"] == null
+        ? undefined
+        : json["hidden_in_bestell_wizard"],
     locationRoute:
       json["location_route"] == null ? undefined : json["location_route"],
   };
@@ -264,6 +274,7 @@ export function PickupLocationToJSONTyped(
     show_details_in_basket_totals_export:
       value["showDetailsInBasketTotalsExport"],
     is_home_delivery: value["isHomeDelivery"],
+    hidden_in_bestell_wizard: value["hiddenInBestellWizard"],
     location_route: value["locationRoute"],
   };
 }

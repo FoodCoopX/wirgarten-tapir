@@ -25,16 +25,13 @@ class SmtpBackendWithDsn(EmailBackend):
         prepared_message = original_message.message(policy=email.policy.SMTP)
 
         try:
-            dsn_envid = getattr(prepared_message, "dsn_envid", None)
-            server_supports_dsn = self.connection.has_extn("dsn")
+            dsn_envid = getattr(original_message, "dsn_envid", None)
 
             mail_options = []
             rcpt_options = []
-            if server_supports_dsn:
-                mail_options.append("RET=HDRS")
-                rcpt_options.append("NOTIFY=SUCCESS,FAILURE,DELAY")
-                if dsn_envid:
-                    mail_options.append("ENVID=%s" % dsn_envid)
+            if dsn_envid and self.connection.has_extn("dsn"):
+                mail_options = ["RET=HDRS", f"ENVID={dsn_envid}"]
+                rcpt_options = ["NOTIFY=SUCCESS,FAILURE,DELAY"]
 
             self.connection.sendmail(
                 from_addr=from_email,

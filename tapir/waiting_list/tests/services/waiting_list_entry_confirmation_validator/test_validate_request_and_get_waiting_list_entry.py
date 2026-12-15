@@ -1,4 +1,4 @@
-from unittest.mock import patch, Mock
+from unittest.mock import patch, MagicMock
 
 from django.core.exceptions import ValidationError
 from tapir.wirgarten.tests.test_utils import TapirUnitTest
@@ -8,6 +8,11 @@ from tapir.waiting_list.services.waiting_list_entry_confirmation_validator impor
 )
 
 
+@patch.object(
+    WaitingListEntryConfirmationValidator,
+    "validate_solidarity_contribution",
+    autospec=True,
+)
 class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
     @patch.object(
         WaitingListEntryConfirmationValidator, "validate_new_member_data", autospec=True
@@ -19,10 +24,11 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
     )
     def test_validateRequestAndGetWaitingListEntry_memberDoesntExistYet_validatesNewMemberData(
         self,
-        mock_get_entry_by_id_and_validate_link_key: Mock,
-        mock_validate_new_member_data: Mock,
+        mock_get_entry_by_id_and_validate_link_key: MagicMock,
+        mock_validate_new_member_data: MagicMock,
+        _: MagicMock,
     ):
-        mock_waiting_list_entry = Mock()
+        mock_waiting_list_entry = MagicMock()
         mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
             False
         )
@@ -58,14 +64,15 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
     )
     def test_validateRequestAndGetWaitingListEntry_memberAlreadyExists_doesntValidatesNewMemberData(
         self,
-        mock_get_entry_by_id_and_validate_link_key: Mock,
-        mock_validate_new_member_data: Mock,
+        mock_get_entry_by_id_and_validate_link_key: MagicMock,
+        mock_validate_new_member_data: MagicMock,
+        mock_validate_solidarity_contribution: MagicMock,
     ):
-        mock_waiting_list_entry = Mock()
+        mock_waiting_list_entry = MagicMock()
         mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
             False
         )
-        mock_waiting_list_entry.member = Mock()
+        mock_waiting_list_entry.member = MagicMock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
             mock_waiting_list_entry
@@ -82,6 +89,11 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
             entry_id="test_entry_id", link_key="test_link_key"
         )
         mock_validate_new_member_data.assert_not_called()
+        mock_validate_solidarity_contribution.assert_called_once_with(
+            waiting_list_entry=mock_waiting_list_entry,
+            validated_data=validated_data,
+            cache=cache,
+        )
 
     @patch.object(
         WaitingListEntryConfirmationValidator,
@@ -89,13 +101,13 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         autospec=True,
     )
     def test_validateRequestAndGetWaitingListEntry_noProductWishes_dontCheckSepaAndContract(
-        self, mock_get_entry_by_id_and_validate_link_key: Mock
+        self, mock_get_entry_by_id_and_validate_link_key: MagicMock, _: MagicMock
     ):
-        mock_waiting_list_entry = Mock()
+        mock_waiting_list_entry = MagicMock()
         mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
             False
         )
-        mock_waiting_list_entry.member = Mock()
+        mock_waiting_list_entry.member = MagicMock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
             mock_waiting_list_entry
@@ -123,13 +135,13 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         autospec=True,
     )
     def test_validateRequestAndGetWaitingListEntry_sepaNotAllowed_raisesValidationError(
-        self, mock_get_entry_by_id_and_validate_link_key: Mock
+        self, mock_get_entry_by_id_and_validate_link_key: MagicMock, _: MagicMock
     ):
-        mock_waiting_list_entry = Mock()
+        mock_waiting_list_entry = MagicMock()
         mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
             True
         )
-        mock_waiting_list_entry.member = Mock()
+        mock_waiting_list_entry.member = MagicMock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
             mock_waiting_list_entry
@@ -157,13 +169,13 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
         autospec=True,
     )
     def test_validateRequestAndGetWaitingListEntry_contractNotAccepted_raisesValidationError(
-        self, mock_get_entry_by_id_and_validate_link_key: Mock
+        self, mock_get_entry_by_id_and_validate_link_key: MagicMock, _: MagicMock
     ):
-        mock_waiting_list_entry = Mock()
+        mock_waiting_list_entry = MagicMock()
         mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
             True
         )
-        mock_waiting_list_entry.member = Mock()
+        mock_waiting_list_entry.member = MagicMock()
 
         mock_get_entry_by_id_and_validate_link_key.return_value = (
             mock_waiting_list_entry
@@ -197,10 +209,11 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
     )
     def test_validateRequestAndGetWaitingListEntry_default_validatesEverythingAndReturnsWaitingListEntry(
         self,
-        mock_get_entry_by_id_and_validate_link_key: Mock,
-        mock_validate_new_member_data: Mock,
+        mock_get_entry_by_id_and_validate_link_key: MagicMock,
+        mock_validate_new_member_data: MagicMock,
+        mock_validate_solidarity_contribution: MagicMock,
     ):
-        mock_waiting_list_entry = Mock()
+        mock_waiting_list_entry = MagicMock()
         mock_waiting_list_entry.product_wishes.filter.return_value.exists.return_value = (
             True
         )
@@ -226,6 +239,11 @@ class TestValidateRequestAndGetWaitingListEntry(TapirUnitTest):
             entry_id="test_entry_id", link_key="test_link_key"
         )
         mock_validate_new_member_data.assert_called_once_with(
+            waiting_list_entry=mock_waiting_list_entry,
+            validated_data=validated_data,
+            cache=cache,
+        )
+        mock_validate_solidarity_contribution.assert_called_once_with(
             waiting_list_entry=mock_waiting_list_entry,
             validated_data=validated_data,
             cache=cache,

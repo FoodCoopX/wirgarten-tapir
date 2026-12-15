@@ -207,7 +207,7 @@ const Step5CPickupLocationMap: React.FC<Step5CPickupLocationMapProps> = ({
               <strong>{pickupLocation.name}</strong>
               {buildDeliveryChargeBadge(pickupLocation)}
               {pickupLocationsWithCapacityFull.has(pickupLocation) ? (
-                <span className={"text-danger"}>Ausgelastet</span>
+                <span className={"text-danger"}>Voll - nur Warteliste</span>
               ) : (
                 <span className={"text-success"}>
                   {isAtLeastOneProductOrdered(

@@ -307,6 +307,7 @@ class SubscriptionDateChangeApplier:
             cache=cache,
             change_date=end_date,
             amount=0,
+            admin_confirmed=None,
         )
 
         MemberCreditCreator.create_member_credit_if_necessary(

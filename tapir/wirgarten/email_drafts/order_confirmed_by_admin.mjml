@@ -16,6 +16,8 @@ Du erhältst folgende Produkte: <br />
 {{Bestellung vom Admin bestätigt.Vertragsliste}} <br />
 {{Bestellung vom Admin bestätigt.Anzahl an GenoAnteile}} <br /><br />
 
+(Nur relevant, wenn du einen Solidarbeitrag angegeben hast): Dein Solidarbeitrag beträgt {{Bestellung vom Admin bestätigt.Solidarbeitrag - Betrag}} pro Monat ab dem {{Bestellung vom Admin bestätigt.Solidarbeitrag - Startdatum}}. <br /><br />
+
 (Nur relevant, wenn du einen Produktvertrag abgeschlossen hast): Dein ausgewählter Abholort ist: <br />
 {{Empfänger.Abholort}} <br /><br />
 
@@ -31,6 +33,8 @@ _____________________<br /><br />
 Folgende Tokens sind hier relevant: <br />
 {{Bestellung vom Admin bestätigt.Vertragsliste}} <br />
 {{Bestellung vom Admin bestätigt.Anzahl an GenoAnteile}}<br />
+{{Bestellung vom Admin bestätigt.Solidarbeitrag - Betrag}}<br />
+{{Bestellung vom Admin bestätigt.Solidarbeitrag - Startdatum}}<br />
             </mj-text>
         </mj-column>
     </mj-section>

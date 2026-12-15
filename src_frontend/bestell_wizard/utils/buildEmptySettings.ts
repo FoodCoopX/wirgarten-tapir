@@ -60,6 +60,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       step3bTitle: "",
       step3bText: "",
       step3SupportingMembershipName: "",
+      step3SupportingMembershipHelpText: "",
       step4bWaitingListModalTitle: "",
       step4bWaitingListModalText: "",
       step4bBasePriceLabel: "",
@@ -87,6 +88,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       step9Title: "",
       step9PaymentRhythmModalText: "",
       step10Title: "",
+      step10TitleWaitingList: "",
       step10FlagStudent: "",
       step10TextStudent: "",
       step10SingleProductTypeHint: "",
@@ -106,6 +108,7 @@ export function buildEmptySettings(): BestellWizardSettings {
       privacyPolicyUrl: "",
       labelStudentCheckbox: "",
       studentCheckboxExplanationText: "",
+      pickupLocationLabel: "",
     },
     images: {
       step1BackgroundImage: "",

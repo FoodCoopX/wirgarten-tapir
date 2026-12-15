@@ -97,6 +97,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=1, day=1),
             amount=0,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )
@@ -131,6 +132,9 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=17,
+            admin_confirmed=datetime.datetime(
+                year=2024, month=5, day=3, tzinfo=datetime.UTC
+            ),
             cache={},
             actor=member,
         )
@@ -173,6 +177,10 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
         self.assertEqual(
             datetime.date(year=2024, month=12, day=31), new_contribution.end_date
         )
+        self.assertEqual(
+            datetime.datetime(year=2024, month=5, day=3, tzinfo=datetime.UTC),
+            new_contribution.admin_confirmed,
+        )
 
     def test_assignContributionToMember_noCurrentGrowingPeriod_useFutureGrowingPeriodAsEndDate(
         self,
@@ -184,6 +192,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=17,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )
@@ -208,6 +217,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=0,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )
@@ -225,6 +235,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=10,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )
@@ -257,6 +268,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=0,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )
@@ -291,6 +303,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=20,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )
@@ -329,6 +342,7 @@ class TestMemberSolidarityContributionService(TapirIntegrationTest):
             member=member,
             change_date=datetime.date(year=2024, month=6, day=1),
             amount=10,
+            admin_confirmed=None,
             cache={},
             actor=member,
         )

@@ -3,6 +3,7 @@ include:
 
 x-tapir-mailman-environment: &tapir_mailman_environment
   MAILING_LISTS_ENABLED: True
+  MAILING_LIST_DOMAIN: list.example.com
   MAILMAN_URL: http://mailman-core:8001/3.1
   MAILMAN_TEMPLATE_BASE_URL: http://web:8000
 

@@ -186,14 +186,42 @@
       </div>
     </div>
     <div id="member-detail-right-column">
+      {% if general_faq_link or member_area_guide_link %}
+        <div id="member-help-card" class="card">
+          <div class="card-header">
+            <h5 class="mb-0">{% translate "Hilfe & Infos" %}</h5>
+          </div>
+          <div class="list-group list-group-flush">
+            {% if general_faq_link %}
+              <a class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+                 target="_blank"
+                 href="{{ general_faq_link }}">
+                <span class="material-icons flex-shrink-0" aria-hidden="true">help_outline</span>
+                <span class="d-flex flex-column flex-grow-1">
+                  <strong>{% translate "Allgemeines FAQ" %}</strong>
+                  <small class="text-muted">Häufige Fragen rund um {% get_parameter_value_tag 'wirgarten.site.name' cache %}</small>
+                </span>
+                <span class="material-icons text-muted flex-shrink-0" aria-hidden="true">open_in_new</span>
+              </a>
+            {% endif %}
+            {% if member_area_guide_link %}
+              <a class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+                 target="_blank"
+                 href="{{ member_area_guide_link }}">
+                <span class="material-icons flex-shrink-0" aria-hidden="true">menu_book</span>
+                <span class="d-flex flex-column flex-grow-1">
+                  <strong>{% translate "Anleitung zum Mitgliederbereich" %}</strong>
+                  <small class="text-muted">{% translate "So nutzt du den Mitgliederbereich" %}</small>
+                </span>
+                <span class="material-icons text-muted flex-shrink-0" aria-hidden="true">open_in_new</span>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
       <div id="member-contact-card" class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header">
           <h5 class="mb-0">Bei Fragen wende dich gerne an:</h5>
-          <a class="btn tapir-btn btn-outline-secondary"
-             target="_blank"
-             href="{% get_parameter_value_tag 'wirgarten.site.faq_link' cache %}">
-            <span class="material-icons">link</span>{% translate 'Zum FAQ' %}
-          </a>
         </div>
         <div class="card-body" style="padding-right: 0">
           <div class="d-flex justify-content-between">
@@ -242,7 +270,9 @@
       <div id="member-payment-data" class="card">
         <h5 class="card-header d-flex justify-content-between align-items-center">
           {% translate "Bankverbindung" %}
-          <span id="bank_data_button" data-member-id="{{ object.id }}"></span>
+          <span id="bank_data_button"
+                data-member-id="{{ object.id }}"
+                data-show-coop-shares="{{ show_coop_shares }}"></span>
         </h5>
         <div class="card-body">
           <dl class="mb-0">

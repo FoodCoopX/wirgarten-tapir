@@ -12,6 +12,8 @@
  * Do not edit the class manually.
  */
 
+import type { DeliveryCycleEnum } from "./DeliveryCycleEnum";
+import { DeliveryCycleEnumFromJSON } from "./DeliveryCycleEnum";
 import type { ProductTypeAccordionInBestellWizard } from "./ProductTypeAccordionInBestellWizard";
 import { ProductTypeAccordionInBestellWizardFromJSON } from "./ProductTypeAccordionInBestellWizard";
 import type { PublicProduct } from "./PublicProduct";
@@ -125,6 +127,12 @@ export interface PublicProductType {
    * @memberof PublicProductType
    */
   readonly taxRate: number;
+  /**
+   *
+   * @type {DeliveryCycleEnum}
+   * @memberof PublicProductType
+   */
+  readonly deliveryCycle: DeliveryCycleEnum;
 }
 
 /**
@@ -142,6 +150,8 @@ export function instanceOfPublicProductType(
   if (!("pricePerDelivery" in value) || value["pricePerDelivery"] === undefined)
     return false;
   if (!("taxRate" in value) || value["taxRate"] === undefined) return false;
+  if (!("deliveryCycle" in value) || value["deliveryCycle"] === undefined)
+    return false;
   return true;
 }
 
@@ -203,6 +213,7 @@ export function PublicProductTypeFromJSONTyped(
         : json["background_image_in_bestellwizard"],
     pricePerDelivery: json["price_per_delivery"],
     taxRate: json["tax_rate"],
+    deliveryCycle: DeliveryCycleEnumFromJSON(json["delivery_cycle"]),
   };
 }
 
@@ -218,6 +229,7 @@ export function PublicProductTypeToJSONTyped(
     | "accordions"
     | "price_per_delivery"
     | "tax_rate"
+    | "delivery_cycle"
   > | null,
   ignoreDiscriminator: boolean = false,
 ): any {

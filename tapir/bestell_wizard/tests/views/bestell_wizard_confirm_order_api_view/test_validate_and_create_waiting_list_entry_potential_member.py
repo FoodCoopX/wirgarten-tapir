@@ -75,6 +75,7 @@ class TestValidateAndCreateWaitingListEntryPotentialMember(TapirUnitTest):
             "personal_data": personal_data,
             "number_of_coop_shares": 7,
             "pickup_location_ids": pickup_location_ids,
+            "growing_period_id": "test_growing_period_id",
         }
         waiting_list_order = Mock()
         mock_build_tapir_order_from_shopping_cart_serializer.return_value = (
@@ -124,6 +125,7 @@ class TestValidateAndCreateWaitingListEntryPotentialMember(TapirUnitTest):
             number_of_coop_shares=7,
             personal_data=personal_data,
             delivery_address_input=delivery_address_input,
+            growing_period_id="test_growing_period_id",
             cache=cache,
         )
         mock_send_confirmation_mail.assert_called_once_with(

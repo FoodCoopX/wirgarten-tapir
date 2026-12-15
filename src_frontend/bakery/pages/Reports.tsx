@@ -140,7 +140,7 @@ export const Reports: React.FC = () => {
     setLoading(true);
     Promise.all([
       bakeryApi.bakeryApiDeliveryDaysRetrieve(),
-      pickupLocationsApi.pickupLocationsPickupLocationsList(),
+      pickupLocationsApi.pickupLocationsAdminPickupLocationsList(),
     ])
       .then(([deliveryDaysData, pickupLocations]) => {
         setDeliveryDays(deliveryDaysData.days);

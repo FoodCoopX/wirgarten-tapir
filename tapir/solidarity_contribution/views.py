@@ -36,6 +36,7 @@ from tapir.wirgarten.utils import (
     check_permission_or_self,
     format_currency,
     get_today,
+    get_now,
 )
 
 
@@ -149,6 +150,11 @@ class UpdateMemberSolidarityContributionApiView(APIView):
             change_date=change_date,
             cache=cache,
             amount=amount,
+            admin_confirmed=(
+                get_now(cache=cache)
+                if request.user.has_perm(Permission.Coop.MANAGE)
+                else None
+            ),
             actor=request.user,
         )
 

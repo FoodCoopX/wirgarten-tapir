@@ -26,6 +26,34 @@ class TestParameterForm(TapirIntegrationTest):
         self.assertIn(ParameterCategory.BAKERY, form.categories)
         self.assertIn(ParameterKeys.BAKERY_STOVE_LAYERS, form.fields)
 
+    @override_settings(BIDDING_ROUND_FEATURE_ENABLED=False)
+    def test_init_biddingRoundFeatureSettingOff_biddingRoundCategoryIsHidden(self):
+        form = ParameterForm()
+
+        self.assertNotIn(ParameterCategory.BIDDING_ROUND, form.categories)
+        self.assertNotIn(ParameterKeys.BIDDING_ROUND_ENABLED, form.fields)
+
+    @override_settings(BIDDING_ROUND_FEATURE_ENABLED=True)
+    def test_init_biddingRoundFeatureSettingOn_enabledParameterIsShown(self):
+        form = ParameterForm()
+
+        self.assertIn(ParameterCategory.BIDDING_ROUND, form.categories)
+        self.assertIn(ParameterKeys.BIDDING_ROUND_ENABLED, form.fields)
+
+    @override_settings(INVOICE_MODULE_ENABLED=False)
+    def test_init_invoiceModuleDisabled_invoiceCategoryIsHidden(self):
+        form = ParameterForm()
+
+        self.assertNotIn(ParameterCategory.INVOICE, form.categories)
+        self.assertNotIn(ParameterKeys.INVOICE_ENABLED, form.fields)
+
+    @override_settings(INVOICE_MODULE_ENABLED=True)
+    def test_init_invoiceModuleEnabled_invoiceCategoryIsShown(self):
+        form = ParameterForm()
+
+        self.assertIn(ParameterCategory.INVOICE, form.categories)
+        self.assertIn(ParameterKeys.INVOICE_ENABLED, form.fields)
+
     def test_isValid_stringValueLongerThanDatabaseColumn_fieldHasError(self):
         form = ParameterForm(data={ParameterKeys.SITE_NAME: "a" * 4097})
 

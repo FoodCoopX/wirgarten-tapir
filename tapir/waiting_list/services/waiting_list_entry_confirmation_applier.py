@@ -4,29 +4,29 @@ from decimal import Decimal
 from django.db import transaction
 from keycloak import KeycloakPutError
 
-from tapir.payments.services.account_identifier_normalizer import (
-    AccountIdentifierNormalizer,
-)
 from tapir.accounts.models import TapirUser
 from tapir.accounts.services.email_verification_service import EmailVerificationService
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
+from tapir.associations.models import AssociationMembershipType
 from tapir.associations.services.association_deposit_settings import (
     association_deposits_enabled,
 )
 from tapir.associations.services.association_deposit_signup_handler import (
     AssociationDepositSignupHandler,
 )
-from tapir.associations.models import AssociationMembershipType
 from tapir.bestell_wizard.services.bestell_wizard_order_fulfiller import (
     BestellWizardOrderFulfiller,
 )
+from tapir.coop.services.member_number_service import MemberNumberService
 from tapir.core.services.member_extra_email_address_releaser import (
     MemberExtraEmailAddressReleaser,
 )
-from tapir.coop.services.member_number_service import MemberNumberService
+from tapir.payments.services.account_identifier_normalizer import (
+    AccountIdentifierNormalizer,
+)
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -36,6 +36,7 @@ from tapir.pickup_locations.services.member_delivery_address_setter import (
 from tapir.pickup_locations.services.member_pickup_location_setter import (
     MemberPickupLocationSetter,
 )
+from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
 )
@@ -49,6 +50,7 @@ from tapir.subscriptions.services.growing_period_choice_provider import (
     GrowingPeriodChoiceProvider,
 )
 from tapir.subscriptions.services.tapir_order_builder import TapirOrderBuilder
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.waiting_list.models import WaitingListChangeConfirmedLogEntry
 from tapir.wirgarten.models import (
     WaitingListEntry,
@@ -75,6 +77,11 @@ class WaitingListEntryConfirmationApplier:
         cache: dict,
     ):
         is_new_member = waiting_list_entry.member is None
+        was_asked_for_solidarity_contribution = (
+            cls.should_ask_for_solidarity_contribution(
+                waiting_list_entry=waiting_list_entry, cache=cache
+            )
+        )
 
         member = waiting_list_entry.member
         actor = request.user if request.user.is_authenticated else member
@@ -113,8 +120,7 @@ class WaitingListEntryConfirmationApplier:
             cache=cache,
         )
 
-        solidarity_contribution = None
-        if not waiting_list_entry.member:
+        if was_asked_for_solidarity_contribution:
             solidarity_contribution = (
                 MemberSolidarityContributionService.assign_contribution_to_member(
                     member=member,
@@ -122,7 +128,14 @@ class WaitingListEntryConfirmationApplier:
                     actor=actor,
                     cache=cache,
                     amount=Decimal(str(validated_data["solidarity_contribution"])),
+                    admin_confirmed=None,
                 )
+            )
+        else:
+            solidarity_contribution = cls.get_existing_solidarity_contribution(
+                member_id=member.id,
+                contract_start_date=contract_start_date,
+                cache=cache,
             )
 
         subscriptions_existed_before_changes, new_subscriptions = (
@@ -183,6 +196,38 @@ class WaitingListEntryConfirmationApplier:
                 association_membership=None,
                 solidarity_contribution=solidarity_contribution,
             )
+
+    @classmethod
+    def should_ask_for_solidarity_contribution(
+        cls, waiting_list_entry: WaitingListEntry, cache: dict
+    ) -> bool:
+        if waiting_list_entry.member_id is None:
+            return True
+
+        today = get_today(cache=cache)
+        return not any(
+            contribution.end_date >= today
+            for contribution in TapirCache.get_all_solidarity_contributions_for_member(
+                member_id=waiting_list_entry.member_id, cache=cache
+            )
+        )
+
+    @classmethod
+    def get_existing_solidarity_contribution(
+        cls, member_id: str, contract_start_date: datetime.date, cache: dict
+    ) -> SolidarityContribution | None:
+        relevant_contributions = [
+            contribution
+            for contribution in TapirCache.get_all_solidarity_contributions_for_member(
+                member_id=member_id, cache=cache
+            )
+            if contribution.end_date >= contract_start_date
+        ]
+        return min(
+            relevant_contributions,
+            key=lambda contribution: contribution.start_date,
+            default=None,
+        )
 
     @classmethod
     def get_contract_start_date(

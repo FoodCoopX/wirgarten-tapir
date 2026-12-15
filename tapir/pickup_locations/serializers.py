@@ -76,6 +76,7 @@ class PickupLocationSaveRequestSerializer(serializers.Serializer):
     end_date = serializers.DateField(allow_null=True, default=None)
     show_details_in_basket_totals_export = serializers.BooleanField(default=False)
     is_home_delivery = serializers.BooleanField(default=False)
+    hidden_in_bestell_wizard = serializers.BooleanField(default=False)
     opening_times = PickupLocationOpeningTimeInputSerializer(many=True)
 
 
@@ -224,6 +225,11 @@ class ChangeMemberPickupLocationRequestSerializer(serializers.Serializer):
     member_id = serializers.CharField()
     pickup_location_id = serializers.CharField()
     delivery_address = DeliveryAddressSerializer(required=False)
+
+
+class MemberPickupLocationChangeDateSerializer(serializers.Serializer):
+    valid_from = serializers.DateField()
+    takes_effect_immediately = serializers.BooleanField()
 
 
 class StoredDeliveryAddressSerializer(serializers.Serializer):

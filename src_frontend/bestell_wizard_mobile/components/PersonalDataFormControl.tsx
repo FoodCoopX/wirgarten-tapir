@@ -10,7 +10,7 @@ interface PersonalDataFormControlProps {
   type: string;
   showValidation: boolean;
   isValid: boolean;
-  extraText?: string;
+  extraText?: React.ReactNode;
   style?: CSSProperties;
   disabled?: boolean;
   maxLength?: number;
@@ -45,10 +45,15 @@ const PersonalDataFormControl: React.FC<PersonalDataFormControlProps> = ({
           isInvalid={showValidation && !isValid}
           disabled={disabled}
           maxLength={maxLength}
+          aria-describedby={extraText ? `${field}-help` : undefined}
         />
       </FloatingLabel>
-      {extraText && (
-        <Form.Text className={showValidation && !isValid ? "text-danger" : ""}>
+      {(extraText || field === "email") && (
+        <Form.Text
+          id={`${field}-help`}
+          aria-live={field === "email" ? "polite" : undefined}
+          className={showValidation && !isValid ? "text-danger" : ""}
+        >
           {extraText}
         </Form.Text>
       )}

@@ -369,9 +369,9 @@ const MemberPersonalDataModal: React.FC<MemberPersonalDataModalProps> = ({
               />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Stadt</Form.Label>
+              <Form.Label>Ort</Form.Label>
               <Form.Control
-                placeholder={"Stadt"}
+                placeholder={"Ort"}
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 isValid={showValidation && city.length > 0}

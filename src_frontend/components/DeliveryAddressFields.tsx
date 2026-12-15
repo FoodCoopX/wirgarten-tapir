@@ -14,7 +14,7 @@ const FIELDS: { field: AddressField; label: string }[] = [
   { field: "street", label: "Straße & Hausnummer" },
   { field: "street2", label: "Adresszusatz (optional)" },
   { field: "postcode", label: "Postleitzahl" },
-  { field: "city", label: "Stadt" },
+  { field: "city", label: "Ort" },
 ];
 
 const DeliveryAddressFields: React.FC<DeliveryAddressFieldsProps> = ({

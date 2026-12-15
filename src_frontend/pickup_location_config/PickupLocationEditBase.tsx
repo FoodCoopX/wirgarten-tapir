@@ -22,6 +22,17 @@ function reloadWithSelectedLocation(pickupLocationId: string | null) {
   window.location.assign(url.toString());
 }
 
+function getSelectedLocationId(): string | null {
+  const pickupLocationId = getParameterFromUrl(
+    URL_PARAMETER_PICKUP_LOCATION_ID,
+  );
+  if (!pickupLocationId) {
+    alert("Du musst erst einen Abholort auswählen.");
+    return null;
+  }
+  return pickupLocationId;
+}
+
 const PickupLocationEditBase: React.FC = () => {
   const api = useApi(PickupLocationsApi);
 
@@ -32,17 +43,6 @@ const PickupLocationEditBase: React.FC = () => {
   );
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
-
-  function getSelectedLocationId(): string | null {
-    const pickupLocationId = getParameterFromUrl(
-      URL_PARAMETER_PICKUP_LOCATION_ID,
-    );
-    if (!pickupLocationId) {
-      alert("Du musst erst einen Abholort auswählen.");
-      return null;
-    }
-    return pickupLocationId;
-  }
 
   function onAddClick() {
     setEditedLocationId(null);
@@ -66,7 +66,7 @@ const PickupLocationEditBase: React.FC = () => {
     setDeleteLoading(true);
 
     api
-      .pickupLocationsPickupLocationsDestroy({ id: locationIdToDelete })
+      .pickupLocationsAdminPickupLocationsDestroy({ id: locationIdToDelete })
       .then(() => reloadWithSelectedLocation(null))
       .catch(async (error) => {
         setLocationIdToDelete(null);

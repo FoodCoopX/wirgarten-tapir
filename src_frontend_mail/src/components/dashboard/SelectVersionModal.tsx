@@ -17,8 +17,8 @@ import {
 import { useAlert } from "../../contexts/alerts";
 import { useApi } from "../../hooks/useApi";
 import Paths from "../../routing";
+import { getApiErrorMessage } from "../../utils/apiErrorMessage";
 import { getDisplayName } from "../../utils/emailConfigurationVersionDisplayName";
-import { mjmlToHtml } from "../../utils/mjml";
 import ConfirmDeleteModal from "../ConfirmDeleteModal";
 import ConfirmModal from "../ConfirmModal";
 import TapirButton from "../TapirButton";
@@ -79,8 +79,35 @@ const SelectVersionModal = ({
   const selectedVersion = versions.find((v) => v.id === selectedVersionId);
 
   useEffect(() => {
-    if (!selectedVersion) return;
-    setHtmlContent(mjmlToHtml(selectedVersion.content ?? ""));
+    setHtmlContent("");
+    if (!selectedVersion?.content) return;
+
+    let cancelled = false;
+    versionApi
+      .emailConfigurationVersionPreview({
+        previewRequest: {
+          content: selectedVersion.content,
+          layoutTemplateId: selectedVersion.layoutTemplate,
+          layoutEnabled: selectedVersion.layoutEnabled,
+        },
+      })
+      .then((data) => {
+        if (!cancelled) setHtmlContent(data.html);
+      })
+      .catch(async (err) => {
+        console.error(err);
+        showAlert(
+          await getApiErrorMessage(
+            err,
+            "Beim Erstellen der Vorschau ist ein Fehler aufgetreten.",
+          ),
+          "danger",
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedVersion]);
 
   const fetchVersions = () =>

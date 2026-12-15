@@ -26,10 +26,10 @@ export interface MailingList {
   name: string;
   /**
    *
-   * @type {number}
+   * @type {string}
    * @memberof MailingList
    */
-  nbRecipients: number;
+  displayName: string;
   /**
    *
    * @type {boolean}
@@ -55,7 +55,7 @@ export interface MailingList {
  */
 export function instanceOfMailingList(value: object): value is MailingList {
   if (!("name" in value) || value["name"] === undefined) return false;
-  if (!("nbRecipients" in value) || value["nbRecipients"] === undefined)
+  if (!("displayName" in value) || value["displayName"] === undefined)
     return false;
   if (!("advertised" in value) || value["advertised"] === undefined)
     return false;
@@ -78,7 +78,7 @@ export function MailingListFromJSONTyped(
   }
   return {
     name: json["name"],
-    nbRecipients: json["nb_recipients"],
+    displayName: json["display_name"],
     advertised: json["advertised"],
     moderated: json["moderated"],
     description: json["description"],
@@ -99,7 +99,7 @@ export function MailingListToJSONTyped(
 
   return {
     name: value["name"],
-    nb_recipients: value["nbRecipients"],
+    display_name: value["displayName"],
     advertised: value["advertised"],
     moderated: value["moderated"],
     description: value["description"],

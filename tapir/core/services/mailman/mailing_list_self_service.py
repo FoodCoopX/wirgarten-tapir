@@ -12,6 +12,7 @@ from tapir.core.services.mailman.mailing_list_subscription_checker import (
     MailingListSubscriptionChecker,
 )
 from tapir.core.services.mailman.tapir_mailman_client import TapirMailmanClient
+from tapir.core.services.mailman.visible_mailing_list import VisibleMailingList
 from tapir.wirgarten.utils import get_now
 
 
@@ -20,43 +21,89 @@ class MailingListSelfService:
     def build_list_data(
         cls, email: str, include_advertised_lists: bool, cache: dict
     ) -> dict:
+        belongs_to_former_member, visible_lists = cls._get_visible_lists(
+            email=email, include_advertised_lists=include_advertised_lists, cache=cache
+        )
+        return {
+            "belongs_to_former_member": belongs_to_former_member,
+            "available_lists": [
+                MailingListSerializerDataBuilder.build_serializer_data(
+                    visible_list.mailing_list
+                )
+                for visible_list in visible_lists
+            ],
+            "subscribed_lists": [
+                visible_list.mailing_list.fqdn_listname
+                for visible_list in visible_lists
+                if visible_list.is_subscribed
+            ],
+            "waiting_for_confirmation_lists": [
+                visible_list.mailing_list.fqdn_listname
+                for visible_list in visible_lists
+                if visible_list.is_invited
+            ],
+        }
+
+    @classmethod
+    def build_summary(
+        cls, email: str, include_advertised_lists: bool, cache: dict
+    ) -> dict:
+        belongs_to_former_member, visible_lists = cls._get_visible_lists(
+            email=email, include_advertised_lists=include_advertised_lists, cache=cache
+        )
+        return {
+            "belongs_to_former_member": belongs_to_former_member,
+            "nb_available_lists": len(visible_lists),
+            "subscribed_lists": [
+                cls._build_summary_entry(visible_list.mailing_list)
+                for visible_list in visible_lists
+                if visible_list.is_subscribed
+            ],
+            "invitations": [
+                cls._build_summary_entry(visible_list.mailing_list)
+                for visible_list in visible_lists
+                if visible_list.is_invited
+            ],
+        }
+
+    @staticmethod
+    def _build_summary_entry(mailing_list: MailingList) -> dict:
+        return {
+            "name": mailing_list.fqdn_listname,
+            "display_name": mailing_list.display_name,
+            "advertised": mailing_list.advertised,
+        }
+
+    @classmethod
+    def _get_visible_lists(
+        cls, email: str, include_advertised_lists: bool, cache: dict
+    ) -> tuple[bool, list[VisibleMailingList]]:
         belongs_to_former_member = FormerMemberAddressProvider.is_former_member_address(
             address=email, reference_datetime=get_now(cache=cache), cache=cache
         )
         include_advertised_lists = (
             include_advertised_lists and not belongs_to_former_member
         )
-        relevant_lists = [
-            mailing_list
-            for mailing_list in TapirMailmanClient.get_domain(cache=cache).lists
-            if cls._should_show_list(
-                email=email,
+        subscribed_list_ids = MailingListSubscriptionChecker.get_subscribed_list_ids(
+            email=email, cache=cache
+        )
+        visible_lists = []
+        for mailing_list in TapirMailmanClient.get_domain(cache=cache).lists:
+            visible_list = VisibleMailingList(
                 mailing_list=mailing_list,
-                include_advertised_lists=include_advertised_lists,
+                is_subscribed=mailing_list.list_id in subscribed_list_ids,
+                is_invited=MailingListSubscriptionChecker.is_member_waiting_for_confirmation(
+                    email=email, mailing_list=mailing_list
+                ),
             )
-        ]
+            if (
+                visible_list.is_subscribed
+                or visible_list.is_invited
+                or (include_advertised_lists and mailing_list.advertised)
+            ):
+                visible_lists.append(visible_list)
 
-        return {
-            "belongs_to_former_member": belongs_to_former_member,
-            "available_lists": [
-                MailingListSerializerDataBuilder.build_serializer_data(mailing_list)
-                for mailing_list in relevant_lists
-            ],
-            "subscribed_lists": [
-                mailing_list.fqdn_listname
-                for mailing_list in relevant_lists
-                if MailingListSubscriptionChecker.is_member_subscribed_to_list(
-                    email=email, mailing_list=mailing_list
-                )
-            ],
-            "waiting_for_confirmation_lists": [
-                mailing_list.fqdn_listname
-                for mailing_list in relevant_lists
-                if MailingListSubscriptionChecker.is_member_waiting_for_confirmation(
-                    email=email, mailing_list=mailing_list
-                )
-            ],
-        }
+        return belongs_to_former_member, visible_lists
 
     @staticmethod
     def subscribe(email: str, mailing_list: MailingList):
@@ -108,18 +155,4 @@ class MailingListSelfService:
 
         raise ValidationError(
             f"Die Adresse {email} ist nicht zu {mailing_list.fqdn_listname} eingeladen"
-        )
-
-    @staticmethod
-    def _should_show_list(
-        email: str, mailing_list: MailingList, include_advertised_lists: bool
-    ) -> bool:
-        return (
-            (include_advertised_lists and mailing_list.settings["advertised"])
-            or MailingListSubscriptionChecker.is_member_subscribed_to_list(
-                email=email, mailing_list=mailing_list
-            )
-            or MailingListSubscriptionChecker.is_member_waiting_for_confirmation(
-                email=email, mailing_list=mailing_list
-            )
         )

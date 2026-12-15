@@ -1,0 +1,276 @@
+{% load wirgarten %}
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <title>{{ pdf_title }}</title>
+    <style>
+      @page {
+        size: A4;
+        /* DIN 5008 Form B: the text block starts 25 mm from the left and 20 mm
+           from the right. The bottom margin is the 20 mm print margin plus a
+           26 mm footer band; the footer is pushed up by its own padding so its
+           bottom edge stays on the 20 mm line. */
+        margin: 18mm 20mm 46mm 25mm;
+        @bottom-left {
+          content: element(invoice-footer);
+          width: 100%;
+          vertical-align: bottom;
+          padding-bottom: 20mm;
+        }
+      }
+
+      body {
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        font-size: 9.5pt;
+        color: #1a1a1a;
+        line-height: 1.45;
+        margin: 0;
+        padding: 0;
+      }
+
+      table.top { width: 100%; border-collapse: collapse; }
+      table.top td { vertical-align: top; padding: 0; }
+      table.top td.right { text-align: right; }
+
+      /* crisp-edges: PDF/A forbids anti-aliasing, WeasyPrint sets the image "Interpolate" flag
+         to true otherwise, and veraPDF rejects the file (ISO 19005-3, 6.2.8). */
+      .logo img { max-height: 20mm; image-rendering: crisp-edges; }
+
+      .company { margin-top: 4mm; line-height: 1.35; }
+      .company .name { font-weight: bold; }
+
+      /* DIN 5008 Form B: the address field starts 20 mm from the left edge
+         although the text block is at 25 mm; its first line starts 45 mm from
+         the top edge, the grey sender line just above it. */
+      .address {
+        position: relative;
+        left: -5mm;
+        padding-top: 19mm;
+        line-height: 1.35;
+      }
+      .address .sender-line { font-size: 8pt; color: #767676; }
+      .address .recipient { margin-top: 4mm; }
+      .address .recipient .name { font-weight: bold; }
+
+      table.meta { margin-left: auto; margin-top: 6mm; border-collapse: collapse; }
+      table.meta th {
+        text-align: right;
+        font-weight: normal;
+        color: #767676;
+        padding: 0.7mm 0 0.7mm 0;
+        vertical-align: top;
+      }
+      table.meta td {
+        text-align: right;
+        padding: 0.7mm 0 0.7mm 4mm;
+        vertical-align: top;
+      }
+
+      h1 {
+        font-size: 18pt;
+        margin: 10mm 0 4mm 0;
+      }
+
+      .intro { margin-bottom: 4mm; }
+
+      table.items {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 3mm;
+      }
+      table.items th {
+        background: #efefef;
+        text-align: left;
+        font-weight: bold;
+        padding: 1.8mm 1.5mm;
+        white-space: nowrap;
+      }
+      table.items td {
+        border-bottom: 0.4pt solid #dcdcdc;
+        padding: 1.8mm 1.5mm;
+        vertical-align: top;
+      }
+      table.items .pos { width: 8mm; }
+      table.items .quantity { width: 9mm; }
+      table.items .tax-rate { width: 14mm; }
+      table.items .unit-price { width: 24mm; }
+      table.items .amount { width: 26mm; }
+      table.items .number { text-align: right; }
+
+      table.totals {
+        width: 78mm;
+        margin-left: auto;
+        margin-top: 4mm;
+        border-collapse: collapse;
+      }
+      table.totals th, table.totals td { padding: 0.9mm 0; }
+      table.totals th.label {
+        text-align: right;
+        padding-right: 7mm;
+        font-weight: normal;
+      }
+      table.totals td.number { text-align: right; }
+      table.totals tr.grand th, table.totals tr.grand td {
+        font-weight: bold;
+        border-top: 0.6pt solid #1a1a1a;
+        padding-top: 1.6mm;
+      }
+
+      .payment-terms { margin-top: 7mm; }
+      .closing { margin-top: 5mm; }
+      .extra-text { margin-top: 4mm; }
+      .machine-note { margin-top: 4mm; font-style: italic; }
+
+      table.page-footer {
+        position: running(invoice-footer);
+        width: 100%;
+        border-collapse: collapse;
+        border-top: 0.5pt solid #dcdcdc;
+        font-size: 8pt;
+        line-height: 1.3;
+      }
+      table.page-footer td { padding-top: 2mm; vertical-align: top; }
+      table.page-footer td.left { width: 40%; }
+      table.page-footer td.middle { width: 30%; }
+      table.page-footer td.right { text-align: right; }
+      table.page-footer .name { font-weight: bold; }
+
+
+    </style>
+  </head>
+  <body>
+
+    <table class="page-footer" role="presentation">
+      <tr>
+        <td class="left">
+          <div class="name">{{ company.name }}</div>
+          {% if company.street %}<div>{{ company.street }}</div>{% endif %}
+          <div>{{ company.postcode }} {{ company.city }}</div>
+          {% if company.contact_phone %}<div>Tel.: {{ company.contact_phone }}</div>{% endif %}
+          {% if company.email %}<div>{{ company.email }}</div>{% endif %}
+        </td>
+        <td class="middle">
+          {% if company.bank_name %}<div>{{ company.bank_name }}</div>{% endif %}
+          {% if company.iban %}<div>IBAN: {{ company.iban }}</div>{% endif %}
+          {% if company.bic %}<div>BIC: {{ company.bic }}</div>{% endif %}
+        </td>
+        <td class="right">
+          {% if company.vat_id %}<div>USt-IdNr.: {{ company.vat_id }}</div>{% endif %}
+          {% if company.tax_number %}<div>Steuernummer: {{ company.tax_number }}</div>{% endif %}
+          {% if legal_footer_text %}<div>{{ legal_footer_text|linebreaksbr }}</div>{% endif %}
+          {% if company.website %}<div>{{ company.website }}</div>{% endif %}
+        </td>
+      </tr>
+    </table>
+    {% organisation_logo_data_uri as logo_src %}
+
+    <table class="top" role="presentation">
+      <tr>
+        <td class="left">
+          <div class="address">
+            <div class="sender-line">{{ company.name }} – {{ company.street }} – {{ company.postcode }} {{ company.city }}</div>
+            <div class="recipient">
+              <div class="name">{{ member.name }}</div>
+              {% if member.street %}<div>{{ member.street }}</div>{% endif %}
+              {% if member.street_2 %}<div>{{ member.street_2 }}</div>{% endif %}
+              <div>{{ member.postcode }} {{ member.city }}</div>
+              {% if member.member_number %}<div>Mitgliedsnummer: {{ member.member_number }}</div>{% endif %}
+            </div>
+          </div>
+        </td>
+        <td class="right">
+          {% if logo_src %}<div class="logo"><img src="{{ logo_src }}" alt=""></div>{% endif %}
+          <div class="company">
+            <div class="name">{{ company.name }}</div>
+            {% if company.street %}<div>{{ company.street }}</div>{% endif %}
+            <div>{{ company.postcode }} {{ company.city }}</div>
+            {% if company.contact_name %}<div>{{ company.contact_name }}</div>{% endif %}
+            {% if company.contact_phone %}<div>{{ company.contact_phone }}</div>{% endif %}
+            {% if company.email %}<div>{{ company.email }}</div>{% endif %}
+            {% if company.website %}<div>{{ company.website }}</div>{% endif %}
+          </div>
+          <table class="meta">
+            <tr>
+              <th>Rechnungsdatum</th>
+              <td>{{ invoice.invoice_date|date:"d.m.Y" }}</td>
+            </tr>
+            <tr>
+              <th>Leistungszeitraum</th>
+              <td>{{ invoice.period_start|date:"d.m.Y" }} – {{ invoice.period_end|date:"d.m.Y" }}</td>
+            </tr>
+            {% if invoice.due_date %}
+              <tr>
+                <th>Zahlungsziel</th>
+                <td>{{ invoice.due_date|date:"d.m.Y" }}</td>
+              </tr>
+            {% endif %}
+            <tr>
+              <th>Rechnungsnummer</th>
+              <td>{{ invoice.number|default_if_none:"–" }}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <h1>{{ title }}</h1>
+
+    {% if intro_text %}<div class="intro">{{ intro_text|linebreaksbr }}</div>{% endif %}
+
+    <table class="items">
+      <thead>
+        <tr>
+          <th class="pos">Pos.</th>
+          <th>Produkt</th>
+          <th>Zeitraum</th>
+          <th class="quantity number">Anz.</th>
+          <th class="tax-rate number">MwSt.</th>
+          <th class="unit-price number">Brutto Preis</th>
+          <th class="amount number">Brutto Gesamt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td class="pos">{{ forloop.counter }}</td>
+            <td>{{ item.product_name }}</td>
+            <td>{{ item.period_text }}</td>
+            <td class="quantity number">{{ item.quantity|floatformat:"-2" }}</td>
+            <td class="tax-rate number">{{ item.tax_rate|floatformat:2 }} %</td>
+            <td class="unit-price number">{{ item.unit_price_gross|floatformat:2 }} €</td>
+            <td class="amount number">{{ item.amount_gross|floatformat:2 }} €</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <table class="totals">
+      <tr>
+        <th scope="row" class="label">Gesamtkosten Netto</th>
+        <td class="number">{{ totals.net|floatformat:2 }} €</td>
+      </tr>
+      {% for group in tax_groups %}
+        <tr>
+          <th scope="row" class="label">zzgl. {{ group.tax_rate|floatformat:2 }} % MwSt</th>
+          <td class="number">{{ group.tax|floatformat:2 }} €</td>
+        </tr>
+      {% endfor %}
+      <tr class="grand">
+        <th scope="row" class="label">Gesamtkosten</th>
+        <td class="number">{{ totals.gross|floatformat:2 }} €</td>
+      </tr>
+    </table>
+
+    <div class="payment-terms">{{ payment_terms }}</div>
+    {% if footer_text %}<div class="extra-text">{{ footer_text|linebreaksbr }}</div>{% endif %}
+
+    <div class="closing">
+      <div>Mit freundlichen Grüßen,</div>
+      <div>{{ company.name }}.</div>
+    </div>
+
+    <div class="machine-note">Diese Rechnung wurde maschinell erstellt und ist auch ohne Unterschrift gültig.</div>
+
+  </body>
+</html>

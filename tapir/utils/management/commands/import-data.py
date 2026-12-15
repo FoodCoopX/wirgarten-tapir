@@ -23,6 +23,9 @@ from tapir.mail.services.media_library_uploader_releaser import (
 )
 from tapir.payments.config import ONE_OFF_TRANSACTION_TYPES
 from tapir.payments.models import MemberCredit
+from tapir.payments.services.payment_transaction_deleter import (
+    PaymentTransactionDeleter,
+)
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.utils.config import (
     MEMBER_IMPORT_STATUS_SKIPPED,
@@ -95,12 +98,12 @@ class Command(BaseCommand):
     def confirm_reset_all(self) -> bool:
         self.stdout.write(
             "--reset-all deletes ALL members (including their Keycloak accounts), shares, subscriptions, "
-            "payments, mandate references, pickup location assignments, log entries and all other member "
+            "payments, payment exports, mandate references, pickup location assignments, log entries and all other member "
             "related data, then exits without importing anything. "
             "The deletion is not done in a transaction and can't be undone.\n"
             "--delete-all on the other hand only deletes the data related to the given --type "
-            "(members: same as --reset-all, shares: share transactions and share payments, subscriptions: subscriptions and "
-            "non-share payments), inside the same transaction as the import, then runs the import. "
+            "(members: same as --reset-all, shares: share transactions, share payments and their exports, subscriptions: subscriptions and "
+            "non-share payments and their exports), inside the same transaction as the import, then runs the import. "
             "It can be combined with --dry-run."
         )
         answer = input("Are you sure you want to reset all data? [y/N] ").lower()
@@ -124,6 +127,9 @@ class Command(BaseCommand):
             CoopShareTransaction.objects.all().delete()
             Subscription.objects.all().delete()
             Payment.objects.all().delete()
+            PaymentTransactionDeleter.delete_with_files(
+                transactions=PaymentTransaction.objects.all()
+            )
             MandateReference.objects.all().delete()
             MemberPickupLocation.objects.all().delete()
             LogEntry.objects.all().delete()
@@ -196,6 +202,9 @@ class Command(BaseCommand):
                         CoopShareTransaction.objects.all().delete()
                         Subscription.objects.all().delete()
                         Payment.objects.all().delete()
+                        PaymentTransactionDeleter.delete_with_files(
+                            transactions=PaymentTransaction.objects.all()
+                        )
                         MandateReference.objects.all().delete()
                         MemberPickupLocation.objects.all().delete()
                         LogEntry.objects.all().delete()
@@ -224,12 +233,14 @@ class Command(BaseCommand):
                         SubscriptionImportedLogEntry.objects.all().delete()
                         SubscriptionImportUpdatedLogEntry.objects.all().delete()
                         Subscription.objects.all().delete()
-                        PaymentTransaction.objects.exclude(
-                            type__in=ONE_OFF_TRANSACTION_TYPES
-                        ).delete()
                         Payment.objects.exclude(
                             type__in=ONE_OFF_TRANSACTION_TYPES
                         ).delete()
+                        PaymentTransactionDeleter.delete_with_files(
+                            transactions=PaymentTransaction.objects.exclude(
+                                type__in=ONE_OFF_TRANSACTION_TYPES
+                            )
+                        )
 
                 self.import_generic(
                     reader=reader,

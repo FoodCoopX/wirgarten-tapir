@@ -20,12 +20,16 @@ import type {
   MailingListRecipient,
   MailingListSubscribeExternalRecipientRequestRequest,
   MailingListSubscribeInternalRecipientRequestRequest,
+  MailingListSummary,
   MailingListTemplate,
   MailingListTemplateUpdateRequestRequest,
+  MailingListUnsubscribeRecipientRequestRequest,
   MemberDataDisclosure,
   MemberExtraEmailCreateRequestRequest,
   MemberExtraEmailSendManagementLinkRequestRequest,
   MemberExtraMailData,
+  MemberListConfig,
+  MemberListPage,
   MemberMailCategoryData,
   MemberMailCategoryRequestRequest,
   MemberMailingListDataResponse,
@@ -43,12 +47,16 @@ import {
   MailingListRecipientFromJSON,
   MailingListSubscribeExternalRecipientRequestRequestToJSON,
   MailingListSubscribeInternalRecipientRequestRequestToJSON,
+  MailingListSummaryFromJSON,
   MailingListTemplateFromJSON,
   MailingListTemplateUpdateRequestRequestToJSON,
+  MailingListUnsubscribeRecipientRequestRequestToJSON,
   MemberDataDisclosureFromJSON,
   MemberExtraEmailCreateRequestRequestToJSON,
   MemberExtraEmailSendManagementLinkRequestRequestToJSON,
   MemberExtraMailDataFromJSON,
+  MemberListConfigFromJSON,
+  MemberListPageFromJSON,
   MemberMailCategoryDataFromJSON,
   MemberMailCategoryRequestRequestToJSON,
   MemberMailingListDataResponseFromJSON,
@@ -106,7 +114,7 @@ export interface CoreApiMailingListTemplatesListRequest {
 }
 
 export interface CoreApiMailingListUnsubscribeCreateRequest {
-  mailingListSubscribeExternalRecipientRequestRequest: MailingListSubscribeExternalRecipientRequestRequest;
+  mailingListUnsubscribeRecipientRequestRequest: MailingListUnsubscribeRecipientRequestRequest;
 }
 
 export interface CoreApiMemberDataDisclosurePdfRetrieveRequest {
@@ -137,6 +145,18 @@ export interface CoreApiMemberExtraEmailsRetrieveRequest {
   memberId?: string;
 }
 
+export interface CoreApiMemberListRetrieveRequest {
+  contractStatus?: CoreApiMemberListRetrieveContractStatusEnum;
+  depositStatus?: CoreApiMemberListRetrieveDepositStatusEnum;
+  emailVerified?: boolean;
+  limit: number;
+  membershipType?: string;
+  o?: CoreApiMemberListRetrieveOEnum;
+  offset: number;
+  pickupLocation?: string;
+  search?: string;
+}
+
 export interface CoreApiMemberMailCategoryDataCreateRequest {
   memberMailCategoryRequestRequest: MemberMailCategoryRequestRequest;
 }
@@ -146,6 +166,10 @@ export interface CoreApiMemberMailCategoryDataRetrieveRequest {
 }
 
 export interface CoreApiMemberMailingListDataRetrieveRequest {
+  memberId: string;
+}
+
+export interface CoreApiMemberMailingListSummaryRetrieveRequest {
   memberId: string;
 }
 
@@ -189,6 +213,10 @@ export interface CoreApiSubscriptionManagementMailingListAcceptInvitationCreateR
   subscriptionManagementMailingListRequestRequest: SubscriptionManagementMailingListRequestRequest;
 }
 
+export interface CoreApiSubscriptionManagementMailingListDataRetrieveRequest {
+  token: string;
+}
+
 export interface CoreApiSubscriptionManagementMailingListRejectInvitationCreateRequest {
   subscriptionManagementMailingListRequestRequest: SubscriptionManagementMailingListRequestRequest;
 }
@@ -205,55 +233,6 @@ export interface CoreApiSubscriptionManagementMailingListUnsubscribeCreateReques
  *
  */
 export class CoreApi extends runtime.BaseAPI {
-  /**
-   */
-  async coreApiGetThemeRetrieveRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<string>> {
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/core/api/get_theme`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    if (this.isJsonMime(response.headers.get("content-type"))) {
-      return new runtime.JSONApiResponse<string>(response);
-    } else {
-      return new runtime.TextApiResponse(response) as any;
-    }
-  }
-
-  /**
-   */
-  async coreApiGetThemeRetrieve(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<string> {
-    const response = await this.coreApiGetThemeRetrieveRaw(initOverrides);
-    return await response.value();
-  }
-
   /**
    */
   async coreApiMailingListCreateCreateRaw(
@@ -1026,13 +1005,11 @@ export class CoreApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
     if (
-      requestParameters[
-        "mailingListSubscribeExternalRecipientRequestRequest"
-      ] == null
+      requestParameters["mailingListUnsubscribeRecipientRequestRequest"] == null
     ) {
       throw new runtime.RequiredError(
-        "mailingListSubscribeExternalRecipientRequestRequest",
-        'Required parameter "mailingListSubscribeExternalRecipientRequestRequest" was null or undefined when calling coreApiMailingListUnsubscribeCreate().',
+        "mailingListUnsubscribeRecipientRequestRequest",
+        'Required parameter "mailingListUnsubscribeRecipientRequestRequest" was null or undefined when calling coreApiMailingListUnsubscribeCreate().',
       );
     }
 
@@ -1062,10 +1039,8 @@ export class CoreApi extends runtime.BaseAPI {
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: MailingListSubscribeExternalRecipientRequestRequestToJSON(
-          requestParameters[
-            "mailingListSubscribeExternalRecipientRequestRequest"
-          ],
+        body: MailingListUnsubscribeRecipientRequestRequestToJSON(
+          requestParameters["mailingListUnsubscribeRecipientRequestRequest"],
         ),
       },
       initOverrides,
@@ -1512,6 +1487,156 @@ export class CoreApi extends runtime.BaseAPI {
 
   /**
    */
+  async coreApiMemberListConfigRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MemberListConfig>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/member_list_config`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MemberListConfigFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async coreApiMemberListConfigRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MemberListConfig> {
+    const response =
+      await this.coreApiMemberListConfigRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   */
+  async coreApiMemberListRetrieveRaw(
+    requestParameters: CoreApiMemberListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MemberListPage>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling coreApiMemberListRetrieve().',
+      );
+    }
+
+    if (requestParameters["offset"] == null) {
+      throw new runtime.RequiredError(
+        "offset",
+        'Required parameter "offset" was null or undefined when calling coreApiMemberListRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["contractStatus"] != null) {
+      queryParameters["contract_status"] = requestParameters["contractStatus"];
+    }
+
+    if (requestParameters["depositStatus"] != null) {
+      queryParameters["deposit_status"] = requestParameters["depositStatus"];
+    }
+
+    if (requestParameters["emailVerified"] != null) {
+      queryParameters["email_verified"] = requestParameters["emailVerified"];
+    }
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["membershipType"] != null) {
+      queryParameters["membership_type"] = requestParameters["membershipType"];
+    }
+
+    if (requestParameters["o"] != null) {
+      queryParameters["o"] = requestParameters["o"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["pickupLocation"] != null) {
+      queryParameters["pickup_location"] = requestParameters["pickupLocation"];
+    }
+
+    if (requestParameters["search"] != null) {
+      queryParameters["search"] = requestParameters["search"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/member_list`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MemberListPageFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async coreApiMemberListRetrieve(
+    requestParameters: CoreApiMemberListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MemberListPage> {
+    const response = await this.coreApiMemberListRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
   async coreApiMemberMailCategoryDataCreateRaw(
     requestParameters: CoreApiMemberMailCategoryDataCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
@@ -1689,6 +1814,69 @@ export class CoreApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<MemberMailingListDataResponse> {
     const response = await this.coreApiMemberMailingListDataRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
+  async coreApiMemberMailingListSummaryRetrieveRaw(
+    requestParameters: CoreApiMemberMailingListSummaryRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MailingListSummary>> {
+    if (requestParameters["memberId"] == null) {
+      throw new runtime.RequiredError(
+        "memberId",
+        'Required parameter "memberId" was null or undefined when calling coreApiMemberMailingListSummaryRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["memberId"] != null) {
+      queryParameters["member_id"] = requestParameters["memberId"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/member_mailing_list_summary`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MailingListSummaryFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async coreApiMemberMailingListSummaryRetrieve(
+    requestParameters: CoreApiMemberMailingListSummaryRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MailingListSummary> {
+    const response = await this.coreApiMemberMailingListSummaryRetrieveRaw(
       requestParameters,
       initOverrides,
     );
@@ -2386,6 +2574,70 @@ export class CoreApi extends runtime.BaseAPI {
 
   /**
    */
+  async coreApiSubscriptionManagementMailingListDataRetrieveRaw(
+    requestParameters: CoreApiSubscriptionManagementMailingListDataRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<MemberMailingListDataResponse>> {
+    if (requestParameters["token"] == null) {
+      throw new runtime.RequiredError(
+        "token",
+        'Required parameter "token" was null or undefined when calling coreApiSubscriptionManagementMailingListDataRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["token"] != null) {
+      queryParameters["token"] = requestParameters["token"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/core/api/subscription_management/mailing_list_data`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      MemberMailingListDataResponseFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async coreApiSubscriptionManagementMailingListDataRetrieve(
+    requestParameters: CoreApiSubscriptionManagementMailingListDataRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<MemberMailingListDataResponse> {
+    const response =
+      await this.coreApiSubscriptionManagementMailingListDataRetrieveRaw(
+        requestParameters,
+        initOverrides,
+      );
+    return await response.value();
+  }
+
+  /**
+   */
   async coreApiSubscriptionManagementMailingListRejectInvitationCreateRaw(
     requestParameters: CoreApiSubscriptionManagementMailingListRejectInvitationCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
@@ -2594,3 +2846,48 @@ export class CoreApi extends runtime.BaseAPI {
     return await response.value();
   }
 }
+
+/**
+ * @export
+ */
+export const CoreApiMemberListRetrieveContractStatusEnum = {
+  ContractCancelled: "Contract Cancelled",
+  ContractRenewed: "Contract Renewed",
+  Undecided: "Undecided",
+} as const;
+export type CoreApiMemberListRetrieveContractStatusEnum =
+  (typeof CoreApiMemberListRetrieveContractStatusEnum)[keyof typeof CoreApiMemberListRetrieveContractStatusEnum];
+/**
+ * @export
+ */
+export const CoreApiMemberListRetrieveDepositStatusEnum = {
+  Outstanding: "outstanding",
+  Requested: "requested",
+} as const;
+export type CoreApiMemberListRetrieveDepositStatusEnum =
+  (typeof CoreApiMemberListRetrieveDepositStatusEnum)[keyof typeof CoreApiMemberListRetrieveDepositStatusEnum];
+/**
+ * @export
+ */
+export const CoreApiMemberListRetrieveOEnum = {
+  CoopSharesTotalValue: "-coop_shares_total_value",
+  CurrentMemberContribution: "-current_member_contribution",
+  Email: "-email",
+  FirstNameSortKey: "-first_name_sort_key",
+  LastNameSortKey: "-last_name_sort_key",
+  MemberNo: "-member_no",
+  MonthlyPayment: "-monthly_payment",
+  OrganisationEntryDate: "-organisation_entry_date",
+  OrganisationExitDate: "-organisation_exit_date",
+  CoopSharesTotalValue2: "coop_shares_total_value",
+  CurrentMemberContribution2: "current_member_contribution",
+  Email2: "email",
+  FirstNameSortKey2: "first_name_sort_key",
+  LastNameSortKey2: "last_name_sort_key",
+  MemberNo2: "member_no",
+  MonthlyPayment2: "monthly_payment",
+  OrganisationEntryDate2: "organisation_entry_date",
+  OrganisationExitDate2: "organisation_exit_date",
+} as const;
+export type CoreApiMemberListRetrieveOEnum =
+  (typeof CoreApiMemberListRetrieveOEnum)[keyof typeof CoreApiMemberListRetrieveOEnum];

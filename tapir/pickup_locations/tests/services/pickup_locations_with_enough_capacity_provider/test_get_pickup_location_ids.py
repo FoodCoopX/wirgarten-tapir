@@ -80,3 +80,23 @@ class TestGetPickupLocationIds(TapirIntegrationTest):
         self.assertEqual(
             {self.pickup_location_1.id, self.pickup_location_3.id}, set(ids)
         )
+
+    @patch.object(
+        PickupLocationCapacityGeneralChecker,
+        "does_pickup_location_have_enough_capacity_to_add_subscriptions",
+        autospec=True,
+        return_value=True,
+    )
+    def test_getPickupLocationIds_pickupLocationHiddenInBestellWizard_excludesIt(
+        self, _: MagicMock
+    ):
+        self.pickup_location_2.hidden_in_bestell_wizard = True
+        self.pickup_location_2.save()
+
+        ids = PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
+            order={}, subscription_start=self.reference_date, cache={}
+        )
+
+        self.assertEqual(
+            {self.pickup_location_1.id, self.pickup_location_3.id}, set(ids)
+        )

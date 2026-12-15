@@ -17,7 +17,7 @@ interface MemberSubscriptionPrerequisitesCardProps {
   showValidation: boolean;
 }
 
-function StatusIcon({ complete }: { complete: boolean }) {
+function StatusIcon({ complete }: Readonly<{ complete: boolean }>) {
   return (
     <span
       className={`material-icons fs-6 ${complete ? "text-success" : "text-danger"}`}

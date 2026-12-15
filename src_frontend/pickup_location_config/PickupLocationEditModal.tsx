@@ -141,7 +141,9 @@ const PickupLocationEditModal: React.FC<PickupLocationEditModalProps> = ({
       api.pickupLocationsLocationRoutesList(),
       pickupLocationId === null
         ? Promise.resolve(null)
-        : api.pickupLocationsPickupLocationsRetrieve({ id: pickupLocationId }),
+        : api.pickupLocationsAdminPickupLocationsRetrieve({
+            id: pickupLocationId,
+          }),
     ])
       .then(([loadedRoutes, pickupLocation]) => {
         const loadedForm =
@@ -218,10 +220,10 @@ const PickupLocationEditModal: React.FC<PickupLocationEditModalProps> = ({
     const request = buildRequest(form, openingTimes);
     const promise =
       pickupLocationId === null
-        ? api.pickupLocationsPickupLocationsCreate({
+        ? api.pickupLocationsAdminPickupLocationsCreate({
             pickupLocationSaveRequestRequest: request,
           })
-        : api.pickupLocationsPickupLocationsUpdate({
+        : api.pickupLocationsAdminPickupLocationsUpdate({
             id: pickupLocationId,
             pickupLocationSaveRequestRequest: request,
           });
@@ -247,7 +249,9 @@ const PickupLocationEditModal: React.FC<PickupLocationEditModalProps> = ({
   function textField(
     key: Exclude<
       keyof FormState,
-      "showDetailsInBasketTotalsExport" | "isHomeDelivery"
+      | "showDetailsInBasketTotalsExport"
+      | "isHomeDelivery"
+      | "hiddenInBestellWizard"
     >,
     label: string,
     options: {
@@ -424,6 +428,22 @@ const PickupLocationEditModal: React.FC<PickupLocationEditModalProps> = ({
                 help: "Leer = dauerhaft verfügbar. Schließen nur an einem Sonntag möglich.",
                 hint: getDateHint(form.endDate),
               })}
+            </Col>
+            <Col md={12}>
+              <Form.Group controlId={"hidden_in_bestell_wizard"}>
+                <Form.Check
+                  label={"Mitglieder können diese Abholort nicht sehen"}
+                  checked={form.hiddenInBestellWizard}
+                  onChange={(event) =>
+                    updateForm("hiddenInBestellWizard", event.target.checked)
+                  }
+                />
+                <Form.Text>
+                  Mitglieder können diesen Abholort weder im BestellWizard noch
+                  im Mitgliederbereich auswählen. Nur Admins können Mitglieder
+                  diesem Abholort zuweisen.
+                </Form.Text>
+              </Form.Group>
             </Col>
           </Row>
         </Section>

@@ -117,7 +117,7 @@ const CreateMemberCreditModal: React.FC<CreateMemberCreditModalProps> = ({
               value={dayjs(dueDate).format("YYYY-MM-DD")}
             />
             <Form.Text>
-              Gutschriften können nur am letzte Tag im Monat erzeugt werden
+              Gutschriften können nur am letzten Tag im Monat erzeugt werden
             </Form.Text>
           </Form.Group>
           <Form.Group className={"mt-2"}>

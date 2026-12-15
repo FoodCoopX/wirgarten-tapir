@@ -10,7 +10,6 @@ urlpatterns = [
 ]
 
 router = routers.SimpleRouter()
-router.register("temporary_upload", views.TemporaryUploadViewSet)
 router.register("stored_upload", views.StoredUploadViewSet)
 
 urlpatterns += router.urls

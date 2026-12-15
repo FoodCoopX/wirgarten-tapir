@@ -1,7 +1,12 @@
 import "dayjs/locale/de";
 import React, { useEffect, useState } from "react";
 import { Card, Spinner } from "react-bootstrap";
-import { ExtendedPayment, MemberCredit, PaymentsApi } from "../../api-client";
+import {
+  ExtendedPayment,
+  MemberCredit,
+  PaymentsApi,
+  PaymentsHelpTextSettings,
+} from "../../api-client";
 import TapirButton from "../../components/TapirButton.tsx";
 import TapirToastContainer from "../../components/TapirToastContainer.tsx";
 import { useApi } from "../../hooks/useApi.ts";
@@ -32,6 +37,8 @@ const FuturePaymentsCard: React.FC<FuturePaymentsCardProps> = ({
     [],
   );
   const [trialPeriodEnabled, setTrialPeriodEnabled] = useState(false);
+  const [helpTextSettings, setHelpTextSettings] =
+    useState<PaymentsHelpTextSettings>();
 
   useEffect(() => {
     setLoading(true);
@@ -40,6 +47,7 @@ const FuturePaymentsCard: React.FC<FuturePaymentsCardProps> = ({
       .paymentsApiMemberFuturePaymentsRetrieve({ memberId: memberId })
       .then((response) => {
         setTrialPeriodEnabled(response.trialPeriodEnabled);
+        setHelpTextSettings(response.helpTextSettings);
 
         const extendedPayments = response.payments.toSorted((a, b) =>
           a.payment.dueDate.localeCompare(b.payment.dueDate),
@@ -139,6 +147,7 @@ const FuturePaymentsCard: React.FC<FuturePaymentsCardProps> = ({
         setToastDatas={setToastDatas}
         trialPeriodEnabled={trialPeriodEnabled}
         deliveryChargeEnabled={deliveryChargeEnabled}
+        helpTextSettings={helpTextSettings}
       />
       <TapirToastContainer
         toastDatas={toastDatas}

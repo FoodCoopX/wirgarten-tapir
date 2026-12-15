@@ -134,6 +134,12 @@ export interface PickupLocationSaveRequestRequest {
   isHomeDelivery?: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof PickupLocationSaveRequestRequest
+   */
+  hiddenInBestellWizard?: boolean;
+  /**
+   *
    * @type {Array<PickupLocationOpeningTimeInputRequest>}
    * @memberof PickupLocationSaveRequestRequest
    */
@@ -196,6 +202,10 @@ export function PickupLocationSaveRequestRequestFromJSONTyped(
         : json["show_details_in_basket_totals_export"],
     isHomeDelivery:
       json["is_home_delivery"] == null ? undefined : json["is_home_delivery"],
+    hiddenInBestellWizard:
+      json["hidden_in_bestell_wizard"] == null
+        ? undefined
+        : json["hidden_in_bestell_wizard"],
     openingTimes: (json["opening_times"] as Array<any>).map(
       PickupLocationOpeningTimeInputRequestFromJSON,
     ),
@@ -236,6 +246,7 @@ export function PickupLocationSaveRequestRequestToJSONTyped(
     show_details_in_basket_totals_export:
       value["showDetailsInBasketTotalsExport"],
     is_home_delivery: value["isHomeDelivery"],
+    hidden_in_bestell_wizard: value["hiddenInBestellWizard"],
     opening_times: (value["openingTimes"] as Array<any>).map(
       PickupLocationOpeningTimeInputRequestToJSON,
     ),

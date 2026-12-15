@@ -169,6 +169,18 @@ class BestellWizardOrderValidator:
             )
 
     @classmethod
+    def validate_pickup_locations_not_hidden(
+        cls, pickup_location_ids: list[str], cache: dict
+    ):
+        for pickup_location_id in pickup_location_ids:
+            if TapirCache.get_pickup_location_by_id(
+                cache=cache, pickup_location_id=pickup_location_id
+            ).hidden_in_bestell_wizard:
+                raise ValidationError(
+                    "Dieser Abholort kann im BestellWizard nicht ausgewählt werden."
+                )
+
+    @classmethod
     def validate_distribution_channels(cls, given_channel_ids: list[str], cache: dict):
         valid_ids = set(
             QuestionnaireSourceService.get_questionnaire_source_choices(
@@ -210,7 +222,7 @@ class BestellWizardOrderValidator:
         if OrderValidator.does_order_need_a_pickup_location(order=order, cache=cache):
             if len(pickup_location_ids) == 0:
                 raise ValidationError(
-                    "Diese Bestellung braucht eine Verteilstation, bitte wählt eine aus."
+                    "Diese Bestellung braucht eine Verteilstation, bitte wähle eine aus."
                 )
 
             pickup_location = cls.get_first_pickup_location_with_enough_capacity(
@@ -222,7 +234,7 @@ class BestellWizardOrderValidator:
             )
             if pickup_location is None:
                 raise ValidationError(
-                    "Keine der ausgewählte Verteilstationen hat genug Kapazität"
+                    "Keine der ausgewählten Verteilstationen hat genug Kapazität."
                 )
 
         OrderValidator.validate_order_general(

@@ -85,6 +85,7 @@ class AutomaticSolidarityContributionRenewalService:
             end_date=next_growing_period.end_date,
             trial_disabled=trial_disabled,
             trial_end_date_override=trial_end_date_override,
+            admin_confirmed=contribution.admin_confirmed,
         )
 
         return contribution

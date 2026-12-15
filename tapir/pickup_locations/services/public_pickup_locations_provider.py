@@ -14,6 +14,7 @@ class PublicPickupLocationProvider:
     def get_pickup_locations_available_for_members(
         cls,
         cache: dict,
+        include_hidden_in_bestell_wizard: bool,
         reference_date: datetime.date | None = None,
     ):
         pickup_locations = PickupLocation.objects.order_by("name").exclude(
@@ -22,6 +23,8 @@ class PublicPickupLocationProvider:
                 cache=cache,
             )
         )
+        if not include_hidden_in_bestell_wizard:
+            pickup_locations = pickup_locations.filter(hidden_in_bestell_wizard=False)
         return PickupLocationActiveFilter.get_active_at_date(
             pickup_locations,
             reference_date if reference_date is not None else get_today(cache=cache),

@@ -30,6 +30,7 @@ export interface FormState {
   photoLink: string;
   showDetailsInBasketTotalsExport: boolean;
   isHomeDelivery: boolean;
+  hiddenInBestellWizard: boolean;
   info: string;
   routeInfo: string;
   startDate: string;
@@ -57,6 +58,7 @@ export const API_KEYS: Record<keyof FormState, string> = {
   photoLink: "photo_link",
   showDetailsInBasketTotalsExport: "show_details_in_basket_totals_export",
   isHomeDelivery: "is_home_delivery",
+  hiddenInBestellWizard: "hidden_in_bestell_wizard",
   info: "info",
   routeInfo: "route_info",
   startDate: "start_date",
@@ -79,6 +81,7 @@ export const EMPTY_FORM: FormState = {
   photoLink: "",
   showDetailsInBasketTotalsExport: false,
   isHomeDelivery: false,
+  hiddenInBestellWizard: false,
   info: "",
   routeInfo: "",
   startDate: "",
@@ -106,6 +109,7 @@ export function buildFormState(pickupLocation: PickupLocation): FormState {
     showDetailsInBasketTotalsExport:
       pickupLocation.showDetailsInBasketTotalsExport ?? false,
     isHomeDelivery: pickupLocation.isHomeDelivery ?? false,
+    hiddenInBestellWizard: pickupLocation.hiddenInBestellWizard ?? false,
     info: pickupLocation.info ?? "",
     routeInfo: pickupLocation.routeInfo ?? "",
     startDate: dateToInputValue(pickupLocation.startDate),

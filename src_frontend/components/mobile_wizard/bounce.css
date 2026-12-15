@@ -1,5 +1,7 @@
-.bounce {
-  animation: bounce 6s infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .bounce {
+    animation: bounce 6s infinite;
+  }
 }
 
 @keyframes bounce {

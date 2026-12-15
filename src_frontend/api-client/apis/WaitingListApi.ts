@@ -26,6 +26,7 @@ import type {
   WaitingListEntry,
   WaitingListEntryRequest,
   WaitingListEntryUpdateRequest,
+  WaitingListLegalStatus,
 } from "../models/index";
 import {
   CountsFromJSON,
@@ -41,6 +42,7 @@ import {
   WaitingListEntryFromJSON,
   WaitingListEntryRequestToJSON,
   WaitingListEntryUpdateRequestToJSON,
+  WaitingListLegalStatusFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
 
@@ -268,6 +270,54 @@ export class WaitingListApi extends runtime.BaseAPI {
       requestParameters,
       initOverrides,
     );
+    return await response.value();
+  }
+
+  /**
+   */
+  async waitingListApiLegalStatusRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<WaitingListLegalStatus>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/waiting_list/api/legal_status`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      WaitingListLegalStatusFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async waitingListApiLegalStatusRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<WaitingListLegalStatus> {
+    const response =
+      await this.waitingListApiLegalStatusRetrieveRaw(initOverrides);
     return await response.value();
   }
 
@@ -704,56 +754,6 @@ export class WaitingListApi extends runtime.BaseAPI {
       requestParameters,
       initOverrides,
     );
-    return await response.value();
-  }
-
-  /**
-   */
-  async waitingListApiShowCoopContentRetrieveRaw(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<boolean>> {
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/waiting_list/api/show_coop_content`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    if (this.isJsonMime(response.headers.get("content-type"))) {
-      return new runtime.JSONApiResponse<boolean>(response);
-    } else {
-      return new runtime.TextApiResponse(response) as any;
-    }
-  }
-
-  /**
-   */
-  async waitingListApiShowCoopContentRetrieve(
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<boolean> {
-    const response =
-      await this.waitingListApiShowCoopContentRetrieveRaw(initOverrides);
     return await response.value();
   }
 

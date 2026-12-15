@@ -86,6 +86,29 @@ class DayDirectOrderLimits:
             remainders.append(group_left + bread.open_min_pieces)
         return max(min(remainders), 0) if remainders else None
 
+    def is_offered_to_members(self, bread_id: str) -> bool:
+        """
+        Whether members may order the bread at all that day, sold out or not.
+        A bread they already chose stays offered even if its limit was lowered
+        to 0 since.
+        """
+        bread = self.breads.get(bread_id)
+        if bread is None:
+            return False
+        if bread.ordered > 0:
+            return True
+        limits = []
+        if bread.limit is not None:
+            limits.append(bread.limit)
+        group = self.groups.get(bread.group_id)
+        if (
+            group is not None
+            and group.limit is not None
+            and bread_id in group.bread_ids
+        ):
+            limits.append(group.limit + bread.open_min_pieces)
+        return min(limits) > 0 if limits else True
+
 
 class DirectOrderLimitService:
     """

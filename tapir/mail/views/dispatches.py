@@ -230,6 +230,6 @@ class TrackingView(viewsets.ViewSet):
                 track_email_opening(email_dispatch)
 
         except Exception as e:
-            LOG.error(f"Error while tracking email opening: {type(e)}: {str(e)}")
+            LOG.exception(f"Error while tracking email opening: {type(e)}: {str(e)}")
 
         return Response(None, status=status.HTTP_200_OK)

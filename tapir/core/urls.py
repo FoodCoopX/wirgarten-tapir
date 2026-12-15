@@ -5,20 +5,26 @@ from tapir.core.views import mailing_lists
 from tapir.core.views import mailman_templates
 from tapir.core.views import member_data
 from tapir.core.views import member_extra_emails
+from tapir.core.views import member_list
 from tapir.core.views import subscription_management
 from tapir.core.views import subscription_management_api
 
 app_name = "core"
 urlpatterns = [
     path(
+        "api/member_list",
+        member_list.MemberListApiView.as_view(),
+        name="member_list",
+    ),
+    path(
+        "api/member_list_config",
+        member_list.MemberListConfigApiView.as_view(),
+        name="member_list_config",
+    ),
+    path(
         "mailman_templates/<str:version>/list/<str:list_id>/<str:template_name>",
         mailman_templates.MailmanTemplateView.as_view(),
         name="mailman_template",
-    ),
-    path(
-        "api/get_theme",
-        general.GetThemeView.as_view(),
-        name="get_theme",
     ),
     path(
         "api/member_mail_category_data",
@@ -54,6 +60,11 @@ urlpatterns = [
         "api/subscription_management/data",
         subscription_management_api.SubscriptionManagementDataApiView.as_view(),
         name="subscription_management_data",
+    ),
+    path(
+        "api/subscription_management/mailing_list_data",
+        subscription_management_api.SubscriptionManagementMailingListDataApiView.as_view(),
+        name="subscription_management_mailing_list_data",
     ),
     path(
         "api/subscription_management/extra_categories",
@@ -169,6 +180,11 @@ urlpatterns = [
         "api/member_mailing_list_data",
         mailing_lists.MemberMailingListDataView.as_view(),
         name="member_mailing_list_data",
+    ),
+    path(
+        "api/member_mailing_list_summary",
+        mailing_lists.MemberMailingListSummaryView.as_view(),
+        name="member_mailing_list_summary",
     ),
     path(
         "api/member_self_subscribe",

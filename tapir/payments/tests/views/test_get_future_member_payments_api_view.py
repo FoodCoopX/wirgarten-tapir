@@ -52,6 +52,18 @@ class TestGetFutureMemberPaymentsAPIView(TapirIntegrationTest):
 
         self.assertStatusCode(response, 200)
 
+    def test_get_default_responseContainsHelpTextSettings(self):
+        TapirParameter.objects.filter(key=ParameterKeys.PAYMENT_DUE_DAY).update(value=5)
+        member = MemberFactory.create(is_superuser=False)
+        self.client.force_login(member)
+
+        url = reverse("payments:member_future_payments")
+        url = f"{url}?member_id={member.id}"
+        response = self.client.get(url)
+
+        self.assertStatusCode(response, 200)
+        self.assertEqual(5, response.json()["help_text_settings"]["payment_due_day"])
+
     def test_get_normalMemberGetsOwnPaymentsButSelfViewIsDisabled_returns403(self):
         TapirParameter.objects.filter(
             key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS

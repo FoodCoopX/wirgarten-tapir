@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.serializers import (
+    MemberMailingListDataResponseSerializer,
     SubscriptionManagementCategoriesRequest,
     SubscriptionManagementDataSerializer,
     SubscriptionManagementExternalRequest,
@@ -67,7 +68,7 @@ class SubscriptionManagementDataApiView(APIView):
                     "extra": self._build_extra_part(address=address, cache=cache),
                     "external": self._build_external_part(address=address),
                     "mailing_lists": (
-                        MailingListSelfService.build_list_data(
+                        MailingListSelfService.build_summary(
                             email=address,
                             include_advertised_lists=SubscriptionManagementRequestResolver.can_subscribe_to_lists(
                                 address=address, cache=cache
@@ -128,6 +129,33 @@ class SubscriptionManagementDataApiView(APIView):
                 for category in categories
             },
         }
+
+
+class SubscriptionManagementMailingListDataApiView(APIView):
+    permission_classes = []
+
+    @extend_schema(
+        responses={200: MemberMailingListDataResponseSerializer},
+        parameters=[OpenApiParameter(name="token", type=str, required=True)],
+    )
+    def get(self, request: Request) -> Response:
+        MailingListsEnabledChecker.check_mailing_lists_enabled()
+        cache = {}
+        address = SubscriptionManagementRequestResolver.get_address(
+            token=request.query_params.get("token"), cache=cache
+        )
+
+        return Response(
+            MemberMailingListDataResponseSerializer(
+                MailingListSelfService.build_list_data(
+                    email=address,
+                    include_advertised_lists=SubscriptionManagementRequestResolver.can_subscribe_to_lists(
+                        address=address, cache=cache
+                    ),
+                    cache=cache,
+                )
+            ).data
+        )
 
 
 class SubscriptionManagementExtraCategoriesApiView(APIView):

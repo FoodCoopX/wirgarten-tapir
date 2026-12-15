@@ -1,5 +1,4 @@
 import logging
-import traceback
 
 from django.db.models import QuerySet
 
@@ -92,10 +91,9 @@ def resolve_segments(
             cache=cache,
         )
     except Exception as e:
-        LOG.error(
+        LOG.exception(
             f"Error combining segments: {e}. addSegments: {dynamic_segment_names_additive}, removeSegments: {dynamic_segment_names_subtractive}, override_recipients: {override_recipients}, mail_categories: {mail_category_ids_additive}"
         )
-        traceback.print_exc()
         raise e
 
 

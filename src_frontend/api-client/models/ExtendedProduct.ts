@@ -115,6 +115,12 @@ export interface ExtendedProduct {
    * @type {boolean}
    * @memberof ExtendedProduct
    */
+  readonly priceLocked: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof ExtendedProduct
+   */
   readonly pricePerDelivery: boolean;
   /**
    *
@@ -167,6 +173,8 @@ export function instanceOfExtendedProduct(
     value["showMinCoopShares"] === undefined
   )
     return false;
+  if (!("priceLocked" in value) || value["priceLocked"] === undefined)
+    return false;
   if (!("pricePerDelivery" in value) || value["pricePerDelivery"] === undefined)
     return false;
   if (
@@ -211,6 +219,7 @@ export function ExtendedProductFromJSONTyped(
     capacity: json["capacity"],
     minCoopShares: json["min_coop_shares"],
     showMinCoopShares: json["show_min_coop_shares"],
+    priceLocked: json["price_locked"],
     pricePerDelivery: json["price_per_delivery"],
     hiddenInBestellWizard: json["hidden_in_bestell_wizard"],
     solidarityChoices: json["solidarity_choices"],
@@ -224,7 +233,10 @@ export function ExtendedProductToJSON(json: any): ExtendedProduct {
 export function ExtendedProductToJSONTyped(
   value?: Omit<
     ExtendedProduct,
-    "picking_mode" | "show_min_coop_shares" | "price_per_delivery"
+    | "picking_mode"
+    | "show_min_coop_shares"
+    | "price_locked"
+    | "price_per_delivery"
   > | null,
   ignoreDiscriminator: boolean = false,
 ): any {

@@ -6,6 +6,7 @@ from tapir.subscriptions.views import cancellations
 from tapir.subscriptions.views import confirmations
 from tapir.subscriptions.views import member_profile
 from tapir.subscriptions.views import other
+from tapir.subscriptions.views import subscription_list
 
 app_name = "subscriptions"
 urlpatterns = [
@@ -25,9 +26,9 @@ urlpatterns = [
         name="extended_product",
     ),
     path(
-        "api/confirm_subscription_changes",
-        confirmations.ConfirmSubscriptionChangesView.as_view(),
-        name="confirm_subscription_changes",
+        "api/confirm_member_changes",
+        confirmations.ConfirmMemberChangesApiView.as_view(),
+        name="confirm_member_changes",
     ),
     path(
         "api/member_data_to_confirm",
@@ -45,14 +46,9 @@ urlpatterns = [
         name="update_subscription",
     ),
     path(
-        "api/member_profile_capacity_check",
-        member_profile.MemberProfileCapacityCheckApiView.as_view(),
-        name="member_profile_capacity_check",
-    ),
-    path(
-        "api/revoke_changes",
-        confirmations.RevokeChangesApiView.as_view(),
-        name="revoke_changes",
+        "api/revoke_member_changes",
+        confirmations.RevokeMemberChangesApiView.as_view(),
+        name="revoke_member_changes",
     ),
     path(
         "api/dates_change",
@@ -114,6 +110,16 @@ urlpatterns = [
         admin_subscription_changes.AdminSubscriptionAdditionApplyApiView.as_view(),
         name="admin_subscription_addition_apply",
     ),
+    path(
+        "api/subscription_list",
+        subscription_list.SubscriptionListApiView.as_view(),
+        name="subscription_list",
+    ),
+    path(
+        "api/subscription_list_config",
+        subscription_list.SubscriptionListConfigApiView.as_view(),
+        name="subscription_list_config",
+    ),
 ]
 
 router = DefaultRouter()
@@ -121,11 +127,6 @@ router.register(
     r"products",
     other.ProductViewSet,
     basename="products",
-)
-router.register(
-    r"public_product_types",
-    other.PublicProductTypeViewSet,
-    basename="public_product_types",
 )
 router.register(
     r"subscriptions",

@@ -39,7 +39,12 @@ const TapirCheckbox: React.FC<TapirCheckboxProps> = ({
         htmlFor={controlId}
       >
         <span style={{ flexShrink: 0 }}>
-          <svg width={"12px"} height={"10px"} viewBox={"0 0 12 10"}>
+          <svg
+            width={"12px"}
+            height={"10px"}
+            viewBox={"0 0 12 10"}
+            aria-hidden={true}
+          >
             <polyline points={"1.5 6 4.5 9 10.5 1"} />
           </svg>
         </span>

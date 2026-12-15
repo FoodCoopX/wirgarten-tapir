@@ -41,6 +41,7 @@ interface BestellWizardMobileBaseProps {
   contractStartDate: Date | undefined;
   selectedGrowingPeriod: BestellWizardGrowingPeriodChoice | undefined;
   investingMembership?: boolean;
+  isWaitingListOnly?: boolean;
 }
 
 const BestellWizardMobileBase: React.FC<BestellWizardMobileBaseProps> = ({
@@ -66,6 +67,7 @@ const BestellWizardMobileBase: React.FC<BestellWizardMobileBaseProps> = ({
   contractStartDate,
   selectedGrowingPeriod,
   investingMembership = false,
+  isWaitingListOnly = false,
 }) => {
   return (
     <MobileWizardBase
@@ -73,7 +75,9 @@ const BestellWizardMobileBase: React.FC<BestellWizardMobileBaseProps> = ({
       currentStep={currentStep}
       setCurrentStep={(step) => setCurrentStep(step as Step)}
       getStepComponent={(step) => getStepComponent(step as Step)}
-      getStepTitle={(step) => getStepTitle(step as Step, settings)}
+      getStepTitle={(step) =>
+        getStepTitle(step as Step, settings, isWaitingListOnly)
+      }
       getStepBackground={(step) => getStepBackground(step as Step, settings)}
       getPhase={(step) => getPhase(step as Step)}
       getPhaseLabel={(phase) => getPhaseLabel(phase as Phase, settings)}

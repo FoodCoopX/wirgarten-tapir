@@ -290,6 +290,64 @@ class TestMemberColumnProvider(TapirIntegrationTest):
         )
         self.assertEqual(42, result)
 
+    def test_getValueMemberShareQuantityCancelledInPreviousYear_cancellationOnFirstOfJanuary_countsForThatYearOnly(
+        self,
+    ):
+        member = MemberFactory.create()
+        CoopShareTransactionFactory.create(
+            member=member,
+            quantity=-3,
+            valid_at=datetime.date(2025, 1, 1),
+            transaction_type=CoopShareTransaction.CoopShareTransactionType.CANCELLATION,
+        )
+
+        result = MemberColumnProvider.get_value_member_share_quantity_cancelled_in_previous_year(
+            member, datetime.datetime(2025, 1, 1), {}
+        )
+        self.assertEqual(0, result)
+
+        result = MemberColumnProvider.get_value_member_share_quantity_cancelled_in_previous_year(
+            member, datetime.datetime(2026, 1, 1), {}
+        )
+        self.assertEqual(3, result)
+
+    def test_getValueMemberShareValueCancelledInPreviousYear_default_returnsSumOfCancelledShareValues(
+        self,
+    ):
+        member = MemberFactory.create()
+        for quantity, share_price, valid_at in [
+            (-2, 50, datetime.date(2025, 6, 30)),
+            (-10, 100, datetime.date(2025, 12, 31)),
+            (-1, 50, datetime.date(2026, 12, 31)),
+        ]:
+            CoopShareTransactionFactory.create(
+                member=member,
+                quantity=quantity,
+                share_price=share_price,
+                valid_at=valid_at,
+                transaction_type=CoopShareTransaction.CoopShareTransactionType.CANCELLATION,
+            )
+        CoopShareTransactionFactory.create(
+            member=member, quantity=20, valid_at=datetime.date(2025, 3, 1)
+        )
+
+        result = MemberColumnProvider.get_value_member_share_value_cancelled_in_previous_year(
+            member, datetime.datetime(2026, 1, 1, 9), {}
+        )
+
+        self.assertEqual("1.100,00", result)
+
+    def test_getValueMemberShareValueCancelledInPreviousYear_noCancellation_returnsZero(
+        self,
+    ):
+        member = MemberFactory.create()
+
+        result = MemberColumnProvider.get_value_member_share_value_cancelled_in_previous_year(
+            member, datetime.datetime(2026, 1, 1, 9), {}
+        )
+
+        self.assertEqual("0,00", result)
+
     @patch.object(
         MemberSpecificDeliveryDayCalculator,
         "get_specific_delivery_date",

@@ -23,7 +23,7 @@ class FormerMemberListUnsubscriber:
         try:
             for mailing_list in TapirMailmanClient.get_domain(cache=cache).lists:
                 for subscriber in mailing_list.members:
-                    address = str(subscriber.address)
+                    address = subscriber.email
                     if address not in former_member_by_address:
                         continue
                     mailing_list.unsubscribe(
