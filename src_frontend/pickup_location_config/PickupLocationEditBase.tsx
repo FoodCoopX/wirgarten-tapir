@@ -33,7 +33,13 @@ function getSelectedLocationId(): string | null {
   return pickupLocationId;
 }
 
-const PickupLocationEditBase: React.FC = () => {
+interface PickupLocationEditBaseProps {
+  pickingEnabled: boolean;
+}
+
+const PickupLocationEditBase: React.FC<PickupLocationEditBaseProps> = ({
+  pickingEnabled,
+}) => {
   const api = useApi(PickupLocationsApi);
 
   const [showEditModal, setShowEditModal] = useState(false);
@@ -116,6 +122,7 @@ const PickupLocationEditBase: React.FC = () => {
         onHide={() => setShowEditModal(false)}
         setToastDatas={setToastDatas}
         pickupLocationId={editedLocationId}
+        pickingEnabled={pickingEnabled}
         onSaved={(pickupLocation) =>
           reloadWithSelectedLocation(pickupLocation.id!)
         }

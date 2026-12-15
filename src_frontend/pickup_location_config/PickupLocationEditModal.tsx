@@ -91,6 +91,7 @@ interface PickupLocationEditModalProps {
   onHide: () => void;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   pickupLocationId: string | null;
+  pickingEnabled: boolean;
   onSaved: (pickupLocation: PickupLocation) => void;
 }
 
@@ -99,6 +100,7 @@ const PickupLocationEditModal: React.FC<PickupLocationEditModalProps> = ({
   onHide,
   setToastDatas,
   pickupLocationId,
+  pickingEnabled,
   onSaved,
 }) => {
   const api = useApi(PickupLocationsApi);
@@ -387,6 +389,7 @@ const PickupLocationEditModal: React.FC<PickupLocationEditModalProps> = ({
             openingTimes={openingTimes}
             onChange={updateOpeningTimes}
             error={errors[OPENING_TIMES_API_KEY]}
+            pickingEnabled={pickingEnabled}
           />
           <Row className={"mt-2"}>
             <Col md={12}>
