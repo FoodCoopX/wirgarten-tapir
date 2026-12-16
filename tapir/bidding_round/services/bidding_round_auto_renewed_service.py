@@ -48,7 +48,7 @@ from tapir.wirgarten.models import (
     Subscription,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
-from tapir.wirgarten.utils import legal_status_is_association
+from tapir.wirgarten.utils import get_today, legal_status_is_association
 
 BID_RANGE_POSITION_MIN = Decimal("0")
 BID_RANGE_POSITION_MAX = Decimal("100")
@@ -73,6 +73,12 @@ class BiddingRoundAutoRenewedService:
         round has already created. Creating the contracts materialises the renewals,
         so they no longer count as "will be renewed"; this keeps the evaluation stable
         before and after the contracts are created.
+
+        While the growing period has not started yet, any subscription of that period
+        that no round has linked additionally counts as auto-renewed: it can only have
+        been materialised outside the round (the daily automatic renewal task). This
+        keeps the evaluation correct when the daily task runs before the round creates
+        its contracts.
         """
         subscriptions = {}
         for (
@@ -95,6 +101,26 @@ class BiddingRoundAutoRenewedService:
             id__in=created_subscription_ids
         ).select_related("product", "product__type"):
             subscriptions[subscription.id] = subscription
+
+        if bidding_round.growing_period.start_date > get_today(cache=cache):
+            # The period has not started yet, so any existing subscription for it
+            # that no round has linked was materialised outside the round (the
+            # daily automatic renewal task). Linked subscriptions are covered
+            # above, so this does not change once the round creates its contracts.
+            linked_subscription_ids = set(
+                BiddingRoundCreatedSubscription.objects.filter(
+                    round__growing_period_id=bidding_round.growing_period_id,
+                ).values_list("subscription_id", flat=True)
+            )
+            for subscription in (
+                Subscription.objects.filter(
+                    period=bidding_round.growing_period,
+                    cancellation_ts__isnull=True,
+                )
+                .exclude(id__in=linked_subscription_ids)
+                .select_related("product", "product__type")
+            ):
+                subscriptions[subscription.id] = subscription
 
         return list(subscriptions.values())
 
@@ -265,7 +291,9 @@ class BiddingRoundAutoRenewedService:
                     size * subscription.quantity
                 )
             else:
-                expected_rate = max(reference_value, rate or Decimal("0"))
+                expected_rate = max(
+                    reference_value or Decimal("0"), rate or Decimal("0")
+                )
             entry["euro"] += expected_rate * size * subscription.quantity * 12
             entry["shares"] += size * subscription.quantity
         cache[cache_key] = contributions

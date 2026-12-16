@@ -40,7 +40,7 @@ from tapir.wirgarten.tests.factories import (
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
-from tapir.wirgarten.utils import get_now
+from tapir.wirgarten.utils import get_now, get_today
 
 
 class TestBiddingRoundStatsService(TapirIntegrationTest):
@@ -1124,6 +1124,57 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertIn(renewing.id, subscription_ids)
         self.assertIn(created_non_bidder.id, subscription_ids)
         self.assertNotIn(created_bidder.id, subscription_ids)
+
+    def test_getAutoRenewedSubscriptions_unstartedPeriodWithExistingSubscription_includesIt(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create()
+        period = bidding_round.growing_period
+        period.start_date = get_today(cache={}) + datetime.timedelta(days=30)
+        period.end_date = period.start_date + datetime.timedelta(days=364)
+        period.save()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        existing = self._create_subscription(
+            member=MemberFactory.create(), product=product, round=bidding_round
+        )
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value=set(),
+        ):
+            subscriptions = BiddingRoundStatsService.get_auto_renewed_subscriptions(
+                bidding_round, cache={}
+            )
+
+        self.assertIn(existing.id, {subscription.id for subscription in subscriptions})
+
+    def test_getAutoRenewedSubscriptions_startedPeriodWithExistingSubscription_excludesIt(
+        self,
+    ):
+        bidding_round = BiddingRoundFactory.create()
+        period = bidding_round.growing_period
+        period.start_date = get_today(cache={}) - datetime.timedelta(days=30)
+        period.end_date = period.start_date + datetime.timedelta(days=364)
+        period.save()
+        existing = self._create_subscription(
+            member=MemberFactory.create(),
+            product=ProductFactory.create(type=bidding_round.product_type),
+            round=bidding_round,
+        )
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value=set(),
+        ):
+            subscriptions = BiddingRoundStatsService.get_auto_renewed_subscriptions(
+                bidding_round, cache={}
+            )
+
+        self.assertNotIn(
+            existing.id, {subscription.id for subscription in subscriptions}
+        )
 
     def test_getAutoRenewedByMember_withRenewingSubscription_returnsFullDetails(
         self,
