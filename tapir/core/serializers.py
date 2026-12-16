@@ -82,6 +82,7 @@ class MailingListHeldMessageSerializer(serializers.Serializer):
     reason = serializers.CharField(allow_blank=True)
     hold_date = serializers.DateTimeField()
     body = serializers.CharField(allow_blank=True)
+    body_converted_from_html = serializers.BooleanField()
 
 
 class MailingListModerateHeldMessageRequestSerializer(serializers.Serializer):

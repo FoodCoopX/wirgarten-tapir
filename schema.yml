@@ -15535,8 +15535,11 @@ components:
           format: date-time
         body:
           type: string
+        body_converted_from_html:
+          type: boolean
       required:
       - body
+      - body_converted_from_html
       - formatted_member_number
       - hold_date
       - link_to_member_profile

@@ -43,6 +43,7 @@ jasmin-django-core = { url = "https://github.com/FoodCoopX/jasmin/raw/v2026.12.0
 factory-boy = "^3.3.3"
 icecream = "^2.2.0"
 ipython = "^9.17.1"
+inscriptis = "^2.8.0"
 
 [tool.poetry.extras]
 bakery = ["ortools"]

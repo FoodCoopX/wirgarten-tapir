@@ -2183,6 +2183,25 @@ files = [
 ]
 
 [[package]]
+name = "inscriptis"
+version = "2.8.0"
+description = "inscriptis - HTML to text converter."
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "inscriptis-2.8.0-py3-none-any.whl", hash = "sha256:14b6e1e3152ff5e5278d98696e30ca23c933b94f0c17a24bfa912d3ee1879b4b"},
+    {file = "inscriptis-2.8.0.tar.gz", hash = "sha256:a4e0b4a69f991fc829e97f377a4429fe14b39cc7232a9e3a8720581879600a80"},
+]
+
+[package.dependencies]
+lxml = ">=5.4.0,<7.0.0"
+requests = ">=2.32.3,<3.0.0"
+
+[package.extras]
+web-service = ["fastapi (>=0.118.0,<1.0.0)", "uvicorn (>=0.38.0,<1.0.0)"]
+
+[[package]]
 name = "ipython"
 version = "9.17.1"
 description = "IPython: Productive Interactive Computing"
@@ -4879,4 +4898,4 @@ bakery = ["ortools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "3.14.10"
-content-hash = "93c81ff9e1d67afff8c1a4da6edb35dd112e8ec923e84f8b17a4fede5be4b167"
+content-hash = "b576f8a010085f754a706b7721154f03ed28878edf457e17689acccc5542222e"
