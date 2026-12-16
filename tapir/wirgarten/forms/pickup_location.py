@@ -16,6 +16,9 @@ from tapir.pickup_locations.services.pickup_location_capacity_general_checker im
 from tapir.pickup_locations.services.pickup_location_capacity_mode_share_checker import (
     PickupLocationCapacityModeShareChecker,
 )
+from tapir.pickup_locations.services.pickup_location_capacity_reference_date_provider import (
+    PickupLocationCapacityReferenceDateProvider,
+)
 from tapir.pickup_locations.services.pickup_location_active_filter import (
     PickupLocationActiveFilter,
 )
@@ -52,34 +55,33 @@ def get_pickup_locations_map_data(
 
 
 def build_capacity_dictionary_for_picking_mode_share(
-    capa, next_month: datetime.date, cache: dict
+    capa, reference_date: datetime.date, cache: dict
 ):
     max_capa = capa["max_capacity"]
+    pickup_location = PickupLocation.objects.get(id=capa["pickup_location_id"])
+    product_type = TapirCache.get_product_type_by_id(cache, capa["product_type_id"])
     current_capa = round(
         PickupLocationCapacityModeShareChecker.get_capacity_usage_at_date(
-            pickup_location=PickupLocation.objects.get(id=capa["pickup_location_id"]),
-            product_type=TapirCache.get_product_type_by_id(
-                cache, capa["product_type_id"]
-            ),
-            reference_date=next_month,
+            pickup_location=pickup_location,
+            product_type=product_type,
+            reference_date=reference_date,
             cache=cache,
         ),
         2,
     )
 
-    next_month_capa = round(
+    next_week_date = reference_date + datetime.timedelta(days=7)
+    next_week_capa = round(
         PickupLocationCapacityModeShareChecker.get_capacity_usage_at_date(
-            pickup_location=PickupLocation.objects.get(id=capa["pickup_location_id"]),
-            product_type=TapirCache.get_product_type_by_id(
-                cache, capa["product_type_id"]
-            ),
-            reference_date=next_month,
+            pickup_location=pickup_location,
+            product_type=product_type,
+            reference_date=next_week_date,
             cache=cache,
         ),
         2,
     )
 
-    capa_diff = round(next_month_capa - current_capa, 2)
+    capa_diff = round(next_week_capa - current_capa, 2)
     return {
         "name": capa["product_type__name"],
         "icon": capa["product_type__icon_link"],
@@ -88,6 +90,7 @@ def build_capacity_dictionary_for_picking_mode_share(
         "next_capacity_diff": (
             f"{'+' if capa_diff > 0 else ''} {capa_diff}" if capa_diff != 0 else ""
         ),
+        "next_capacity_diff_calendar_week": next_week_date.isocalendar().week,
         "capacity_percent": (current_capa / max_capa) if max_capa else None,
     }
 
@@ -95,15 +98,17 @@ def build_capacity_dictionary_for_picking_mode_share(
 def pickup_location_to_dict(
     location_capabilities, pickup_location: PickupLocation, cache: dict = None
 ):
-    next_delivery_date = get_next_delivery_date(cache=cache)
-    next_month = next_delivery_date + relativedelta(day=1, months=1)
     if cache is None:
         cache = {}
+    next_delivery_date = get_next_delivery_date(cache=cache)
+    capacity_reference_date = (
+        PickupLocationCapacityReferenceDateProvider.get_reference_date(cache=cache)
+    )
 
     capabilities_for_pickup_location = [
         build_capacity_dictionary_for_picking_mode_share(
             capa=capa,
-            next_month=next_month,
+            reference_date=capacity_reference_date,
             cache=cache,
         )
         for capa in location_capabilities

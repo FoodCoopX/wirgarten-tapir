@@ -4,7 +4,13 @@ from django.test import RequestFactory
 from django.urls import reverse
 
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import PickupLocationFactory
+from tapir.wirgarten.tests.factories import (
+    PickupLocationFactory,
+    GrowingPeriodFactory,
+    ProductCapacityFactory,
+    PickupLocationCapabilityFactory,
+)
+from tapir.wirgarten.service.get_next_delivery_date import get_next_delivery_date
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 from tapir.wirgarten.views.pickup_location_config import PickupLocationCfgView
 
@@ -55,3 +61,37 @@ class TestPickupLocationCfgView(TapirIntegrationTest):
     ):
         PickupLocationFactory.create(name="other", street="Sonnenweg 2")
         self.assertEqual({"other"}, self._filtered_names(search="Sonnenweg"))
+
+    def test_getContextData_onlyFutureGrowingPeriod_showsCapacitiesForNextGrowingPeriod(
+        self,
+    ):
+        growing_period = GrowingPeriodFactory.create(
+            start_date=datetime.date(2099, 4, 1)
+        )
+        product_capacity = ProductCapacityFactory.create(period=growing_period)
+        PickupLocationCapabilityFactory.create(
+            pickup_location=self.active,
+            product_type=product_capacity.product_type,
+            max_capacity=20,
+        )
+        view = PickupLocationCfgView()
+        view.request = RequestFactory().get(reverse("wirgarten:pickup_locations"))
+
+        context = view.get_context_data()
+
+        self.assertEqual(
+            get_next_delivery_date(reference_date=datetime.date(2099, 4, 1), cache={}),
+            context["capacity_reference_date"],
+        )
+        active_location = next(
+            pickup_location
+            for pickup_location in context["pickup_locations"]
+            if pickup_location["id"] == self.active.id
+        )
+        self.assertEqual(
+            [(product_capacity.product_type.name, 20)],
+            [
+                (capability["name"], capability["max_capacity"])
+                for capability in active_location["capabilities"]
+            ],
+        )

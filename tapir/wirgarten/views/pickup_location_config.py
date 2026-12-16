@@ -6,14 +6,16 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.pickup_locations.services.pickup_location_active_filter import (
     PickupLocationActiveFilter,
 )
+from tapir.pickup_locations.services.pickup_location_capacity_reference_date_provider import (
+    PickupLocationCapacityReferenceDateProvider,
+)
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.forms.pickup_location import (
     get_pickup_locations_map_data,
     pickup_location_to_dict,
 )
-from tapir.wirgarten.models import PickupLocation
+from tapir.wirgarten.models import PickupLocation, PickupLocationCapability
 from tapir.wirgarten.parameter_keys import ParameterKeys
-from tapir.wirgarten.service.delivery import get_active_pickup_location_capabilities
 from tapir.wirgarten.service.products import get_active_product_types
 from tapir.wirgarten.utils import get_today
 
@@ -32,13 +34,25 @@ class PickupLocationCfgView(PermissionRequiredMixin, generic.TemplateView):
 
         pickup_locations = self.get_filtered_pickup_locations(cache=cache)
 
-        capabilities = get_active_pickup_location_capabilities(cache=cache).values(
-            "pickup_location_id",
-            "product_type_id",
-            "max_capacity",
-            "product_type__name",
-            "product_type__icon_link",
+        capacity_reference_date = (
+            PickupLocationCapacityReferenceDateProvider.get_reference_date(cache=cache)
         )
+        capabilities = (
+            PickupLocationCapability.objects.filter(
+                product_type__in=get_active_product_types(
+                    reference_date=capacity_reference_date, cache=cache
+                )
+            )
+            .order_by("product_type__order_in_bestellwizard")
+            .values(
+                "pickup_location_id",
+                "product_type_id",
+                "max_capacity",
+                "product_type__name",
+                "product_type__icon_link",
+            )
+        )
+        context["capacity_reference_date"] = capacity_reference_date
 
         context["data"] = get_pickup_locations_map_data(
             pickup_locations=pickup_locations,
