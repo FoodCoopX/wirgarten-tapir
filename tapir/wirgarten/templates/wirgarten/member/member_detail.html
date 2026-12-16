@@ -198,12 +198,12 @@
           </div>
           <div class="card-body">
             {% if link_card.text %}<p class="card-text">{{ link_card.text|linebreaksbr }}</p>{% endif %}
-            <a class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2"
+            <a class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2"
                href="{{ link_card.url }}"
                target="_blank"
                rel="noopener">
-              {{ link_card.button_text }}
               <span class="material-icons" aria-hidden="true">open_in_new</span>
+              {{ link_card.button_text }}
             </a>
           </div>
         </div>
@@ -258,7 +258,7 @@
               <a class="card-text text-reset text-decoration-none d-flex align-items-center gap-2 text-break"
                  href="mailto:{% get_parameter_value_tag 'wirgarten.site.email' cache %}"
                  target="_blank"><span class="material-icons"
-                                       aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
+                                    aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
               </a>
             </div>
             <img src="{% get_parameter_value_tag 'wirgarten.site.admin_image' cache %}"
