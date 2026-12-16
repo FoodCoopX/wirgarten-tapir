@@ -467,7 +467,21 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
             [row["invoice"].number for row in response.context["invoice_rows"]],
         )
 
-    def test_get_asAdmin_sortsByEmail(self):
+    def test_get_asAdmin_yearDropdown_offersOnlyTheYearsThatOccur(self):
+        self.build_invoice(period_start=datetime.date(year=2026, month=1, day=1))
+        self.build_invoice(
+            number="RE-20250003", period_start=datetime.date(year=2025, month=1, day=1)
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        # The year dropdown is built from the data, newest first, and only offers years that occur.
+        choices = dict(response.context["filter"].filters["year"].extra["choices"])
+        self.assertEqual([2026, 2025], list(choices.keys()))
+
+    def test_get_asAdmin_emailIsNotASortOption(self):
         self.build_invoice(member=MemberFactory.create(email="a@example.com"))
         self.build_invoice(
             member=MemberFactory.create(email="b@example.com"),
@@ -475,15 +489,14 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         )
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(
-            reverse("invoice:invoice_admin_list"), {"o": "member__email"}
-        )
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(
-            ["a@example.com", "b@example.com"],
-            [row["invoice"].member.email for row in response.context["invoice_rows"]],
-        )
+        choices = dict(response.context["filter"].filters["o"].extra["choices"])
+        # The email column and its sort option have been removed from the invoice list.
+        self.assertNotIn("member__email", choices)
+        # Without a sort the default ordering applies: both invoices are listed.
+        self.assertEqual(2, response.context["invoice_count"])
 
     def test_get_asAdmin_sortsByItemCount(self):
         one_item = self.build_invoice()
@@ -549,11 +562,13 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         self.assertIn("Versendet", content)
         self.assertIn("Erstellt", content)
         self.assertIn("Storniert", content)
-        self.assertIn("Rechnungen & Gutschriften - ", content)
+        # The invoices tab is a separate page: its title no longer mentions the credit notes.
+        self.assertIn("Rechnungen - ", content)
         self.assertIn(">Finanzen<", content)
         self.assertRegex(
             content,
-            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*Rechnungen\s*</a>',
+            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*'
+            r'<span[^>]*>Rechnungen</span>\s*</a>',
         )
         self.assertIn("02.01.2026", content)
         self.assertNotIn("{%", content)
@@ -586,8 +601,31 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
             choices,
         )
 
-    def test_get_asAdmin_showsRechnungsbetragAndGutschriftsbetrag(self):
+    def test_get_asAdmin_invoicesTab_showsOnlyTheInvoicesAndTheirColumn(self):
         invoice = self.build_invoice(number="RE-A")
+        self.build_invoice(
+            number="GU-A", document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        # The credit note lives on its own tab: the invoices page lists only the invoice.
+        self.assertEqual(
+            [invoice],
+            [row["invoice"] for row in response.context["invoice_rows"]],
+        )
+        row = response.context["invoice_rows"][0]
+        self.assertEqual(Decimal("107.00"), row["invoice_amount"])
+        self.assertIsNone(row["credit_note_amount"])
+        content = response.content.decode()
+        self.assertIn('data-sort="invoice_total"', content)
+        self.assertNotIn('data-sort="credit_note_total"', content)
+        self.assertNotIn("{%", content)
+
+    def test_get_asAdmin_creditNotesTab_showsOnlyTheCreditNotesAndTheirColumn(self):
+        self.build_invoice(number="RE-A")
         credit_note = self.build_invoice(
             number="GU-A", document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
         )
@@ -596,17 +634,22 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         )
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(reverse("invoice:invoice_admin_list"))
+        response = self.client.get(
+            reverse("invoice:invoice_credit_note_admin_list")
+        )
 
         self.assertStatusCode(response, 200)
-        rows = {row["invoice"].id: row for row in response.context["invoice_rows"]}
-        self.assertEqual(Decimal("107.00"), rows[invoice.id]["invoice_amount"])
-        self.assertIsNone(rows[invoice.id]["credit_note_amount"])
-        self.assertIsNone(rows[credit_note.id]["invoice_amount"])
-        self.assertEqual(Decimal("107.00"), rows[credit_note.id]["credit_note_amount"])
+        # The invoice lives on its own tab: the credit notes page lists only the credit note.
+        self.assertEqual(
+            [credit_note],
+            [row["invoice"] for row in response.context["invoice_rows"]],
+        )
+        row = response.context["invoice_rows"][0]
+        self.assertIsNone(row["invoice_amount"])
+        self.assertEqual(Decimal("107.00"), row["credit_note_amount"])
         content = response.content.decode()
-        self.assertIn("Rechnungsbetrag", content)
-        self.assertIn("Gutschriftsbetrag", content)
+        self.assertIn('data-sort="credit_note_total"', content)
+        self.assertNotIn('data-sort="invoice_total"', content)
         self.assertNotIn("{%", content)
 
     def test_get_asAdmin_unitPriceGross_followsTheNetUnitPrice(self):
@@ -698,32 +741,33 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
 
         self.assertStatusCode(response, 200)
         content = response.content.decode()
-        created_checkbox = self._get_invoice_checkbox(content, created_invoice)
-        self.assertIn('data-deletable="true"', created_checkbox)
-        self.assertIn('data-cancellable="true"', created_checkbox)
-        self.assertIn('data-reissuable="false"', created_checkbox)
-        self.assertIn('data-has-credit-note="false"', created_checkbox)
-        sent_checkbox = self._get_invoice_checkbox(content, sent_invoice)
-        self.assertIn('data-deletable="false"', sent_checkbox)
-        self.assertIn('data-cancellable="true"', sent_checkbox)
-        self.assertIn('data-has-credit-note="false"', sent_checkbox)
-        credited_checkbox = self._get_invoice_checkbox(content, credited_invoice)
-        self.assertIn('data-deletable="false"', credited_checkbox)
-        self.assertIn('data-cancellable="false"', credited_checkbox)
-        self.assertIn('data-reissuable="false"', credited_checkbox)
-        self.assertIn('data-has-credit-note="true"', credited_checkbox)
-        cancelled_checkbox = self._get_invoice_checkbox(content, cancelled_invoice)
-        self.assertIn('data-deletable="true"', cancelled_checkbox)
-        self.assertIn('data-cancellable="false"', cancelled_checkbox)
-        reissuable_checkbox = self._get_invoice_checkbox(content, reissuable_invoice)
-        self.assertIn('data-reissuable="true"', reissuable_checkbox)
+        created_row = self._get_invoice_row(content, created_invoice)
+        self.assertIn('data-deletable="true"', created_row)
+        self.assertIn('data-cancellable="true"', created_row)
+        self.assertIn('data-reissuable="false"', created_row)
+        self.assertIn('data-has-credit-note="false"', created_row)
+        sent_row = self._get_invoice_row(content, sent_invoice)
+        self.assertIn('data-deletable="false"', sent_row)
+        self.assertIn('data-cancellable="true"', sent_row)
+        self.assertIn('data-has-credit-note="false"', sent_row)
+        credited_row = self._get_invoice_row(content, credited_invoice)
+        self.assertIn('data-deletable="false"', credited_row)
+        self.assertIn('data-cancellable="false"', credited_row)
+        self.assertIn('data-reissuable="false"', credited_row)
+        self.assertIn('data-has-credit-note="true"', credited_row)
+        cancelled_row = self._get_invoice_row(content, cancelled_invoice)
+        self.assertIn('data-deletable="true"', cancelled_row)
+        self.assertIn('data-cancellable="false"', cancelled_row)
+        reissuable_row = self._get_invoice_row(content, reissuable_invoice)
+        self.assertIn('data-reissuable="true"', reissuable_row)
         self.assertIn('id="invoice-action-modal"', content)
         self.assertNotIn("Storno-Gutschrift automatisch erzeugen?", content)
 
-    def _get_invoice_checkbox(self, content: str, invoice: Invoice) -> str:
+    def _get_invoice_row(self, content: str, invoice: Invoice) -> str:
+        # The list has no per-row checkboxes: a row is selected by clicking it, and its action
+        # permissions are read from the data attributes on the ``<tr>``.
         match = re.search(
-            rf'<input[^>]*class="invoice-checkbox"[^>]*value="{re.escape(invoice.id)}"[^>]*>',
-            content,
+            rf'<tr[^>]*data-invoice-id="{re.escape(invoice.id)}"[^>]*>', content
         )
         self.assertIsNotNone(match)
         return match.group(0)

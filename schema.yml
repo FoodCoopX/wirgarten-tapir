@@ -6560,6 +6560,12 @@ paths:
     get:
       operationId: payments_payment_transactions_list
       parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+        description: 'Filter the transactions of one export type: "direct_debit" for
+          the SEPA direct debits, "payout" for the credit payouts (transfers).'
       - name: limit
         required: false
         in: query

@@ -9,7 +9,7 @@ import datetime
 
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
-from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter, NumberFilter
+from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter
 
 from tapir.coop.services.german_name_sort_service import GermanNameSortService
 from tapir.core.filters.secondary_ordering_filter import SecondaryOrderingFilter
@@ -36,6 +36,15 @@ STATUS_FILTER_VALUES = {
 
 
 class InvoiceFilter(FilterSet):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The dropdown offers exactly the years that occur, newest first; there is no point in
+        # offering empty years.
+        self.filters["year"].extra["choices"] = [
+            (year.year, str(year.year))
+            for year in Invoice.objects.dates("period_start", "year", order="DESC")
+        ]
+
     member = ModelChoiceFilter(
         label=_("Mitglied"),
         queryset=GermanNameSortService.annotate_queryset_with_sort_keys(
@@ -48,7 +57,9 @@ class InvoiceFilter(FilterSet):
         queryset=GrowingPeriod.objects.order_by("-start_date"),
     )
     month = ChoiceFilter(label=_("Monat"), choices=MONTH_CHOICES, method="filter_month")
-    year = NumberFilter(label=_("Jahr"), method="filter_year")
+    year = ChoiceFilter(
+        label=_("Jahr"), field_name="period_start", lookup_expr="year", choices=[]
+    )
     status = ChoiceFilter(
         label=_("Status"),
         choices=[
@@ -79,8 +90,6 @@ class InvoiceFilter(FilterSet):
             ("number", "⮝ Rechnungsnummer"),
             ("-member__last_name", "⮟ Name"),
             ("member__last_name", "⮝ Name"),
-            ("-member__email", "⮟ E-Mail-Adresse"),
-            ("member__email", "⮝ E-Mail-Adresse"),
             ("-invoice_total", "⮟ Rechnungsbetrag"),
             ("invoice_total", "⮝ Rechnungsbetrag"),
             ("-credit_note_total", "⮟ Gutschriftsbetrag"),
@@ -104,6 +113,3 @@ class InvoiceFilter(FilterSet):
 
     def filter_month(self, queryset, name, value):
         return queryset.filter(period_start__month=int(value))
-
-    def filter_year(self, queryset, name, value):
-        return queryset.filter(period_start__year=int(value))

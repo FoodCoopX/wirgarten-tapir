@@ -63,7 +63,7 @@ class TestPaymentListView(TapirIntegrationTest):
         self.assertEqual(1, response.context["payment_count"])
         self.assertEqual(Decimal("12.50"), response.context["payment_sum"])
 
-    def test_get_asAdmin_showsPaymentsAndPayoutsWithSeparateSums(self):
+    def test_get_asAdmin_paymentsPage_showsOnlyTheDebitsAndTheirSum(self):
         credit = MemberCreditFactory.create(
             member=self.member,
             due_date=datetime.date(year=2026, month=1, day=10),
@@ -85,8 +85,59 @@ class TestPaymentListView(TapirIntegrationTest):
         response = self.client.get(reverse("payments:payment_list"))
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(2, response.context["payment_count"])
+        # The payout lives on its own tab: the payments page shows only the debit.
+        self.assertEqual(
+            [self.payment.id],
+            [row["payment"].id for row in response.context["payment_rows"]],
+        )
+        self.assertEqual(1, response.context["payment_count"])
         self.assertEqual(Decimal("12.50"), response.context["payment_sum"])
+        self.assertEqual(Decimal("0.00"), response.context["payout_sum"])
+        content = response.content.decode()
+        self.assertIn("Zahlungen - ", content)
+        self.assertIn(">Finanzen<", content)
+        # The payouts tab has its own columns, so only the debit column headers appear here.
+        self.assertIn('data-sort="invoice_total"', content)
+        self.assertNotIn('data-sort="credit_total"', content)
+        self.assertNotIn("show_iban", content)
+        # The credit actions exist only on the payouts tab; the shared modals stay in the markup.
+        self.assertNotIn('id="credit_create_button"', content)
+        self.assertNotIn('id="credit_paid_button"', content)
+        self.assertRegex(
+            content,
+            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*'
+            r'<span[^>]*>Zahlungen</span>\s*</a>',
+        )
+
+    def test_get_asAdmin_payoutsPage_showsOnlyThePayoutsAndTheirSum(self):
+        credit = MemberCreditFactory.create(
+            member=self.member,
+            due_date=datetime.date(year=2026, month=1, day=10),
+            amount=Decimal("30.00"),
+            purpose="Joker-Gutschrift",
+            comment="Kommentar zur Gutschrift",
+        )
+        payout = PaymentFactory.create(
+            mandate_ref=self.mandate_reference,
+            amount=Decimal("-30.00"),
+            due_date=datetime.date(year=2026, month=1, day=10),
+            status=Payment.PaymentStatus.OPEN,
+            type=payments_config.PAYMENT_TYPE_CREDIT_PAYOUT,
+        )
+        credit.payout_payment = payout
+        credit.save(update_fields=["payout_payment", "updated_at"])
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("payments:payment_list_payouts"))
+
+        self.assertStatusCode(response, 200)
+        # The debit lives on its own tab: the payouts page shows only the payout.
+        self.assertEqual(
+            [payout.id],
+            [row["payment"].id for row in response.context["payment_rows"]],
+        )
+        self.assertEqual(1, response.context["payment_count"])
+        self.assertEqual(Decimal("0.00"), response.context["payment_sum"])
         self.assertEqual(Decimal("30.00"), response.context["payout_sum"])
         row = self._row_for(response, payout)
         self.assertTrue(row["is_payout"])
@@ -96,16 +147,18 @@ class TestPaymentListView(TapirIntegrationTest):
         # Without a credit note the payout amount is still the credit amount.
         self.assertEqual(Decimal("30.00"), row["credit_total"])
         content = response.content.decode()
-        self.assertIn("Zahlungen & Auszahlungen - ", content)
+        self.assertIn("Auszahlungen - ", content)
         self.assertIn(">Finanzen<", content)
+        # The payments tab has its own columns, so only the payout column headers appear here.
+        self.assertIn('data-sort="credit_total"', content)
+        self.assertNotIn('data-sort="invoice_total"', content)
+        self.assertNotIn("show_iban", content)
+        self.assertIn("Gutschrift erstellen", content)
         self.assertRegex(
             content,
-            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*Zahlungen\s*</a>',
+            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*'
+            r'<span[^>]*>Auszahlungen</span>\s*</a>',
         )
-        self.assertIn("Zahlungsbetrag", content)
-        self.assertIn("Auszahlungsbetrag", content)
-        self.assertIn("show_iban", content)
-        self.assertIn("Gutschrift erstellen", content)
 
     def test_get_asAdmin_offersAllPaymentStatusesInTheFilter(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
@@ -153,8 +206,9 @@ class TestPaymentListView(TapirIntegrationTest):
         credit.save(update_fields=["payout_payment", "updated_at"])
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
+        # A credit is paid out, so its purpose and comment belong to the payouts tab.
         response = self.client.get(
-            reverse("payments:payment_list"), {"search": "Sonderfall"}
+            reverse("payments:payment_list_payouts"), {"search": "Sonderfall"}
         )
 
         self.assertStatusCode(response, 200)
@@ -268,7 +322,8 @@ class TestPaymentListView(TapirIntegrationTest):
         credit_note = self.build_credit_note(credit=credit, payment=payout)
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(reverse("payments:payment_list"))
+        # The payout lives on the payouts tab.
+        response = self.client.get(reverse("payments:payment_list_payouts"))
 
         self.assertStatusCode(response, 200)
         row = self._row_for(response, payout)
@@ -341,16 +396,20 @@ class TestPaymentListView(TapirIntegrationTest):
         self.build_credit_note(credit=credit, payment=payout)
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(reverse("payments:payment_list"))
+        payments_response = self.client.get(reverse("payments:payment_list"))
+        payouts_response = self.client.get(reverse("payments:payment_list_payouts"))
 
-        self.assertStatusCode(response, 200)
-        row = self._row_for(response, payment)
-        self.assertEqual(Decimal("100.00"), row["invoice_total"])
-        self.assertEqual(Decimal("0.00"), row["credit_total"])
-        payout_row = self._row_for(response, payout)
+        self.assertStatusCode(payments_response, 200)
+        self.assertStatusCode(payouts_response, 200)
+        # The billed debit carries no credit: its invoice and credit amounts on the payments tab.
+        payments_row = self._row_for(payments_response, payment)
+        self.assertEqual(Decimal("100.00"), payments_row["invoice_total"])
+        self.assertEqual(Decimal("0.00"), payments_row["credit_total"])
+        # The payout carries only its credit note: its amounts on the payouts tab.
+        payout_row = self._row_for(payouts_response, payout)
         self.assertEqual(Decimal("0.00"), payout_row["invoice_total"])
         self.assertEqual(Decimal("30.00"), payout_row["credit_total"])
-        content = response.content.decode()
+        content = payouts_response.content.decode()
         self.assertIn("30,00 €", content)
 
     def test_get_asAdmin_sortsByInvoiceNumberAndByTheComputedInvoiceTotal(self):

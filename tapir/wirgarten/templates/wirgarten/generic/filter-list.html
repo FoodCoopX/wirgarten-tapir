@@ -87,6 +87,7 @@
                 <div class="card-body">
                     <form id="filter-form" method="get">
                         {% for field in filter.form %}
+                            {% if field.name not in hide_filter_fields %}
                             {% if field.name == 'member' or field.name == 'member__pickup_location' or field.name == 'product' or field.name == 'product__type' %}
                                 <div class="mb-3 searchable-select">
                                     <label class="form-label" for="id_{{ field.name }}">{{ field.label }}</label>
@@ -102,6 +103,7 @@
                                 </div>
                             {% else %}
                                 {% bootstrap_field field %}
+                            {% endif %}
                             {% endif %}
                         {% endfor %}
                         <button style="float:right" class="btn tapir-btn btn-primary" type="submit">{% translate 'Suchen' %}</button>
@@ -162,6 +164,25 @@
                 });
             });
         });
+
+        // Auto-submit: a select (month, year, status, type, ...) applies on change, the free text
+        // search on a short pause. The "Suchen" button stays as a fallback.
+        const autoSubmitForm = document.getElementById('filter-form');
+        if (autoSubmitForm) {
+            autoSubmitForm.querySelectorAll('select').forEach(select => {
+                if (select.id !== 'id_o') {
+                    select.addEventListener('change', () => autoSubmitForm.submit());
+                }
+            });
+            const searchInput = autoSubmitForm.querySelector('input[name="search"]');
+            if (searchInput) {
+                let searchTimer = null;
+                searchInput.addEventListener('input', () => {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => autoSubmitForm.submit(), 500);
+                });
+            }
+        }
     </script>
     {% block script %}
     {% endblock %}

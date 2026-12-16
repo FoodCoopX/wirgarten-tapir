@@ -83,6 +83,10 @@ class MemberPaymentFilter(FilterSet):
             .distinct()
             if value
         ]
+        self.filters["year"].extra["choices"] = [
+            (year.year, str(year.year))
+            for year in Payment.objects.dates("due_date", "year", order="DESC")
+        ]
 
     member = ModelChoiceFilter(
         label=_("Mitglied"),
@@ -97,6 +101,9 @@ class MemberPaymentFilter(FilterSet):
         method="filter_period",
     )
     month = ChoiceFilter(label=_("Monat"), choices=MONTH_CHOICES, method="filter_month")
+    year = ChoiceFilter(
+        label=_("Jahr"), field_name="due_date", lookup_expr="year", choices=[]
+    )
     status = ChoiceFilter(label=_("Status"), choices=PAYMENT_STATUS_FILTER_CHOICES)
     type = ChoiceFilter(label=_("Zahlungstyp"), choices=[])
     search = CharFilter(
@@ -115,10 +122,6 @@ class MemberPaymentFilter(FilterSet):
             ("credit_note_number", "⮝ Gutschriftsnr."),
             ("-mandate_ref__member__last_name", "⮟ Name"),
             ("mandate_ref__member__last_name", "⮝ Name"),
-            ("-mandate_ref__member__email", "⮟ E-Mail-Adresse"),
-            ("mandate_ref__member__email", "⮝ E-Mail-Adresse"),
-            ("-mandate_ref__member__iban", "⮟ IBAN"),
-            ("mandate_ref__member__iban", "⮝ IBAN"),
             ("-due_date", "⮟ Fällig am"),
             ("due_date", "⮝ Fällig am"),
             ("-transaction__month", "⮟ Export"),
@@ -142,7 +145,7 @@ class MemberPaymentFilter(FilterSet):
 
     class Meta:
         model = Payment
-        fields = ["search", "member", "period", "month", "status", "type", "o"]
+        fields = ["search", "member", "period", "month", "year", "status", "type", "o"]
 
     def filter_period(self, queryset, name, value):
         return queryset.filter(

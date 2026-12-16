@@ -3,45 +3,40 @@
 {% load l10n %}
 {% load wirgarten %}
 {% load core %}
-{% block title %}{% translate "Zahlungen & Auszahlungen" %} - {{ block.super }}{% endblock title %}
+{% block title %}{% if kind == 'payouts' %}{% translate "Auszahlungen" %}{% else %}{% translate "Zahlungen" %}{% endif %} - {{ block.super }}{% endblock title %}
 {% block page_top %}
   {% finance_tabs %}
 {% endblock page_top %}
 {% block card_header %}
-  <h4 class="mb-0">
-    {{ payment_count }} {% translate "Zahlungen & Auszahlungen" %},
-    {% translate "Zahlungen" %}: {{ payment_sum|floatformat:2 }} €,
-    {% translate "Auszahlungen" %}: {{ payout_sum|floatformat:2 }} €
-  </h4>
+  <span style="display: flex; flex-direction: column; align-items: flex-start;">
+    <h4 class="mb-0">
+      {% if kind == 'payouts' %}
+        {{ payment_count }} {% translate "Auszahlungen" %}
+      {% else %}
+        {{ payment_count }} {% translate "Zahlungen" %}
+      {% endif %}
+    </h4>
+    <small class="text-muted">
+      {% if kind == 'payouts' %}
+        {% translate "Auszahlungsbetrag" %}: {{ payout_sum|floatformat:2 }} €
+      {% else %}
+        {% translate "Zahlungsbetrag" %}: {{ payment_sum|floatformat:2 }} €
+      {% endif %}
+    </small>
+  </span>
   <span style="display: flex; flex-direction: row; align-items: center;">
-    <div class="form-check form-switch mx-2"
-         data-bs-toggle="tooltip"
-         title="{% translate 'Spalte E-Mail-Adresse einblenden' %}">
-      <input class="form-check-input"
-             type="checkbox"
-             id="show_email"
-             onchange="toggleEmailColumn(this.checked)">
-      <label class="form-check-label" for="show_email">{% translate "E-Mail-Adresse" %}</label>
-    </div>
-    <div class="form-check form-switch mx-2"
-         data-bs-toggle="tooltip"
-         title="{% translate 'Spalte IBAN einblenden' %}">
-      <input class="form-check-input"
-             type="checkbox"
-             id="show_iban"
-             onchange="toggleIbanColumn(this.checked)">
-      <label class="form-check-label" for="show_iban">{% translate "IBAN" %}</label>
-    </div>
-    <div style="width: 1em"></div>
-    {% include 'wirgarten/generic/action-button.html' with id='credit_paid_button' onclick='handleMarkPaid()' title='Ausgewählte Auszahlungen als bezahlt markieren' icon='task_alt' disabled=True %}
-    {% include 'wirgarten/generic/action-button.html' with id='credit_edit_button' onclick='showEditCreditModalForSelected()' title='Ausgewählte Gutschrift bearbeiten' icon='edit' type='secondary' disabled=True %}
-    {% include 'wirgarten/generic/action-button.html' with id='credit_delete_button' onclick='handleDeleteSelectedCredit()' title='Ausgewählte Gutschrift löschen' icon='delete' type='danger' disabled=True %}
-    {% include 'wirgarten/generic/action-button.html' with id='credit_create_button' onclick='showCreateCreditModal()' title='Gutschrift erstellen' icon='redeem' overlay_icon='add' %}
-    <div style="width: 1em"></div>
+    {% if kind == 'payouts' %}
+      {% include 'wirgarten/generic/action-button.html' with id='credit_paid_button' onclick='handleMarkPaid()' title='Ausgewählte Auszahlungen als bezahlt markieren' icon='task_alt' disabled=True %}
+      {% include 'wirgarten/generic/action-button.html' with id='credit_edit_button' onclick='showEditCreditModalForSelected()' title='Ausgewählte Gutschrift bearbeiten' icon='edit' type='secondary' disabled=True %}
+      {% include 'wirgarten/generic/action-button.html' with id='credit_delete_button' onclick='handleDeleteSelectedCredit()' title='Ausgewählte Gutschrift löschen' icon='delete' type='danger' disabled=True %}
+      {% include 'wirgarten/generic/action-button.html' with id='credit_create_button' onclick='showCreateCreditModal()' title='Gutschrift erstellen' icon='redeem' overlay_icon='add' %}
+      <div style="width: 1em"></div>
+    {% endif %}
     <a class="btn btn-outline-secondary d-flex mx-1"
-       href="{% url 'payments:payment_transaction_list' %}"
+       href="{% if kind == 'payouts' %}{% url 'payments:payment_transaction_list_payouts' %}{% else %}{% url 'payments:payment_transaction_list' %}{% endif %}"
        data-bs-toggle="tooltip"
-       title="{% translate 'Zu den Lastschriften & Überweisungen (Export-Ebene)' %}"><span class="material-icons">receipt_long</span></a>
+       title="{% if kind == 'payouts' %}{% translate 'Zu den Überweisungen (Export-Ebene)' %}{% else %}{% translate 'Zu den Lastschriften (Export-Ebene)' %}{% endif %}"><span class="material-icons">receipt_long</span></a>
+    {% include 'wirgarten/generic/action-button.html' with id='payment_help_button' onclick='showPaymentHelp()' title='Was zeigt diese Liste?' icon='help_outline' type='secondary' %}
   </span>
 {% endblock %}
 {% block table_head %}
@@ -55,21 +50,23 @@
              title="{% translate 'Alle auswählen' %}">
     </th>
     {% if invoices_enabled %}
-      <th scope="col" class="sort-header" data-sort="invoice_number">{% translate "Rechnungsnr." %}</th>
+      {% if kind != 'payouts' %}
+        <th scope="col" class="sort-header" data-sort="invoice_number">{% translate "Rechnungsnr." %}</th>
+      {% endif %}
       <th scope="col" class="sort-header" data-sort="credit_note_number">{% translate "Gutschriftsnr." %}</th>
     {% endif %}
     <th scope="col" class="sort-header" data-sort="mandate_ref__member__last_name">{% translate "Mitglied" %}</th>
-    <th scope="col" class="email-column sort-header" data-sort="mandate_ref__member__email" style="display: none">{% translate "E-Mail-Adresse" %}</th>
-    <th scope="col" class="iban-column sort-header" data-sort="mandate_ref__member__iban" style="display: none">{% translate "IBAN" %}</th>
     <th scope="col" class="sort-header" data-sort="due_date" style="text-align: center">{% translate "Fällig am" %}</th>
     <th scope="col" class="sort-header" data-sort="transaction__month" style="text-align: center">{% translate "Export" %}</th>
     <th scope="col" class="sort-header" data-sort="subscription_payment_range_start" style="text-align: center">{% translate "Zeitraum" %}</th>
     <th scope="col" class="sort-header" data-sort="type" style="text-align: center">{% translate "Zahlungstyp" %}</th>
     <th scope="col" class="sort-header" data-sort="credit_purpose">{% translate "Verwendungszweck" %}</th>
-    {% if invoices_enabled %}
+    {% if kind != 'payouts' and invoices_enabled %}
       <th scope="col" class="sort-header" data-sort="invoice_total" style="text-align: right">{% translate "Zahlungsbetrag" %}</th>
     {% endif %}
-    <th scope="col" class="sort-header" data-sort="credit_total" style="text-align: right">{% translate "Auszahlungsbetrag" %}</th>
+    {% if kind == 'payouts' %}
+      <th scope="col" class="sort-header" data-sort="credit_total" style="text-align: right">{% translate "Auszahlungsbetrag" %}</th>
+    {% endif %}
     <th scope="col" class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
     <th scope="col" class="sort-header" data-sort="mandate_ref__ref">{% translate "Mandatsreferenz" %}</th>
     <th scope="col">{% translate "Verträge" %}</th>
@@ -80,7 +77,7 @@
     <tr id="payment-{{ row.payment.id }}"
         data-payment-id="{{ row.payment.id }}"
         data-status="{{ row.payment.status }}"
-        data-exported="{% if row.payment.transaction_id %}1{% else %}0{% endif %}"
+        data-exported="{% if row.payment.transaction %}1{% else %}0{% endif %}"
         data-has-credit-note="{% if row.credit_notes %}1{% else %}0{% endif %}"
         {% if row.credit %}
           data-credit-id="{{ row.credit.id }}"
@@ -89,22 +86,18 @@
           data-credit-purpose="{{ row.credit.purpose }}"
           data-credit-comment="{{ row.credit.comment }}"
         {% endif %}>
-      <td>
-        <input type="checkbox"
-               class="payment-checkbox"
-               aria-label="{% translate 'Zahlung auswählen' %}"
-               value="{{ row.payment.id }}"
-               onchange="handleSelectionChanged()">
-      </td>
+      <td></td>
       {% if invoices_enabled %}
-        <td>
-          {% for invoice in row.invoices %}
-            <a href="{% url 'invoice:invoice_preview' invoice.id %}"
-               target="_blank">{{ invoice.number|default_if_none:"–" }}</a>{% if not forloop.last %}, {% endif %}
-          {% empty %}
-            –
-          {% endfor %}
-        </td>
+        {% if kind != 'payouts' %}
+          <td>
+            {% for invoice in row.invoices %}
+              <a href="{% url 'invoice:invoice_preview' invoice.id %}"
+                 target="_blank">{{ invoice.number|default_if_none:"–" }}</a>{% if not forloop.last %}, {% endif %}
+            {% empty %}
+              –
+            {% endfor %}
+          </td>
+        {% endif %}
         <td>
           {% for credit_note in row.credit_notes %}
             <div>
@@ -117,8 +110,6 @@
         </td>
       {% endif %}
       <td><a href="{{ row.payment.mandate_ref.member.get_absolute_url }}">{{ row.payment.mandate_ref.member.get_display_name }}</a></td>
-      <td class="email-column" style="display: none">{{ row.payment.mandate_ref.member.email }}</td>
-      <td class="iban-column" style="display: none">{{ row.payment.mandate_ref.member.iban }}</td>
       <td style="text-align: center">{{ row.payment.due_date|format_date }}</td>
       <td style="text-align: center">
         {% if row.payment.transaction %}
@@ -142,16 +133,26 @@
           –
         {% endif %}
       </td>
-      {% if invoices_enabled %}
+      {% if kind != 'payouts' and invoices_enabled %}
         <td style="text-align: right">{{ row.invoice_total|floatformat:2 }} €</td>
       {% endif %}
-      <td style="text-align: right">{{ row.credit_total|floatformat:2 }} €</td>
-      <td style="text-align: center">{{ row.payment.get_status_display }}</td>
+      {% if kind == 'payouts' %}
+        <td style="text-align: right">{{ row.credit_total|floatformat:2 }} €</td>
+      {% endif %}
+      <td style="text-align: center">
+        {% if row.payment.status == "PAID" %}
+          <span class="badge bg-success">{{ row.payment.get_status_display }}</span>
+        {% elif row.payment.status == "EXPORTED" %}
+          <span class="badge bg-primary">{{ row.payment.get_status_display }}</span>
+        {% else %}
+          <span class="badge bg-secondary">{{ row.payment.get_status_display }}</span>
+        {% endif %}
+      </td>
       <td>{{ row.payment.mandate_ref.ref }}</td>
       <td>
         {% for link in row.contract_links %}
           <div>
-            <a href="{{ link.url }}">{% if link.label %}{{ link.label }}{% else %}{% translate "Verträge" %}{% endif %}</a>
+            <a href="{{ link.url }}" target="_blank">{% if link.label %}{{ link.label }}{% else %}{% translate "Verträge" %}{% endif %}</a>
           </div>
         {% empty %}
           –
@@ -161,6 +162,32 @@
   {% endfor %}
 {% endblock %}
 {% block script %}
+  <div class="modal fade" id="payment-help-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{% translate "Was zeigt diese Liste?" %}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"
+                  aria-label="{% translate 'Schließen' %}"></button>
+        </div>
+        <div class="modal-body">
+          <h6>{% translate "Zahlungen und Auszahlungen" %}</h6>
+          <p class="mb-1">
+            {% translate "Die Zahlungen (Lastschriften) sind die Quelle: Die Rechnung ist nur ein Snapshot der Positionen zum Erstellungszeitpunkt und ändert sich nicht mehr, wenn Zahlungen später angepasst werden." %}
+          </p>
+          <p>
+            {% translate "Eine Gutschrift wird dem Mitglied als Auszahlung (Überweisung) ausgezahlt. Eine Stornierung einer Rechnung erzeugt daher neben der Storno-Gutschrift auch eine Auszahlung, sobald die betreffende Zahlung bereits an die Bank gemeldet war." %}
+          </p>
+          <h6>{% translate "Status" %}</h6>
+          <ul class="mb-0">
+            <li><span class="badge bg-secondary">Offen</span> – {% translate "noch nicht an die Bank gemeldet." %}</li>
+            <li><span class="badge bg-primary">An Bank gemeldet</span> – {% translate "die Zahlung ist Teil eines bereits erstellten Exportes (Lastschrift oder Überweisung)." %}</li>
+            <li><span class="badge bg-success">Bezahlt</span> – {% translate "der Einzug ist erfolgt (Lastschrift) bzw. die Auszahlung wurde als bezahlt markiert." %}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
   <script>
     const csrfToken = "{{ csrf_token }}";
     const markPaidUrl = "{% url 'payments:member_credit_mark_paid' %}";
@@ -168,10 +195,61 @@
     const updateUrl = "{% url 'payments:member_credit_update' %}";
     const deleteUrl = "{% url 'payments:member_credit_delete' %}";
 
+    const selectedPaymentIds = new Set();
+    let lastSelectedIndex = null;
+
+    const paymentRows = () =>
+      Array.from(document.querySelectorAll("tr[data-payment-id]"));
+
     const selectedRows = () =>
-      Array.from(document.querySelectorAll(".payment-checkbox:checked")).map((box) =>
-        box.closest("tr"),
-      );
+      paymentRows().filter((row) => selectedPaymentIds.has(row.dataset.paymentId));
+
+    const setRowSelected = (row, selected) => {
+      if (selected) {
+        selectedPaymentIds.add(row.dataset.paymentId);
+      } else {
+        selectedPaymentIds.delete(row.dataset.paymentId);
+      }
+      row.classList.toggle("table-active", selected);
+      const selectAll = document.getElementById("select_all");
+      if (selectAll) {
+        const rows = paymentRows();
+        selectAll.checked = rows.length > 0 && rows.every((r) => selectedPaymentIds.has(r.dataset.paymentId));
+        selectAll.indeterminate =
+          rows.some((r) => selectedPaymentIds.has(r.dataset.paymentId)) && !selectAll.checked;
+      }
+    };
+
+    const handleRowClick = (event, row) => {
+      if (event.target.closest("a") || event.target.closest("button")) {
+        return;
+      }
+      const rows = paymentRows();
+      const index = rows.indexOf(row);
+      if (event.shiftKey && lastSelectedIndex !== null) {
+        const [start, end] = [
+          Math.min(lastSelectedIndex, index),
+          Math.max(lastSelectedIndex, index),
+        ];
+        for (let i = start; i <= end; i += 1) {
+          setRowSelected(rows[i], true);
+        }
+      } else if (event.ctrlKey || event.metaKey) {
+        setRowSelected(row, !selectedPaymentIds.has(row.dataset.paymentId));
+      } else if (selectedPaymentIds.has(row.dataset.paymentId)) {
+        rows.forEach((r) => setRowSelected(r, false));
+      } else {
+        rows.forEach((r) => setRowSelected(r, false));
+        setRowSelected(row, true);
+      }
+      lastSelectedIndex = index;
+      handleSelectionChanged();
+    };
+
+    paymentRows().forEach((row) => {
+      row.addEventListener("click", (event) => handleRowClick(event, row));
+      row.style.cursor = "pointer";
+    });
 
     const postJson = async (url, body) =>
       fetch(url, {
@@ -221,37 +299,39 @@
 
     const handleSelectionChanged = () => {
       const rows = selectedRows();
-      const canMarkPaid =
-        rows.length > 0 &&
-        rows.every((row) => row.dataset.creditId && row.dataset.status !== "PAID");
-      const canModify =
-        rows.length === 1 &&
-        rows[0].dataset.creditId &&
-        rows[0].dataset.status === "OPEN" &&
-        rows[0].dataset.exported === "0" &&
-        rows[0].dataset.hasCreditNote === "0";
-      document.getElementById("credit_paid_button").disabled = !canMarkPaid;
-      document.getElementById("credit_edit_button").disabled = !canModify;
-      document.getElementById("credit_delete_button").disabled = !canModify;
+      const markPaidButton = document.getElementById("credit_paid_button");
+      if (markPaidButton) {
+        const canMarkPaid =
+          rows.length > 0 &&
+          rows.every((row) => row.dataset.creditId && row.dataset.status !== "PAID");
+        markPaidButton.disabled = !canMarkPaid;
+      }
+      const editButton = document.getElementById("credit_edit_button");
+      if (editButton) {
+        editButton.disabled = !canModifyCredit(rows);
+      }
+      const deleteButton = document.getElementById("credit_delete_button");
+      if (deleteButton) {
+        deleteButton.disabled = !canModifyCredit(rows);
+      }
     };
 
+    const canModifyCredit = (rows) =>
+      rows.length === 1 &&
+      Boolean(rows[0].dataset.creditId) &&
+      rows[0].dataset.status === "OPEN" &&
+      rows[0].dataset.exported === "0" &&
+      rows[0].dataset.hasCreditNote === "0";
+
     const handleSelectAll = (checked) => {
-      document
-        .querySelectorAll(".payment-checkbox")
-        .forEach((box) => (box.checked = checked));
+      paymentRows().forEach((row) => setRowSelected(row, checked));
       handleSelectionChanged();
     };
 
-    const toggleEmailColumn = (show) => {
-      document.querySelectorAll(".email-column").forEach((cell) => {
-        cell.style.display = show ? "" : "none";
-      });
-    };
-
-    const toggleIbanColumn = (show) => {
-      document.querySelectorAll(".iban-column").forEach((cell) => {
-        cell.style.display = show ? "" : "none";
-      });
+    const showPaymentHelp = () => {
+      bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("payment-help-modal"),
+      ).show();
     };
 
     const handleMarkPaid = async () => {

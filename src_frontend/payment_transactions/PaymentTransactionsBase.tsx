@@ -17,10 +17,13 @@ import RebuildSubscriptionPaymentsModal from "./RebuildSubscriptionPaymentsModal
 
 interface PaymentTransactionsBaseProps {
   paymentExportExclusionEnabled: boolean;
+  /** "direct_debit" (Lastschriften, PAIN 008) or "payout" (Überweisungen, PAIN 001). */
+  kind: string;
 }
 
 const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
   paymentExportExclusionEnabled,
+  kind,
 }) => {
   const api = useApi(PaymentsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -35,11 +38,12 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
 
   useEffect(() => {
     loadData();
-  }, [currentPage]);
+  }, [currentPage, kind]);
 
   function loadData() {
     api
       .paymentsPaymentTransactionsList({
+        kind,
         limit: DEFAULT_PAGE_SIZE,
         offset: currentPage * DEFAULT_PAGE_SIZE,
       })
@@ -57,6 +61,8 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
       .finally(() => setLoading(false));
   }
 
+  const isDirectDebit = kind === "direct_debit";
+
   return (
     <>
       <Card className={"mt-4"}>
@@ -64,20 +70,32 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
           <div
             className={"d-flex justify-content-between align-items-center mb-0"}
           >
-            <h5 className={"mb-0"}>Zahlungstransaktionen</h5>
+            <div className={"d-flex flex-column align-items-start"}>
+              <h5 className={"mb-0"}>
+                {isDirectDebit ? "Lastschriften" : "Überweisungen"}
+              </h5>
+              <small className={"text-muted"}>
+                {totalNumberOfTransactions}{" "}
+                {isDirectDebit ? "Transaktionen" : "Auszahlungs-Exports"}
+              </small>
+            </div>
             <div className={"d-flex gap-2"}>
-              <MembersNeedingBankingDataButton setToastDatas={setToastDatas} />
-              {paymentExportExclusionEnabled && (
-                <PaymentExportExclusionOverviewButton
-                  setToastDatas={setToastDatas}
-                />
+              {isDirectDebit && (
+                <>
+                  <MembersNeedingBankingDataButton setToastDatas={setToastDatas} />
+                  {paymentExportExclusionEnabled && (
+                    <PaymentExportExclusionOverviewButton
+                      setToastDatas={setToastDatas}
+                    />
+                  )}
+                  <TapirButton
+                    variant={"outline-primary"}
+                    text={"Zahlungen neu erzeugen"}
+                    icon={"redo"}
+                    onClick={() => setShowRebuildModal(true)}
+                  />
+                </>
               )}
-              <TapirButton
-                variant={"outline-primary"}
-                text={"Zahlungen neu erzeugen"}
-                icon={"redo"}
-                onClick={() => setShowRebuildModal(true)}
-              />
             </div>
           </div>
         </Card.Header>

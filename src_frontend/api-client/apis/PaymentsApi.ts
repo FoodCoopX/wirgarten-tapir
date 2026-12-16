@@ -151,6 +151,7 @@ export interface PaymentsApiSetMemberPaymentRhythmCreateRequest {
 }
 
 export interface PaymentsPaymentTransactionsListRequest {
+  kind?: string;
   limit?: number;
   offset?: number;
 }
@@ -1585,6 +1586,10 @@ export class PaymentsApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<PaginatedPaymentTransactionList>> {
     const queryParameters: any = {};
+
+    if (requestParameters["kind"] != null) {
+      queryParameters["kind"] = requestParameters["kind"];
+    }
 
     if (requestParameters["limit"] != null) {
       queryParameters["limit"] = requestParameters["limit"];

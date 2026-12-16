@@ -5,11 +5,12 @@
   {% vite_asset 'payment_transactions/payment_transactions_list_view_entry.tsx' %}
 {% endblock head %}
 {% block title %}
-  {% if invoices_enabled %}Lastschriften & Überweisungen{% else %}Lastschriften{% endif %} - {{ block.super }}
+  {% if kind == 'payout' %}Überweisungen{% else %}Lastschriften{% endif %} - {{ block.super }}
 {% endblock title %}
 {% block content %}
   <div style="margin-top: 1em;">{% finance_tabs %}</div>
   {% csrf_token %}
   <span id="payment_transactions"
+        data-kind="{{ kind }}"
         data-payment-export-exclusion-enabled="{{ payment_export_exclusion_enabled }}"></span>
 {% endblock content %}

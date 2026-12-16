@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlencode
 
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404
 from django.db.models import Count, Q, Sum
 from django.template.response import TemplateResponse
@@ -155,6 +155,27 @@ class InvoiceAdminListView(
     # filters in the page links.
     paginate_by = 50
     model = Invoice
+    # "invoices" or "credit_notes": the finance tab behind this URL. It pins the document type so
+    # the page shows only that kind of document; the type filter is hidden then.
+    preset = None
+
+    def get_filterset_kwargs(self, filterset_class):
+        kwargs = super().get_filterset_kwargs(filterset_class)
+        if not self.preset:
+            return kwargs
+        data = kwargs.get("data")
+        if data is None:
+            data = QueryDict(mutable=True)
+        else:
+            data = data.copy()
+        if not data.get("document_type"):
+            data["document_type"] = (
+                INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+                if self.preset == "credit_notes"
+                else INVOICE_DOCUMENT_TYPE_INVOICE
+            )
+        kwargs["data"] = data
+        return kwargs
 
     def get_queryset(self):
         return (
@@ -176,6 +197,9 @@ class InvoiceAdminListView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["preset"] = self.preset
+        # The tab already pins the document type, so the type filter is redundant there.
+        context["hide_filter_fields"] = ["document_type"] if self.preset else []
         queryset = self.filterset.qs
         context["invoice_count"] = queryset.count()
         context["invoice_total_sum"] = (
@@ -185,7 +209,7 @@ class InvoiceAdminListView(
             queryset.aggregate(total=Sum("credit_note_total"))["total"] or 0
         )
 
-        query_dict = parse_qs(self.request.GET.urlencode())
+        query_dict = parse_qs(self.filterset.data.urlencode())
         query_dict.pop("page", None)
         context["filter_query"] = urlencode(query_dict, doseq=True)
 

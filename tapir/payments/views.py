@@ -1286,13 +1286,14 @@ class PaymentIntendedUsePreviewCoopSharesApiView(BaseIntendedUsePreviewApiView):
 
 class PaymentListView(PermissionRequiredMixin, FilterView):
     """
-    The combined list "Zahlungen & Auszahlungen".
+    The list "Zahlungen" or "Auszahlungen", set by the ``kind`` of the URL.
 
     A transaction groups the payments of one export, this list shows the individual payments and
     credit payouts, so that an administrator coming from an invoice can see what stands behind a
     position: the invoice is only a snapshot, the payments are the source. A credit appears as its
     payout Payment, enriched with the credit's purpose and comment; the credit actions operate on
-    that MemberCredit.
+    that MemberCredit. The two finance tabs split this list: "Zahlungen" shows the direct debits,
+    "Auszahlungen" only the credit payouts, each with its own columns and sums.
     """
 
     permission_required = Permission.Payments.VIEW
@@ -1300,13 +1301,15 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
     filterset_class = MemberPaymentFilter
     paginate_by = 50
     model = Payment
+    # "payments" (direct debits) or "payouts" (credit payouts); set by the tab URL.
+    kind = "payments"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.cache = {}
 
     def get_queryset(self):
-        return (
+        queryset = (
             Payment.objects.annotate(
                 # The invoice number of the payment, for the "#" sort. A payment is billed by at
                 # most one invoice, so the minimum is the number or NULL.
@@ -1317,8 +1320,12 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
             .prefetch_related(
                 "invoice_items__invoice", "member_credit__invoice_items__invoice"
             )
-            .order_by("-due_date", "type")
         )
+        if self.kind == "payouts":
+            queryset = queryset.filter(type=PAYMENT_TYPE_CREDIT_PAYOUT)
+        else:
+            queryset = queryset.exclude(type=PAYMENT_TYPE_CREDIT_PAYOUT)
+        return queryset.order_by("-due_date", "type")
 
     def get(self, request, *args, **kwargs):
         self.filterset = self.filterset_class(
@@ -1364,6 +1371,7 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         queryset = self.filterset.qs
+        context["kind"] = self.kind
         context["payment_count"] = queryset.count()
         context["payment_sum"] = (
             queryset.exclude(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
@@ -1381,6 +1389,10 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
         query_dict = parse_qs(self.request.GET.urlencode())
         query_dict.pop("page", None)
         context["filter_query"] = urlencode(query_dict, doseq=True)
+        # The generic filter template hides fields via ``hide_filter_fields``; an undefined variable
+        # would be falsy there and drop every field from the form, so the payment list defines it
+        # as an empty list (it shows all filters).
+        context["hide_filter_fields"] = []
         # While invoicing is off there are no invoices: the document columns are not shown then.
         context["invoices_enabled"] = bool(
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache)
@@ -1535,9 +1547,13 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
 class PaymentTransactionsListView(PermissionRequiredMixin, TemplateView):
     permission_required = Permission.Coop.MANAGE
     template_name = "payments/payment_transactions_list_view.html"
+    # "direct_debit" (SEPA direct debits, PAIN 008) or "payout" (transfers, PAIN 001); set by the
+    # tab URL. The two export tabs are separate pages with their own list.
+    kind = "direct_debit"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["kind"] = self.kind
         context["payment_export_exclusion_enabled"] = get_parameter_value(
             key=ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, cache={}
         )
@@ -1552,6 +1568,31 @@ class PaymentTransactionViewSet(ReadOnlyModelViewSet):
     queryset = PaymentTransaction.objects.order_by("-month", "type")
     serializer_class = PaymentTransactionSerializer
     pagination_class = LimitOffsetPagination
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="kind",
+                type=str,
+                required=False,
+                description=(
+                    "Filter the transactions of one export type: \"direct_debit\" for the "
+                    "SEPA direct debits, \"payout\" for the credit payouts (transfers)."
+                ),
+            )
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        kind = self.request.query_params.get("kind")
+        if kind == "payout":
+            queryset = queryset.filter(type=PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT)
+        elif kind == "direct_debit":
+            queryset = queryset.exclude(type=PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT)
+        return queryset
 
 
 class PaymentTransactionDetailsView(APIView):

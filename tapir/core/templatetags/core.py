@@ -256,52 +256,109 @@ def _build_bakery_group() -> SidebarLinkGroup:
     return bakery_group
 
 
-def get_finance_tabs(request, cache: dict) -> list[dict]:
-    """The tabs of the "Finanzen" section, in the order the money flows: payments, the invoices
-    built from them, the bank export and the reconciliation that puts invoices and money side by
-    side."""
+def get_finance_tab_groups(request, cache: dict) -> list[dict]:
+    """The tabs of the "Finanzen" section, grouped by topic.
+
+    The sidebar shows a single "Finanzen" entry; the pages beneath it are grouped tabs: one
+    non-clickable group label per topic (the old wording) above the actual tabs. The order
+    follows the money flow: payments, the invoices built from them, the reconciliation, then the
+    bank exports. Two items are more than the flat list: payments and payouts are separate tabs
+    of one group, as are invoices and credit notes, and the export page is split into direct
+    debits ("Lastschriften") and transfers ("Überweisungen").
+    """
     if not request.user.has_perm(Permission.Payments.VIEW):
         return []
     invoices_enabled = settings.INVOICE_MODULE_ENABLED and get_parameter_value(
         key=ParameterKeys.INVOICE_ENABLED, cache=cache
     )
-    tabs = [
+    reconciliation_enabled = invoices_enabled and get_parameter_value(
+        key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
+    )
+
+    groups = [
         {
-            "display_name": _("Zahlungen"),
-            "material_icon": "payments",
-            "url": reverse_lazy("payments:payment_list"),
+            "label": _("Zahlungen & Auszahlungen"),
+            "tabs": [
+                {
+                    "display_name": _("Zahlungen"),
+                    "material_icon": "payments",
+                    "url": reverse_lazy("payments:payment_list"),
+                },
+                {
+                    "display_name": _("Auszahlungen"),
+                    "material_icon": "payments",
+                    "url": reverse_lazy("payments:payment_list_payouts"),
+                },
+            ],
         }
     ]
     if invoices_enabled:
-        tabs.append(
+        groups.append(
             {
-                "display_name": _("Rechnungen"),
-                "material_icon": "receipt_long",
-                "url": reverse_lazy("invoice:invoice_admin_list"),
+                "label": _("Rechnungen & Gutschriften"),
+                "tabs": [
+                    {
+                        "display_name": _("Rechnungen"),
+                        "material_icon": "receipt_long",
+                        "url": reverse_lazy("invoice:invoice_admin_list"),
+                    },
+                    {
+                        "display_name": _("Gutschriften"),
+                        "material_icon": "receipt_long",
+                        "url": reverse_lazy("invoice:invoice_credit_note_admin_list"),
+                    },
+                ],
             }
         )
-    tabs.append(
-        {
-            "display_name": _("Bank-Export"),
-            "material_icon": "euro",
-            "url": reverse_lazy("payments:payment_transaction_list"),
-        }
-    )
-    if invoices_enabled and get_parameter_value(
-        key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
-    ):
-        tabs.append(
+    if reconciliation_enabled:
+        groups.append(
             {
-                "display_name": _("Zahlungskontrolle"),
-                "material_icon": "balance",
-                "url": reverse_lazy("invoice:invoice_reconciliation"),
+                "label": _("Zahlungskontrolle"),
+                "tabs": [
+                    {
+                        "display_name": _("Zahlungskontrolle"),
+                        "material_icon": "balance",
+                        "url": reverse_lazy("invoice:invoice_reconciliation"),
+                    }
+                ],
             }
         )
-    return tabs
+    # The export pages themselves require Coop.MANAGE, so the tab group is only rendered for those
+    # users: showing a tab that 403s for everyone else would be a dead link.
+    if request.user.has_perm(Permission.Coop.MANAGE):
+        groups.append(
+            {
+                "label": _("Zahlungsexport"),
+                "tabs": [
+                    {
+                        "display_name": _("Lastschriften"),
+                        "material_icon": "euro",
+                        "url": reverse_lazy("payments:payment_transaction_list"),
+                    },
+                    {
+                        "display_name": _("Überweisungen"),
+                        "material_icon": "euro",
+                        "url": reverse_lazy(
+                            "payments:payment_transaction_list_payouts"
+                        ),
+                    },
+                ],
+            }
+        )
+    return groups
+
+
+def get_finance_tabs(request, cache: dict) -> list[dict]:
+    """The flat list of all finance tabs, for the sidebar link and the active-tab detection."""
+    return [
+        tab
+        for group in get_finance_tab_groups(request=request, cache=cache)
+        for tab in group["tabs"]
+    ]
 
 
 def add_money_links(group, request, cache: dict):
-    """One sidebar entry for all money lists; the lists themselves are tabs (see finance_tabs)."""
+    """One sidebar entry for all money lists; the lists themselves are grouped tabs (finance_tabs)."""
     tabs = get_finance_tabs(request=request, cache=cache)
     if not tabs:
         return
@@ -316,17 +373,22 @@ def add_money_links(group, request, cache: dict):
 @register.inclusion_tag("core/tags/finance_tabs.html", takes_context=True)
 def finance_tabs(context):
     request = context["request"]
-    tabs = get_finance_tabs(request=request, cache=context.get("cache", {}))
+    groups = get_finance_tab_groups(request=request, cache=context.get("cache", {}))
+    tabs = [tab for group in groups for tab in group["tabs"]]
     matching_urls = [
         str(tab["url"])
         for tab in tabs
         if is_path_in_section(path=request.path, section_url=tab["url"])
     ]
-    # The reconciliation lives below the invoice list, so the longest match is the active tab.
+    # The reconciliation lives below the invoice list and the payout tabs below their lists, so
+    # the longest match is the active tab.
     active_url = max(matching_urls, key=len, default=None)
-    for tab in tabs:
-        tab["is_active"] = str(tab["url"]) == active_url
-    return {"finance_tabs": tabs if len(tabs) > 1 else []}
+    for group in groups:
+        group["is_active"] = False
+        for tab in group["tabs"]:
+            tab["is_active"] = str(tab["url"]) == active_url
+            group["is_active"] = group["is_active"] or tab["is_active"]
+    return {"finance_groups": groups if len(tabs) > 1 else []}
 
 
 @register.inclusion_tag(
