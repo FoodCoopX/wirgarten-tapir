@@ -4,9 +4,9 @@
 {% load wirgarten %}
 {% load core %}
 {% block title %}{% if kind == 'payouts' %}{% translate "Auszahlungen" %}{% else %}{% translate "Zahlungen" %}{% endif %} - {{ block.super }}{% endblock title %}
-{% block page_top %}
+{% block card_tabs %}
   {% finance_tabs %}
-{% endblock page_top %}
+{% endblock card_tabs %}
 {% block card_header %}
   <span style="display: flex; flex-direction: column; align-items: flex-start;">
     <h4 class="mb-0">

@@ -10,6 +10,7 @@
     </div>
     <div {% if filter.form %}style="grid-gap: 1em; display:grid; grid-template-columns: 5fr 1fr"{% endif %}>
         <div class="card">
+            {% block card_tabs %}{% endblock %}
             <div class="card-header"
                  style="display: flex;
                         justify-content: space-between;

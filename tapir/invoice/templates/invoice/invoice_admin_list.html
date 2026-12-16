@@ -4,7 +4,7 @@
 {% load invoice %}
 {% load core %}
 {% block title %}{% if preset == 'credit_notes' %}{% translate "Gutschriften" %}{% else %}{% translate "Rechnungen" %}{% endif %} - {{ block.super }}{% endblock title %}
-{% block page_top %}
+{% block card_tabs %}
   {% finance_tabs %}
 {% endblock %}
 {% block card_header %}

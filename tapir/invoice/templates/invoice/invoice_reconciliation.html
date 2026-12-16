@@ -2,9 +2,9 @@
 {% load i18n %}
 {% load core %}
 {% block title %}{% translate "Zahlungskontrolle" %} - {{ block.super }}{% endblock title %}
-{% block page_top %}
+{% block card_tabs %}
   {% finance_tabs %}
-{% endblock page_top %}
+{% endblock card_tabs %}
 {% block card_header %}
   <h4 class="mb-0">
     {{ rows|length }} {% translate "Mitglieder" %} ·
