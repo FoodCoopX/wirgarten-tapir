@@ -1,8 +1,13 @@
 import React from "react";
-import { Form } from "react-bootstrap";
+import { Badge, Form, OverlayTrigger, Tooltip } from "react-bootstrap";
 import { DayOfWeekEnum } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
-import { OpeningTimeRow, WEEKDAYS } from "./pickupLocationForm.ts";
+import PickingDeliveryDayHints from "./PickingDeliveryDayHints.tsx";
+import {
+  getPickingOpeningTime,
+  OpeningTimeRow,
+  WEEKDAYS,
+} from "./pickupLocationForm.ts";
 
 function buildFollowingOpeningTime(
   openingTime: OpeningTimeRow | undefined,
@@ -20,13 +25,17 @@ interface OpeningTimesEditorProps {
   openingTimes: OpeningTimeRow[];
   onChange: (openingTimes: OpeningTimeRow[]) => void;
   error?: string;
+  pickingEnabled: boolean;
 }
 
 const OpeningTimesEditor: React.FC<OpeningTimesEditorProps> = ({
   openingTimes,
   onChange,
   error,
+  pickingEnabled,
 }) => {
+  const pickingOpeningTime = getPickingOpeningTime(openingTimes);
+
   function updateOpeningTime(index: number, changes: Partial<OpeningTimeRow>) {
     onChange(
       openingTimes.map((openingTime, currentIndex) =>
@@ -49,6 +58,21 @@ const OpeningTimesEditor: React.FC<OpeningTimesEditorProps> = ({
 
   return (
     <>
+      {pickingEnabled && (
+        <Form.Text as={"div"} className={"d-flex gap-1 mt-0 mb-2"}>
+          <span
+            className={"material-icons"}
+            style={{ fontSize: "1rem", flexShrink: 0, lineHeight: "inherit" }}
+          >
+            info
+          </span>
+          <span>
+            Kommissionierung: Als Liefertag dieses Abholorts zählt der erste
+            Abholtag der Woche (Montag bis Sonntag). Gibt es an diesem Tag
+            mehrere Abholzeiten, wird die früheste übernommen.
+          </span>
+        </Form.Text>
+      )}
       {openingTimes.map((openingTime, index) => (
         <div className={"d-flex gap-2 mb-2 align-items-center"} key={index}>
           <Form.Select
@@ -82,6 +106,23 @@ const OpeningTimesEditor: React.FC<OpeningTimesEditorProps> = ({
               updateOpeningTime(index, { closeTime: event.target.value })
             }
           />
+          {pickingEnabled && (
+            <div style={{ minWidth: "4.5em" }}>
+              {openingTime === pickingOpeningTime && (
+                <OverlayTrigger
+                  placement={"top"}
+                  overlay={
+                    <Tooltip>
+                      Dieser Tag und diese Uhrzeit werden in die
+                      Kommissionierung übernommen.
+                    </Tooltip>
+                  }
+                >
+                  <Badge bg={"primary"}>Liefertag</Badge>
+                </OverlayTrigger>
+              )}
+            </div>
+          )}
           <TapirButton
             variant={"outline-secondary"}
             icon={"content_copy"}
@@ -112,6 +153,12 @@ const OpeningTimesEditor: React.FC<OpeningTimesEditorProps> = ({
           ])
         }
       />
+      {pickingEnabled && pickingOpeningTime && (
+        <PickingDeliveryDayHints
+          openingTimes={openingTimes}
+          pickingOpeningTime={pickingOpeningTime}
+        />
+      )}
     </>
   );
 };

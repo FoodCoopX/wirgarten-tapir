@@ -136,8 +136,18 @@ export function buildRequest(
 
 export function sortOpeningTimes(openingTimes: OpeningTimeRow[]) {
   return [...openingTimes].sort(
-    (a, b) => a.dayOfWeek - b.dayOfWeek || a.openTime.localeCompare(b.openTime),
+    (a, b) =>
+      a.dayOfWeek - b.dayOfWeek ||
+      a.openTime.localeCompare(b.openTime) ||
+      a.closeTime.localeCompare(b.closeTime),
   );
+}
+
+// Same choice as JasminSynchronisationService.synchronise_delivery_station_days
+export function getPickingOpeningTime(
+  openingTimes: OpeningTimeRow[],
+): OpeningTimeRow | undefined {
+  return sortOpeningTimes(openingTimes)[0];
 }
 
 export function getWeekdayIndex(date: string) {
