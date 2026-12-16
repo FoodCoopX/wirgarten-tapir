@@ -35,6 +35,7 @@ from tapir.payments import config as payments_config
 from tapir.payments.config import (
     CREDIT_SOURCE_ADMIN,
     IntendedUseTokens,
+    PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT,
     PAYMENT_TYPE_CREDIT_PAYOUT,
 )
 from tapir.payments.filters import (
