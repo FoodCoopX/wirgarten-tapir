@@ -22,6 +22,9 @@ from tapir.bidding_round.services.bidding_round_stats_service import (
 from tapir.bidding_round.services.bidding_round_standard_price_service import (
     BiddingRoundStandardPriceService,
 )
+from tapir.bidding_round.services.bidding_round_subscription_price_service import (
+    BiddingRoundSubscriptionPriceService,
+)
 from tapir.bidding_round.services.non_bidder_contribution_service import (
     NonBidderContributionService,
 )
@@ -294,7 +297,7 @@ class ContractCreator:
                 subscription=renewed_subscription,
                 is_bidder_contract=False,
                 monthly_price_per_share=cls._get_auto_renewed_price_per_share(
-                    bidding_round, renewed_subscription.product, cache
+                    bidding_round, renewed_subscription, cache
                 ),
             )
             created.append(renewed_subscription)
@@ -302,14 +305,21 @@ class ContractCreator:
 
     @classmethod
     def _get_auto_renewed_price_per_share(
-        cls, bidding_round: BiddingRound, product: Product, cache: dict
+        cls, bidding_round: BiddingRound, subscription: Subscription, cache: dict
     ) -> Decimal:
         """The round price for a member who did not bid.
 
         Non-bidders pay at least the round's reference value; if the bidders' rate is
-        higher, it wins. The per-share amount is scaled to the product's share size and
-        frozen on the link, so later round changes cannot move the contract's price.
+        higher, it wins. A subscription that keeps its own price (custom or free) is
+        frozen at that price instead. The per-share amount is scaled to the product's
+        share size and frozen on the link, so later round changes cannot move the
+        contract's price.
         """
+        if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
+            return (subscription.price_override / subscription.quantity).quantize(
+                Decimal("0.0001")
+            )
+        product = subscription.product
         reference_value = BiddingRoundReferenceValueService.get_reference_value(
             bidding_round, product, cache
         )

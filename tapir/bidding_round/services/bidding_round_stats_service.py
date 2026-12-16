@@ -24,6 +24,9 @@ from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
 from tapir.bidding_round.services.bidding_round_reference_value_service import (
     BiddingRoundReferenceValueService,
 )
+from tapir.bidding_round.services.bidding_round_subscription_price_service import (
+    BiddingRoundSubscriptionPriceService,
+)
 from tapir.bidding_round.services.bidding_round_view_service import (
     BiddingRoundViewService,
 )
@@ -333,11 +336,12 @@ class BiddingRoundStatsService:
                     "yearly_reference": Decimal("0"),
                 },
             )
-            expected_rate = (
-                Decimal("0")
-                if subscription.price_override == 0
-                else max(reference_value, rate or Decimal("0"))
-            )
+            if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
+                expected_rate = subscription.price_override / (
+                    size * subscription.quantity
+                )
+            else:
+                expected_rate = max(reference_value, rate or Decimal("0"))
             entry["euro_per_year"] += expected_rate * size * subscription.quantity * 12
             entry["shares"] += size * subscription.quantity
             entry["items"].append(
@@ -422,11 +426,12 @@ class BiddingRoundStatsService:
             entry = contributions.setdefault(
                 product_type_id, {"euro": Decimal("0"), "shares": Decimal("0")}
             )
-            expected_rate = (
-                Decimal("0")
-                if subscription.price_override == 0
-                else max(reference_value, rate or Decimal("0"))
-            )
+            if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
+                expected_rate = subscription.price_override / (
+                    size * subscription.quantity
+                )
+            else:
+                expected_rate = max(reference_value, rate or Decimal("0"))
             entry["euro"] += expected_rate * size * subscription.quantity * 12
             entry["shares"] += size * subscription.quantity
         cache[cache_key] = contributions

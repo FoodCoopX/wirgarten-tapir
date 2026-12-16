@@ -7,6 +7,9 @@ from tapir.bidding_round.services.bidding_round_bid_amount_service import (
 from tapir.bidding_round.services.bidding_round_reference_value_service import (
     BiddingRoundReferenceValueService,
 )
+from tapir.bidding_round.services.bidding_round_subscription_price_service import (
+    BiddingRoundSubscriptionPriceService,
+)
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
 )
@@ -49,7 +52,10 @@ class BiddingRoundAutoRenewedService:
             size = BiddingRoundBidAmountService.get_product_size(
                 subscription.product, bidding_round, cache
             )
-            monthly = reference_value * size * subscription.quantity
+            if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
+                monthly = subscription.price_override
+            else:
+                monthly = reference_value * size * subscription.quantity
             entry = result.setdefault(
                 subscription.member_id,
                 {

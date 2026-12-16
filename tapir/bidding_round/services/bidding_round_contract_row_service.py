@@ -9,6 +9,9 @@ from tapir.bidding_round.models import (
 from tapir.bidding_round.services.bidding_round_previous_amount_service import (
     BiddingRoundPreviousAmountService,
 )
+from tapir.bidding_round.services.bidding_round_subscription_price_service import (
+    BiddingRoundSubscriptionPriceService,
+)
 from tapir.core.exceptions import TapirImproperlyConfigured
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
@@ -115,7 +118,9 @@ class BiddingRoundContractRowService:
             if bid is not None:
                 row["bid_amounts"] = cls._get_bid_amounts(bid)
                 if bid.product_id == subscription.product_id:
-                    effective_amount = BiddingRoundStatsService.get_effective_amount(bid, position)
+                    effective_amount = BiddingRoundStatsService.get_effective_amount(
+                        bid, position
+                    )
                     row["bid_effective_amount"] = effective_amount
                     row["amount_per_month"] += effective_amount * subscription.quantity
                     continue
@@ -161,10 +166,8 @@ class BiddingRoundContractRowService:
             size = BiddingRoundStatsService.get_product_size(
                 subscription.product, bidding_round, cache
             )
-            is_free = (
-                subscription.price_override == 0
-                and subscription.price_mode
-                == Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
+            keeps_own_price = BiddingRoundSubscriptionPriceService.has_individual_price(
+                subscription
             )
             try:
                 contract_amount = SubscriptionPriceCalculator.get_monthly_price(
@@ -173,7 +176,7 @@ class BiddingRoundContractRowService:
             except TapirImproperlyConfigured:
                 contract_amount = Decimal("0")
             floor_amount = (
-                Decimal("0") if is_free else rate * size * subscription.quantity
+                Decimal("0") if keeps_own_price else rate * size * subscription.quantity
             )
             previous_amount = BiddingRoundPreviousAmountService.get_previous_amount(
                 subscription.member_id, bidding_round, product_type_ids, cache
@@ -203,7 +206,7 @@ class BiddingRoundContractRowService:
             row["floor_amount_per_month"] += floor_amount
             row["previous_amount_per_month"] = previous_amount
             row["current_contribution_per_month"] = current_contribution
-            row["is_free_auto_renewed"] = is_free
+            row["keeps_own_price"] = keeps_own_price
 
     @classmethod
     def _new_contract_row(
@@ -229,7 +232,7 @@ class BiddingRoundContractRowService:
             "previous_amount_per_month": None,
             "floor_amount_per_month": Decimal("0"),
             "current_contribution_per_month": Decimal("0"),
-            "is_free_auto_renewed": False,
+            "keeps_own_price": False,
         }
 
     @classmethod
@@ -271,9 +274,7 @@ class BiddingRoundContractRowService:
                     target - row["standard_amount_per_month"]
                 )
                 row["non_bidder_floor_per_month"] = (
-                    None
-                    if row["is_free_auto_renewed"]
-                    else row["floor_amount_per_month"]
+                    None if row["keeps_own_price"] else row["floor_amount_per_month"]
                 )
             else:
                 row["contribution_amount_per_month"] = (
@@ -287,5 +288,5 @@ class BiddingRoundContractRowService:
             row["amount_per_year"] = row["amount_per_month"] * 12
             row.pop("floor_amount_per_month", None)
             row.pop("current_contribution_per_month", None)
-            row.pop("is_free_auto_renewed", None)
+            row.pop("keeps_own_price", None)
         return rows

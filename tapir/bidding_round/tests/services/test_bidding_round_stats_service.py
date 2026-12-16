@@ -1286,6 +1286,72 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual([], evaluation_without_auto_renewed["auto_renewed"])
         self.assertEqual("0", evaluation_without_auto_renewed["auto_renewed_per_year"])
 
+    def test_getAutoRenewedByMember_customPricedSubscription_usesKeptPrice(self):
+        bidding_round = BiddingRoundFactory.create()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        self._create_product_price(
+            product, bidding_round, size=1, price=Decimal("90.00")
+        )
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("90.00"),
+        )
+        member = MemberFactory.create()
+        subscription = self._create_subscription(
+            member=member, product=product, round=bidding_round, quantity=2
+        )
+        subscription.price_override = Decimal("25.00")
+        subscription.save()
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value={subscription},
+        ):
+            result = BiddingRoundStatsService.get_auto_renewed_by_member(
+                bidding_round, cache={}
+            )
+
+        entry = result[member.id]
+        self.assertEqual(Decimal("25.00"), entry["euro_per_month"])
+        self.assertEqual(Decimal("300.00"), entry["euro_per_year"])
+        self.assertEqual(entry["euro_per_month"], entry["monthly_reference"])
+        self.assertEqual(entry["euro_per_year"], entry["yearly_reference"])
+
+    def test_getAutoRenewedByMember_freeSubscription_countsZero(self):
+        bidding_round = BiddingRoundFactory.create()
+        product = ProductFactory.create(type=bidding_round.product_type)
+        self._create_product_price(
+            product, bidding_round, size=1, price=Decimal("90.00")
+        )
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("90.00"),
+        )
+        member = MemberFactory.create()
+        subscription = self._create_subscription(
+            member=member, product=product, round=bidding_round
+        )
+        subscription.price_override = Decimal("0")
+        subscription.save()
+
+        with patch.object(
+            AutomaticSubscriptionRenewalService,
+            "get_subscriptions_that_will_be_renewed",
+            return_value={subscription},
+        ):
+            result = BiddingRoundStatsService.get_auto_renewed_by_member(
+                bidding_round, cache={}
+            )
+
+        entry = result[member.id]
+        self.assertEqual(Decimal("0"), entry["euro_per_month"])
+        self.assertEqual(Decimal("0"), entry["euro_per_year"])
+        self.assertEqual(entry["euro_per_month"], entry["monthly_reference"])
+        self.assertEqual(entry["euro_per_year"], entry["yearly_reference"])
+
     @staticmethod
     def _create_product_price(product, bidding_round, size=1, price=None):
         values = {

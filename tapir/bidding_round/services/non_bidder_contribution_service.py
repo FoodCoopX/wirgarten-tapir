@@ -5,6 +5,9 @@ from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
+from tapir.bidding_round.services.bidding_round_subscription_price_service import (
+    BiddingRoundSubscriptionPriceService,
+)
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -29,7 +32,8 @@ class NonBidderContributionService:
     """
     Global rule: non-bidders pay at least the bidders' average bid.
     Applied to auto-renewed members when the round is closed and to latecomers when
-    they join, depending on the round's contribution mode. Existing higher
+    they join, depending on the round's contribution mode. Subscriptions that keep
+    their own price (custom or free) are exempt from the floor; existing higher
     contributions/overrides are never lowered.
     """
 
@@ -151,17 +155,12 @@ class NonBidderContributionService:
         if not basis_subscriptions:
             return None
 
-        free_auto_renewed = [
-            subscription
-            for subscription in basis_subscriptions
-            if subscription.price_override == 0
-            and subscription.price_mode
-            == Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
-        ]
         basis_subscriptions = [
             subscription
             for subscription in basis_subscriptions
-            if subscription not in free_auto_renewed
+            if not BiddingRoundSubscriptionPriceService.has_individual_price(
+                subscription
+            )
         ]
         if not basis_subscriptions:
             return None

@@ -14,6 +14,15 @@ class BiddingRoundSubscriptionPriceService:
     ``ProductPrice`` cannot move a price that is already fixed.
     """
 
+    @classmethod
+    def has_individual_price(cls, subscription: Subscription) -> bool:
+        """A subscription with its own explicitly set price (custom or free).
+
+        Such a subscription keeps that price; the round's non-bidder reference and
+        floor do not apply to it.
+        """
+        return subscription.price_override is not None
+
     PRICE_MODES = (
         Subscription.PriceMode.BIDDING_ROUND_BID,
         Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED,

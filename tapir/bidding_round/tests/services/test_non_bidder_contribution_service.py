@@ -18,6 +18,7 @@ from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
 )
+from tapir.wirgarten.models import Subscription
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
     GrowingPeriodFactory,
@@ -247,3 +248,61 @@ class TestNonBidderContributionService(TapirIntegrationTest):
                 member=non_bidder, start_date=period.start_date
             ).amount,
         )
+
+    def test_applyFloorToMember_freeAutoRenewedSubscription_keepsNoContribution(self):
+        bidding_round, period, _product, bid, member = self._create_round_with_bidder()
+        subscription = Subscription.objects.get(member=member, period=period)
+        subscription.price_override = Decimal("0")
+        subscription.price_mode = Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
+        subscription.save()
+
+        applied = NonBidderContributionService.apply_floor_to_member(
+            member=member,
+            bidding_round=bidding_round,
+            actor=bid.member,
+            cache={},
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids={bid.member_id},
+        )
+
+        self.assertIsNone(applied)
+        self.assertFalse(SolidarityContribution.objects.filter(member=member).exists())
+
+    def test_applyFloorToMember_customPricedAutoRenewedSubscription_keepsCustomPrice(
+        self,
+    ):
+        bidding_round, period, _product, bid, member = self._create_round_with_bidder()
+        subscription = Subscription.objects.get(member=member, period=period)
+        subscription.price_override = Decimal("25.00")
+        subscription.price_mode = Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
+        subscription.save()
+
+        applied = NonBidderContributionService.apply_floor_to_member(
+            member=member,
+            bidding_round=bidding_round,
+            actor=bid.member,
+            cache={},
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids={bid.member_id},
+        )
+
+        self.assertIsNone(applied)
+        self.assertFalse(SolidarityContribution.objects.filter(member=member).exists())
+
+    def test_applyFloorToMember_customPricedSubscription_keepsItsPrice(self):
+        bidding_round, period, _product, bid, member = self._create_round_with_bidder()
+        subscription = Subscription.objects.get(member=member, period=period)
+        subscription.price_override = Decimal("25.00")
+        subscription.save()
+
+        applied = NonBidderContributionService.apply_floor_to_member(
+            member=member,
+            bidding_round=bidding_round,
+            actor=bid.member,
+            cache={},
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids={bid.member_id},
+        )
+
+        self.assertIsNone(applied)
+        self.assertFalse(SolidarityContribution.objects.filter(member=member).exists())

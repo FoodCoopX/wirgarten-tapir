@@ -538,6 +538,16 @@ class TestContractCreator(TapirIntegrationTest):
 
         renewed_subscription.refresh_from_db()
         self.assertEqual(Decimal("120.00"), renewed_subscription.price_override)
+        link = BiddingRoundCreatedSubscription.objects.get(
+            round=bidding_round, subscription=renewed_subscription
+        )
+        self.assertEqual(Decimal("120.0000"), link.monthly_price_per_share)
+        self.assertEqual(
+            Decimal("120.00"),
+            SubscriptionPriceCalculator.get_monthly_price(
+                renewed_subscription, reference_date=period.start_date, cache={}
+            ),
+        )
 
     def _create_closed_round_with_bid(
         self,
