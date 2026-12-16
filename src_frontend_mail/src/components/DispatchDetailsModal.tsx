@@ -189,17 +189,49 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
               width={"80vw"}
             />
           </span>
-          <TapirButton
-            variant={
-              configDispatch.errorCount === 0
-                ? "outline-secondary"
-                : "outline-primary"
-            }
-            icon={ArrowPathIcon}
-            text={"Alle Fehler erneut versuchen"}
-            disabled={configDispatch.errorCount === 0}
-            onClick={retryConfigDispatch}
-          />
+          <span className={"d-flex align-items-center gap-2"}>
+            <TapirButton
+              variant={
+                configDispatch.errorCount === 0
+                  ? "outline-secondary"
+                  : "outline-primary"
+              }
+              icon={ArrowPathIcon}
+              text={"Alle Fehler erneut versuchen"}
+              disabled={configDispatch.errorCount === 0}
+              onClick={retryConfigDispatch}
+            />
+            <TapirHelpButton
+              title={"Alle Fehler erneut versuchen"}
+              text={
+                <>
+                  <p>
+                    Versendet die Mail noch einmal an alle Adressen, bei denen
+                    der letzte Versuch den Status{" "}
+                    <Badge bg={EMAIL_DISPATCH_STATUS_PROPS.error.color}>
+                      {EMAIL_DISPATCH_STATUS_PROPS.error.text}
+                    </Badge>{" "}
+                    oder{" "}
+                    <Badge bg={EMAIL_DISPATCH_STATUS_PROPS.bounced.color}>
+                      {EMAIL_DISPATCH_STATUS_PROPS.bounced.text}
+                    </Badge>{" "}
+                    hat. Adressen mit einem anderen Status bekommen die Mail
+                    nicht noch einmal.
+                  </p>
+                  <p>
+                    Verschickt wird die aktuell veröffentlichte Version der
+                    Mail, an dieselbe Adresse wie beim ersten Versuch.
+                  </p>
+                  <p className={"mb-0"}>
+                    Bei einem Bounce lohnt sich der neue Versuch meist erst,
+                    wenn das Mitglied das Problem (z.B. volle Mailbox) behoben
+                    hat. Schlägt der Versand erneut fehl, wende dich an
+                    FoodCoopX über das Ticketportal.
+                  </p>
+                </>
+              }
+            />
+          </span>
           <EmailConfigurationDispatchStats
             emailConfigurationDispatch={configDispatch}
           />
