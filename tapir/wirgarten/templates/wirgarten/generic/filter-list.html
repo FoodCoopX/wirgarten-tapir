@@ -17,7 +17,7 @@
                 {% block card_header %}{% endblock %}
             </div>
             <div class="card-body"
-                 style="height: calc(100vh - {% if is_paginated %}14em{% else %}9.5em{% endif %});
+                 style="height: calc(100vh - {% if is_paginated %}14em{% else %}9.5em{% endif %} - var(--tapir-page-tabs-height, 0px));
                         overflow-y: scroll;
                         padding: 0px">
                 <table class="table text-nowrap"

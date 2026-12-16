@@ -96,7 +96,12 @@ class TestPaymentListView(TapirIntegrationTest):
         # Without a credit note the payout amount is still the credit amount.
         self.assertEqual(Decimal("30.00"), row["credit_total"])
         content = response.content.decode()
-        self.assertIn("Zahlungen &amp; Auszahlungen", content)
+        self.assertIn("Zahlungen & Auszahlungen - ", content)
+        self.assertIn(">Finanzen<", content)
+        self.assertRegex(
+            content,
+            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*Zahlungen\s*</a>',
+        )
         self.assertIn("Zahlungsbetrag", content)
         self.assertIn("Auszahlungsbetrag", content)
         self.assertIn("show_iban", content)

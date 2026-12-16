@@ -549,7 +549,12 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         self.assertIn("Versendet", content)
         self.assertIn("Erstellt", content)
         self.assertIn("Storniert", content)
-        self.assertIn("Rechnungen &amp; Gutschriften", content)
+        self.assertIn("Rechnungen & Gutschriften - ", content)
+        self.assertIn(">Finanzen<", content)
+        self.assertRegex(
+            content,
+            r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*Rechnungen\s*</a>',
+        )
         self.assertIn("02.01.2026", content)
         self.assertNotIn("{%", content)
 

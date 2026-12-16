@@ -2,8 +2,10 @@
 {% load i18n %}
 {% load wirgarten %}
 {% load invoice %}
+{% load core %}
 {% block title %}{% translate "Rechnungen & Gutschriften" %} - {{ block.super }}{% endblock title %}
 {% block page_top %}
+  {% finance_tabs %}
   <div class="alert alert-info" role="alert">
     {% translate "„Neu erstellen“ rendert nur das PDF neu. Für geänderte Steuerparameter: „Stornieren“ → „Stornieren und neu erzeugen“. Versendete Belege bleiben als Storno erhalten; unversendete werden dabei gelöscht." %}
   </div>

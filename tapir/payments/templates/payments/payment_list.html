@@ -2,7 +2,11 @@
 {% load i18n %}
 {% load l10n %}
 {% load wirgarten %}
+{% load core %}
 {% block title %}{% translate "Zahlungen & Auszahlungen" %} - {{ block.super }}{% endblock title %}
+{% block page_top %}
+  {% finance_tabs %}
+{% endblock page_top %}
 {% block card_header %}
   <h4 class="mb-0">
     {{ payment_count }} {% translate "Zahlungen & Auszahlungen" %},
