@@ -209,8 +209,11 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
                     nicht noch einmal.
                   </p>
                   <p>
-                    Verschickt wird die aktuell veröffentlichte Version der
-                    Mail, an dieselbe Adresse wie beim ersten Versuch.
+                    Verschickt wird immer die aktuell veröffentlichte Version
+                    der Mail. Hast du die Mail nach dem ersten Versuch
+                    korrigiert und neu veröffentlicht, geht also die korrigierte
+                    Fassung raus und nicht noch einmal die fehlerhafte. Die
+                    Empfänger-Adresse bleibt dieselbe wie beim ersten Versuch.
                   </p>
                   <p className={"mb-0"}>
                     Bei einem Bounce lohnt sich der neue Versuch meist erst,
