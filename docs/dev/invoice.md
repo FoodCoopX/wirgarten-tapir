@@ -440,8 +440,11 @@ manipulated token does not deliver a PDF but a page that points to the member ar
 `invoice_preview` renders inline (so a click opens the PDF), `invoice_download` as an attachment;
 both allow the invoice's own member and the invoice admins.
 
-The admin list is called "Rechnungen & Gutschriften": it holds both document types and shows
-their document status and send date next to the invoice date (Erstellt/Versendet/Storniert). The
+The admin list is called "Rechnungen & Gutschriften". It is a tab group: the tab **Rechnungen**
+shows the regular invoices (RE) and the tab **Gutschriften** the credit notes (GU), each with their
+own page and only their own document type. Every page shows the document status and send date next
+to the invoice date (Erstellt/Versendet/Storniert) as colored status badges; the help modal
+"Was zeigt diese Liste?" explains the badges and the actions and replaces the former blue alert. The
 status filter offers created, sent and cancelled; draft is an internal intermediate state and not
 offered. "Stornieren" opens one modal with **Löschen**, **Stornieren** and **Stornieren und neu
 erzeugen**; it replaces the former separate delete button. The endpoint answers 409 with
@@ -453,27 +456,35 @@ a coop-share row shows "–" in the period column, because a capital contributio
 period. Each item description links to the payment list filtered by that member, growing period,
 month and payment type, so an administrator can see which payments the snapshot was built from.
 
-The member level list `/payments/payment_list` is called "Zahlungen & Auszahlungen". It shows the
-individual payments and the credit payouts together: a payout is its own row, enriched with the
-credit's purpose and comment, and the credit actions (create, edit, delete, mark paid) operate on
-the `MemberCredit` behind it. The list filters by search, member, growing period, month, status and
-payment type, sorts by due date, export month, period, status, name, e-mail, IBAN, mandate
-reference, invoice and credit-note number and the two amount columns "Zahlungsbetrag" and
-"Auszahlungsbetrag"; the IBAN column is hidden until it is switched on. The
-`/payments/credit_list` redirects here permanently. "Als bezahlt markieren" sets the payout status
-to `PAID` and its `paid_on`; the payment control will eventually derive that from the bank
-statement. Editing or deleting a credit needs its payout in status `OPEN`, outside an export
-transaction and without a credit note; marking paid only requires a payout that is not `PAID` yet.
+The member level list `/payments/payment_list` is the tab **Zahlungen** under the group tab
+"Zahlungen & Auszahlungen"; the tab **Auszahlungen** (`/payments/payment_list_payouts`) shows only
+the credit payouts. The payment page shows each payment with its invoice number (Rechnungsnr.), the
+credit-note number (Gutschriftsnr.), the member, due date, export month, period, payment type,
+purpose and the "Zahlungsbetrag" amount column. The payouts page shows the credit payouts: each
+payout is its own row, enriched with the credit's purpose and comment, the "Auszahlungsbetrag"
+amount column and the credit actions (create, edit, delete, mark paid) which operate on the
+`MemberCredit` behind it. Both lists filter by search, member, growing period, month, year, status
+and payment type, and sort by due date, export month, period, status, name, mandate reference,
+invoice and credit-note number and the amount column; the e-mail and IBAN columns and their sort
+options have been removed. The year filter is a dropdown that offers exactly the years that occur,
+newest first. The `/payments/credit_list` redirects to the payouts page permanently. "Als bezahlt
+markieren" sets the payout status to `PAID` and its `paid_on`; the payment control will eventually
+derive that from the bank statement. Editing or deleting a credit needs its payout in status
+`OPEN`, outside an export transaction and without a credit note; marking paid only requires a
+payout that is not `PAID` yet.
 
 The member detail page shows one card "Rechnungen" while the feature is on (the payments card of
 the member profile is hidden then). This also holds for an invoice admin: with invoicing active the
 admin gets the invoice card, not the payments card; the two cards are mutually exclusive. The card
-contains the invoices of the current and the next growing period, and the ones that are still to
-come as "VORSCHAU" rows. Those rows are not stored invoices -
-`MemberInvoiceOverviewService` builds their positions from the payments `MonthPaymentBuilder`
-estimates for the coming months (the same in-memory mechanism the future payments card uses) and
-`InvoicePotentialPreviewView` renders them inline with a "VORSCHAU" mark across the page. The
-invoices of the past growing periods are folded out below (details/summary).
+shows one growing period at a time, chosen via a "Vertragsperiode" dropdown. The dropdown lists the
+current period first, then the next one (if any) and the past periods newest first; it is preselected
+to the current period and can be addressed through `?invoice_period=<growing period id>`. The rows
+are built with `MemberInvoiceOverviewService.build_rows` for the selected period, so a missing
+current or next invoice appears as a "VORSCHAU" row exactly like before - those preview rows are not
+stored invoices, the service builds them from the payments `MonthPaymentBuilder` estimates for the
+coming months (the same in-memory mechanism the future payments card uses). Previously the card
+showed the current/next periods with past periods folded into `<details>` blocks; the dropdown
+replaces both.
 
 The cron renders the documents; every download path delivers the **ZUGFeRD** document:
 `build_pdf_response` (member area, mail token, inline preview) prefers `zugferd_file` and renders
@@ -503,7 +514,11 @@ document stays visible in the admin list, the member card, the API and every dow
 never mailed. Cancelling optionally creates a cancellation credit note that reverses every position
 of the original invoice (`unit_price_net`, `amount_net` and `amount_gross` negated; quantity, kind,
 tax rate, `tax_category` and the exemption reason and code copied unchanged), references the
-original invoice, gets its own number and is dated the day of the cancellation.
+original invoice, gets its own number and is dated the day of the cancellation. The credit note is
+**mailed automatically**: `InvoiceCancellationService.cancel` sends it right away through
+`InvoiceMailSender.send_invoice_mail`, so the member receives the correction immediately. The
+nightly run (`send_unsent_invoices_until`) deliberately skips cancellation credit notes, so this
+admin action is the only channel that mails them.
 
 Cancelling settles the payment side: unexported payments are deleted or reduced by the cancelled
 share; exported/paid payments stay and get a `MemberCredit` (source "Storno") with a negative
