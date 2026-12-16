@@ -70,7 +70,15 @@
                             <th style="text-align:left">Name</th>
                             <th style="text-align:left">Abholtage</th>
                             <th>Adresse</th>
-                            <th style="text-align:left">Kapazitäten</th>
+                            <th style="text-align:left">
+                                Kapazitäten
+                                <span class="material-icons align-middle"
+                                      style="font-size: 1.1em;
+                                             cursor: help"
+                                      data-bs-toggle="tooltip"
+                                      data-bs-placement="bottom"
+                                      title="Belegt / maximal je Produkttyp bei der Lieferung am {{ capacity_reference_date|format_date }}. In Klammern: Auslastung. ∞ = unbegrenzt. Grün/rot: Veränderung zur Folgewoche.">help_outline</span>
+                            </th>
                             <th>Mitglieder</th>
                             <th>Betriebszeitraum</th>
                         </tr>
@@ -104,7 +112,7 @@
                                                 {{ cap.capacity_percent|format_percent }})
                                             {% endif %}
                                             &nbsp;&nbsp;&nbsp;<span
-                                                style="color:{% if cap.next_capacity_diff.0 == '+' %}green{% else %}red{% endif %}">{{ cap.next_capacity_diff }}</span></small>
+                                                style="color:{% if cap.next_capacity_diff.0 == '+' %}green{% else %}red{% endif %}">{{ cap.next_capacity_diff }}{% if cap.next_capacity_diff %} ab KW {{ cap.next_capacity_diff_calendar_week }}{% endif %}</span></small>
                                         <br/>
                                     {% endfor %}
                                 </td>
