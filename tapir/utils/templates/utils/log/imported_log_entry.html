@@ -15,5 +15,5 @@
             onclick="toggleDetails({{ entry.id }})">Daten ansehen</button>
 </span>
 <ul style="display: none" id="log_entry_details_{{ entry.id }}">
-    {% for key, value in values %}<li>{{ key }}: {{ value }}</li>{% endfor %}
+    {% for key, value in values.items %}<li>{{ key }}: {{ value }}</li>{% endfor %}
 </ul>
