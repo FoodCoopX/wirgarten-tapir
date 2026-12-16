@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 
+from tapir.deliveries.config import JOKER_TERM_PAUSE
 from tapir.deliveries.tests.factories import JokerFactory
 from tapir.payments.models import MemberCredit
 from tapir.payments.services.joker_credit_creator import JokerCreditCreator
@@ -77,6 +78,23 @@ class TestJokerCreditCreator(TapirIntegrationTest):
             credit.comment,
         )
         self.assertEqual("Joker", credit.source)
+
+    def test_createCreditsForJokers_termPause_commentSaysPauseEingelegt(self):
+        self._set_parameter(ParameterKeys.JOKERS_TERM, JOKER_TERM_PAUSE)
+        JokerFactory.create(
+            member=self.member, date=datetime.date(year=2020, month=1, day=15)
+        )
+
+        JokerCreditCreator.create_credits_for_jokers(
+            reference_date=datetime.date(year=2020, month=3, day=1), cache={}
+        )
+
+        credit = MemberCredit.objects.get()
+        self.assertTrue(
+            credit.comment.startswith(
+                "Pause eingelegt für die Abholung/Lieferung am 18.01.2020\n"
+            )
+        )
 
     def test_createCreditsForJokers_jokerAlreadyHasCredit_dontCreateCredit(
         self,

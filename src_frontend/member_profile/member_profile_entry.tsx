@@ -38,6 +38,7 @@ if (domNodeDeliveryListCard) {
       }
       contactEmail={domNodeDeliveryListCard.dataset.contactEmail!}
       pickupLocationLabel={domNodeDeliveryListCard.dataset.pickupLocationLabel!}
+      jokerWording={JSON.parse(domNodeDeliveryListCard.dataset.jokerWording!)}
     />,
   );
 } else {

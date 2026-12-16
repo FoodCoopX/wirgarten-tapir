@@ -9,6 +9,8 @@ from tapir.deliveries.config import (
     NO_SOLIDARITY_CONTRIBUTION_IN_JOKER_CREDITS,
     JOKER_CREDIT_CALCULATION_MODE_OPTIONS,
     JOKER_CREDIT_CALCULATION_MODE_PER_MONTH,
+    JOKER_TERM_JOKER,
+    JOKER_TERM_OPTIONS,
 )
 from tapir.wirgarten.constants import (
     ParameterCategory,
@@ -36,6 +38,22 @@ class ParameterDefinitionsJokers:
             description="Temporäre Liefer-Pausen pro Mitglied erlauben",
             category=ParameterCategory.JOKERS,
             order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.JOKERS_TERM,
+            label="Bezeichnung für Joker",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value=JOKER_TERM_JOKER,
+            description="Wie Joker für Mitglieder heißen: 'Joker einsetzen' oder 'Pause einlegen'. "
+            "Gilt im Mitgliederbereich (Kachel 'Abholung' und Joker-Verwaltung) "
+            "und in der Berechnung neuer Joker-Gutschriften. "
+            "Admin-Bereich, Exporte und Datenauskunft bleiben bei 'Joker', "
+            "die Texte der Joker-Mails werden im Mail-Modul angepasst.",
+            category=ParameterCategory.JOKERS,
+            order_priority=order_priority,
+            meta=ParameterMeta(options=JOKER_TERM_OPTIONS),
         )
         order_priority -= 1
 
