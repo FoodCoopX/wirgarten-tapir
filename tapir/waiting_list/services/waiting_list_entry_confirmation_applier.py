@@ -95,13 +95,14 @@ class WaitingListEntryConfirmationApplier:
 
         WaitingListChangeConfirmedLogEntry().populate(actor=actor, user=member).save()
 
-        MemberPaymentRhythmService.assign_payment_rhythm_to_member(
-            member=member,
-            rhythm=validated_data["payment_rhythm"],
-            valid_from=get_today(cache=cache),
-            cache=cache,
-            actor=actor,
-        )
+        if is_new_member:
+            MemberPaymentRhythmService.assign_payment_rhythm_to_member(
+                member=member,
+                rhythm=validated_data["payment_rhythm"],
+                valid_from=get_today(cache=cache),
+                cache=cache,
+                actor=actor,
+            )
 
         reference_date = waiting_list_entry.desired_start_date
         if reference_date is None:
