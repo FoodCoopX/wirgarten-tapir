@@ -1,6 +1,6 @@
 import { ArrowPathIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useState } from "react";
-import { Badge, Modal, Table } from "react-bootstrap";
+import { Badge, Modal, OverlayTrigger, Popover, Table } from "react-bootstrap";
 import {
   DispatchStatusEnum,
   EmailConfigurationDispatch,
@@ -189,22 +189,12 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
               width={"80vw"}
             />
           </span>
-          <span className={"d-flex align-items-center gap-2"}>
-            <TapirButton
-              variant={
-                configDispatch.errorCount === 0
-                  ? "outline-secondary"
-                  : "outline-primary"
-              }
-              icon={ArrowPathIcon}
-              text={"Alle Fehler erneut versuchen"}
-              disabled={configDispatch.errorCount === 0}
-              onClick={retryConfigDispatch}
-            />
-            <TapirHelpButton
-              title={"Alle Fehler erneut versuchen"}
-              text={
-                <>
+          <OverlayTrigger
+            trigger={["hover", "focus"]}
+            placement={"bottom"}
+            overlay={
+              <Popover id="retry-all-help" style={{ maxWidth: "500px" }}>
+                <Popover.Body>
                   <p>
                     Versendet die Mail noch einmal an alle Adressen, bei denen
                     der letzte Versuch den Status{" "}
@@ -228,10 +218,24 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
                     hat. Schlägt der Versand erneut fehl, wende dich an
                     FoodCoopX über das Ticketportal.
                   </p>
-                </>
-              }
-            />
-          </span>
+                </Popover.Body>
+              </Popover>
+            }
+          >
+            <span>
+              <TapirButton
+                variant={
+                  configDispatch.errorCount === 0
+                    ? "outline-secondary"
+                    : "outline-primary"
+                }
+                icon={ArrowPathIcon}
+                text={"Alle Fehler erneut versuchen"}
+                disabled={configDispatch.errorCount === 0}
+                onClick={retryConfigDispatch}
+              />
+            </span>
+          </OverlayTrigger>
           <EmailConfigurationDispatchStats
             emailConfigurationDispatch={configDispatch}
           />
