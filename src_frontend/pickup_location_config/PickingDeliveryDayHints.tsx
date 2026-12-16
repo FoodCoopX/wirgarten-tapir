@@ -6,10 +6,7 @@ const MONDAY = 0;
 const SATURDAY = 5;
 const SUNDAY = 6;
 
-function joinWithAnd(words: string[]) {
-  if (words.length <= 1) return words.join("");
-  return `${words.slice(0, -1).join(", ")} und ${words.at(-1)}`;
-}
+const weekdayListFormat = new Intl.ListFormat("de", { type: "conjunction" });
 
 interface PickingDeliveryDayHintsProps {
   openingTimes: OpeningTimeRow[];
@@ -47,7 +44,7 @@ const PickingDeliveryDayHints: React.FC<PickingDeliveryDayHintsProps> = ({
         </strong>{" "}
         geführt.
         {otherDays.length > 0 &&
-          ` ${joinWithAnd(otherDays.map((day) => WEEKDAYS[day]))} ${
+          ` ${weekdayListFormat.format(otherDays.map((day) => WEEKDAYS[day]))} ${
             otherDays.length > 1
               ? "sind weitere Abholmöglichkeiten"
               : "ist eine weitere Abholmöglichkeit"
