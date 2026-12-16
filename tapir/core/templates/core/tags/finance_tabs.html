@@ -1,0 +1,16 @@
+{% if finance_tabs %}
+    {# The lists size themselves to the window; this tells them the tab bar takes 45px + 16px margin. #}
+    <style>:root { --tapir-page-tabs-height: 61px; }</style>
+    <ul class="nav nav-tabs mb-3">
+        {% for tab in finance_tabs %}
+            <li class="nav-item">
+                <a class="nav-link d-flex align-items-center gap-1 {% if tab.is_active %}active{% endif %}"
+                   {% if tab.is_active %}aria-current="page"{% endif %}
+                   href="{{ tab.url }}">
+                    <span class="material-icons" style="font-size: 1.2em;">{{ tab.material_icon }}</span>
+                    {{ tab.display_name }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

@@ -34,8 +34,9 @@ def sidebar_links(context):
 
     for group in groups:
         for link in group.links:
-            link["is_active"] = is_path_in_section(
-                path=context["request"].path, section_url=link["url"]
+            link["is_active"] = any(
+                is_path_in_section(path=context["request"].path, section_url=url)
+                for url in link["section_urls"]
             )
 
     context["sidebar_link_groups"] = groups
@@ -179,22 +180,11 @@ def _add_mail_links(group, request):
 
 
 def _add_payments_links(group, request, cache: dict):
-    if not request.user.has_perm(Permission.Payments.VIEW):
+    if request.user.has_perm(Permission.Accounts.VIEW):
         return
-    group.add_link(
-        display_name=(
-            _("Lastschriften & Überweisungen")
-            if settings.INVOICE_MODULE_ENABLED
-            and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
-            else _("Lastschriften")
-        ),
-        material_icon="euro",
-        url=reverse_lazy("payments:payment_transaction_list"),
-    )
-    if not request.user.has_perm(Permission.Accounts.VIEW):
-        # A payments user who cannot see the member area finds the lists here instead of
-        # under "Zeichn. und Künd." (see add_money_links).
-        add_money_links(group=group, request=request, cache=cache)
+    # A payments user who cannot see the member area finds the money section here instead of
+    # in the members group (see add_money_links).
+    add_money_links(group=group, request=request, cache=cache)
 
 
 def _add_export_links(group, request):
@@ -266,32 +256,77 @@ def _build_bakery_group() -> SidebarLinkGroup:
     return bakery_group
 
 
-def add_money_links(group, request, cache: dict):
-    """The lists that belong to a member's contracts - payments, invoices and the reconciliation
-    table that puts them next to each other."""
+def get_finance_tabs(request, cache: dict) -> list[dict]:
+    """The tabs of the "Finanzen" section, in the order the money flows: payments, the invoices
+    built from them, the bank export and the reconciliation that puts invoices and money side by
+    side."""
     if not request.user.has_perm(Permission.Payments.VIEW):
+        return []
+    invoices_enabled = settings.INVOICE_MODULE_ENABLED and get_parameter_value(
+        key=ParameterKeys.INVOICE_ENABLED, cache=cache
+    )
+    tabs = [
+        {
+            "display_name": _("Zahlungen"),
+            "material_icon": "payments",
+            "url": reverse_lazy("payments:payment_list"),
+        }
+    ]
+    if invoices_enabled:
+        tabs.append(
+            {
+                "display_name": _("Rechnungen"),
+                "material_icon": "receipt_long",
+                "url": reverse_lazy("invoice:invoice_admin_list"),
+            }
+        )
+    tabs.append(
+        {
+            "display_name": _("Bank-Export"),
+            "material_icon": "euro",
+            "url": reverse_lazy("payments:payment_transaction_list"),
+        }
+    )
+    if invoices_enabled and get_parameter_value(
+        key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
+    ):
+        tabs.append(
+            {
+                "display_name": _("Zahlungskontrolle"),
+                "material_icon": "balance",
+                "url": reverse_lazy("invoice:invoice_reconciliation"),
+            }
+        )
+    return tabs
+
+
+def add_money_links(group, request, cache: dict):
+    """One sidebar entry for all money lists; the lists themselves are tabs (see finance_tabs)."""
+    tabs = get_finance_tabs(request=request, cache=cache)
+    if not tabs:
         return
     group.add_link(
-        display_name=_("Zahlungen & Auszahlungen"),
-        material_icon="payments",
-        url=reverse_lazy("payments:payment_list"),
+        display_name=_("Finanzen"),
+        material_icon="account_balance_wallet",
+        url=tabs[0]["url"],
+        section_urls=[tab["url"] for tab in tabs],
     )
-    if settings.INVOICE_MODULE_ENABLED and get_parameter_value(
-        key=ParameterKeys.INVOICE_ENABLED, cache=cache
-    ):
-        group.add_link(
-            display_name=_("Rechnungen & Gutschriften"),
-            material_icon="receipt_long",
-            url=reverse_lazy("invoice:invoice_admin_list"),
-        )
-        if get_parameter_value(
-            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=cache
-        ):
-            group.add_link(
-                display_name=_("Zahlungskontrolle"),
-                material_icon="balance",
-                url=reverse_lazy("invoice:invoice_reconciliation"),
-            )
+
+
+@register.inclusion_tag("core/tags/finance_tabs.html", takes_context=True)
+def finance_tabs(context):
+    request = context["request"]
+    tabs = get_finance_tabs(request=request, cache=context.get("cache", {}))
+    matching_urls = [
+        str(tab["url"])
+        for tab in tabs
+        if is_path_in_section(path=request.path, section_url=tab["url"])
+    ]
+    # The reconciliation lives below the invoice list, so the longest match is the active tab.
+    active_url = max(matching_urls, key=len, default=None)
+    for tab in tabs:
+        tab["is_active"] = str(tab["url"]) == active_url
+    return {"finance_tabs": tabs if len(tabs) > 1 else []}
 
 
 @register.inclusion_tag(

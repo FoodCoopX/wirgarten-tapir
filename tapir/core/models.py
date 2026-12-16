@@ -68,10 +68,12 @@ class SidebarLinkGroup:
         url: str,
         html_id="",
         notification_count: int = None,
+        section_urls: list | None = None,
     ):
         self.links.append(
             {
                 "url": url,
+                "section_urls": section_urls or [url],
                 "display_name": display_name,
                 "material_icon": material_icon,
                 "html_id": html_id,

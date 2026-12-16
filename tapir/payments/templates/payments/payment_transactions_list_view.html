@@ -1,5 +1,6 @@
 {% extends "core/base.html" %}
 {% load django_vite %}
+{% load core %}
 {% block head %}
   {% vite_asset 'payment_transactions/payment_transactions_list_view_entry.tsx' %}
 {% endblock head %}
@@ -7,6 +8,7 @@
   {% if invoices_enabled %}Lastschriften & Überweisungen{% else %}Lastschriften{% endif %} - {{ block.super }}
 {% endblock title %}
 {% block content %}
+  <div style="margin-top: 1em;">{% finance_tabs %}</div>
   {% csrf_token %}
   <span id="payment_transactions"
         data-payment-export-exclusion-enabled="{{ payment_export_exclusion_enabled }}"></span>
