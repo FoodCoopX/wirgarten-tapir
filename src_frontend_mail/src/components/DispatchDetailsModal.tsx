@@ -1,6 +1,13 @@
 import { ArrowPathIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import React, { useEffect, useState } from "react";
-import { Badge, Modal, OverlayTrigger, Popover, Table } from "react-bootstrap";
+import {
+  Badge,
+  ButtonGroup,
+  Modal,
+  OverlayTrigger,
+  Table,
+  Tooltip,
+} from "react-bootstrap";
 import {
   DispatchStatusEnum,
   EmailConfigurationDispatch,
@@ -156,7 +163,7 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
       </Modal.Header>
       <Modal.Body>
         <div className="d-flex justify-content-between align-items-center">
-          <span className={"d-flex align-items-center gap-2"}>
+          <ButtonGroup>
             <TapirDropdown
               choices={filterChoices}
               onChoiceSelected={(choice) => {
@@ -166,14 +173,20 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
               noSelectionText="Status filtern"
             />
             {statusFilter && (
-              <TapirTooltip id="reset-filters" text="Filter löschen">
-                <TapirButton
-                  icon={XMarkIcon}
-                  onClick={() => setStatusFilter(undefined)}
-                />
-              </TapirTooltip>
+              <OverlayTrigger
+                overlay={<Tooltip id="reset-filters">Filter löschen</Tooltip>}
+              >
+                <ButtonGroup>
+                  <TapirButton
+                    variant={"outline-primary"}
+                    icon={XMarkIcon}
+                    onClick={() => setStatusFilter(undefined)}
+                  />
+                </ButtonGroup>
+              </OverlayTrigger>
             )}
             <TapirHelpButton
+              variant={"outline-primary"}
               text={
                 <ul>
                   {Object.entries(EMAIL_DISPATCH_STATUS_PROPS).map(
@@ -188,13 +201,20 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
               }
               width={"80vw"}
             />
-          </span>
-          <OverlayTrigger
-            trigger={["hover", "focus"]}
-            placement={"bottom"}
-            overlay={
-              <Popover id="retry-all-help" style={{ maxWidth: "500px" }}>
-                <Popover.Body>
+          </ButtonGroup>
+          <ButtonGroup>
+            <TapirButton
+              variant={"primary"}
+              icon={ArrowPathIcon}
+              text={"Alle Fehler erneut versuchen"}
+              disabled={configDispatch.errorCount === 0}
+              onClick={retryConfigDispatch}
+            />
+            <TapirHelpButton
+              variant={"outline-primary"}
+              title={"Alle Fehler erneut versuchen"}
+              text={
+                <>
                   <p>
                     Versendet die Mail noch einmal an alle Adressen, bei denen
                     der letzte Versuch den Status{" "}
@@ -221,24 +241,10 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
                     hat. Schlägt der Versand erneut fehl, wende dich an
                     FoodCoopX über das Ticketportal.
                   </p>
-                </Popover.Body>
-              </Popover>
-            }
-          >
-            <span>
-              <TapirButton
-                variant={
-                  configDispatch.errorCount === 0
-                    ? "outline-secondary"
-                    : "outline-primary"
-                }
-                icon={ArrowPathIcon}
-                text={"Alle Fehler erneut versuchen"}
-                disabled={configDispatch.errorCount === 0}
-                onClick={retryConfigDispatch}
-              />
-            </span>
-          </OverlayTrigger>
+                </>
+              }
+            />
+          </ButtonGroup>
           <EmailConfigurationDispatchStats
             emailConfigurationDispatch={configDispatch}
           />
@@ -307,14 +313,7 @@ const DispatchDetailsModal: React.FC<DispatchDetailsModalProps> = ({
                             text="Erneut senden"
                           >
                             <TapirButton
-                              variant={
-                                dispatch.dispatchStatus ===
-                                  DispatchStatusEnum.Error ||
-                                dispatch.dispatchStatus ===
-                                  DispatchStatusEnum.Bounced
-                                  ? "outline-primary"
-                                  : "outline-secondary"
-                              }
+                              variant={"primary"}
                               size="sm"
                               icon={ArrowPathIcon}
                               onClick={() => retrySingleDispatch(dispatch)}
