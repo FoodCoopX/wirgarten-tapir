@@ -120,6 +120,16 @@ class ParameterKeys:
     MEMBER_DELIVERY_ADDRESS_CHANGE_WARNING_TEXT = (
         f"{PREFIX}.member.dashboard.delivery_address_change_warning_text"
     )
+    MEMBER_DASHBOARD_LINK_CARD_ENABLED = f"{PREFIX}.member.dashboard.link_card.enabled"
+    MEMBER_DASHBOARD_LINK_CARD_TITLE = f"{PREFIX}.member.dashboard.link_card.title"
+    MEMBER_DASHBOARD_LINK_CARD_TEXT = f"{PREFIX}.member.dashboard.link_card.text"
+    MEMBER_DASHBOARD_LINK_CARD_BUTTON_TEXT = (
+        f"{PREFIX}.member.dashboard.link_card.button_text"
+    )
+    MEMBER_DASHBOARD_LINK_CARD_URL = f"{PREFIX}.member.dashboard.link_card.url"
+    MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT = (
+        f"{PREFIX}.member.dashboard.link_card.help_text"
+    )
     DELIVERY_DAY = f"{PREFIX}.delivery.weekday"
     DELIVERY_CHARGE_PER_PICKUP_LOCATION_ENABLED = (
         f"{PREFIX}.delivery.charge_per_pickup_location.enabled"

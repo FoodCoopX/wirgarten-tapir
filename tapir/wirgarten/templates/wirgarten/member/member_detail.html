@@ -186,6 +186,28 @@
       </div>
     </div>
     <div id="member-detail-right-column">
+      {% if link_card %}
+        <div id="member-link-card" class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">{{ link_card.title }}</h5>
+            {% if link_card.help_text %}
+              <span id="member_link_card_help_button"
+                    data-title="{{ link_card.title }}"
+                    data-help-text="{{ link_card.help_text }}"></span>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            {% if link_card.text %}<p class="card-text">{{ link_card.text|linebreaksbr }}</p>{% endif %}
+            <a class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2"
+               href="{{ link_card.url }}"
+               target="_blank"
+               rel="noopener">
+              <span class="material-icons" aria-hidden="true">open_in_new</span>
+              {{ link_card.button_text }}
+            </a>
+          </div>
+        </div>
+      {% endif %}
       {% if general_faq_link or member_area_guide_link %}
         <div id="member-help-card" class="card">
           <div class="card-header">
@@ -236,7 +258,7 @@
               <a class="card-text text-reset text-decoration-none d-flex align-items-center gap-2 text-break"
                  href="mailto:{% get_parameter_value_tag 'wirgarten.site.email' cache %}"
                  target="_blank"><span class="material-icons"
-                                       aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
+                                    aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
               </a>
             </div>
             <img src="{% get_parameter_value_tag 'wirgarten.site.admin_image' cache %}"

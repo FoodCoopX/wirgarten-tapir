@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import AssociationMembershipCard from "./association_membership/AssociationMembershipCard.tsx";
 import MemberBankingDataBase from "./banking_data/MemberBankingDataBase.tsx";
 import CoopSharesCard from "./coop_shares/CoopSharesCard.tsx";
@@ -235,5 +236,23 @@ if (domNodeMailingLists) {
 
   root.render(
     <MemberMailingListsCard memberId={domNodeMailingLists.dataset.memberId!} />,
+  );
+}
+
+const domNodeLinkCardHelpButton = document.getElementById(
+  "member_link_card_help_button",
+);
+if (domNodeLinkCardHelpButton) {
+  const root = createRoot(domNodeLinkCardHelpButton);
+
+  root.render(
+    <TapirHelpButton
+      title={domNodeLinkCardHelpButton.dataset.title}
+      text={
+        <span style={{ whiteSpace: "pre-line" }}>
+          {domNodeLinkCardHelpButton.dataset.helpText}
+        </span>
+      }
+    />,
   );
 }

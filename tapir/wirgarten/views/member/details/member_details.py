@@ -250,6 +250,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
 
         self.add_delivery_address_context(context=context, today=today, cache=cache)
         self.add_help_links_context(context=context, cache=cache)
+        self.add_link_card_context(context=context, cache=cache)
 
         context["cache"] = cache
 
@@ -278,6 +279,34 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["member_area_guide_link"] = get_parameter_value(
             key=ParameterKeys.SITE_FAQ_LINK, cache=cache
         )
+
+    @staticmethod
+    def add_link_card_context(context: dict, cache: dict):
+        enabled = get_parameter_value(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_ENABLED, cache=cache
+        )
+        url = get_parameter_value(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_URL, cache=cache
+        )
+        if not enabled or url == "":
+            context["link_card"] = None
+            return
+
+        context["link_card"] = {
+            "url": url,
+            "title": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_TITLE, cache=cache
+            ),
+            "text": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_TEXT, cache=cache
+            ),
+            "button_text": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_BUTTON_TEXT, cache=cache
+            ),
+            "help_text": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT, cache=cache
+            ),
+        }
 
     def add_delivery_address_context(
         self, context: dict, today: datetime.date, cache: dict
