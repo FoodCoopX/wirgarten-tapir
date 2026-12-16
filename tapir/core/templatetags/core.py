@@ -259,12 +259,11 @@ def _build_bakery_group() -> SidebarLinkGroup:
 def get_finance_tab_groups(request, cache: dict) -> list[dict]:
     """The tabs of the "Finanzen" section, grouped by topic.
 
-    The sidebar shows a single "Finanzen" entry; the pages beneath it are grouped tabs: one
-    non-clickable group label per topic (the old wording) above the actual tabs. The order
-    follows the money flow: payments, the invoices built from them, the reconciliation, then the
-    bank exports. Two items are more than the flat list: payments and payouts are separate tabs
-    of one group, as are invoices and credit notes, and the export page is split into direct
-    debits ("Lastschriften") and transfers ("Überweisungen").
+    The sidebar shows a single "Finanzen" entry; the pages beneath it are grouped tabs, set apart
+    by separators in the tab strip. The order follows the money flow: payments, the invoices built
+    from them, the reconciliation, then the bank exports. Two items are more than the flat list:
+    payments and payouts are separate tabs of one group, as are invoices and credit notes, and the
+    export page is split into direct debits ("Lastschriften") and transfers ("Überweisungen").
     """
     if not request.user.has_perm(Permission.Payments.VIEW):
         return []
@@ -277,7 +276,6 @@ def get_finance_tab_groups(request, cache: dict) -> list[dict]:
 
     groups = [
         {
-            "label": _("Zahlungen & Auszahlungen"),
             "tabs": [
                 {
                     "display_name": _("Zahlungen"),
@@ -295,7 +293,6 @@ def get_finance_tab_groups(request, cache: dict) -> list[dict]:
     if invoices_enabled:
         groups.append(
             {
-                "label": _("Rechnungen & Gutschriften"),
                 "tabs": [
                     {
                         "display_name": _("Rechnungen"),
@@ -313,7 +310,6 @@ def get_finance_tab_groups(request, cache: dict) -> list[dict]:
     if reconciliation_enabled:
         groups.append(
             {
-                "label": _("Zahlungskontrolle"),
                 "tabs": [
                     {
                         "display_name": _("Zahlungskontrolle"),
@@ -328,7 +324,6 @@ def get_finance_tab_groups(request, cache: dict) -> list[dict]:
     if request.user.has_perm(Permission.Coop.MANAGE):
         groups.append(
             {
-                "label": _("Zahlungsexport"),
                 "tabs": [
                     {
                         "display_name": _("Lastschriften"),

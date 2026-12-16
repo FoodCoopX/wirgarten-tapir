@@ -2,11 +2,9 @@
 
 Alle Geld-Listen hängen unter einem einzigen Eintrag „Finanzen“ in der Seitenleiste. Die Seiten darunter
 sind in **Gruppen-Register** gegliedert: Die Tabs sitzen als Kopf der Listen-Karte, die Gruppen sind
-durch feine Trennstriche abgesetzt. Auf breiten Bildschirmen steht vor den Tabs jeder Gruppe ein
-kleines Etikett (das alte Wort, z. B. „Zahlungen & Auszahlungen“); auf schmalen Bildschirmen entfällt
-es und die Leiste lässt sich seitlich scrollen. Der aktive Tab ist in der Akzentfarbe unterstrichen.
-Die Reihenfolge folgt dem Geldfluss: erst die Zahlungen, dann die daraus gebauten Rechnungen, dann
-die Kontrolle, zuletzt die Bank-Exporte.
+durch feine Trennstriche abgesetzt. Die Leiste lässt sich auf schmalen Bildschirmen seitlich scrollen.
+Der aktive Tab ist in der Akzentfarbe unterstrichen. Die Reihenfolge folgt dem Geldfluss: erst die
+Zahlungen, dann die daraus gebauten Rechnungen, dann die Kontrolle, zuletzt die Bank-Exporte.
 
 In den Listenseiten dieser Register gibt es ein „?“-Symbol (Hilfe-Button), das ein Fenster
 „Was zeigt diese Liste?“ öffnet. Die Status werden dort erklärt und zusätzlich als farbige
@@ -14,7 +12,7 @@ In den Listenseiten dieser Register gibt es ein „?“-Symbol (Hilfe-Button), d
 
 ## Gruppen und Tabs
 
-| Gruppe (Etikett)          | Tabs                                         | Anzeige                                         |
+| Gruppe                   | Tabs                                         | Anzeige                                         |
 | ------------------------- | -------------------------------------------- | ----------------------------------------------- |
 | Zahlungen & Auszahlungen  | Zahlungen, Auszahlungen                      | immer                                           |
 | Rechnungen & Gutschriften | Rechnungen, Gutschriften                     | nur wenn die Rechnungsstellung aktiviert ist    |

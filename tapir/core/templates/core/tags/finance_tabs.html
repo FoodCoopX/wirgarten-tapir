@@ -5,7 +5,6 @@
         <ul class="nav nav-tabs">
             {% for group in finance_groups %}
                 {% if not forloop.first %}<li class="finance-tabs-separator" aria-hidden="true"></li>{% endif %}
-                <li class="finance-tabs-group-label" aria-hidden="true">{{ group.label }}</li>
                 {% for tab in group.tabs %}
                     <li class="nav-item">
                         <a class="nav-link d-flex align-items-center gap-1 {% if tab.is_active %}active{% endif %}"

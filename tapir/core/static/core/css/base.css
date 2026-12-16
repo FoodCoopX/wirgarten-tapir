@@ -315,24 +315,6 @@ main {
   font-weight: 600;
 }
 
-.finance-tabs-group-label {
-  align-self: center;
-  padding: 0 0.3rem 0 0.15rem;
-  font-size: 0.62em;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--bs-secondary-color);
-  white-space: nowrap;
-}
-
-/* Below a wide desktop the labels alone would push the strip into a scrollbar; the separators
-   still group the tabs, so drop the labels first. */
-@media (max-width: 1399.98px) {
-  .finance-tabs-group-label {
-    display: none;
-  }
-}
-
 .finance-tabs-separator {
   align-self: center;
   width: 1px;
