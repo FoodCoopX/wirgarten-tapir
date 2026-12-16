@@ -88,35 +88,29 @@
         </div>
       {% endif %}
       {% if show_invoice_card %}
-        {% member_invoice_overview object cache is_invoice_admin as invoice_overview %}
         <div id="member-invoices" class="card">
           <h5 class="card-header">{% translate "Rechnungen" %}</h5>
           <div class="card-body">
-            {% if invoice_overview.past_periods %}
-              <details class="member-invoice-toggle mt-3">
-                <summary>
-                  <span class="material-icons" aria-hidden="true">expand_more</span>{% translate "Vergangene Vertragsperioden" %}
-                </summary>
-                {% for past_period in invoice_overview.past_periods %}
-                  <h6 class="mt-2">{{ past_period.title }}</h6>
-                  {% include "invoice/member_invoice_rows.html" with rows=past_period.rows %}
-                {% endfor %}
-              </details>
-            {% endif %}
-            {% if invoice_overview.current_period %}
-              <h6 class="mt-2">{{ invoice_overview.current_period.title }}</h6>
-              {% include "invoice/member_invoice_rows.html" with rows=invoice_overview.current_period.rows %}
+            {% if invoice_period_options %}
+              <form method="get" class="mb-3">
+                <label class="form-label" for="invoice_period_select">{% translate "Vertragsperiode" %}</label>
+                <select id="invoice_period_select"
+                        name="invoice_period"
+                        class="form-select"
+                        onchange="this.form.submit()">
+                  {% for option in invoice_period_options %}
+                    <option value="{{ option.id }}"
+                            {% if option.id == selected_invoice_period_id %}selected{% endif %}>{{ option.title }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+              {% if selected_invoice_period_rows %}
+                {% include "invoice/member_invoice_rows.html" with rows=selected_invoice_period_rows %}
+              {% else %}
+                <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
+              {% endif %}
             {% else %}
               <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
-            {% endif %}
-            {% if invoice_overview.next_period %}
-              <details class="member-invoice-toggle mt-3">
-                <summary>
-                  <span class="material-icons" aria-hidden="true">expand_more</span>{% translate "Nächste Vertragsperiode" %}
-                </summary>
-                <h6 class="mt-2">{{ invoice_overview.next_period.title }}</h6>
-                {% include "invoice/member_invoice_rows.html" with rows=invoice_overview.next_period.rows %}
-              </details>
             {% endif %}
           </div>
         </div>

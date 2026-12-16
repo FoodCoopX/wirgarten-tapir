@@ -16,6 +16,9 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
 )
+from tapir.invoice.services.member_invoice_overview_service import (
+    MemberInvoiceOverviewService,
+)
 from tapir.coop.services.membership_text_service import MembershipTextService
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
 from tapir.deliveries.services.joker_wording_service import JokerWordingService
@@ -39,6 +42,7 @@ from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
     CoopShareTransaction,
@@ -255,6 +259,8 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["show_invoice_card"] = invoice_enabled and (
             is_invoice_admin or members_can_see_own_payments
         )
+        if context["show_invoice_card"]:
+            self.add_invoice_period_context(context=context, today=today, cache=cache)
         # With invoicing on, an admin still gets the invoice card. The payments card would only
         # duplicate it for members (it lists the payments of the older periods itself).
         context["show_payments_card"] = not invoice_enabled and (
@@ -333,6 +339,81 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
                 key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT, cache=cache
             ),
         }
+    def add_invoice_period_context(
+        self, context: dict, today: datetime.date, cache: dict
+    ):
+        """The "Rechnungen" card shows one growing period at a time, chosen via a dropdown.
+
+        ``?invoice_period=<growing period id>`` selects the period; without the parameter the
+        card shows the current one. The rows are built with ``MemberInvoiceOverviewService``, so a
+        missing current or next invoice appears as a preview exactly like before.
+        """
+        growing_periods = TapirCache.get_all_growing_periods_ascending(cache=cache)
+        current_period = TapirCache.get_growing_period_at_date(
+            reference_date=today, cache=cache
+        )
+        if not growing_periods or current_period is None:
+            context["invoice_period_options"] = []
+            context["selected_invoice_period_id"] = None
+            context["selected_invoice_period_rows"] = []
+            return
+
+        try:
+            current_index = growing_periods.index(current_period)
+        except ValueError:
+            context["invoice_period_options"] = []
+            context["selected_invoice_period_id"] = None
+            context["selected_invoice_period_rows"] = []
+            return
+
+        # The dropdown lists the current period first, then the next one (if any), then the past
+        # ones, newest first. The value is normalized per growing period id; an unknown id falls
+        # back to the current period.
+        following_periods = growing_periods[current_index + 1 : current_index + 2]
+        past_periods = list(reversed(growing_periods[:current_index]))
+        invoice_period_id = self.request.GET.get("invoice_period")
+        selected_period = next(
+            (
+                growing_period
+                for growing_period in growing_periods
+                if str(growing_period.id) == invoice_period_id
+            ),
+            current_period,
+        )
+
+        def period_title(growing_period: GrowingPeriod) -> str:
+            return (
+                f"Vertragsperiode {format_date(growing_period.start_date)}"
+                f" – {format_date(growing_period.end_date)}"
+            )
+
+        # Previews need the payments the builder estimates for the coming months; the overview
+        # computes the same set for the current and the next period.
+        estimated_payments = MemberInvoiceOverviewService.get_estimated_payments(
+            member=self.object,
+            growing_periods=[current_period, *following_periods],
+            cache=cache,
+        )
+        context["invoice_period_options"] = [
+            {
+                "id": growing_period.id,
+                "title": period_title(growing_period),
+                "is_current": growing_period == current_period,
+            }
+            for growing_period in (
+                [current_period, *following_periods, *past_periods]
+            )
+        ]
+        context["selected_invoice_period_id"] = selected_period.id
+        context["selected_invoice_period_rows"] = (
+            MemberInvoiceOverviewService.build_rows(
+                member=self.object,
+                growing_period=selected_period,
+                estimated_payments=estimated_payments,
+                today=today,
+                cache=cache,
+            )
+        )
 
     def add_delivery_address_context(
         self, context: dict, today: datetime.date, cache: dict
