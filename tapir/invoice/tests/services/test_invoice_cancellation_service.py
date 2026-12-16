@@ -207,7 +207,10 @@ class TestInvoiceCancellationService(TapirIntegrationTest):
         self.assertEqual(invoice.period_start, credit_note.period_start)
         self.assertEqual(invoice.period_end, credit_note.period_end)
         self.assertEqual(get_today(cache={}), credit_note.invoice_date)
-        self.assertEqual(INVOICE_STATUS_CREATED, credit_note.status)
+        # The credit note is mailed automatically together with the cancellation, so it is
+        # sent right away and not left for the nightly run.
+        self.assertEqual(INVOICE_STATUS_SENT, credit_note.status)
+        self.assertIsNotNone(credit_note.sent_at)
 
         original_item = invoice.items.get()
         self.assertEqual(1, credit_note.items.count())
