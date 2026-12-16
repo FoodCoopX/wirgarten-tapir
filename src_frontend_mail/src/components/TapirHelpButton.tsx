@@ -1,6 +1,7 @@
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import React, { ReactNode } from "react";
-import { OverlayTrigger, Popover } from "react-bootstrap";
+import { ButtonGroup, OverlayTrigger, Popover } from "react-bootstrap";
+import { ButtonVariant } from "react-bootstrap/types";
 import TapirButton from "./TapirButton";
 
 interface TapirHelpButtonProps {
@@ -8,6 +9,7 @@ interface TapirHelpButtonProps {
   text: ReactNode;
   buttonSize?: "sm" | "lg";
   width?: string;
+  variant?: ButtonVariant;
 }
 
 const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
@@ -15,6 +17,7 @@ const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
   text,
   buttonSize,
   width,
+  variant,
 }) => {
   function buildTooltip() {
     return (
@@ -32,13 +35,13 @@ const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
       placement={"bottom"}
       rootClose={true}
     >
-      <span>
+      <ButtonGroup>
         <TapirButton
-          variant={"outline-secondary"}
+          variant={variant ?? "outline-secondary"}
           icon={InformationCircleIcon}
           size={buttonSize}
         />
-      </span>
+      </ButtonGroup>
     </OverlayTrigger>
   );
 };
