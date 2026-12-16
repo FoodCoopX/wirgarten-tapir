@@ -65,7 +65,9 @@ class ClientSpec:
     full_scope_allowed: bool = True
     default_client_scopes: tuple[str, ...] = ()
 
-    def to_create_payload(self) -> dict:
+    def to_create_payload(
+        self, realm_default_client_scopes: tuple[str, ...] = ()
+    ) -> dict:
         payload = {
             "clientId": self.client_id,
             "name": self.client_id,
@@ -86,6 +88,18 @@ class ClientSpec:
             payload["clientAuthenticatorType"] = "client-secret"
         if self.secret:
             payload["secret"] = self.secret
+        if self.default_client_scopes:
+            # Keycloak replaces the whole default-client-scope set whenever
+            # `defaultClientScopes` is present, so the realm's default scopes
+            # (which a bare create would otherwise assign) must be included
+            # alongside the managed scopes. This creates the client already
+            # carrying the kc-admin-api scope instead of assigning it in a
+            # second request.
+            payload["defaultClientScopes"] = list(
+                dict.fromkeys(
+                    (*realm_default_client_scopes, *self.default_client_scopes)
+                )
+            )
         return payload
 
     def to_update_payload(self) -> dict:

@@ -647,6 +647,7 @@ class KeycloakReconciler:
             if "clientId" in client
         }
         clients: dict[str, dict] = {}
+        realm_default_client_scopes = self._get_realm_default_client_scopes()
         result.client_count = len(self.desired.clients)
         result.default_client_scope_count = sum(
             len(spec.default_client_scopes) for spec in self.desired.clients
@@ -669,7 +670,10 @@ class KeycloakReconciler:
                 client_ok = False
                 if dry_run:
                     continue
-                self.client.create_client(spec.to_create_payload(), skip_exists=True)
+                self.client.create_client(
+                    spec.to_create_payload(realm_default_client_scopes),
+                    skip_exists=True,
+                )
                 result.created_clients.append(spec.client_id)
                 current = self._get_client(spec.client_id)
             else:
@@ -776,6 +780,13 @@ class KeycloakReconciler:
         if internal_id is None:
             return {}
         return self.client.get_client(internal_id)
+
+    def _get_realm_default_client_scopes(self) -> tuple[str, ...]:
+        if not any(spec.default_client_scopes for spec in self.desired.clients):
+            return ()
+        return tuple(
+            scope["name"] for scope in self.client.get_default_default_client_scopes()
+        )
 
     def _reconcile_default_client_scopes(
         self,

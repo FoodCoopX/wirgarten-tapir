@@ -157,7 +157,9 @@ Keycloak's own `admin-cli` and `security-admin-console` clients get it automatic
 custom clients do not.
 
 `tapir-backend` and `tapir-provisioner` call the Admin API, so `check`/`sync` assign the
-`kc-admin-api` default client scope to both. Without it Keycloak answers every admin call with
+`kc-admin-api` default client scope to both. New clients are created with the scope already in their
+`defaultClientScopes` (the realm's default client scopes are kept); an existing client that lost it
+is repaired in a second request. Without the scope Keycloak answers every admin call with
 `401 {"error":"HTTP 401 Unauthorized"}` and Tapir fails on the first permission check. The service
 account roles stay unchanged; the audience check is independent of them.
 

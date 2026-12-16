@@ -344,7 +344,9 @@ class TestKeycloakReconciler(TapirUnitTest):
         )
         self.assertLess(assign_index, update_index)
 
-    def test_reconcile_missingClient_createsIt(self, _can_authenticate):
+    def test_reconcile_missingClient_createsItWithTheAdminApiScope(
+        self, _can_authenticate
+    ):
         desired = build_desired_state()
         fake = FakeKeycloakAdmin.converged(desired)
         fake.clients = [
@@ -356,6 +358,12 @@ class TestKeycloakReconciler(TapirUnitTest):
         create_calls = fake.calls_of("create_client")
         self.assertEqual(1, len(create_calls))
         self.assertEqual("tapir-backend", create_calls[0][1]["clientId"])
+        self.assertEqual(
+            {"web-origins", "acr", "roles", "profile", "basic", "email"}
+            | {ADMIN_API_CLIENT_SCOPE},
+            set(create_calls[0][1]["defaultClientScopes"]),
+        )
+        self.assertFalse(fake.calls_of("add_client_default_client_scope"))
 
     def test_reconcile_missingServiceAccountRole_assignsIt(self, _can_authenticate):
         desired = build_desired_state()

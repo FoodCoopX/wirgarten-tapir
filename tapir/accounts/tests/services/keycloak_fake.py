@@ -298,6 +298,13 @@ class FakeKeycloakAdmin:
             {"id": f"scope-{name}", "name": name} for name in self.client_scope_names
         ]
 
+    def get_default_default_client_scopes(self) -> list:
+        self.calls.append(("get_default_default_client_scopes",))
+        return [
+            {"id": f"scope-{name}", "name": name}
+            for name in REALM_DEFAULT_CLIENT_SCOPES
+        ]
+
     def add_client_default_client_scope(
         self, client_id: str, client_scope_id: str, payload: dict
     ) -> dict:
