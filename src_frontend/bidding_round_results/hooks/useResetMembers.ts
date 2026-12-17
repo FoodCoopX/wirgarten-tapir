@@ -32,6 +32,7 @@ export function useResetMembers({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [confirmStep, setConfirmStep] = useState(false);
 
   const openResetModal = (
     memberIds: string[] | null,
@@ -40,12 +41,31 @@ export function useResetMembers({
     setTarget({ memberIds, memberNames });
     setReason("");
     setError(null);
+    setConfirmStep(false);
   };
 
   const closeResetModal = () => {
     if (!loading) {
       setTarget(null);
+      setConfirmStep(false);
     }
+  };
+
+  const nextStep = () => {
+    if (!target) {
+      return;
+    }
+    if (!reason.trim()) {
+      setError("Bitte eine Begründung für die Zurücksetzung angeben.");
+      return;
+    }
+    setError(null);
+    setConfirmStep(true);
+  };
+
+  const backStep = () => {
+    setConfirmStep(false);
+    setError(null);
   };
 
   const readErrorBody = async (
@@ -98,6 +118,7 @@ export function useResetMembers({
         ),
       );
       setTarget(null);
+      setConfirmStep(false);
       reload();
     } catch (requestError) {
       const body = await readErrorBody(requestError);
@@ -121,8 +142,11 @@ export function useResetMembers({
     setReason,
     error,
     loading,
+    confirmStep,
     openResetModal,
     closeResetModal,
+    nextStep,
+    backStep,
     runReset,
   };
 }

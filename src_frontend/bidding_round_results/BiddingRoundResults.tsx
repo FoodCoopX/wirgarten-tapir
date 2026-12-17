@@ -200,6 +200,9 @@ const BiddingRoundResults: React.FC = () => {
         onReasonChange={reset.setReason}
         error={reset.error}
         loading={reset.loading}
+        confirmStep={reset.confirmStep}
+        onNext={reset.nextStep}
+        onBack={reset.backStep}
         onRun={reset.runReset}
       />
 
