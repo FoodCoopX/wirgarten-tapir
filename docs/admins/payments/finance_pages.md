@@ -30,6 +30,10 @@ sowie der Export in Lastschriften und Überweisungen waren vorher jeweils eine g
   Auszahlungsbetrag-Spalten sowie die Gutschrift-Aktionen (als bezahlt markieren, bearbeiten,
   löschen, neue Gutschrift erstellen).
 
+Der Typ-Filter folgt dem Tab: „Zahlungen“ bietet alle Zahlungsarten außer „Auszahlung“,
+„Auszahlungen“ nur „Auszahlung“ – der Filter darf keine Art anbieten, deren Zeilen auf dem
+aktuellen Tab nie vorkommen.
+
 ### Rechnungen und Gutschriften
 
 - **Rechnungen** führt die Rechnungen (RE) und der **Gutschriften**-Tab die Gutschriften (GU) auf –
@@ -39,7 +43,12 @@ sowie der Export in Lastschriften und Überweisungen waren vorher jeweils eine g
 ### Zahlungsexport
 
 - **Lastschriften** sammelt die Einzüge, **Überweisungen** die Auszahlungen für den Export.
-  Beide Seiten sind dieselbe Export-Ansicht, nur mit vorbelegter Sicht.
+  Beide Seiten sind dieselbe Export-Ansicht, nur mit vorbelegter Sicht; die Überschrift zeigt
+  auf beiden Seiten „N Transaktionen“.
+- Beide Seiten haben den Button **„Alle Bankdaten vollständig“** und **„Zahlungen neu
+  erzeugen“**. Beide wirken auf Lastschriften und Überweisungen **gemeinsam** – eine getrennte
+  Neuerzeugung nur einer Exportart ist nicht möglich; das erklärt auch der Hinweistext im
+  Neuerzeugen-Fenster.
 
 ## Status-Badges
 
@@ -57,6 +66,8 @@ Zahlungen und Auszahlungen tragen einen eigenen Status-Badge:
 - **Bezahlt** – der Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert.
 
 Der Hilfe-Button auf jeder Liste erklärt dieselben Status noch einmal im Zusammenhang.
+Zusätzlich erklärt ein „?“-Tooltip direkt neben der Spaltenüberschrift „Status“ und neben dem
+Status-Filter dieselben Status – so ist die Bedeutung sofort sichtbar, ohne die Liste zu öffnen.
 
 ## Filter und Sortierung
 

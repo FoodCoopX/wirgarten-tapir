@@ -466,7 +466,9 @@ amount column and the credit actions (create, edit, delete, mark paid) which ope
 `MemberCredit` behind it. Both lists filter by search, member, growing period, month, year, status
 and payment type, and sort by due date, export month, period, status, name, mandate reference,
 invoice and credit-note number and the amount column; the e-mail and IBAN columns and their sort
-options have been removed. The year filter is a dropdown that offers exactly the years that occur,
+options have been removed. The type filter follows the tab: "Zahlungen" omits the payout type,
+"Auszahlungen" offers only it, so the dropdown never offers a type whose rows cannot occur on the
+current tab. The year filter is a dropdown that offers exactly the years that occur,
 newest first. The `/payments/credit_list` redirects to the payouts page permanently. "Als bezahlt
 markieren" sets the payout status to `PAID` and its `paid_on`; the payment control will eventually
 derive that from the bank statement. Editing or deleting a credit needs its payout in status
@@ -476,7 +478,9 @@ payout that is not `PAID` yet.
 The member detail page shows one card "Rechnungen" while the feature is on (the payments card of
 the member profile is hidden then). This also holds for an invoice admin: with invoicing active the
 admin gets the invoice card, not the payments card; the two cards are mutually exclusive. The card
-shows one growing period at a time, chosen via a "Vertragsperiode" dropdown. The dropdown lists the
+shows one growing period at a time, chosen via a "Vertragsperiode" dropdown. The label sits above
+the dropdown, and the options show only the period's date range (e.g. "01.01.2026 – 31.12.2026"),
+so they stay short enough to fit the card. The dropdown lists the
 current period first, then the next one (if any) and the past periods newest first; it is preselected
 to the current period and can be addressed through `?invoice_period=<growing period id>`. The rows
 are built with `MemberInvoiceOverviewService.build_rows` for the selected period, so a missing
