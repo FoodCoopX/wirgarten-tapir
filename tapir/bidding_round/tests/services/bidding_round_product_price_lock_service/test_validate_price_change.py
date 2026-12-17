@@ -40,7 +40,6 @@ class TestValidatePriceChange(TapirIntegrationTest):
             product=product,
             growing_period_id=growing_period.id,
             price=Decimal("99"),
-            size=Decimal("99"),
         )
 
     def test_validatePriceChange_lockedAndUnchanged_doesNotRaise(self):
@@ -50,7 +49,6 @@ class TestValidatePriceChange(TapirIntegrationTest):
             product=product,
             growing_period_id=growing_period.id,
             price=Decimal("10"),
-            size=Decimal("1"),
         )
 
     def test_validatePriceChange_lockedAndPriceChanged_raisesValidationError(self):
@@ -61,18 +59,6 @@ class TestValidatePriceChange(TapirIntegrationTest):
                 product=product,
                 growing_period_id=growing_period.id,
                 price=Decimal("11"),
-                size=Decimal("1"),
-            )
-
-    def test_validatePriceChange_lockedAndSizeChanged_raisesValidationError(self):
-        product, growing_period = self._create_locked_product()
-
-        with self.assertRaises(ValidationError):
-            BiddingRoundProductPriceLockService.validate_price_change(
-                product=product,
-                growing_period_id=growing_period.id,
-                price=Decimal("10"),
-                size=Decimal("2"),
             )
 
     def test_validatePriceChange_lockedWithoutProductPrice_raisesValidationError(
@@ -91,5 +77,4 @@ class TestValidatePriceChange(TapirIntegrationTest):
                 product=product,
                 growing_period_id=growing_period.id,
                 price=Decimal("10"),
-                size=Decimal("1"),
             )

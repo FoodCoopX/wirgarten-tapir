@@ -166,7 +166,6 @@ class ExtendedProductView(APIView):
                     "growing_period_id"
                 ),
                 price=Decimal(str(request_serializer.validated_data["price"])),
-                size=Decimal(str(request_serializer.validated_data["size"])),
             )
         except ValidationError as error:
             return Response(data=error.message, status=status.HTTP_400_BAD_REQUEST)
