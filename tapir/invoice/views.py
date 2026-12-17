@@ -29,6 +29,7 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Count, Q, Sum
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django_filters.views import FilterView
 from django.views.generic import TemplateView, View
 from drf_spectacular.utils import OpenApiResponse, extend_schema
@@ -200,6 +201,14 @@ class InvoiceAdminListView(
         context["preset"] = self.preset
         # The tab already pins the document type, so the type filter is redundant there.
         context["hide_filter_fields"] = ["document_type"] if self.preset else []
+        # The generic filter template renders the status help next to the status filter field; the
+        # status column header carries the same explanation as a tooltip.
+        context["status_filter_help"] = _(
+            "Entwurf – der Beleg ist angelegt, aber noch nicht abgeschlossen. Erstellt – das PDF "
+            "ist erzeugt, aber noch nicht versendet. Versendet – die E-Mail an das Mitglied ist "
+            "verschickt. Storniert – der Beleg ist storniert; die Storno-Gutschrift dokumentiert "
+            "die Korrektur."
+        )
         queryset = self.filterset.qs
         context["invoice_count"] = queryset.count()
         context["invoice_total_sum"] = (

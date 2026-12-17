@@ -55,7 +55,10 @@
     <th scope="col" class="sort-header" data-sort="member__last_name">{% translate "Mitglied" %}</th>
     <th scope="col" class="sort-header" data-sort="invoice_date" style="text-align: center">{% translate "Rechnungsdatum" %}</th>
     <th scope="col" class="sort-header" data-sort="sent_at" style="text-align: center">{% translate "Versendet am" %}</th>
-    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
+    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">
+      {% translate "Status" %}
+      {% include 'wirgarten/generic/info-tooltip.html' with title=status_filter_help %}
+    </th>
     <th scope="col" class="sort-header" data-sort="period_start" style="text-align: center">{% translate "Leistungszeitraum" %}</th>
     <th scope="col" class="sort-header" data-sort="item_count" style="text-align: center">{% translate "Positionen" %}</th>
     {% if preset != 'credit_notes' %}

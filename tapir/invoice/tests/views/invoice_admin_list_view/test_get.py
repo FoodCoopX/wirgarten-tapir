@@ -284,6 +284,18 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
         )
         self.assertNotIn(INVOICE_STATUS_DRAFT, choices)
 
+    def test_get_asAdmin_statusFilterAndColumn_explainTheStatuses(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        self.assertTrue(response.context["status_filter_help"])
+        content = response.content.decode()
+        # The status column header and the status filter field each carry the help tooltip.
+        self.assertEqual(2, content.count("info-tooltip"))
+        self.assertIn('data-sort="status"', content)
+
     def test_get_asAdmin_filtersByCancelledStatus(self):
         cancelled_invoice = self.build_invoice(number="RE-CANCELLED")
         cancelled_invoice.status = INVOICE_STATUS_CANCELLED
