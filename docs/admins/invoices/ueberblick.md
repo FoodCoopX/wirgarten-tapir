@@ -2,9 +2,11 @@
 
 Tapir erstellt aus den monatlichen Zahlungen automatisch Rechnungen und Gutschriften als PDF mit
 E-Rechnung (ZUGFeRD), schickt sie den Mitgliedern per Mail und zeigt sie im Mitgliederbereich. Diese
-Seite erklärt, wie die Teile zusammenhängen. Die Bedienung der Listen (Register, Status-Badges,
-Filter, Auswahl) beschreibt [Finanzen: Register, Listen und Aktionen](../payments/finance_pages.md),
-die Steuer-Einstellungen [Steuern auf Rechnungen](steuern.md).
+Seite erklärt, wie die Teile zusammenhängen und was die Status der Belege und Zahlungen bedeuten –
+die „?“-Symbole in den Listen zeigen denselben Text. Die reine Bedienung der Listen (Register,
+Status-Badges, Filter, Auswahl, Aktionen) beschreibt
+[Finanzen: Register, Listen und Aktionen](../payments/finance_pages.md), die Steuer-Einstellungen
+[Steuern auf Rechnungen](steuern.md).
 
 ## Grundgedanke: erst die Zahlung, dann die Rechnung
 
@@ -58,6 +60,25 @@ welchen Zahlungen ein Beleg entstanden ist.
 **Neu erstellen** rendert nur das PDF neu; Inhalt und Beträge bleiben gleich. Falsche Beträge oder
 Steuersätze behebt nur „Stornieren und neu erzeugen“.
 
+## Status der Belege und Zahlungen
+
+Jede Liste zeigt in der Spalte „Status“ einen farbigen Badge. Ein „?“-Symbol neben der
+Spaltenüberschrift und neben dem Status-Filter erklärt die Status mit demselben Text.
+
+Belege (Rechnungen und Gutschriften):
+
+- **Entwurf** – der Beleg ist angelegt, aber noch nicht abgeschlossen.
+- **Erstellt** – das PDF ist erzeugt, aber noch nicht versendet.
+- **Versendet** – die E-Mail an das Mitglied ist verschickt.
+- **Storniert** – der Beleg ist storniert; die Storno-Gutschrift dokumentiert die Korrektur.
+
+Zahlungen und Auszahlungen:
+
+- **Offen** – noch nicht an die Bank gemeldet.
+- **An Bank gemeldet** – die Zahlung ist Teil eines bereits erstellten Exports (Lastschrift oder
+  Überweisung).
+- **Bezahlt** – der Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert.
+
 ## Was Mitglieder sehen
 
 Mitglieder erreichen ihre Belege auf drei Wegen; jeder zeigt nur die eigenen.
@@ -67,7 +88,9 @@ Mitglieder erreichen ihre Belege auf drei Wegen; jeder zeigt nur die eigenen.
 - **Mitgliederbereich, Seite Rechnungen:** Liste aller eigenen Belege zum Herunterladen.
 - **Mitgliederprofil, Karte „Rechnungen“:** Sobald die Rechnungsstellung aktiviert ist, ersetzt
   diese Karte die bisherige Zahlungen-Karte, auch in der Admin-Ansicht eines Mitglieds. Sie zeigt
-  eine Vertragsperiode, wählbar über ein Dropdown.
+  eine Vertragsperiode zur Zeit, wählbar über ein Dropdown. Voreingestellt ist die aktuelle
+  Periode; angeboten werden zuerst die aktuelle, dann die nächste (falls vorhanden) und danach
+  die vergangenen Perioden, die neuesten zuerst.
 
 Zeilen mit dem Badge **VORSCHAU** in der Karte sind Rechnungen, die für die kommenden Monate erst
 noch entstehen. Das sind keine gespeicherten Belege, sondern eine Hochrechnung aus den erwarteten
@@ -91,13 +114,22 @@ Rechnungen](steuern.md).
 | Angaben der Organisation  | USt-IdNr. · Steuernummer · Rechnungsformat (ZUGFeRD oder einfaches PDF) · Käuferreferenz                                                                          |
 | Steuern                   | Umsatzsteuer-Regime (normal, § 24 Landwirtschaft, § 19 Kleinunternehmer) · Steuerkategorie und -satz von Lieferzuschlag und Solidarbeitrag ohne Produktvertrag · Freistellungsgründe |
 
-Eine geänderte Einstellung gilt nur für neue Belege; bestehende ändern sich erst über „Stornieren
-und neu erzeugen“.
+Eine geänderte Einstellung gilt nur für neue Belege. Was das für die Steuer- und
+Rechnungsparameter heißt, sagt auch der „?“-Hinweis in der Konfiguration:
+
+> Steuer- und Rechnungsparameter gelten nur für Rechnungen, die nach der Änderung erzeugt werden.
+> Bereits erzeugte Belege behalten ihre gespeicherten Positionen. Über „Stornieren“ → „Stornieren
+> und neu erzeugen“ lässt sich der ausgewählte Beleg mit den aktuellen Parametern neu aufbauen.
 
 ## Stornieren, neu erzeugen, löschen
 
 „Stornieren…“ in der Rechnungsliste öffnet ein Fenster mit drei Wegen. Nur Rechnungen lassen sich
 stornieren; Gutschriften sind Steuerdokumente und bleiben unverändert.
+
+Wird „Stornieren“ mit Storno-Gutschrift ausgeführt, schickt Tapir die Storno-Gutschrift **sofort und
+automatisch per E-Mail** an das Mitglied. Der nächtliche Mail-Lauf versendet Storno-Gutschriften
+bewusst nicht selbst: die Korrektur-Mail entsteht nur durch die ausdrückliche Storno-Aktion mit
+Gutschrift. Ohne diesen Schritt würde das Mitglied die Korrektur nie sehen.
 
 | Weg                         | Wann möglich                                            | Was mit dem Beleg passiert                                                                                                                                                  | Was mit dem Geld passiert                                                                                                                                                                       |
 | --------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

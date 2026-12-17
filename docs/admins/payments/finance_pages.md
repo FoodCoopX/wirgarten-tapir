@@ -52,22 +52,9 @@ aktuellen Tab nie vorkommen.
 
 ## Status-Badges
 
-Rechnungen und Gutschriften tragen einen Status-Badge:
-
-- **Entwurf** – der Beleg ist angelegt, aber noch nicht abgeschlossen.
-- **Erstellt** – das PDF ist erzeugt, aber noch nicht versendet.
-- **Versendet** – die E-Mail an das Mitglied ist verschickt.
-- **Storniert** – der Beleg ist storniert; die Storno-Gutschrift dokumentiert die Korrektur.
-
-Zahlungen und Auszahlungen tragen einen eigenen Status-Badge:
-
-- **Offen** – noch nicht an die Bank gemeldet.
-- **An Bank gemeldet** – die Zahlung ist Teil eines bereits erstellten Exports.
-- **Bezahlt** – der Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert.
-
-Der Hilfe-Button auf jeder Liste erklärt dieselben Status noch einmal im Zusammenhang.
-Zusätzlich erklärt ein „?“-Tooltip direkt neben der Spaltenüberschrift „Status“ und neben dem
-Status-Filter dieselben Status – so ist die Bedeutung sofort sichtbar, ohne die Liste zu öffnen.
+Was die Status-Badges bedeuten (und dass ein „?“-Tooltip neben Spaltenüberschrift „Status“ und
+Status-Filter dieselben Texte zeigt), steht zentral im
+[Rechnungen-Überblick](../invoices/ueberblick.md#status-der-belege-und-zahlungen).
 
 ## Filter und Sortierung
 
@@ -96,13 +83,11 @@ Aktions-Buttons (z. B. „Stornieren…“, „Als bezahlt markieren“) wirken 
 ## Stornieren versendet die Storno-Gutschrift automatisch
 
 Wird in der Rechnungs-Liste „Stornieren“ mit Storno-Gutschrift ausgeführt, schickt Tapir die
-Storno-Gutschrift **sofort und automatisch per E-Mail** an das Mitglied. Der nächtliche Mail-Lauf
-versendet Storno-Gutschriften bewusst nicht selbst, damit die Korrektur nur über die ausdrückliche
-Admin-Aktion hinausgeht – ohne diesen Schritt würde das Mitglied die Korrektur nie sehen.
+Storno-Gutschrift sofort und automatisch per E-Mail an das Mitglied. Warum der nächtliche
+Mail-Lauf Storno-Gutschriften bewusst nicht selbst verschickt, steht im
+[Rechnungen-Überblick](../invoices/ueberblick.md#stornieren-neu-erzeugen-löschen).
 
 ## Rechnungen-Karte im Mitgliedsprofil
 
-Die Karte „Rechnungen“ im Profil eines Mitglieds zeigt nicht mehr alle Perioden untereinander,
-sondern eine **Vertragsperiode zur Zeit**, wählbar über ein Dropdown. Voreingestellt ist die aktuelle
-Periode; angeboten werden zuerst die aktuelle, dann die nächste (falls vorhanden) und danach die
-vergangenen Perioden, die neuesten zuerst.
+Die Karte „Rechnungen“ im Profil eines Mitglieds ist unter [Was Mitglieder
+sehen](../invoices/ueberblick.md#was-mitglieder-sehen) im Rechnungen-Überblick beschrieben.
