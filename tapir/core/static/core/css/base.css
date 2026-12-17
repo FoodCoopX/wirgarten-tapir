@@ -107,6 +107,10 @@ body {
   max-width: 350px;
 }
 
+.info-tooltip {
+  cursor: help;
+}
+
 #about-link {
   position: absolute;
   bottom: 20px;

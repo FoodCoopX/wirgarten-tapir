@@ -102,6 +102,14 @@
                                     </div>
                                     {% bootstrap_field field show_label="skip" wrapper_class="" %}
                                 </div>
+                            {% elif field.name == 'status' and status_filter_help %}
+                                <div class="mb-3">
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <label class="form-label mb-0" for="id_{{ field.name }}">{{ field.label }}</label>
+                                        {% include 'wirgarten/generic/info-tooltip.html' with title=status_filter_help %}
+                                    </div>
+                                    {% bootstrap_field field show_label="skip" wrapper_class="" %}
+                                </div>
                             {% else %}
                                 {% bootstrap_field field %}
                             {% endif %}
