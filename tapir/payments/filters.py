@@ -71,17 +71,24 @@ class MemberPaymentFilter(FilterSet):
     it - which is what this list shows, filtered by member and period.
     """
 
-    def __init__(self, data=None, *args, **kwargs):
+    def __init__(self, data=None, *args, kind="payments", **kwargs):
         super().__init__(data, *args, **kwargs)
         # A free text lookup on the technical type string was unusable in practice: nobody knows
         # whether a payment is called "Ernteanteil" or "payment_type_solidarity_contribution". The
-        # dropdown offers exactly the types that occur.
+        # dropdown offers exactly the types that occur. The tab already pins the rows, so the type
+        # filter must not offer a type whose rows never appear here: "Zahlungen" omits the credit
+        # payouts, "Auszahlungen" offers only them.
         self.filters["type"].extra["choices"] = [
             (value, get_payment_type_label(value))
             for value in Payment.objects.order_by("type")
             .values_list("type", flat=True)
             .distinct()
             if value
+            and (
+                value == PAYMENT_TYPE_CREDIT_PAYOUT
+                if kind == "payouts"
+                else value != PAYMENT_TYPE_CREDIT_PAYOUT
+            )
         ]
         self.filters["year"].extra["choices"] = [
             (year.year, str(year.year))

@@ -67,7 +67,10 @@
     {% if kind == 'payouts' %}
       <th scope="col" class="sort-header" data-sort="credit_total" style="text-align: right">{% translate "Auszahlungsbetrag" %}</th>
     {% endif %}
-    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">{% translate "Status" %}</th>
+    <th scope="col" class="sort-header" data-sort="status" style="text-align: center">
+      {% translate "Status" %}
+      {% include 'wirgarten/generic/info-tooltip.html' with title=status_filter_help %}
+    </th>
     <th scope="col" class="sort-header" data-sort="mandate_ref__ref">{% translate "Mandatsreferenz" %}</th>
     <th scope="col">{% translate "Verträge" %}</th>
   </tr>

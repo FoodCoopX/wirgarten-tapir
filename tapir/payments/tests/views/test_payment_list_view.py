@@ -176,6 +176,78 @@ class TestPaymentListView(TapirIntegrationTest):
             choices,
         )
 
+    def test_get_asAdmin_paymentsPage_typeFilter_omitsThePayoutType(self):
+        credit = MemberCreditFactory.create(
+            member=self.member,
+            due_date=datetime.date(year=2026, month=1, day=10),
+            amount=Decimal("30.00"),
+            purpose="Joker-Gutschrift",
+            comment="Kommentar zur Gutschrift",
+        )
+        payout = PaymentFactory.create(
+            mandate_ref=self.mandate_reference,
+            amount=Decimal("-30.00"),
+            due_date=datetime.date(year=2026, month=1, day=10),
+            status=Payment.PaymentStatus.OPEN,
+            type=payments_config.PAYMENT_TYPE_CREDIT_PAYOUT,
+        )
+        credit.payout_payment = payout
+        credit.save(update_fields=["payout_payment", "updated_at"])
+        PaymentFactory.create(
+            mandate_ref=self.mandate_reference,
+            amount=Decimal("4.00"),
+            type="Wartezeit-Gutschrift",
+        )
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("payments:payment_list"))
+
+        self.assertStatusCode(response, 200)
+        choices = dict(response.context["filter"].filters["type"].extra["choices"])
+        # The payout lives on its own tab, so the type filter must not offer it here: it must not
+        # offer a type whose rows never appear on this tab.
+        self.assertNotIn(payments_config.PAYMENT_TYPE_CREDIT_PAYOUT, choices)
+        self.assertIn("Wartezeit-Gutschrift", choices)
+
+    def test_get_asAdmin_payoutsPage_typeFilter_offersOnlyThePayoutType(self):
+        credit = MemberCreditFactory.create(
+            member=self.member,
+            due_date=datetime.date(year=2026, month=1, day=10),
+            amount=Decimal("30.00"),
+            purpose="Joker-Gutschrift",
+            comment="Kommentar zur Gutschrift",
+        )
+        payout = PaymentFactory.create(
+            mandate_ref=self.mandate_reference,
+            amount=Decimal("-30.00"),
+            due_date=datetime.date(year=2026, month=1, day=10),
+            status=Payment.PaymentStatus.OPEN,
+            type=payments_config.PAYMENT_TYPE_CREDIT_PAYOUT,
+        )
+        credit.payout_payment = payout
+        credit.save(update_fields=["payout_payment", "updated_at"])
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("payments:payment_list_payouts"))
+
+        self.assertStatusCode(response, 200)
+        choices = dict(response.context["filter"].filters["type"].extra["choices"])
+        self.assertEqual(
+            {payments_config.PAYMENT_TYPE_CREDIT_PAYOUT: "Auszahlung"}, choices
+        )
+
+    def test_get_asAdmin_statusFilterAndColumn_explainTheStatuses(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("payments:payment_list"))
+
+        self.assertStatusCode(response, 200)
+        self.assertTrue(response.context["status_filter_help"])
+        content = response.content.decode()
+        # The status column header and the status filter field each carry the help tooltip.
+        self.assertEqual(2, content.count("info-tooltip"))
+        self.assertIn('data-sort="status"', content)
+
     def test_creditList_redirectsToTheCombinedList(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
 

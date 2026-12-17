@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Min, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 from django_filters.views import FilterView
 from drf_spectacular.types import OpenApiTypes
@@ -1330,7 +1331,10 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
 
     def get(self, request, *args, **kwargs):
         self.filterset = self.filterset_class(
-            request.GET, queryset=self.get_queryset(), request=request
+            request.GET,
+            queryset=self.get_queryset(),
+            request=request,
+            kind=self.kind,
         )
         if (
             not self.filterset.is_bound
@@ -1394,6 +1398,13 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
         # would be falsy there and drop every field from the form, so the payment list defines it
         # as an empty list (it shows all filters).
         context["hide_filter_fields"] = []
+        # The generic filter template renders the status help next to the status filter field; the
+        # status column header carries the same explanation as a tooltip.
+        context["status_filter_help"] = _(
+            "Offen – noch nicht an die Bank gemeldet. An Bank gemeldet – die Zahlung ist Teil "
+            "eines bereits erstellten Exportes (Lastschrift oder Überweisung). Bezahlt – der "
+            "Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert."
+        )
         # While invoicing is off there are no invoices: the document columns are not shown then.
         context["invoices_enabled"] = bool(
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache)
