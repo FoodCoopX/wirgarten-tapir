@@ -166,14 +166,19 @@
             });
         });
 
-        // Auto-submit: a select (month, year, status, type, ...) applies on change, the free text
-        // search on a short pause. The "Suchen" button stays as a fallback.
+        // Auto-submit: a native select (month, year, status, type, ...) applies on "change". The
+        // searchable selects (member, ...) are selectize controls: selectize does not fire a native
+        // "change" on the original <select>, it only forwards an "input" event — wire those as
+        // well. The free text search applies on a short pause. The "Suchen" button stays as a
+        // fallback.
         const autoSubmitForm = document.getElementById('filter-form');
         if (autoSubmitForm) {
             autoSubmitForm.querySelectorAll('select').forEach(select => {
-                if (select.id !== 'id_o') {
-                    select.addEventListener('change', () => autoSubmitForm.submit());
+                if (select.id === 'id_o') {
+                    return;
                 }
+                const eventName = select.closest('.searchable-select') ? 'input' : 'change';
+                select.addEventListener(eventName, () => autoSubmitForm.submit());
             });
             const searchInput = autoSubmitForm.querySelector('input[name="search"]');
             if (searchInput) {
