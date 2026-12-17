@@ -1,7 +1,7 @@
 # Mitglieder zurücksetzen (Beitragsrunde)
 
 Aus einer geschlossenen Beitragsrunde erstellt Tapir für die nächste Saison die Verträge der
-Bieter und gleicht die Beiträge der Nicht-Bieter an das Durchschnittsgebot an. Das
+Bieter und gleicht die Beiträge der Nicht-Bieter an den gesperrten Stand an. Das
 Zurücksetzen macht das für einzelne Mitglieder oder für alle verarbeiteten Mitglieder bewusst
 und endgültig wieder rückgängig. Es betrifft ausschließlich die nächste Saison: Die laufenden
 Verträge der aktuellen Saison bleiben unberührt. Diese Seite erklärt, wann das Zurücksetzen
@@ -10,7 +10,7 @@ möglich ist, was dabei passiert und was danach zu tun ist.
 ## Grundgedanke: erst die Verträge, dann das Zurücksetzen
 
 Die Runde gilt als angewendet, wenn aus ihr Verträge erstellt wurden. Davor legt Tapir in
-fester Reihenfolge den Durchschnitt der Gebote fest, gleicht die Standardpreise an ihn an und
+fester Reihenfolge den Solidaritätsfaktor fest, gleicht die Standardpreise an ihn an und
 bestätigt die Gebote; anschließend entstehen die Verträge der nächsten Saison und die
 Solidarbeiträge der Nicht-Bieter. Erst danach ist das Zurücksetzen möglich. Es rechnet nicht
 die ganze Runde zurück, sondern gezielt einzelne Mitglieder – immer nur für die nächste Saison.
