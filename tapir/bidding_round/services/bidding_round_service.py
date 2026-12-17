@@ -38,9 +38,7 @@ from tapir.bidding_round.services.bidding_round_reference_value_service import (
 )
 from tapir.bidding_round.services.bidding_round_validator import BiddingRoundValidator
 from tapir.bidding_round.services.round_config import RoundPriceInput
-from tapir.bidding_round.services.round_member_effect_service import (
-    RoundMemberEffectService,
-)
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.configuration.parameter import get_parameter_value
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
@@ -175,8 +173,9 @@ class BiddingRoundService:
             raise ValidationError(
                 _("Nur geschlossene Beitragsrunden können wieder geöffnet werden.")
             )
-        if bidding_round.contracts_created_at is not None or (
-            RoundMemberEffectService.has_applied_effects(bidding_round)
+        if (
+            bidding_round.contracts_created_at is not None
+            or MemberResetService.round_has_applied_state(bidding_round)
         ):
             raise ValidationError(
                 _(
@@ -264,8 +263,9 @@ class BiddingRoundService:
                 raise ValidationError(
                     _("Das durchschnittliche Gebot ist nicht fixiert.")
                 )
-            if locked.contracts_created_at is not None or (
-                RoundMemberEffectService.has_applied_effects(locked)
+            if (
+                locked.contracts_created_at is not None
+                or MemberResetService.round_has_applied_state(locked)
             ):
                 raise ValidationError(
                     _(
@@ -317,10 +317,8 @@ class BiddingRoundService:
                         "Gebote können nach der Vertragserzeugung nicht mehr geändert werden."
                     )
                 )
-            if (
-                bid_input is not None
-                and RoundMemberEffectService.applied_effect(locked_round, member)
-                is not None
+            if bid_input is not None and MemberResetService.member_handled(
+                locked_round, member
             ):
                 raise ValidationError(
                     _(
@@ -372,8 +370,9 @@ class BiddingRoundService:
                     "Beitragsrunden können nur im Status Konfiguration oder Abgeschlossen gelöscht werden."
                 )
             )
-        if bidding_round.contracts_created_at is not None or (
-            RoundMemberEffectService.has_applied_effects(bidding_round)
+        if (
+            bidding_round.contracts_created_at is not None
+            or MemberResetService.round_has_applied_state(bidding_round)
         ):
             raise ValidationError(
                 _(
@@ -568,7 +567,7 @@ class BiddingRoundService:
 
     @classmethod
     def delete_bid(cls, bid: Bid, cache: dict) -> None:
-        if RoundMemberEffectService.applied_effect(bid.round, bid.member) is not None:
+        if MemberResetService.member_handled(bid.round, bid.member):
             raise ValidationError(
                 _(
                     "Gebote können nicht mehr gelöscht werden, nachdem die Verträge erstellt wurden."

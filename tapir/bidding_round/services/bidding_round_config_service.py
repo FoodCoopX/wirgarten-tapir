@@ -10,9 +10,7 @@ from tapir.bidding_round.services.bidding_round_reference_value_service import (
 )
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.bidding_round_validator import BiddingRoundValidator
-from tapir.bidding_round.services.round_member_effect_service import (
-    RoundMemberEffectService,
-)
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
     price_signature,
@@ -34,7 +32,7 @@ class BiddingRoundConfigService:
                     "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."
                 )
             )
-        if RoundMemberEffectService.has_applied_effects(bidding_round):
+        if MemberResetService.round_has_applied_state(bidding_round):
             raise ValidationError(
                 _(
                     "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."

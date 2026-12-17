@@ -1,9 +1,14 @@
+import datetime
 from decimal import Decimal
 
 from django.db.models import F, OuterRef, Q, QuerySet, Subquery, When
 
 from tapir.bidding_round.models import BiddingRoundCreatedSubscription
 from tapir.wirgarten.models import Subscription
+from tapir.wirgarten.service.products import (
+    get_next_product_price_change_date,
+    get_product_price,
+)
 
 
 class BiddingRoundSubscriptionPriceService:
@@ -22,6 +27,43 @@ class BiddingRoundSubscriptionPriceService:
         floor do not apply to it.
         """
         return subscription.price_override is not None
+
+    @classmethod
+    def keeps_own_price(
+        cls,
+        bidding_round,
+        subscription: Subscription,
+        *,
+        cache: dict,
+    ) -> bool:
+        """Whether the subscription carries its own price instead of the standard one.
+
+        ``has_individual_price`` treats every override as individual. For the
+        non-bidder floor this is too strict: an override that merely echoes the
+        standard price the member would pay without the round changes nothing,
+        so the floor still applies and the difference is collected as a
+        solidarity contribution. Only a custom or free price that differs from
+        that standard is kept, so those members stay exempt.
+
+        The standard to compare against is the one in effect just before the
+        round's aligned price took over, i.e. what the member signed up for
+        before the round moved the prices.
+        """
+        if subscription.price_override is None:
+            return False
+        aligned_from = get_next_product_price_change_date(
+            bidding_round.growing_period_id
+        )
+        standard_price = get_product_price(
+            subscription.product,
+            reference_date=aligned_from - datetime.timedelta(days=1),
+            cache=cache,
+        )
+        if standard_price is None:
+            return True
+        return (
+            subscription.price_override != subscription.quantity * standard_price.price
+        )
 
     PRICE_MODES = (
         Subscription.PriceMode.BIDDING_ROUND_BID,

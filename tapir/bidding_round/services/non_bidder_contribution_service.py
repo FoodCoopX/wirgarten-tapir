@@ -14,6 +14,7 @@ from tapir.bidding_round.services.bidding_round_subscription_price_service impor
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
+    SolidarityContributionChange,
 )
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
@@ -130,6 +131,7 @@ class NonBidderContributionService:
         bid_member_ids: set[str],
         rate: Decimal | None = None,
         contribution_start_date: date | None = None,
+        change: SolidarityContributionChange | None = None,
     ) -> SolidarityContribution | None:
         if rate is None:
             rate = cls._get_rate(bidding_round, cache)
@@ -164,8 +166,10 @@ class NonBidderContributionService:
         basis_subscriptions = [
             subscription
             for subscription in basis_subscriptions
-            if not BiddingRoundSubscriptionPriceService.has_individual_price(
-                subscription
+            if not BiddingRoundSubscriptionPriceService.keeps_own_price(
+                bidding_round,
+                subscription,
+                cache=cache,
             )
         ]
         if not basis_subscriptions:
@@ -200,6 +204,7 @@ class NonBidderContributionService:
             admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,
+            change=change,
         )
 
     @classmethod
@@ -233,6 +238,8 @@ class NonBidderContributionService:
             bidding_round=bidding_round,
             actor=actor,
             cache=cache,
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids=cls._get_bid_member_ids(bidding_round),
             contribution_start_date=contract_start_date,
         )
 

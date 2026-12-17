@@ -12,6 +12,7 @@ from tapir.bidding_round.config import (
 )
 from tapir.core.models import TapirModel
 from tapir.log.models import LogEntry
+from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.wirgarten.models import (
     GrowingPeriod,
     Member,
@@ -94,11 +95,6 @@ class BiddingRound(TapirModel):
                     | models.Q(bid_levels=2)
                 ),
                 name="bidding_round_bid_range_requires_two_levels",
-            ),
-            models.UniqueConstraint(
-                fields=["growing_period"],
-                condition=models.Q(contracts_created_at__isnull=False),
-                name="uniq_bidding_round_with_contracts_per_growing_period",
             ),
         ]
 
@@ -183,9 +179,7 @@ class BiddingRoundCreatedSubscription(TapirModel):
     ``monthly_price_per_share`` freezes the price the round gave the contract, so later
     changes to the round's results or to ``ProductPrice`` cannot move it.
     ``is_bidder_contract`` marks contracts created from a bid, as opposed to
-    auto-renewed contracts. ``was_reused`` marks links to subscriptions that already
-    existed before contract creation; ``original_quantity`` keeps their quantity from
-    before the round.
+    auto-renewed contracts.
     """
 
     round = models.ForeignKey(
@@ -198,8 +192,6 @@ class BiddingRoundCreatedSubscription(TapirModel):
         max_digits=8, decimal_places=4, null=True
     )
     is_bidder_contract = models.BooleanField(default=False)
-    was_reused = models.BooleanField(default=False)
-    original_quantity = models.PositiveSmallIntegerField(null=True)
 
     class Meta:
         constraints = [
@@ -213,85 +205,68 @@ class BiddingRoundCreatedSubscription(TapirModel):
         return f"{self.round} - {self.subscription}"
 
 
-class BiddingRoundMemberEffect(TapirModel):
-    """Records what a round changed for one member, so the change can be undone.
+class BiddingRoundMemberSoliChange(TapirModel):
+    """Records that a round changed a member's solidarity contribution, so a member
+    reset can revert it.
 
-    ``previous_*`` holds the serialized rows before the mutation, ``applied_*`` the
-    rows after it. A revert restores ``previous_*`` verbatim; a change that did not
-    touch anything does not create an effect.
+    A change is recorded only when the round actually wrote a contribution: a bidder
+    whose contribution is created or a non-bidder whose floor raises the contribution.
+    Together with :class:`BiddingRoundCreatedSubscription` it marks the round as
+    having state applied for the member. ``previous_*`` holds what the round's
+    mutation changed on the row before the new contribution, so the reset can restore
+    it; the row may have been deleted in the meantime, in which case
+    ``previous_contribution`` is ``None`` and only the ``previous_*`` values survive.
     """
 
-    class State(models.TextChoices):
-        APPLIED = "applied", "angewendet"
-        REVERSED = "reversed", "zurückgenommen"
-
-    class Source(models.TextChoices):
-        BID = "bid", "Gebot"
-        AUTO_RENEWED = "auto_renewed", "Auto-Verlängerung"
-        NON_BIDDER_FLOOR = "non_bidder_floor", "Nicht-Bieter-Beitrag"
-
     round = models.ForeignKey(
-        BiddingRound, on_delete=models.CASCADE, related_name="member_effects"
+        BiddingRound, on_delete=models.CASCADE, related_name="soli_changes"
     )
     member = models.ForeignKey(Member, on_delete=models.CASCADE)
-    state = models.CharField(
-        max_length=16, choices=State.choices, default=State.APPLIED
+    previous_contribution = models.ForeignKey(
+        SolidarityContribution,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
     )
-    source = models.CharField(max_length=24, choices=Source.choices)
-
-    previous_subscriptions = models.JSONField(default=list)
-    applied_subscriptions = models.JSONField(default=list)
-    previous_contributions = models.JSONField(default=list)
-    applied_contributions = models.JSONField(default=list)
-    contribution_log_links = models.JSONField(default=list)
-    previous_mandate_ref_ids = models.JSONField(default=list)
-    created_mandate_ref_ids = models.JSONField(default=list)
-
-    applied_at = models.DateTimeField(null=True)
-    reversed_at = models.DateTimeField(null=True)
-    reversed_by = models.ForeignKey(
-        "accounts.TapirUser", null=True, on_delete=models.SET_NULL, related_name="+"
+    previous_end_date = models.DateField(null=True)
+    previous_cancellation_ts = models.DateField(null=True)
+    created_contribution = models.ForeignKey(
+        SolidarityContribution,
+        on_delete=models.CASCADE,
+        related_name="+",
     )
-    reversal_reason = models.TextField(blank=True)
-    divergence_overridden = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
                 fields=["round", "member"],
-                name="uniq_bidding_round_member_effect",
+                name="uniq_bidding_round_member_soli_change",
             )
         ]
 
     def __str__(self):
-        return f"{self.round} - {self.member} ({self.get_state_display()})"
+        return f"{self.round} - {self.member}"
 
 
-class BiddingRoundMemberRollbackLogEntry(LogEntry):
-    template_name = "bidding_round/log/member_rollback_log_entry.html"
+class BiddingRoundMemberResetLogEntry(LogEntry):
+    template_name = "bidding_round/log/member_reset_log_entry.html"
 
     round_name = models.CharField(max_length=200)
     subscriptions_deleted = models.PositiveIntegerField(default=0)
-    subscriptions_restored = models.PositiveIntegerField(default=0)
-    contributions_restored = models.PositiveIntegerField(default=0)
+    contribution_reverted = models.BooleanField(default=False)
     reason = models.TextField(blank=True)
-    forced = models.BooleanField(default=False)
 
     def populate(
         self,
         round_name=None,
         subscriptions_deleted=0,
-        subscriptions_restored=0,
-        contributions_restored=0,
+        contribution_reverted=False,
         reason="",
-        forced=False,
         *args,
         **kwargs,
     ):
         self.round_name = round_name
         self.subscriptions_deleted = subscriptions_deleted
-        self.subscriptions_restored = subscriptions_restored
-        self.contributions_restored = contributions_restored
+        self.contribution_reverted = contribution_reverted
         self.reason = reason
-        self.forced = forced
         return super().populate(*args, **kwargs)

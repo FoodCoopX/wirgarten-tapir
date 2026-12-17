@@ -12,7 +12,7 @@ from tapir.bidding_round.models import (
     Bid,
     BiddingRound,
     BiddingRoundCreatedSubscription,
-    BiddingRoundMemberEffect,
+    BiddingRoundMemberSoliChange,
 )
 from tapir.bidding_round.services.bidding_round_reference_value_service import (
     BiddingRoundReferenceValueService,
@@ -29,14 +29,13 @@ from tapir.bidding_round.services.bidding_round_subscription_price_service impor
 from tapir.bidding_round.services.non_bidder_contribution_service import (
     NonBidderContributionService,
 )
-from tapir.bidding_round.services.round_member_effect_service import (
-    RoundMemberEffectService,
-)
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.payments.services.mandate_reference_provider import (
     MandateReferenceProvider,
 )
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
+    SolidarityContributionChange,
 )
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
@@ -73,8 +72,8 @@ class ContractCreator:
             raise ValidationError(
                 _("Verträge können erst nach Ende der Beitragsrunde erstellt werden.")
             )
-        # Applied members are skipped individually; the round can be re-run for
-        # the members whose effect was reverted.
+        # Handled members are skipped individually; the round can be re-run for
+        # the members whose state was reset.
         other_round_with_contracts = BiddingRound.objects.filter(
             growing_period=bidding_round.growing_period,
             contracts_created_at__isnull=False,
@@ -120,8 +119,7 @@ class ContractCreator:
         bids = [
             bid
             for bid in bids
-            if RoundMemberEffectService.applied_effect(bidding_round, bid.member)
-            is None
+            if not MemberResetService.member_handled(bidding_round, bid.member)
         ]
         unconfirmed_bids = [bid for bid in bids if bid.admin_confirmed is None]
         if unconfirmed_bids:
@@ -210,8 +208,7 @@ class ContractCreator:
         bids = [
             bid
             for bid in bids
-            if RoundMemberEffectService.applied_effect(bidding_round, bid.member)
-            is None
+            if not MemberResetService.member_handled(bidding_round, bid.member)
         ]
 
         capacity_errors = BiddingRoundStatsService.get_capacity_exceeded_errors(
@@ -269,7 +266,7 @@ class ContractCreator:
             if not cls._should_renew_subscription(
                 subscription,
                 bid_member_ids,
-                product_type_ids,
+                product_type_id,
                 selected_member_ids,
                 bidding_round,
             ):
@@ -311,7 +308,7 @@ class ContractCreator:
         cls,
         subscription,
         bid_member_ids,
-        product_type_ids,
+        product_type_id,
         selected_member_ids,
         bidding_round,
     ) -> bool:
@@ -333,31 +330,24 @@ class ContractCreator:
 
     @classmethod
     def apply_bid_contracts(cls, bidding_round, bid, position, actor, cache):
-        if (
-            RoundMemberEffectService.applied_effect(bidding_round, bid.member)
-            is not None
-        ):
+        if MemberResetService.member_handled(bidding_round, bid.member):
             return []
 
-        with RoundMemberEffectService.track(
-            bidding_round,
-            bid.member,
-            BiddingRoundMemberEffect.Source.BID,
+        new_subscriptions = cls._materialize_bid_subscriptions(
+            bid, bidding_round, position, actor, cache
+        )
+        change = SolidarityContributionChange()
+        cls._assign_solidarity_contribution(
+            bid,
+            new_subscriptions,
+            bidding_round.growing_period,
             actor,
             cache,
-            always_record=True,
-        ):
-            new_subscriptions = cls._materialize_bid_subscriptions(
-                bid, bidding_round, position, actor, cache
-            )
-            cls._assign_solidarity_contribution(
-                bid,
-                new_subscriptions,
-                bidding_round.growing_period,
-                actor,
-                cache,
-                position,
-            )
+            position,
+            change=change,
+        )
+        if change.created_contribution is not None:
+            cls._record_soli_change(bidding_round, bid.member, change)
         return new_subscriptions
 
     @classmethod
@@ -365,7 +355,7 @@ class ContractCreator:
         cls, bidding_round, previous_subscription, actor, cache
     ):
         member = previous_subscription.member
-        if RoundMemberEffectService.applied_effect(bidding_round, member) is not None:
+        if MemberResetService.member_handled(bidding_round, member):
             return None
 
         renewed_subscription = (
@@ -376,33 +366,30 @@ class ContractCreator:
         if renewed_subscription.period_id != bidding_round.growing_period_id:
             return None
 
-        with RoundMemberEffectService.track(
-            bidding_round,
-            member,
-            BiddingRoundMemberEffect.Source.AUTO_RENEWED,
-            actor,
-            cache,
-            always_record=True,
-        ):
-            renewed_subscription.price_override = previous_subscription.price_override
-            renewed_subscription.price_mode = (
-                Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
-            )
-            renewed_subscription.save()
-            BiddingRoundCreatedSubscription.objects.create(
-                round=bidding_round,
-                subscription=renewed_subscription,
-                is_bidder_contract=False,
-                monthly_price_per_share=cls._get_auto_renewed_price_per_share(
-                    bidding_round, renewed_subscription, cache
-                ),
-            )
-            NonBidderContributionService.apply_floor_to_member(
-                member=member,
-                bidding_round=bidding_round,
-                actor=actor,
-                cache=cache,
-            )
+        renewed_subscription.price_mode = (
+            Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED
+        )
+        renewed_subscription.save()
+        BiddingRoundCreatedSubscription.objects.create(
+            round=bidding_round,
+            subscription=renewed_subscription,
+            is_bidder_contract=False,
+            monthly_price_per_share=cls._get_auto_renewed_price_per_share(
+                bidding_round, renewed_subscription, cache
+            ),
+        )
+        change = SolidarityContributionChange()
+        NonBidderContributionService.apply_floor_to_member(
+            member=member,
+            bidding_round=bidding_round,
+            actor=actor,
+            cache=cache,
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids=set(bidding_round.bids.values_list("member_id", flat=True)),
+            change=change,
+        )
+        if change.created_contribution is not None:
+            cls._record_soli_change(bidding_round, member, change)
         return renewed_subscription
 
     @classmethod
@@ -435,27 +422,23 @@ class ContractCreator:
 
     @classmethod
     def apply_non_bidder_floor(cls, bidding_round, member, actor, cache) -> bool:
-        if RoundMemberEffectService.applied_effect(bidding_round, member) is not None:
+        if MemberResetService.member_handled(bidding_round, member):
             return False
 
-        with RoundMemberEffectService.track(
-            bidding_round,
-            member,
-            BiddingRoundMemberEffect.Source.NON_BIDDER_FLOOR,
-            actor,
-            cache,
-        ) as tracked:
-            NonBidderContributionService.apply_floor_to_member(
-                member=member,
-                bidding_round=bidding_round,
-                actor=actor,
-                cache=cache,
-                product_type_id=bidding_round.product_type_id,
-                bid_member_ids=set(
-                    bidding_round.bids.values_list("member_id", flat=True)
-                ),
-            )
-        return tracked.changed
+        change = SolidarityContributionChange()
+        NonBidderContributionService.apply_floor_to_member(
+            member=member,
+            bidding_round=bidding_round,
+            actor=actor,
+            cache=cache,
+            product_type_id=bidding_round.product_type_id,
+            bid_member_ids=set(bidding_round.bids.values_list("member_id", flat=True)),
+            change=change,
+        )
+        if change.created_contribution is not None:
+            cls._record_soli_change(bidding_round, member, change)
+            return True
+        return False
 
     @classmethod
     def _materialize_bid_subscriptions(
@@ -470,8 +453,6 @@ class ContractCreator:
         cls._replace_other_share_sizes(bid, bidding_round, actor, cache)
 
         subscription = cls._get_existing_subscription(bid.member, bid.product, period)
-        was_reused = subscription is not None
-        original_quantity = subscription.quantity if was_reused else None
         if subscription is None:
             subscription = cls._build_subscription(bid, period, cache)
             subscription.save()
@@ -492,8 +473,6 @@ class ContractCreator:
             round=bidding_round,
             subscription=subscription,
             is_bidder_contract=True,
-            was_reused=was_reused,
-            original_quantity=original_quantity,
             monthly_price_per_share=cls._get_price_per_share(
                 bid, bidding_round, cache, position
             ),
@@ -611,6 +590,7 @@ class ContractCreator:
         actor: TapirUser | None,
         cache: dict,
         position,
+        change: SolidarityContributionChange | None = None,
     ) -> None:
         contract_monthly_total = sum(
             (
@@ -622,8 +602,7 @@ class ContractCreator:
             Decimal("0"),
         )
         bid_monthly_total = (
-            BiddingRoundStatsService.get_effective_amount(bid, position)
-            * bid.quantity
+            BiddingRoundStatsService.get_effective_amount(bid, position) * bid.quantity
         )
         MemberSolidarityContributionService.assign_contribution_to_member(
             member=bid.member,
@@ -632,4 +611,21 @@ class ContractCreator:
             admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,
+            change=change,
+        )
+
+    @classmethod
+    def _record_soli_change(
+        cls,
+        bidding_round: BiddingRound,
+        member: Member,
+        change: SolidarityContributionChange,
+    ) -> None:
+        BiddingRoundMemberSoliChange.objects.create(
+            round=bidding_round,
+            member=member,
+            previous_contribution=change.previous_contribution,
+            previous_end_date=change.previous_end_date,
+            previous_cancellation_ts=change.previous_cancellation_ts,
+            created_contribution=change.created_contribution,
         )
