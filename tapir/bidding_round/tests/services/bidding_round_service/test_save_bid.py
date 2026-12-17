@@ -71,7 +71,7 @@ class TestSaveBid(TapirIntegrationTest):
         bidding_round, product = create_active_round()
         member = MemberFactory.create()
         bidding_round.average_bid_locked_at = get_now(cache={})
-        bidding_round.locked_bidder_average_per_share_per_month = Decimal("80.00")
+        bidding_round.locked_bidder_average_factor = Decimal("1.0000")
         bidding_round.save()
 
         with self.assertRaisesMessage(

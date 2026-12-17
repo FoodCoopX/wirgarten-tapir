@@ -65,9 +65,9 @@ class TestBidValidator(TapirIntegrationTest):
                 cache={},
             )
 
-    def test_validate_amountBelowMinimumWithShareSize_raisesValidationError(self):
+    def test_validate_sizeAboveOne_doesNotScaleTheMinimumAmount(self):
         bidding_round, product = self._create_active_round_with_price(
-            size=Decimal("2"), min_amount=Decimal("140.00")
+            size=Decimal("2"), min_amount=Decimal("70.00")
         )
 
         with self.assertRaisesMessage(ValidationError, "Der Betrag für"):
@@ -76,13 +76,13 @@ class TestBidValidator(TapirIntegrationTest):
                 BidInput(
                     product_id=product.id,
                     quantity=1,
-                    amount_1=Decimal("139.99"),
+                    amount_1=Decimal("69.99"),
                 ),
                 cache={},
             )
 
         bid_input = BidInput(
-            product_id=product.id, quantity=1, amount_1=Decimal("140.00")
+            product_id=product.id, quantity=1, amount_1=Decimal("70.00")
         )
         self.assertEqual(
             bid_input, BidValidator.validate(bidding_round, bid_input, cache={})

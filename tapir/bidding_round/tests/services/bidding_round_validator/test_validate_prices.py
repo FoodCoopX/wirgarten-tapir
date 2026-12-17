@@ -111,14 +111,14 @@ class TestValidatePrices(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Der Mindestbetrag darf nicht größer als der Richtwert der Anteilsgröße sein.",
+            "Der Mindestbetrag darf nicht größer als der Richtwert sein.",
         ):
             BiddingRoundValidator.validate_prices(
                 [self._price(product.id, min_amount=Decimal("100.00"))],
                 product_type_id=product.type_id,
             )
 
-    def test_validatePrices_minimumAmountWithinReferenceOfSize_returnsNone(self):
+    def test_validatePrices_minimumAmountEqualReferenceValue_returnsNone(self):
         product = ProductFactory.create()
 
         self.assertIsNone(
@@ -127,28 +127,26 @@ class TestValidatePrices(TapirIntegrationTest):
                     self._price(
                         product.id,
                         size=Decimal("2"),
-                        min_amount=Decimal("170.00"),
+                        min_amount=Decimal("90.00"),
                     )
                 ],
                 product_type_id=product.type_id,
             )
         )
 
-    def test_validatePrices_minimumAmountAboveReferenceOfSize_raisesValidationError(
-        self,
-    ):
+    def test_validatePrices_sizeAboveOne_doesNotScaleTheReferenceValue(self):
         product = ProductFactory.create()
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Der Mindestbetrag darf nicht größer als der Richtwert der Anteilsgröße sein.",
+            "Der Mindestbetrag darf nicht größer als der Richtwert sein.",
         ):
             BiddingRoundValidator.validate_prices(
                 [
                     self._price(
                         product.id,
                         size=Decimal("2"),
-                        min_amount=Decimal("190.00"),
+                        min_amount=Decimal("100.00"),
                     )
                 ],
                 product_type_id=product.type_id,

@@ -37,7 +37,7 @@ class TestFreezeReferenceValues(TapirIntegrationTest):
         )
 
         price.refresh_from_db()
-        self.assertEqual(Decimal("80.00"), price.reference_value)
+        self.assertEqual(Decimal("120.00"), price.reference_value)
 
     def test_freezeReferenceValues_withoutProductPrice_keepsTheStoredValue(self):
         bidding_round = BiddingRoundFactory.create()

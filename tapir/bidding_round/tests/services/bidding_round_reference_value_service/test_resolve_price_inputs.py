@@ -51,7 +51,7 @@ class TestResolvePriceInputs(TapirIntegrationTest):
             prices, growing_period, cache={}
         )
 
-        self.assertEqual(Decimal("80.00"), resolved[0].reference_value)
+        self.assertEqual(Decimal("120.00"), resolved[0].reference_value)
         self.assertEqual(Decimal("70.00"), resolved[1].reference_value)
 
     def test_resolvePriceInputs_withRoundWithoutProductPrice_usesTheStoredValue(self):

@@ -5,6 +5,9 @@ from tapir.accounts.models import TapirUser
 
 from tapir.bidding_round.config import BIDDING_ROUND_STATUS_CLOSED
 from tapir.bidding_round.models import BiddingRound
+from tapir.bidding_round.services.bidding_round_financing_service import (
+    BiddingRoundFinancingService,
+)
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
@@ -43,16 +46,16 @@ class NonBidderContributionService:
     """
 
     @classmethod
-    def _get_size(
-        cls, subscription: Subscription, bidding_round: BiddingRound, cache: dict
-    ) -> Decimal:
-        return BiddingRoundStatsService.get_product_size(
-            subscription.product, bidding_round, cache
-        )
-
-    @classmethod
     def _get_bid_member_ids(cls, bidding_round: BiddingRound) -> set[str]:
         return set(bidding_round.bids.values_list("member_id", flat=True))
+
+    @classmethod
+    def _get_floor_price_per_share(
+        cls, bidding_round: BiddingRound, subscription: Subscription, cache: dict
+    ) -> Decimal:
+        return BiddingRoundFinancingService.get_non_bidder_price_per_share(
+            bidding_round, subscription.product, cache
+        )
 
     @classmethod
     def _filter_non_bidder_subscriptions(
@@ -130,13 +133,9 @@ class NonBidderContributionService:
         cache: dict,
         product_type_id: str,
         bid_member_ids: set[str],
-        rate: Decimal | None = None,
         contribution_start_date: date | None = None,
         change: SolidarityContributionChange | None = None,
     ) -> SolidarityContribution | None:
-        if rate is None:
-            rate = cls._get_rate(bidding_round, cache)
-
         if member.id in bid_member_ids:
             return None
 
@@ -179,11 +178,13 @@ class NonBidderContributionService:
         contract_monthly_total = Decimal("0")
         floor_monthly_total = Decimal("0")
         for subscription in basis_subscriptions:
-            size = cls._get_size(subscription, bidding_round, cache)
             contract_monthly_total += SubscriptionPriceCalculator.get_monthly_price(
                 subscription, reference_date=reference_date, cache=cache
             )
-            floor_monthly_total += size * subscription.quantity * rate
+            floor_monthly_total += (
+                cls._get_floor_price_per_share(bidding_round, subscription, cache)
+                * subscription.quantity
+            )
 
         previous_monthly_total = BiddingRoundPreviousAmountService.get_previous_amount(
             member.id, bidding_round, [product_type_id], cache
@@ -248,12 +249,3 @@ class NonBidderContributionService:
             bid_member_ids=cls._get_bid_member_ids(bidding_round),
             contribution_start_date=contract_start_date,
         )
-
-    @classmethod
-    def _get_rate(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
-        cache_key = ("bidding_round_non_bidder_rate", bidding_round.id)
-        if cache_key not in cache:
-            cache[cache_key] = BiddingRoundStatsService.build_non_bidder_rate_per_share(
-                bidding_round, cache=cache
-            )
-        return cache[cache_key]

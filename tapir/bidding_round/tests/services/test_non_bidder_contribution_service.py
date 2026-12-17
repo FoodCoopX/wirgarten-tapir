@@ -37,7 +37,10 @@ class TestNonBidderContributionService(TapirIntegrationTest):
         ParameterDefinitions().import_definitions(bulk_create=True)
 
     def _create_round_with_bidder(
-        self, status=BIDDING_ROUND_STATUS_ACTIVE, contracts_created_at=None
+        self,
+        status=BIDDING_ROUND_STATUS_ACTIVE,
+        contracts_created_at=None,
+        bidder_factor=Decimal("1.6000"),
     ):
         period = GrowingPeriodFactory.create(
             start_date=get_now(cache={}).date() + datetime.timedelta(days=30)
@@ -46,6 +49,8 @@ class TestNonBidderContributionService(TapirIntegrationTest):
             growing_period=period,
             status=status,
             contracts_created_at=contracts_created_at,
+            average_bid_locked_at=get_now(cache={}),
+            locked_bidder_average_factor=bidder_factor,
             target_amount_per_year=Decimal("1000.00"),
         )
         product = ProductFactory.create(type=bidding_round.product_type)
@@ -58,8 +63,8 @@ class TestNonBidderContributionService(TapirIntegrationTest):
         BiddingRoundProductPriceFactory.create(
             round=bidding_round,
             product=product,
-            reference_value=Decimal("80.00"),
-            min_amount=Decimal("60.00"),
+            reference_value=Decimal("50.00"),
+            min_amount=Decimal("40.00"),
         )
         bid = BidFactory.create(
             round=bidding_round, product=product, amount_1=Decimal("80.00")
@@ -96,9 +101,9 @@ class TestNonBidderContributionService(TapirIntegrationTest):
         )
 
     def test_applyFloorToMember_default_keepsExactContribution(self):
-        bidding_round, period, _product, bid, member = self._create_round_with_bidder()
-        bid.amount_1 = Decimal("80.20")
-        bid.save()
+        bidding_round, period, _product, bid, member = self._create_round_with_bidder(
+            bidder_factor=Decimal("1.6040")
+        )
 
         applied = NonBidderContributionService.apply_floor_to_member(
             member=member,

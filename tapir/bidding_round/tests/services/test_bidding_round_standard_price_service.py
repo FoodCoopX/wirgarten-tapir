@@ -29,7 +29,7 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
 
-    def _create_round(self, locked=True, locked_average=Decimal("85.00")):
+    def _create_round(self, locked=True, factor=Decimal("1.2000")):
         start_date = get_now(cache={}).date() + datetime.timedelta(days=30)
         period = GrowingPeriodFactory.create(
             start_date=start_date,
@@ -38,9 +38,7 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
         bidding_round = BiddingRoundFactory.create(
             growing_period=period,
             average_bid_locked_at=get_now(cache={}) if locked else None,
-            locked_bidder_average_per_share_per_month=(
-                locked_average if locked else None
-            ),
+            locked_bidder_average_factor=(factor if locked else None),
         )
         products = [
             ProductFactory.create(type=bidding_round.product_type),
@@ -51,6 +49,7 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
                 round=bidding_round,
                 product=product,
                 size=size,
+                reference_value=Decimal("70.00"),
             )
             ProductPriceFactory.create(
                 product=product,
@@ -60,7 +59,7 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
             )
         return bidding_round, products, period
 
-    def test_alignStandardPrices_default_setsLockedAverageTimesRoundProductSize(self):
+    def test_alignStandardPrices_default_setsCatalogPriceTimesLockedFactor(self):
         bidding_round, products, period = self._create_round()
 
         results = BiddingRoundStandardPriceService.align_standard_prices(
@@ -68,8 +67,8 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
         )
 
         expected_prices = {
-            products[0].id: Decimal("85.00"),
-            products[1].id: Decimal("144.50"),
+            products[0].id: Decimal("84.00"),
+            products[1].id: Decimal("84.00"),
         }
         self.assertEqual(2, len(results))
         for result in results:
@@ -84,17 +83,15 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
             self.assertEqual(Decimal("1.5000"), price.size)
 
     def test_alignStandardPrices_default_keepsExactPrices(self):
-        bidding_round, products, _period = self._create_round(
-            locked_average=Decimal("85.10")
-        )
+        bidding_round, products, _period = self._create_round(factor=Decimal("1.1530"))
 
         results = BiddingRoundStandardPriceService.align_standard_prices(
             bidding_round, cache={}
         )
 
         expected_prices = {
-            products[0].id: Decimal("85.10"),
-            products[1].id: Decimal("144.67"),
+            products[0].id: Decimal("80.71"),
+            products[1].id: Decimal("80.71"),
         }
         for result in results:
             self.assertEqual(
@@ -127,10 +124,8 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
                 bidding_round, cache={}
             )
 
-    def test_alignStandardPrices_lockedAverageZero_raisesValidationError(self):
-        bidding_round, _products, _period = self._create_round(
-            locked_average=Decimal("0.00")
-        )
+    def test_alignStandardPrices_lockedFactorZero_raisesValidationError(self):
+        bidding_round, _products, _period = self._create_round(factor=Decimal("0.0000"))
 
         with self.assertRaises(ValidationError):
             BiddingRoundStandardPriceService.align_standard_prices(
@@ -145,7 +140,7 @@ class TestBiddingRoundStandardPriceService(TapirIntegrationTest):
         bidding_round = BiddingRoundFactory.create(
             growing_period=period,
             average_bid_locked_at=get_now(cache={}),
-            locked_bidder_average_per_share_per_month=Decimal("85.00"),
+            locked_bidder_average_factor=Decimal("1.2000"),
         )
 
         with self.assertRaises(ValidationError):

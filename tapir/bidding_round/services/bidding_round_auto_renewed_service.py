@@ -154,23 +154,12 @@ class BiddingRoundAutoRenewedService:
         }
 
         reference_date = bidding_round.growing_period.start_date
-        rate = (
-            BiddingRoundFinancingService.build_non_bidder_rate_per_share(
-                bidding_round, cache
-            )
-            if bidding_round.average_bid_locked_at is not None
-            else None
-        )
-
         result = {}
         for subscription in subscriptions:
             if subscription.member_id in bid_member_ids:
                 continue
             if subscription.product.type_id not in product_type_ids:
                 continue
-            reference_value = BiddingRoundReferenceValueService.get_reference_value(
-                bidding_round, subscription.product, cache
-            ) or Decimal("0")
             size = BiddingRoundBidAmountService.get_product_size(
                 subscription.product, bidding_round, cache
             )
@@ -188,13 +177,10 @@ class BiddingRoundAutoRenewedService:
                     "yearly_reference": Decimal("0"),
                 },
             )
-            if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
-                expected_rate = subscription.price_override / (
-                    size * subscription.quantity
-                )
-            else:
-                expected_rate = max(reference_value, rate or Decimal("0"))
-            entry["euro_per_year"] += expected_rate * size * subscription.quantity * 12
+            expected_price = cls._get_expected_price_per_share(
+                bidding_round, subscription, cache
+            )
+            entry["euro_per_year"] += expected_price * subscription.quantity * 12
             entry["shares"] += size * subscription.quantity
             entry["items"].append(
                 {
@@ -262,23 +248,12 @@ class BiddingRoundAutoRenewedService:
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
         subscriptions = cls.get_auto_renewed_subscriptions(bidding_round, cache)
 
-        rate = (
-            BiddingRoundFinancingService.build_non_bidder_rate_per_share(
-                bidding_round, cache
-            )
-            if bidding_round.average_bid_locked_at is not None
-            else None
-        )
-
         contributions = {}
         for subscription in subscriptions:
             if subscription.member_id in bid_member_ids:
                 continue
             if subscription.product.type_id not in product_type_ids:
                 continue
-            reference_value = cls.get_reference_value(
-                bidding_round, subscription.product, cache=cache
-            )
             size = BiddingRoundBidAmountService.get_product_size(
                 subscription.product, bidding_round, cache
             )
@@ -286,18 +261,32 @@ class BiddingRoundAutoRenewedService:
             entry = contributions.setdefault(
                 product_type_id, {"euro": Decimal("0"), "shares": Decimal("0")}
             )
-            if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
-                expected_rate = subscription.price_override / (
-                    size * subscription.quantity
-                )
-            else:
-                expected_rate = max(
-                    reference_value or Decimal("0"), rate or Decimal("0")
-                )
-            entry["euro"] += expected_rate * size * subscription.quantity * 12
+            expected_price = cls._get_expected_price_per_share(
+                bidding_round, subscription, cache
+            )
+            entry["euro"] += expected_price * subscription.quantity * 12
             entry["shares"] += size * subscription.quantity
         cache[cache_key] = contributions
         return contributions
+
+    @classmethod
+    def _get_expected_price_per_share(
+        cls, bidding_round: BiddingRound, subscription: Subscription, cache: dict
+    ) -> Decimal:
+        """Monthly price per share a non-bidder is expected to pay.
+
+        Before the average bid is locked the projection uses the catalog price; after
+        the lock the bidders' factor applies, but never below the catalog price.
+        """
+        from tapir.bidding_round.services.bidding_round_financing_service import (
+            BiddingRoundFinancingService,
+        )
+
+        if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
+            return subscription.price_override / subscription.quantity
+        return BiddingRoundFinancingService.get_non_bidder_price_per_share(
+            bidding_round, subscription.product, cache
+        )
 
     @classmethod
     def get_reference_value(

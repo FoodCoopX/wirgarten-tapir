@@ -148,9 +148,6 @@ class BiddingRoundContractRowService:
                 "subscription_id", flat=True
             )
         )
-        rate = BiddingRoundStatsService.build_non_bidder_rate_per_share(
-            bidding_round, cache
-        )
         subscriptions = list(
             Subscription.objects.filter(
                 period=bidding_round.growing_period,
@@ -167,9 +164,6 @@ class BiddingRoundContractRowService:
                 link
             )
         for subscription in subscriptions:
-            size = BiddingRoundStatsService.get_product_size(
-                subscription.product, bidding_round, cache
-            )
             keeps_own_price = BiddingRoundSubscriptionPriceService.has_individual_price(
                 subscription
             )
@@ -180,7 +174,12 @@ class BiddingRoundContractRowService:
             except TapirImproperlyConfigured:
                 contract_amount = Decimal("0")
             floor_amount = (
-                Decimal("0") if keeps_own_price else rate * size * subscription.quantity
+                Decimal("0")
+                if keeps_own_price
+                else BiddingRoundStatsService.get_non_bidder_price_per_share(
+                    bidding_round, subscription.product, cache
+                )
+                * subscription.quantity
             )
             previous_amount = BiddingRoundPreviousAmountService.get_previous_amount(
                 subscription.member_id, bidding_round, product_type_ids, cache

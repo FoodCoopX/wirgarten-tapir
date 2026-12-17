@@ -111,12 +111,10 @@ class BiddingRoundValidator:
         if (
             price.reference_value is not None
             and price.min_amount is not None
-            and price.min_amount > price.reference_value * price.size
+            and price.min_amount > price.reference_value
         ):
             raise ValidationError(
-                _(
-                    "Der Mindestbetrag darf nicht größer als der Richtwert der Anteilsgröße sein."
-                )
+                _("Der Mindestbetrag darf nicht größer als der Richtwert sein.")
             )
 
     @classmethod
