@@ -75,27 +75,22 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
                 {isDirectDebit ? "Lastschriften" : "Überweisungen"}
               </h5>
               <small className={"text-muted"}>
-                {totalNumberOfTransactions}{" "}
-                {isDirectDebit ? "Transaktionen" : "Auszahlungs-Exports"}
+                {totalNumberOfTransactions} Transaktionen
               </small>
             </div>
             <div className={"d-flex gap-2"}>
-              {isDirectDebit && (
-                <>
-                  <MembersNeedingBankingDataButton setToastDatas={setToastDatas} />
-                  {paymentExportExclusionEnabled && (
-                    <PaymentExportExclusionOverviewButton
-                      setToastDatas={setToastDatas}
-                    />
-                  )}
-                  <TapirButton
-                    variant={"outline-primary"}
-                    text={"Zahlungen neu erzeugen"}
-                    icon={"redo"}
-                    onClick={() => setShowRebuildModal(true)}
-                  />
-                </>
+              <MembersNeedingBankingDataButton setToastDatas={setToastDatas} />
+              {paymentExportExclusionEnabled && (
+                <PaymentExportExclusionOverviewButton
+                  setToastDatas={setToastDatas}
+                />
               )}
+              <TapirButton
+                variant={"outline-primary"}
+                text={"Zahlungen neu erzeugen"}
+                icon={"redo"}
+                onClick={() => setShowRebuildModal(true)}
+              />
             </div>
           </div>
         </Card.Header>
