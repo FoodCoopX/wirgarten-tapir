@@ -35,13 +35,14 @@ class BiddingRound(TapirModel):
     The ``locked_*`` fields freeze the evaluation base at ``average_bid_locked_at``,
     so contract creation uses exactly what the admin saw. Unlocking is only allowed
     while no contracts have been created.
-    ``locked_bidder_average_per_share_per_month`` is stored as-is because that is the
-    unit bids are made in; the yearly value is derived as ``month * 12``.
-    ``locked_bid_range_position`` is the position (0-100) on the bidder
-    distribution. ``locked_average_bid_rounding`` is the step (0 = none) every
-    derived amount is rounded up to. ``locked_surcharge_percent`` together with
-    ``locked_surcharge_on_bids``/``locked_surcharge_on_average`` records how the
-    surcharge was applied.
+    ``locked_bidder_average_factor`` is the solidarity factor
+    ``Σ bids ÷ Σ catalog reference values`` the round applies to the product
+    prices; amounts are derived as ``reference value × factor``, so the factor is
+    stored as-is. ``locked_bid_range_position`` is the position (0-100) on the
+    bidder distribution. ``locked_average_bid_rounding`` is the step (0 = none)
+    every derived price is rounded up to. ``locked_surcharge_percent`` together
+    with ``locked_surcharge_on_bids``/``locked_surcharge_on_average`` records how
+    the surcharge was applied.
 
     ``update_existing_contracts`` is the admin's explicit confirmation that creating
     contracts from this round may overwrite existing and auto-renewed contracts. The
@@ -78,8 +79,8 @@ class BiddingRound(TapirModel):
     locked_bid_range_position = models.DecimalField(
         max_digits=5, decimal_places=2, null=True
     )
-    locked_bidder_average_per_share_per_month = models.DecimalField(
-        max_digits=8, decimal_places=2, null=True
+    locked_bidder_average_factor = models.DecimalField(
+        max_digits=8, decimal_places=4, null=True
     )
     locked_average_bid_rounding = models.DecimalField(
         max_digits=5, decimal_places=2, default=0
@@ -113,14 +114,15 @@ class BiddingRound(TapirModel):
 
 
 class BiddingRoundProductPrice(TapirModel):
-    """Reference value per base share and minimum amount per share size, plus the size.
+    """Reference value and minimum amount per share of one product, plus its size.
 
-    ``reference_value`` is derived from ``ProductPrice.price / ProductPrice.size``
-    of the growing period until it is frozen; after that the stored value is used.
-    ``min_amount`` is the freely maintained monthly minimum for one share of this
-    size; it may not exceed ``reference_value × size``. ``size`` is the round's size
-    for the product and comes from ``ProductPrice.size``; it turns the round's
-    average bid into an amount per product share and back.
+    ``reference_value`` is the catalog price of the growing period
+    (``ProductPrice.price``) and therefore the monthly amount of one share of this
+    product. The round derives contract prices from it by multiplying with the
+    round's solidarity factor; after the average bid is locked the stored value is
+    used. ``min_amount`` is the freely maintained monthly minimum for one share and
+    may not exceed ``reference_value``. ``size`` is the share size from
+    ``ProductPrice.size``; it only counts capacity, never prices.
     """
 
     round = models.ForeignKey(

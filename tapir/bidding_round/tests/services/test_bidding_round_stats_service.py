@@ -410,29 +410,33 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual(Decimal("2"), Decimal(evaluation["current_shares"]))
         self.assertEqual(50.0, evaluation["utilization_percent"])
 
-    def test_buildPublicEvaluation_severalShareSizes_usesEquivalenceShareWeightedAverage(
+    def test_buildPublicEvaluation_severalProducts_bidderAverageFactorUsesCatalogPrices(
         self,
     ):
         bidding_round = BiddingRoundFactory.create()
-        small_product = ProductFactory.create(type=bidding_round.product_type)
-        large_product = ProductFactory.create(type=bidding_round.product_type)
+        cheap_product = ProductFactory.create(type=bidding_round.product_type)
+        pricey_product = ProductFactory.create(type=bidding_round.product_type)
         BiddingRoundProductPriceFactory.create(
-            round=bidding_round, product=small_product, size=1
+            round=bidding_round, product=cheap_product, size=1
         )
         BiddingRoundProductPriceFactory.create(
-            round=bidding_round, product=large_product, size=2
+            round=bidding_round, product=pricey_product, size=2
         )
-        ProductPriceFactory.create(product=small_product, size=1)
-        ProductPriceFactory.create(product=large_product, size=2)
+        ProductPriceFactory.create(
+            product=cheap_product, size=1, price=Decimal("50.00")
+        )
+        ProductPriceFactory.create(
+            product=pricey_product, size=2, price=Decimal("100.00")
+        )
         BidFactory.create(
             round=bidding_round,
-            product=small_product,
-            amount_1=Decimal("100.00"),
+            product=cheap_product,
+            amount_1=Decimal("60.00"),
         )
         BidFactory.create(
             round=bidding_round,
-            product=large_product,
-            amount_1=Decimal("50.00"),
+            product=pricey_product,
+            amount_1=Decimal("90.00"),
         )
 
         evaluation = BiddingRoundStatsService.build_public_evaluation(
@@ -440,39 +444,44 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         )
 
         self.assertEqual("75.00", evaluation["bidder_average_per_month"])
-        self.assertEqual("50.00", evaluation["bidder_average_per_share_per_month"])
+        # (60 + 90) / (50 + 100) = 150 / 150 = 1.00: the share sizes do not matter.
+        self.assertEqual("1.0000", evaluation["bidder_average_factor"])
 
-    def test_buildPublicEvaluation_severalShareSizes_weightsByQuantity(self):
+    def test_buildPublicEvaluation_withQuantities_weightsTheFactorByQuantity(self):
         bidding_round = BiddingRoundFactory.create()
-        small_product = ProductFactory.create(type=bidding_round.product_type)
-        large_product = ProductFactory.create(type=bidding_round.product_type)
+        cheap_product = ProductFactory.create(type=bidding_round.product_type)
+        pricey_product = ProductFactory.create(type=bidding_round.product_type)
         BiddingRoundProductPriceFactory.create(
-            round=bidding_round, product=small_product, size=1
+            round=bidding_round, product=cheap_product, size=1
         )
         BiddingRoundProductPriceFactory.create(
-            round=bidding_round, product=large_product, size=2
+            round=bidding_round, product=pricey_product, size=2
         )
-        ProductPriceFactory.create(product=small_product, size=1)
-        ProductPriceFactory.create(product=large_product, size=2)
+        ProductPriceFactory.create(
+            product=cheap_product, size=1, price=Decimal("100.00")
+        )
+        ProductPriceFactory.create(
+            product=pricey_product, size=2, price=Decimal("200.00")
+        )
         BidFactory.create(
             round=bidding_round,
-            product=small_product,
+            product=cheap_product,
             quantity=2,
             amount_1=Decimal("100.00"),
         )
         BidFactory.create(
             round=bidding_round,
-            product=large_product,
+            product=pricey_product,
             quantity=1,
-            amount_1=Decimal("50.00"),
+            amount_1=Decimal("150.00"),
         )
 
         evaluation = BiddingRoundStatsService.build_public_evaluation(
             bidding_round, cache={}
         )
 
-        # (100 × 2 + 50 × 1) / (1 × 2 + 2 × 1) = 250 / 4 = 62.50.
-        self.assertEqual("62.50", evaluation["bidder_average_per_share_per_month"])
+        # (100 × 2 + 150 × 1) / (100 × 2 + 200 × 1) = 350 / 400 = 0.875.
+        self.assertEqual("0.8750", evaluation["bidder_average_factor"])
 
     def test_buildPublicEvaluation_simpleRound_usesLowestAndHighestAmountMidpoint(
         self,
@@ -486,7 +495,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         BiddingRoundProductPriceFactory.create(
             round=bidding_round, product=product, size=1
         )
-        ProductPriceFactory.create(product=product, size=1)
+        ProductPriceFactory.create(product=product, size=1, price=Decimal("100.00"))
         BidFactory.create(
             round=bidding_round,
             product=product,
@@ -499,19 +508,20 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             bidding_round, cache={}
         )
 
-        self.assertEqual("90.00", evaluation["bidder_average_per_share_per_month"])
+        # Midpoint 90 of the lowest and highest amount against a catalog price of 100.
+        self.assertEqual("0.9000", evaluation["bidder_average_factor"])
 
-    def test_getPublicBidderAveragePerSharePerMonth_withoutBids_returnsZero(self):
+    def test_getPublicBidderAverageFactor_withoutBids_returnsNeutralFactor(self):
         bidding_round = BiddingRoundFactory.create()
 
         self.assertEqual(
-            Decimal("0"),
-            BiddingRoundStatsService.get_public_bidder_average_per_share_per_month(
+            Decimal("1"),
+            BiddingRoundStatsService.get_public_bidder_average_factor(
                 bidding_round, cache={}
             ),
         )
 
-    def test_getPublicBidderAveragePerSharePerMonth_withoutBids_returnsReferenceValue(
+    def test_getPublicBidderAverageFactor_withBids_onlyCountsTheCatalogPrices(
         self,
     ):
         bidding_round = BiddingRoundFactory.create()
@@ -522,10 +532,13 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             reference_value=Decimal("77.00"),
             size=Decimal("1"),
         )
+        BidFactory.create(
+            round=bidding_round, product=product, amount_1=Decimal("84.70")
+        )
 
         self.assertEqual(
-            Decimal("77.00"),
-            BiddingRoundStatsService.get_public_bidder_average_per_share_per_month(
+            Decimal("1.1000"),
+            BiddingRoundStatsService.get_public_bidder_average_factor(
                 bidding_round, cache={}
             ),
         )
@@ -692,7 +705,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         BiddingRoundProductPriceFactory.create(
             round=bidding_round, product=product, size=1
         )
-        ProductPriceFactory.create(product=product, size=1)
+        ProductPriceFactory.create(product=product, size=1, price=Decimal("100.00"))
         BidFactory.create(
             round=bidding_round,
             product=product,
@@ -707,7 +720,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         # Midpoint 75 * 12 = 900 / 1000 = 90 %; no jump to position 67.
         self.assertEqual(50.0, evaluation["bid_range_position"])
         self.assertAlmostEqual(90.0, evaluation["coverage_percent"])
-        self.assertEqual("75.00", evaluation["bidder_average_per_share_per_month"])
+        self.assertEqual("0.7500", evaluation["bidder_average_factor"])
 
     def test_buildPublicEvaluation_lockedRound_usesLockedPosition(self):
         bidding_round = BiddingRoundFactory.create(
@@ -719,7 +732,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             locked_surcharge_percent=Decimal("0"),
             locked_surcharge_on_bids=False,
             locked_surcharge_on_average=False,
-            locked_bidder_average_per_share_per_month=Decimal("90.00"),
+            locked_bidder_average_factor=Decimal("1.1000"),
         )
         product = ProductFactory.create(type=bidding_round.product_type)
         BiddingRoundProductPriceFactory.create(
@@ -739,7 +752,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
 
         self.assertEqual(80.0, evaluation["bid_range_position"])
         self.assertAlmostEqual(120.0, evaluation["coverage_percent"])
-        self.assertEqual("90.00", evaluation["bidder_average_per_share_per_month"])
+        self.assertEqual("1.1000", evaluation["bidder_average_factor"])
 
     def test_buildPublicEvaluation_lockedSurchargeOnBids_usesUpliftedBidReached(
         self,
@@ -753,7 +766,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             locked_surcharge_percent=Decimal("10"),
             locked_surcharge_on_bids=True,
             locked_surcharge_on_average=True,
-            locked_bidder_average_per_share_per_month=Decimal("82.50"),
+            locked_bidder_average_factor=Decimal("1.1000"),
         )
         product = ProductFactory.create(type=bidding_round.product_type)
         BiddingRoundProductPriceFactory.create(
@@ -774,7 +787,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         # 75 * 1.10 = 82.50 at position 50 -> 990 / 900 = 110.0 %.
         self.assertEqual(50.0, evaluation["bid_range_position"])
         self.assertAlmostEqual(110.0, evaluation["coverage_percent"])
-        self.assertEqual("82.50", evaluation["bidder_average_per_share_per_month"])
+        self.assertEqual("1.1000", evaluation["bidder_average_factor"])
 
     def test_buildCurrentFinancing_withAutoRenewed_usesDynamicAverage(self):
         bidding_round = BiddingRoundFactory.create(
@@ -854,7 +867,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         self.assertEqual("960.00", evaluation["auto_renewed_per_year"])
         self.assertEqual(1, len(evaluation["auto_renewed"]))
         self.assertEqual(192.0, evaluation["coverage_percent"])
-        self.assertEqual("80.00", evaluation["non_bidder_rate_per_share"])
+        self.assertEqual("1.0000", evaluation["non_bidder_factor"])
 
     def test_buildPublicEvaluation_containsOnlyAggregates(self):
         bidding_round = BiddingRoundFactory.create()
@@ -885,7 +898,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
                 "utilization_percent",
                 "coverage_percent",
                 "bidder_average_per_month",
-                "bidder_average_per_share_per_month",
+                "bidder_average_factor",
                 "levels",
             },
             set(public),
@@ -1009,50 +1022,43 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             Decimal("12.00"), positions["delivery_charge"]["reached_per_year"]
         )
 
-    def test_buildNonBidderRatePerShare_withSurchargeOnAverage_appliesSurcharge(self):
+    def test_getNonBidderFactor_bidsBelowCatalogPrices_floorsTheFactorAtOne(self):
         bidding_round = BiddingRoundFactory.create(
             average_bid_locked_at=get_now(cache={}),
-            locked_surcharge_percent=Decimal("10"),
-            locked_surcharge_on_average=True,
+            locked_bidder_average_factor=Decimal("0.8750"),
         )
         product = ProductFactory.create(type=bidding_round.product_type)
         BiddingRoundProductPriceFactory.create(
             round=bidding_round, product=product, size=1
         )
         BidFactory.create(
-            round=bidding_round, product=product, amount_1=Decimal("80.00")
+            round=bidding_round, product=product, amount_1=Decimal("70.00")
         )
 
-        rate = BiddingRoundStatsService.build_non_bidder_rate_per_share(
-            bidding_round, cache={}
-        )
+        factor = BiddingRoundStatsService.get_non_bidder_factor(bidding_round, cache={})
 
-        self.assertEqual(Decimal("88.00"), rate)
+        self.assertEqual(Decimal("1.0000"), factor)
 
-    def test_buildNonBidderRatePerShare_afterLock_usesLockedValue(self):
+    def test_getNonBidderFactor_afterLock_usesTheLockedFactor(self):
         bidding_round = BiddingRoundFactory.create()
         bidding_round.average_bid_locked_at = get_now(cache={})
-        bidding_round.locked_bidder_average_per_share_per_month = Decimal("42.00")
+        bidding_round.locked_bidder_average_factor = Decimal("1.0500")
         bidding_round.save()
 
         self.assertEqual(
-            Decimal("42.00"),
-            BiddingRoundStatsService.build_non_bidder_rate_per_share(
-                bidding_round, cache={}
-            ),
+            Decimal("1.0500"),
+            BiddingRoundStatsService.get_non_bidder_factor(bidding_round, cache={}),
         )
 
-    def test_getBidderAveragePerSharePerMonth_afterLock_usesLockedValue(self):
+    def test_getBidderAverageFactor_afterLock_usesTheLockedFactor(self):
         bidding_round = BiddingRoundFactory.create()
         bidding_round.average_bid_locked_at = get_now(cache={})
-        bidding_round.locked_bidder_average_per_share_per_month = Decimal("42.00")
+        bidding_round.locked_bidder_average_factor = Decimal("1.0500")
         bidding_round.save()
 
         self.assertEqual(
-            Decimal("42.00"),
-            BiddingRoundStatsService.get_bidder_average_per_share_per_month(
-                bidding_round, cache={}
-            ),
+            Decimal("1.0500"),
+            BiddingRoundStatsService.get_bidder_average_factor(bidding_round, cache={}),
         )
 
     def test_buildLockedAverageBid_surchargeOnBids_capsAtRed(self):
@@ -1066,6 +1072,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
         ProductPriceFactory.create(
             product=product,
             size=1,
+            price=Decimal("100.00"),
             valid_from=bidding_round.growing_period.start_date,
         )
         BidFactory.create(
@@ -1084,7 +1091,7 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             cache={},
         )
 
-        self.assertEqual(Decimal("90.00"), locked["bidder_amount_per_share_per_month"])
+        self.assertEqual(Decimal("0.9000"), locked["factor"])
 
     def test_getAutoRenewedSubscriptions_withRenewingAndCreatedLinks_returnsOnlyNonBidders(
         self,
@@ -1282,7 +1289,9 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
             target_amount_per_year=Decimal("1000.00")
         )
         product = ProductFactory.create(type=bidding_round.product_type)
-        self._create_product_price(product, bidding_round, size=1)
+        self._create_product_price(
+            product, bidding_round, size=1, price=Decimal("80.00")
+        )
         ProductCapacityFactory.create(
             period=bidding_round.growing_period,
             product_type=bidding_round.product_type,
@@ -1325,8 +1334,8 @@ class TestBiddingRoundStatsService(TapirIntegrationTest):
 
         self.assertEqual(Decimal("1000.00"), average_bid["target_per_year"])
         self.assertEqual(Decimal("10.00"), average_bid["capacity_shares"])
-        self.assertEqual(Decimal("80.00"), average_bid["amount_per_share_per_month"])
-        self.assertEqual(Decimal("960.00"), average_bid["amount_per_share_per_year"])
+        self.assertEqual(Decimal("1.0000"), average_bid["factor"])
+        self.assertEqual(Decimal("80.00"), average_bid["amount_per_month"])
 
     def test_buildResultsTable_withBidAutoRenewedAndInactiveMember_marksEachMember(
         self,

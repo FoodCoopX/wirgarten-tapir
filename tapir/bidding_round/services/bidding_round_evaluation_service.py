@@ -85,8 +85,8 @@ class BiddingRoundEvaluationService:
     AVERAGE_BID_KEYS = (
         "target_per_year",
         "capacity_shares",
-        "amount_per_share_per_month",
-        "amount_per_share_per_year",
+        "factor",
+        "amount_per_month",
     )
     FINANCING_PROJECTION_AMOUNT_KEYS = (
         "target_per_year",
@@ -370,8 +370,8 @@ class BiddingRoundEvaluationService:
                     bidding_round, position, cache=cache
                 )
             ),
-            "bidder_average_per_share_per_month": str(
-                BiddingRoundFinancingService.get_public_bidder_average_per_share_per_month(
+            "bidder_average_factor": str(
+                BiddingRoundFinancingService.get_public_bidder_average_factor(
                     bidding_round, cache
                 )
             ),
@@ -631,10 +631,8 @@ class BiddingRoundEvaluationService:
                 bidding_round, cache
             ),
             "bid_options": BiddingRoundViewService.build_bid_options(cache),
-            "non_bidder_rate_per_share": str(
-                BiddingRoundFinancingService.build_non_bidder_rate_per_share(
-                    bidding_round, cache
-                )
+            "non_bidder_factor": str(
+                BiddingRoundFinancingService.get_non_bidder_factor(bidding_round, cache)
             ),
             "bid_range_position": float(position),
             "recommended_level": BiddingRoundFinancingService.get_recommended_level(

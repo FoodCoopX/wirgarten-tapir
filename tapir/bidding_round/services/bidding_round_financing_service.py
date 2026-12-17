@@ -1,4 +1,4 @@
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db.models import QuerySet
 
@@ -54,6 +54,7 @@ COVERAGE_STATUS_YELLOW_PERCENT = 90.0
 RECOMMENDED_COVERAGE_PERCENT = 90.0
 LEVEL_KEYS = {1: "green", 2: "yellow", 3: "red"}
 BID_RANGE_LEVEL_KEYS = {1: "green", 2: "red"}
+FACTOR_QUANTUM = Decimal("0.0001")
 
 from tapir.bidding_round.services.bidding_round_bid_amount_service import (
     BiddingRoundBidAmountService,
@@ -93,20 +94,14 @@ class BiddingRoundFinancingService:
         cache,
     ) -> dict:
         if not cls.has_bids(bidding_round, cache):
-            reference = cls.get_reference_average_per_share(bidding_round, cache)
-            return {
-                "bidder_amount_per_share_per_month": reference,
-                "bidder_amount_per_share_per_year": (reference * 12).quantize(
-                    Decimal("0.01")
-                ),
-            }
+            return {"factor": Decimal("1")}
         factor = (
             Decimal("1") + Decimal(str(surcharge_percent or 0)) / 100
             if surcharge_on_bids
             else Decimal("1")
         )
         total_amount = Decimal("0")
-        total_shares = Decimal("0")
+        total_reference = Decimal("0")
         for bid in cls._bids(bidding_round, cache):
             amount = BiddingRoundBidAmountService.get_amount_for_position(bid, position)
             total_amount += (
@@ -119,28 +114,13 @@ class BiddingRoundFinancingService:
                 )
                 * bid.quantity
             )
-            total_shares += (
-                BiddingRoundBidAmountService.get_product_size(
-                    bid.product, bidding_round, cache
-                )
-                * bid.quantity
-            )
-        if total_shares == 0:
-            per_share_month = Decimal("0")
-        else:
-            per_share_month = total_amount / total_shares
+            total_reference += cls._get_reference_amount(bid, cache)
+        result = cls._divide_factor(total_amount, total_reference)
         if surcharge_on_average:
-            per_share_month = per_share_month * (
+            result = result * (
                 Decimal("1") + Decimal(str(surcharge_percent or 0)) / 100
             )
-        return {
-            "bidder_amount_per_share_per_month": per_share_month.quantize(
-                Decimal("0.01")
-            ),
-            "bidder_amount_per_share_per_year": (per_share_month * 12).quantize(
-                Decimal("0.01")
-            ),
-        }
+        return {"factor": cls._quantize_factor(result)}
 
     @classmethod
     def get_reached_per_year(
@@ -180,55 +160,98 @@ class BiddingRoundFinancingService:
         return bool(cls._bids(bidding_round, cache))
 
     @classmethod
-    def get_reference_average_per_share(
+    def get_reference_average_per_capacity_share(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
+        """Catalog price of one capacity share: the fallback amount the financing
+        projections show when there are no bids.
+
+        Prices are derived per product as ``reference value × factor``, so only a
+        projection that counts capacity shares needs a value per capacity share.
+        """
         prices = list(bidding_round.prices.select_related("product").all())
         price = next((entry for entry in prices if entry.product.base), None)
         if price is None and prices:
             price = sorted(prices, key=lambda entry: entry.product.name)[0]
-        if price is None:
+        if price is None or not price.size or price.size <= 0:
             return Decimal("0")
-        return BiddingRoundAutoRenewedService.get_reference_value(
+        reference_value = BiddingRoundReferenceValueService.get_reference_value(
             bidding_round, price.product, cache
-        ).quantize(Decimal("0.01"))
+        )
+        if reference_value is None:
+            return Decimal("0")
+        return (reference_value / Decimal(price.size)).quantize(Decimal("0.01"))
 
     @classmethod
-    def build_non_bidder_rate_per_share(
-        cls, bidding_round: BiddingRound, cache: dict
+    def _get_reference_amount(cls, bid: Bid, cache: dict) -> Decimal:
+        reference_value = BiddingRoundReferenceValueService.get_reference_value(
+            bid.round, bid.product, cache
+        )
+        if reference_value is None:
+            return Decimal("0")
+        return reference_value * bid.quantity
+
+    @classmethod
+    def _quantize_factor(cls, factor: Decimal) -> Decimal:
+        return factor.quantize(FACTOR_QUANTUM, rounding=ROUND_HALF_UP)
+
+    @classmethod
+    def _divide_factor(cls, total_amount: Decimal, total_reference: Decimal) -> Decimal:
+        if total_reference <= 0:
+            return Decimal("1")
+        return cls._quantize_factor(total_amount / total_reference)
+
+    @classmethod
+    def get_bidder_average_factor(
+        cls, bidding_round, position=None, *, cache: dict
     ) -> Decimal:
+        """Solidarity factor of the bids: ``Σ bids ÷ Σ catalog reference values``.
+
+        A factor of 1 means the bidders pay exactly the catalog prices; 1.1 means
+        they pay 10 % more. Without bids the factor is 1.
+        """
         if (
             bidding_round.average_bid_locked_at is not None
-            and bidding_round.locked_bidder_average_per_share_per_month is not None
+            and bidding_round.locked_bidder_average_factor is not None
         ):
-            return bidding_round.locked_bidder_average_per_share_per_month
+            return bidding_round.locked_bidder_average_factor
         if not cls.has_bids(bidding_round, cache):
-            return cls.get_reference_average_per_share(bidding_round, cache)
-        position = cls.get_default_position(bidding_round, cache)
+            return Decimal("1")
+        if position is None:
+            position = cls.get_default_position(bidding_round, cache)
         total_amount = Decimal("0")
-        total_shares = Decimal("0")
+        total_reference = Decimal("0")
         for bid in cls._bids(bidding_round, cache):
             total_amount += (
                 BiddingRoundBidAmountService.get_effective_amount(bid, position)
                 * bid.quantity
             )
-            total_shares += (
-                BiddingRoundBidAmountService.get_product_size(
-                    bid.product, bidding_round, cache
-                )
-                * bid.quantity
-            )
-        if total_shares == 0:
+            total_reference += cls._get_reference_amount(bid, cache)
+        return cls._divide_factor(total_amount, total_reference)
+
+    @classmethod
+    def get_non_bidder_factor(cls, bidding_round, cache: dict) -> Decimal:
+        """The factor non-bidders pay: at least the catalog prices, never less."""
+        factor = cls.get_bidder_average_factor(bidding_round, cache=cache)
+        return cls._quantize_factor(max(Decimal("1"), factor))
+
+    @classmethod
+    def get_non_bidder_price_per_share(
+        cls, bidding_round: BiddingRound, product: Product, cache: dict
+    ) -> Decimal:
+        """Monthly price of one share for a member who did not bid.
+
+        Before the average bid is locked the projection uses the catalog price;
+        afterwards the bidders' factor applies, but never below the catalog price.
+        """
+        reference_value = BiddingRoundReferenceValueService.get_reference_value(
+            bidding_round, product, cache
+        )
+        if reference_value is None:
             return Decimal("0")
-        rate = total_amount / total_shares
-        if (
-            bidding_round.average_bid_locked_at is not None
-            and bidding_round.locked_surcharge_on_average
-        ):
-            rate = rate * (
-                Decimal("1") + Decimal(bidding_round.locked_surcharge_percent) / 100
-            )
-        return rate.quantize(Decimal("0.01"))
+        if bidding_round.average_bid_locked_at is None:
+            return reference_value
+        return reference_value * cls.get_non_bidder_factor(bidding_round, cache)
 
     @classmethod
     def build_extra_positions(cls, bidding_round, cache) -> dict:
@@ -351,35 +374,6 @@ class BiddingRoundFinancingService:
         )
 
     @classmethod
-    def get_bidder_average_per_share_per_month(
-        cls, bidding_round, position=None, *, cache: dict
-    ) -> Decimal:
-        if (
-            bidding_round.average_bid_locked_at is not None
-            and bidding_round.locked_bidder_average_per_share_per_month is not None
-        ):
-            return bidding_round.locked_bidder_average_per_share_per_month
-        if not cls.has_bids(bidding_round, cache):
-            return cls.get_reference_average_per_share(bidding_round, cache)
-        if position is None:
-            position = cls.get_default_position(bidding_round, cache)
-        total_amount = Decimal("0")
-        total_shares = Decimal("0")
-        for bid in cls._bids(bidding_round, cache):
-            total_amount += BiddingRoundBidAmountService.get_bid_monthly_amount(
-                bid, position
-            )
-            total_shares += (
-                BiddingRoundBidAmountService.get_product_size(
-                    bid.product, bidding_round, cache
-                )
-                * bid.quantity
-            )
-        if total_shares == 0:
-            return cls.get_reference_average_per_share(bidding_round, cache)
-        return total_amount / total_shares
-
-    @classmethod
     def get_bidder_count(cls, bidding_round: BiddingRound) -> int:
         return bidding_round.bids.count()
 
@@ -394,36 +388,27 @@ class BiddingRoundFinancingService:
             for bid in cls._bids(bidding_round, cache)
         ]
         if not amounts:
-            return cls.get_reference_average_per_share(bidding_round, cache)
+            return cls.get_reference_average_per_capacity_share(bidding_round, cache)
         return sum(amounts, Decimal("0")) / len(amounts)
 
     @classmethod
-    def get_public_bidder_average_per_share_per_month(
-        cls, bidding_round, cache: dict
-    ) -> Decimal:
+    def get_public_bidder_average_factor(cls, bidding_round, cache: dict) -> Decimal:
         if (
             bidding_round.average_bid_locked_at is not None
-            and bidding_round.locked_bidder_average_per_share_per_month is not None
+            and bidding_round.locked_bidder_average_factor is not None
         ):
-            return bidding_round.locked_bidder_average_per_share_per_month
+            return bidding_round.locked_bidder_average_factor
         bids = cls._bids(bidding_round, cache)
         if not bids:
-            return cls.get_reference_average_per_share(bidding_round, cache)
+            return Decimal("1")
         total_amount = Decimal("0")
-        total_size = Decimal("0")
+        total_reference = Decimal("0")
         for bid in bids:
             total_amount += (
                 BiddingRoundBidAmountService.get_midpoint_amount(bid) * bid.quantity
             )
-            total_size += (
-                BiddingRoundBidAmountService.get_product_size(
-                    bid.product, bidding_round, cache
-                )
-                * bid.quantity
-            )
-        if total_size == 0:
-            return cls.get_reference_average_per_share(bidding_round, cache)
-        return (total_amount / total_size).quantize(Decimal("0.01"))
+            total_reference += cls._get_reference_amount(bid, cache)
+        return cls._divide_factor(total_amount, total_reference)
 
     @classmethod
     def get_public_bid_reached_per_year(cls, bidding_round, cache: dict) -> Decimal:
@@ -777,7 +762,7 @@ class BiddingRoundFinancingService:
             average_per_share_per_month = (
                 reached_per_year / (bid_shares * 12)
                 if bid_shares
-                else cls.get_reference_average_per_share(bidding_round, cache)
+                else cls.get_reference_average_per_capacity_share(bidding_round, cache)
             )
             return {
                 "reached_per_year": reached_per_year,
@@ -861,7 +846,7 @@ class BiddingRoundFinancingService:
         bid_shares = projection["bid_shares"]
         no_bids = not cls.has_bids(bidding_round, cache)
         reference_average = (
-            cls.get_reference_average_per_share(bidding_round, cache)
+            cls.get_reference_average_per_capacity_share(bidding_round, cache)
             if no_bids
             else None
         )
@@ -922,66 +907,13 @@ class BiddingRoundFinancingService:
 
     @classmethod
     def build_average_bid(cls, bidding_round: BiddingRound, cache: dict) -> dict:
-        target_per_year = cls.get_target_per_year(bidding_round)
-        capacity_shares = cls.get_capacity_shares(bidding_round, cache)
-
-        if bidding_round.average_bid_locked_at is not None:
-            amount_per_share_per_month = (
-                bidding_round.locked_bidder_average_per_share_per_month
-            )
-            return {
-                "target_per_year": target_per_year,
-                "capacity_shares": capacity_shares,
-                "amount_per_share_per_month": amount_per_share_per_month,
-                "amount_per_share_per_year": (
-                    (amount_per_share_per_month * 12).quantize(Decimal("0.01"))
-                    if amount_per_share_per_month is not None
-                    else None
-                ),
-            }
-
-        # Share-weighted average of the submitted bids (per 1.0 share and month). If
-        # there are no bids, the reference value per share is the fallback.
-        bid_euro_per_year = Decimal("0")
-        bid_shares = Decimal("0")
-        effective_position = cls.get_default_position(bidding_round, cache=cache)
-        for bid in cls._bids(bidding_round, cache):
-            size = BiddingRoundBidAmountService.get_product_size(
-                bid.product, bidding_round, cache
-            )
-            bid_euro_per_year += (
-                BiddingRoundBidAmountService.get_amount_for_position(
-                    bid, effective_position
-                )
-                * bid.quantity
-                * 12
-            )
-            bid_shares += size * bid.quantity
-
-        if bid_shares > 0:
-            amount_per_share_per_year = bid_euro_per_year / bid_shares
-        else:
-            amount_per_share_per_year = (
-                cls.get_reference_average_per_share(bidding_round, cache) * 12
-            )
-
-        if amount_per_share_per_year is None:
-            return {
-                "target_per_year": target_per_year,
-                "capacity_shares": capacity_shares,
-                "amount_per_share_per_month": None,
-                "amount_per_share_per_year": None,
-            }
-
         return {
-            "target_per_year": target_per_year,
-            "capacity_shares": capacity_shares,
-            "amount_per_share_per_month": (amount_per_share_per_year / 12).quantize(
-                Decimal("0.01")
-            ),
-            "amount_per_share_per_year": amount_per_share_per_year.quantize(
-                Decimal("0.01")
-            ),
+            "target_per_year": cls.get_target_per_year(bidding_round),
+            "capacity_shares": cls.get_capacity_shares(bidding_round, cache),
+            "factor": cls.get_bidder_average_factor(bidding_round, cache=cache),
+            "amount_per_month": cls.get_bidder_average_per_month(
+                bidding_round, cache=cache
+            ).quantize(Decimal("0.01")),
         }
 
     @classmethod

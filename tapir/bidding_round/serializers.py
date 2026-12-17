@@ -237,7 +237,7 @@ class RoundSerializer(serializers.ModelSerializer):
     update_existing_contracts = serializers.BooleanField()
     average_bid_locked_at = serializers.DateTimeField(allow_null=True)
     locked_bid_range_position = serializers.CharField(allow_null=True)
-    locked_bidder_average_per_share_per_month = serializers.CharField(allow_null=True)
+    locked_bidder_average_factor = serializers.CharField(allow_null=True)
     locked_average_bid_rounding = serializers.CharField()
     locked_surcharge_percent = serializers.CharField()
     locked_surcharge_on_bids = serializers.BooleanField()
@@ -262,7 +262,7 @@ class RoundSerializer(serializers.ModelSerializer):
             "update_existing_contracts",
             "average_bid_locked_at",
             "locked_bid_range_position",
-            "locked_bidder_average_per_share_per_month",
+            "locked_bidder_average_factor",
             "locked_average_bid_rounding",
             "locked_surcharge_percent",
             "locked_surcharge_on_bids",
@@ -391,7 +391,6 @@ class BidProductVariantSerializer(serializers.Serializer):
     reference_value = serializers.CharField(allow_null=True)
     min_amount = serializers.CharField(allow_null=True)
     standard_price = serializers.CharField(allow_null=True)
-    size = serializers.CharField(allow_null=True)
     current_quantity = serializers.IntegerField(allow_null=True)
     image_url = serializers.CharField(allow_null=True)
 
@@ -520,7 +519,7 @@ class ProductOptionSerializer(serializers.ModelSerializer):
         serializers.DecimalField(max_digits=8, decimal_places=2, allow_null=True)
     )
     def get_reference_value(self, product: Product) -> Decimal | None:
-        return BiddingRoundReferenceValueService.get_reference_value_per_share(
+        return BiddingRoundReferenceValueService.get_catalog_reference_value(
             product,
             growing_period=self.context["growing_period"],
             cache=self.context["cache"],
@@ -642,7 +641,7 @@ class PublicEvaluationResponseSerializer(EvaluationAggregatesSerializer):
     capacity_shares = serializers.CharField()
     current_shares = serializers.CharField()
     utilization_percent = serializers.FloatField()
-    bidder_average_per_share_per_month = serializers.CharField()
+    bidder_average_factor = serializers.CharField()
 
 
 class AutoRenewedItemSerializer(serializers.Serializer):
@@ -697,8 +696,8 @@ class RoundStatsEntrySerializer(RoundStatsTotalsSerializer):
 class AverageBidSerializer(serializers.Serializer):
     target_per_year = serializers.CharField()
     capacity_shares = serializers.CharField()
-    amount_per_share_per_month = serializers.CharField(allow_null=True)
-    amount_per_share_per_year = serializers.CharField(allow_null=True)
+    factor = serializers.CharField()
+    amount_per_month = serializers.CharField()
 
 
 class FinancingProjectionLevelSerializer(serializers.Serializer):
@@ -818,7 +817,7 @@ class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
     auto_renewed_per_year = serializers.CharField()
     auto_renewed = AutoRenewedMemberSerializer(many=True)
     extra_positions = ExtraPositionsSerializer()
-    non_bidder_rate_per_share = serializers.CharField()
+    non_bidder_factor = serializers.CharField()
     reached_per_year = serializers.CharField()
     bidder_count = serializers.IntegerField()
     bidder_average_per_month = serializers.CharField()

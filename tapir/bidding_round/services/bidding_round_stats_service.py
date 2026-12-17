@@ -184,19 +184,23 @@ class BiddingRoundStatsService:
         return BiddingRoundFinancingService.has_bids(bidding_round, cache)
 
     @classmethod
-    def get_reference_average_per_share(
+    def get_reference_average_per_capacity_share(
         cls, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
-        return BiddingRoundFinancingService.get_reference_average_per_share(
+        return BiddingRoundFinancingService.get_reference_average_per_capacity_share(
             bidding_round, cache
         )
 
     @classmethod
-    def build_non_bidder_rate_per_share(
-        cls, bidding_round: BiddingRound, cache: dict
+    def get_non_bidder_factor(cls, bidding_round: BiddingRound, cache: dict) -> Decimal:
+        return BiddingRoundFinancingService.get_non_bidder_factor(bidding_round, cache)
+
+    @classmethod
+    def get_non_bidder_price_per_share(
+        cls, bidding_round: BiddingRound, product: Product, cache: dict
     ) -> Decimal:
-        return BiddingRoundFinancingService.build_non_bidder_rate_per_share(
-            bidding_round, cache
+        return BiddingRoundFinancingService.get_non_bidder_price_per_share(
+            bidding_round, product, cache
         )
 
     @classmethod
@@ -220,10 +224,10 @@ class BiddingRoundStatsService:
         )
 
     @classmethod
-    def get_bidder_average_per_share_per_month(
+    def get_bidder_average_factor(
         cls, bidding_round, position=None, *, cache: dict
     ) -> Decimal:
-        return BiddingRoundFinancingService.get_bidder_average_per_share_per_month(
+        return BiddingRoundFinancingService.get_bidder_average_factor(
             bidding_round, position, cache=cache
         )
 
@@ -244,13 +248,9 @@ class BiddingRoundStatsService:
         return BiddingRoundBidAmountService.get_midpoint_amount(bid)
 
     @classmethod
-    def get_public_bidder_average_per_share_per_month(
-        cls, bidding_round, cache: dict
-    ) -> Decimal:
-        return (
-            BiddingRoundFinancingService.get_public_bidder_average_per_share_per_month(
-                bidding_round, cache
-            )
+    def get_public_bidder_average_factor(cls, bidding_round, cache: dict) -> Decimal:
+        return BiddingRoundFinancingService.get_public_bidder_average_factor(
+            bidding_round, cache
         )
 
     @classmethod

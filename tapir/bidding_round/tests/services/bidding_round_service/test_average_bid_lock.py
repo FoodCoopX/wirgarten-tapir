@@ -98,7 +98,7 @@ class TestAverageBidLock(TapirIntegrationTest):
         ):
             BiddingRoundService.unlock_average_bid(bidding_round, cache={})
 
-    def test_lockAverageBid_default_freezesTheDerivedReferenceValue(self):
+    def test_lockAverageBid_default_freezesTheCatalogPrice(self):
         bidding_round, product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
@@ -120,9 +120,9 @@ class TestAverageBidLock(TapirIntegrationTest):
         )
 
         price.refresh_from_db()
-        self.assertEqual(Decimal("80.00"), price.reference_value)
+        self.assertEqual(Decimal("120.00"), price.reference_value)
 
-    def test_lockAverageBid_withRounding_roundsUpAndStoresStep(self):
+    def test_lockAverageBid_withRounding_storesTheStepAndTheRawFactor(self):
         bidding_round, product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
@@ -146,11 +146,11 @@ class TestAverageBidLock(TapirIntegrationTest):
 
         self.assertEqual(Decimal("1.00"), bidding_round.locked_average_bid_rounding)
         self.assertEqual(
-            Decimal("71.00"),
-            bidding_round.locked_bidder_average_per_share_per_month,
+            Decimal("0.7789"),
+            bidding_round.locked_bidder_average_factor,
         )
 
-    def test_lockAverageBid_withoutBids_usesReferenceValueWithoutRounding(self):
+    def test_lockAverageBid_withoutBids_locksTheNeutralFactorWithoutRounding(self):
         bidding_round, _product = self._create_active_round()
         bidding_round.status = BIDDING_ROUND_STATUS_CLOSED
         bidding_round.save()
@@ -167,10 +167,7 @@ class TestAverageBidLock(TapirIntegrationTest):
         bidding_round.refresh_from_db()
 
         self.assertEqual(Decimal("0.00"), bidding_round.locked_average_bid_rounding)
-        self.assertEqual(
-            Decimal("90.00"),
-            bidding_round.locked_bidder_average_per_share_per_month,
-        )
+        self.assertEqual(Decimal("1.0000"), bidding_round.locked_bidder_average_factor)
 
     def test_unlockAverageBid_default_resetsTheRounding(self):
         bidding_round, product = self._create_active_round()

@@ -224,11 +224,6 @@ class BiddingRoundViewService:
                 if price is not None and price.min_amount is not None
                 else None
             ),
-            "size": (
-                str(price.size)
-                if price is not None and price.size is not None
-                else None
-            ),
         }
 
     @classmethod
