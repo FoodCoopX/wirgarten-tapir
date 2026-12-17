@@ -1402,7 +1402,7 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
         # status column header carries the same explanation as a tooltip.
         context["status_filter_help"] = _(
             "Offen – noch nicht an die Bank gemeldet. An Bank gemeldet – die Zahlung ist Teil "
-            "eines bereits erstellten Exportes (Lastschrift oder Überweisung). Bezahlt – der "
+            "eines bereits erstellten Exports (Lastschrift oder Überweisung). Bezahlt – der "
             "Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert."
         )
         # While invoicing is off there are no invoices: the document columns are not shown then.
