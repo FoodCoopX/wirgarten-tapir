@@ -2262,13 +2262,13 @@ files = [
 
 [[package]]
 name = "jasmin-django-core"
-version = "0.1.0+2026.12.07.2.6134f8b1"
+version = "0.1.0+2026.12.16.a67c4c58"
 description = "Jasmin Django App"
 optional = false
 python-versions = ">=3.14,<4.0"
 groups = ["main"]
 files = [
-    {file = "jasmin_django_core-0.1.0+2026.12.07.2.6134f8b1-py3-none-any.whl", hash = "sha256:3ea2382e098808315cbdc997b2b32058fa0189138d016feac781bef261ddb693"},
+    {file = "jasmin_django_core-0.1.0+2026.12.16.a67c4c58-py3-none-any.whl", hash = "sha256:4111dad3a5683e69d49cfd3a23d8971191493106a9fc8bde6c9eef7c0524b25e"},
 ]
 
 [package.dependencies]
@@ -2311,7 +2311,7 @@ weasyprint = ">=70.0,<71.0"
 
 [package.source]
 type = "url"
-url = "https://github.com/FoodCoopX/jasmin/raw/v2026.12.07.2-fcx.1/jasmin_django_core-0.1.0+2026.12.07.2.6134f8b1-py3-none-any.whl"
+url = "https://github.com/FoodCoopX/jasmin/raw/v2026.12.16-fcx/jasmin_django_core-0.1.0+2026.12.16.a67c4c58-py3-none-any.whl"
 
 [[package]]
 name = "jedi"
@@ -4898,4 +4898,4 @@ bakery = ["ortools"]
 [metadata]
 lock-version = "2.1"
 python-versions = "3.14.10"
-content-hash = "b576f8a010085f754a706b7721154f03ed28878edf457e17689acccc5542222e"
+content-hash = "042f2cf18a3de7c1ad32eefa68d3753e58a472dae3099bed469bdc05b5d38d26"
