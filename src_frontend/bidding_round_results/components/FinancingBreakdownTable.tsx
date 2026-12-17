@@ -87,11 +87,11 @@ const FinancingBreakdownTable: React.FC<FinancingBreakdownTableProps> = ({
                 percent: surchargePercent,
               })}
               {surchargeOnBids && surchargeOnAverage
-                ? " auf Gebote und Durchschnittsgebot"
+                ? " auf Gebote und den Solidaritätsfaktor"
                 : surchargeOnBids
                   ? " auf Gebote"
                   : surchargeOnAverage
-                    ? " auf Durchschnittsgebot"
+                    ? " auf den Solidaritätsfaktor"
                     : " (inaktiv)"}
             </td>
             <td className="text-end">

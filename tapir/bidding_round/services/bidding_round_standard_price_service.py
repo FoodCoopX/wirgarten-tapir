@@ -31,7 +31,7 @@ class BiddingRoundStandardPriceService:
             bidding_round.average_bid_locked_at is None
             or bidding_round.locked_bidder_average_factor is None
         ):
-            raise ValidationError(_("Das Durchschnittsgebot muss gesperrt sein."))
+            raise ValidationError(_("Der Solidaritätsfaktor muss gesperrt sein."))
 
         factor = bidding_round.locked_bidder_average_factor
         if factor <= 0:

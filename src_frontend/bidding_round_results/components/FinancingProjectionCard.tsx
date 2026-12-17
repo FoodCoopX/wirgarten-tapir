@@ -485,11 +485,9 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
             )}
           {averageBidLocked && (
             <div className="p-2 bg-light rounded small">
-              <strong>{"Gesperrtes Durchschnittsgebot"}</strong>
+              <strong>{"Gesperrter Solidaritätsfaktor"}</strong>
               {": "}
-              {interpolate("Solidaritätsfaktor {factor}", {
-                factor: Number(data.averageBid.factor ?? 1).toFixed(2),
-              })}
+              {Number(data.averageBid.factor ?? 1).toFixed(2)}
               {" · "}
               {interpolate("Durchschnittsgebot je Bietenden {amount} / Monat", {
                 amount: formatEuro(Number(data.averageBid.amountPerMonth ?? 0)),
@@ -509,11 +507,11 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
               })}
               {" ("}
               {data.lockedSurchargeOnBids && data.lockedSurchargeOnAverage
-                ? "auf Gebote und Durchschnittsgebot"
+                ? "auf Gebote und den Solidaritätsfaktor"
                 : data.lockedSurchargeOnBids
                   ? "auf Gebote"
                   : data.lockedSurchargeOnAverage
-                    ? "auf Durchschnittsgebot"
+                    ? "auf den Solidaritätsfaktor"
                     : "inaktiv"}
               {")"}
             </div>

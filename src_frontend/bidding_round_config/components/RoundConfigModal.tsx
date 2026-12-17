@@ -190,7 +190,7 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
               </div>
               <div className={"mb-2"}>
                 {
-                  "Diese Freigabe ist Pflicht. Beim Erzeugen der Verträge werden bestehende und automatisch verlängerte Verträge auf das Durchschnittsgebot gesetzt. Prüfe vorher, ob die Vertragsbedingungen das erlauben."
+                  "Diese Freigabe ist Pflicht. Beim Erzeugen der Verträge werden bestehende und automatisch verlängerte Verträge auf den Preis aus Richtwert und Solidaritätsfaktor gesetzt. Prüfe vorher, ob die Vertragsbedingungen das erlauben."
                 }
               </div>
               <div className={"d-flex align-items-start gap-2"}>
@@ -198,7 +198,7 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
                   type={"switch"}
                   id={"update-existing-contracts-switch"}
                   label={
-                    "Existierende Verträge für die Vertragsperiode auf das Durchschnittsgebot aktualisieren (Pflicht)"
+                    "Existierende Verträge für die Vertragsperiode auf den Preis der Beitragsrunde aktualisieren (Pflicht)"
                   }
                   checked={form.updateExistingContracts}
                   onChange={(event) =>

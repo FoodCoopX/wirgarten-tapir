@@ -1161,7 +1161,7 @@ class TestContractCreator(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Die Preise der Anteilsgrößen müssen an das gesperrte Durchschnittsgebot angeglichen werden, bevor Verträge erstellt werden können.",
+            "Die Preise der Anteilsgrößen müssen an den gesperrten Solidaritätsfaktor angeglichen werden, bevor Verträge erstellt werden können.",
         ):
             ContractCreator.create_contracts_from_bids(
                 bidding_round,

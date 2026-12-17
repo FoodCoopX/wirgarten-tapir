@@ -76,7 +76,7 @@ class TestSaveBid(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr geändert werden.",
+            "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr geändert werden.",
         ):
             BiddingRoundService.save_bid(
                 member,

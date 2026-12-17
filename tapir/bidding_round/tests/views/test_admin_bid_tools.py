@@ -103,13 +103,13 @@ class TestAdminBidTools(TapirIntegrationTest):
             content_type="application/json",
         )
         self.assertStatusCode(edit_response, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("Durchschnittsgebot", edit_response.data["error"])
+        self.assertIn("Solidaritätsfaktor", edit_response.data["error"])
 
         delete_response = self.client.delete(
             reverse("bidding_rounds:bid_edit", args=[bidding_round.id, bid_id])
         )
         self.assertStatusCode(delete_response, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("Durchschnittsgebot", delete_response.data["error"])
+        self.assertIn("Solidaritätsfaktor", delete_response.data["error"])
 
     def test_create_withoutItems_returns400(self):
         bidding_round = create_open_round()

@@ -136,7 +136,7 @@ class BiddingRoundValidator:
         if not value:
             raise ValidationError(
                 _(
-                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf das Durchschnittsgebot aktualisiert werden."
+                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf den Preis der Beitragsrunde aktualisiert werden."
                 )
             )
 

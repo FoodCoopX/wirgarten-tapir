@@ -88,7 +88,7 @@ class ContractCreator:
         if not bidding_round.update_existing_contracts:
             raise ValidationError(
                 _(
-                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf das Durchschnittsgebot aktualisiert werden."
+                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf den Preis der Beitragsrunde aktualisiert werden."
                 )
             )
         if not bidding_round.include_auto_renewed:
@@ -121,7 +121,7 @@ class ContractCreator:
         ):
             raise ValidationError(
                 _(
-                    "Die Preise der Anteilsgrößen müssen an das gesperrte Durchschnittsgebot angeglichen werden, bevor Verträge erstellt werden können."
+                    "Die Preise der Anteilsgrößen müssen an den gesperrten Solidaritätsfaktor angeglichen werden, bevor Verträge erstellt werden können."
                 )
             )
 

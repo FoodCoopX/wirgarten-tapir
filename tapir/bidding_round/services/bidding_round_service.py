@@ -308,7 +308,7 @@ class BiddingRoundService:
             if locked_round.average_bid_locked_at is not None:
                 raise ValidationError(
                     _(
-                        "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr geändert werden."
+                        "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr geändert werden."
                     )
                 )
             if locked_round.contracts_created_at is not None and bid_input is not None:
@@ -442,7 +442,7 @@ class BiddingRoundService:
             if bidding_round.average_bid_locked_at is not None:
                 raise ValidationError(
                     _(
-                        "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr geändert werden."
+                        "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr geändert werden."
                     )
                 )
             if consents.enforce_consents:
@@ -585,7 +585,7 @@ class BiddingRoundService:
         if bid.round.average_bid_locked_at is not None:
             raise ValidationError(
                 _(
-                    "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr gelöscht werden."
+                    "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr gelöscht werden."
                 )
             )
         bid.delete()
