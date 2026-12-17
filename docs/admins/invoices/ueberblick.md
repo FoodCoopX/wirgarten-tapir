@@ -2,11 +2,9 @@
 
 Tapir erstellt aus den monatlichen Zahlungen automatisch Rechnungen und Gutschriften als PDF mit
 E-Rechnung (ZUGFeRD), schickt sie den Mitgliedern per Mail und zeigt sie im Mitgliederbereich. Diese
-Seite erklärt, wie die Teile zusammenhängen und was die Status der Belege und Zahlungen bedeuten –
-die „?“-Symbole in den Listen zeigen denselben Text. Die reine Bedienung der Listen (Register,
-Status-Badges, Filter, Auswahl, Aktionen) beschreibt
-[Finanzen: Register, Listen und Aktionen](../payments/finance_pages.md), die Steuer-Einstellungen
-[Steuern auf Rechnungen](steuern.md).
+Seite erklärt, wie die Teile zusammenhängen, was die Status der Belege und Zahlungen bedeuten und wie
+die Finanzen-Listen bedient werden. Die Steuer-Einstellungen beschreibt [Steuern auf
+Rechnungen](steuern.md).
 
 ## Grundgedanke: erst die Zahlung, dann die Rechnung
 
@@ -40,18 +38,28 @@ Vormonats noch ihren Beleg bekommt. Eine Mail wird bis zu sieben Tage lang nachg
 Belege verschickt der Mail-Lauf nie; die Storno-Gutschrift geht direkt beim Stornieren raus (siehe
 unten).
 
-## Wie die Finanzen-Seiten zusammenhängen
+## Finanzen: Register, Listen und Aktionen
+
+Alle Geld-Listen hängen unter einem einzigen Eintrag „Finanzen“ in der Seitenleiste. Die Seiten
+darunter sind in **Gruppen-Register** gegliedert: Die Tabs sitzen als Kopf der Listen-Karte, die
+Gruppen sind durch feine Trennstriche abgesetzt. Die Leiste lässt sich auf schmalen Bildschirmen
+seitlich scrollen. Der aktive Tab ist in der Akzentfarbe unterstrichen. Die Reihenfolge folgt dem
+Geldfluss: erst die Zahlungen, dann die daraus gebauten Rechnungen, dann die Kontrolle, zuletzt die
+Bank-Exporte.
+
+Die Aufteilung in getrennte Tabs ist neu: Zahlungen und Auszahlungen, Rechnungen und Gutschriften
+sowie der Export in Lastschriften und Überweisungen waren vorher jeweils eine gemeinsame Seite.
 
 Zwei Gruppen tragen das System: „Zahlungen & Auszahlungen“ ist die Geldseite, „Rechnungen &
 Gutschriften“ die Belegseite. Die „Zahlungskontrolle“ vergleicht beide, der „Zahlungsexport“ bringt
 das Geld zur Bank.
 
-| Gruppe unter „Finanzen“   | Rolle im Ablauf                                                                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Zahlungen & Auszahlungen  | Die Geldbewegungen pro Mitglied: Lastschriften (Zahlungen) und Auszahlungen von Gutschriften. Hier werden Gutschriften angelegt und als bezahlt markiert. |
-| Rechnungen & Gutschriften | Die Belege, die aus diesen Geldbewegungen entstehen. Hier werden Belege versendet, neu erstellt, storniert und als ZIP oder CSV heruntergeladen.          |
-| Zahlungskontrolle         | Pro Mitglied der Rechnungsbetrag neben dem eingezogenen und ausgezahlten Geld, mit Differenz und Hinweis „Abweichung“. Prüfhilfe, kein offizieller Bericht. |
-| Zahlungsexport            | Die SEPA-Dateien für die Bank: Lastschriften für Einzüge, Überweisungen für Auszahlungen.                                                               |
+| Gruppe                   | Tabs                                         | Anzeige                                         | Rolle im Ablauf                                                                                                                                            |
+| ------------------------- | -------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zahlungen & Auszahlungen  | Zahlungen, Auszahlungen                      | immer                                           | Die Geldbewegungen pro Mitglied: Lastschriften (Zahlungen) und Auszahlungen von Gutschriften. Hier werden Gutschriften angelegt und als bezahlt markiert.   |
+| Rechnungen & Gutschriften | Rechnungen, Gutschriften                     | nur wenn die Rechnungsstellung aktiviert ist    | Die Belege, die aus diesen Geldbewegungen entstehen. Hier werden Belege versendet, neu erstellt, storniert und als ZIP oder CSV heruntergeladen.            |
+| Zahlungskontrolle         | Zahlungskontrolle                            | nur wenn die Zahlungskontrolle aktiviert ist    | Pro Mitglied der Rechnungsbetrag neben dem eingezogenen und ausgezahlten Geld, mit Differenz und Hinweis „Abweichung“. Prüfhilfe, kein offizieller Bericht. |
+| Zahlungsexport            | Lastschriften, Überweisungen                 | nur für Admins mit voller Freigabe (Coop.MANAGE) | Die SEPA-Dateien für die Bank: Lastschriften für Einzüge, Überweisungen für Auszahlungen.                                                                 |
 
 **Zurückverfolgen:** Jede Position einer Rechnung verlinkt auf die Zahlungsliste, gefiltert auf
 dieses Mitglied, diese Vertragsperiode, diesen Monat und diese Zahlungsart. So sieht man, aus
@@ -60,10 +68,37 @@ welchen Zahlungen ein Beleg entstanden ist.
 **Neu erstellen** rendert nur das PDF neu; Inhalt und Beträge bleiben gleich. Falsche Beträge oder
 Steuersätze behebt nur „Stornieren und neu erzeugen“.
 
+### Zahlungen und Auszahlungen
+
+- **Zahlungen** zeigt die eingezogenen Beträge. Ist die Rechnungsstellung aktiviert, stehen dort
+  die Spalten Rechnungsnr., Gutschriftsnr. und Zahlungsbetrag.
+- **Auszahlungen** zeigt die Gutschriften-Auszahlungen: die Gutschriftsnr.- und
+  Auszahlungsbetrag-Spalten sowie die Gutschrift-Aktionen (als bezahlt markieren, bearbeiten,
+  löschen, neue Gutschrift erstellen).
+
+Der Typ-Filter folgt dem Tab: „Zahlungen“ bietet alle Zahlungsarten außer „Auszahlung“,
+„Auszahlungen“ nur „Auszahlung“ – der Filter darf keine Art anbieten, deren Zeilen auf dem
+aktuellen Tab nie vorkommen.
+
+### Rechnungen und Gutschriften
+
+- **Rechnungen** führt die Rechnungen (RE) und der **Gutschriften**-Tab die Gutschriften (GU) auf –
+  auf jeder Seite nur die jeweilige Belegart. Entsprechend zeigt nur die Rechnungen-Seite die
+  Spalte „Rechnungsbetrag“ und nur die Gutschriften-Seite die Spalte „Gutschriftsbetrag“.
+
+### Zahlungsexport
+
+- **Lastschriften** sammelt die Einzüge, **Überweisungen** die Auszahlungen für den Export.
+  Beide Seiten sind dieselbe Export-Ansicht, nur mit vorbelegter Sicht; die Überschrift zeigt
+  auf beiden Seiten „N Transaktionen“.
+- Beide Seiten haben den Button **„Alle Bankdaten vollständig“** und **„Zahlungen neu
+  erzeugen“**. Beide wirken auf Lastschriften und Überweisungen **gemeinsam** – eine getrennte
+  Neuerzeugung nur einer Exportart ist nicht möglich; das erklärt auch der Hinweistext im
+  Neuerzeugen-Fenster.
+
 ## Status der Belege und Zahlungen
 
-Jede Liste zeigt in der Spalte „Status“ einen farbigen Badge. Ein „?“-Symbol neben der
-Spaltenüberschrift und neben dem Status-Filter erklärt die Status mit demselben Text.
+Jede Liste zeigt in der Spalte „Status“ einen farbigen Badge.
 
 Belege (Rechnungen und Gutschriften):
 
@@ -78,6 +113,30 @@ Zahlungen und Auszahlungen:
 - **An Bank gemeldet** – die Zahlung ist Teil eines bereits erstellten Exports (Lastschrift oder
   Überweisung).
 - **Bezahlt** – der Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert.
+
+## Filter und Sortierung
+
+Die Filter werden **automatisch angewendet**, sobald sie geändert werden: Dropdowns (Monat, Jahr,
+Status, Typ, Periode, Mitglied) filtern sofort, Textfelder mit kurzer Verzögerung. Es gibt keinen
+separaten „Filtern“-Knopf mehr.
+
+Der **Jahr-Filter ist ein Dropdown**, das nur die Jahre anbietet, die in den Daten tatsächlich
+vorkommen, die neuesten zuerst. Beim ersten Öffnen der Seite sind alle Jahre ausgewählt; über das
+Dropdown grenzt du auf ein Jahr ein.
+
+Die Spalte „Verträge“ öffnet die Verträge des Mitglieds in einem neuen Tab (Linkziel `_blank`),
+damit die offene Liste erhalten bleibt.
+
+## Zeilen auswählen und Aktionen
+
+Eine Zeile wird durch **Klick auf die Zeile** ausgewählt (nicht über ein Kästchen). Ein Klick auf
+einen Link oder Button in der Zeile wählt sie nicht aus. Mehrere Zeilen:
+
+- **Strg/Cmd-Klick** – einzelne Zeilen hinzufügen oder entfernen.
+- **Shift-Klick** – alle Zeilen vom zuletzt gewählten bis zur geklickten Zeile auswählen.
+
+Oben in der Tabelle wählt das alles-auswählen-Kästchen die ganze gefilterte Seite aus. Die
+Aktions-Buttons (z. B. „Stornieren…“, „Als bezahlt markieren“) wirken auf die ausgewählten Zeilen.
 
 ## Was Mitglieder sehen
 
@@ -114,8 +173,7 @@ Rechnungen](steuern.md).
 | Angaben der Organisation  | USt-IdNr. · Steuernummer · Rechnungsformat (ZUGFeRD oder einfaches PDF) · Käuferreferenz                                                                          |
 | Steuern                   | Umsatzsteuer-Regime (normal, § 24 Landwirtschaft, § 19 Kleinunternehmer) · Steuerkategorie und -satz von Lieferzuschlag und Solidarbeitrag ohne Produktvertrag · Freistellungsgründe |
 
-Eine geänderte Einstellung gilt nur für neue Belege. Was das für die Steuer- und
-Rechnungsparameter heißt, sagt auch der „?“-Hinweis in der Konfiguration:
+Eine geänderte Einstellung gilt nur für neue Belege:
 
 > Steuer- und Rechnungsparameter gelten nur für Rechnungen, die nach der Änderung erzeugt werden.
 > Bereits erzeugte Belege behalten ihre gespeicherten Positionen. Über „Stornieren“ → „Stornieren
