@@ -13,7 +13,10 @@ from tapir.bidding_round.config import (
     BIDDING_ROUND_PROCEDURE_BID_RANGE,
     BIDDING_ROUND_STATUS_CLOSED,
 )
-from tapir.bidding_round.models import BiddingRoundCreatedSubscription
+from tapir.bidding_round.models import (
+    BiddingRoundCreatedSubscription,
+    BiddingRoundMemberResetLogEntry,
+)
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.bidding_round_standard_price_service import (
     BiddingRoundStandardPriceService,
@@ -480,7 +483,7 @@ class TestContractSelectionViews(EvaluationApiTestBase):
         self.assertEqual(product.type.name, response.data["errors"][0]["product_name"])
         self.assertEqual([], response.data["subscriptions"])
 
-    def test_rollbackMembers_withCreatedContracts_revertsIdempotently(self):
+    def test_resetMembers_withCreatedContracts_resetsIdempotently(self):
         bidding_round, bid, product, _period, _round_product_type = (
             self._create_closed_round_with_bid()
         )
@@ -492,116 +495,89 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             actor=self.admin,
         )
         subscription = Subscription.objects.get(member=bid.member, product=product)
-        url = reverse("bidding_rounds:rollback_members", args=[bidding_round.id])
+        url = reverse("bidding_rounds:reset_members", args=[bidding_round.id])
 
-        response = self.client.post(url, {"all": True}, content_type="application/json")
+        response = self.client.post(
+            url,
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertIsNone(response.data["contracts_created_at"])
         self.assertFalse(Subscription.objects.filter(id=subscription.id).exists())
-        self.assertEqual("reverted", response.data["results"][0]["state"])
-        self.assertFalse(response.data["rollback_available"])
+        self.assertEqual("resetted", response.data["results"][0]["state"])
+        self.assertTrue(
+            BiddingRoundMemberResetLogEntry.objects.filter(
+                user=bid.member, round_name=bidding_round.name
+            ).exists()
+        )
 
         second_response = self.client.post(
-            url, {"all": True}, content_type="application/json"
+            url,
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
         )
         self.assertStatusCode(second_response, status.HTTP_200_OK)
-        self.assertEqual("skipped", second_response.data["results"][0]["state"])
+        self.assertEqual([], second_response.data["results"])
 
-    def test_rollbackMembers_withoutSelection_returnsBadRequest(self):
+    def test_resetMembers_withoutSelection_returnsBadRequest(self):
         bidding_round, _bid, _product, _period, _round_product_type = (
             self._create_closed_round_with_bid()
         )
 
         response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {},
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"reason": "Neue Verteilung"},
             content_type="application/json",
         )
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
 
-    def test_rollbackMembers_withAllAndSelection_returnsBadRequest(self):
+    def test_resetMembers_withoutReason_returnsBadRequest(self):
+        bidding_round, _bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_resetMembers_withAllAndSelection_returnsBadRequest(self):
         bidding_round, bid, _product, _period, _round_product_type = (
             self._create_closed_round_with_bid()
         )
 
         response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {"all": True, "member_ids": [bid.member_id]},
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {
+                "all": True,
+                "member_ids": [bid.member_id],
+                "reason": "Neue Verteilung",
+            },
             content_type="application/json",
         )
 
         self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
 
-    def test_rollbackMembers_withForceWithoutReason_returnsBadRequest(self):
-        bidding_round, _bid, _product, _period, _round_product_type = (
-            self._create_closed_round_with_bid()
-        )
-
-        response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {"all": True, "force": True},
-            content_type="application/json",
-        )
-
-        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
-
-    def test_rollbackMembers_withoutPermission_returnsForbidden(self):
+    def test_resetMembers_withoutPermission_returnsForbidden(self):
         bidding_round, _bid, _product, _period, _round_product_type = (
             self._create_closed_round_with_bid()
         )
         self.client.force_login(MemberFactory.create())
 
         response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {"all": True},
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True, "reason": "Neue Verteilung"},
             content_type="application/json",
         )
 
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
 
-    def test_rollbackMembers_withUntrackedRound_returnsConflict(self):
-        bidding_round = BiddingRoundFactory.create(
-            growing_period=GrowingPeriodFactory.create(),
-            status=BIDDING_ROUND_STATUS_CLOSED,
-            contracts_created_at=get_now(cache={}),
-        )
-
-        response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {"all": True},
-            content_type="application/json",
-        )
-
-        self.assertStatusCode(response, status.HTTP_409_CONFLICT)
-        self.assertEqual("untracked", response.data["code"])
-
-    def test_rollbackMembers_withDivergence_returnsConflict(self):
-        bidding_round, bid, product, _period, _round_product_type = (
-            self._create_closed_round_with_bid()
-        )
-        ContractCreator.create_contracts_from_bids(
-            bidding_round,
-            cache={},
-            bid_ids=None,
-            create_auto_renewed_contracts=False,
-            actor=self.admin,
-        )
-        subscription = Subscription.objects.get(member=bid.member, product=product)
-        subscription.quantity = 5
-        subscription.save(update_fields=["quantity", "updated_at"])
-
-        response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {"all": True},
-            content_type="application/json",
-        )
-
-        self.assertStatusCode(response, status.HTTP_409_CONFLICT)
-        self.assertEqual("diverged", response.data["code"])
-        self.assertEqual("diverged", response.data["conflicts"][0]["kind"])
-
-    def test_rollbackMembers_withMemberIds_revertsOnlyTheSelection(self):
+    def test_resetMembers_withMemberIds_resetsOnlyTheSelection(self):
         bidding_round, bid, product, _period, _round_product_type = (
             self._create_closed_round_with_bid()
         )
@@ -620,8 +596,8 @@ class TestContractSelectionViews(EvaluationApiTestBase):
         )
 
         response = self.client.post(
-            reverse("bidding_rounds:rollback_members", args=[bidding_round.id]),
-            {"member_ids": [bid.member_id]},
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"member_ids": [bid.member_id], "reason": "Neue Verteilung"},
             content_type="application/json",
         )
 
@@ -634,9 +610,9 @@ class TestContractSelectionViews(EvaluationApiTestBase):
                 member=other_bid.member, product=product
             ).exists()
         )
-        self.assertTrue(response.data["rollback_available"])
+        self.assertIsNotNone(response.data["contracts_created_at"])
 
-    def test_roundResults_includeRollbackState(self):
+    def test_resetMembers_afterReset_canRecreateContracts(self):
         bidding_round, bid, product, _period, _round_product_type = (
             self._create_closed_round_with_bid()
         )
@@ -647,17 +623,45 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             create_auto_renewed_contracts=False,
             actor=self.admin,
         )
+        self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:create_contracts", args=[bidding_round.id]),
+            {"bid_ids": [bid.id]},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([], response.data["errors"])
+        self.assertTrue(
+            Subscription.objects.filter(member=bid.member, product=product).exists()
+        )
+
+    def test_roundResults_afterReset_hasNoContractsAndClearTimestamp(self):
+        bidding_round, bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+        ContractCreator.create_contracts_from_bids(
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            create_auto_renewed_contracts=False,
+            actor=self.admin,
+        )
+        self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
 
         response = self.client.get(
             reverse("bidding_rounds:round_results", args=[bidding_round.id])
         )
 
         self.assertStatusCode(response, status.HTTP_200_OK)
-        self.assertTrue(response.data["rollback_available"])
-        self.assertFalse(response.data["rollback_untracked"])
-        row = next(
-            row
-            for row in response.data["contracts"]
-            if row["member_id"] == bid.member_id
-        )
-        self.assertEqual("applied", row["rollback_state"])
+        self.assertIsNone(response.data["contracts_created_at"])
+        self.assertEqual([], response.data["contracts"])

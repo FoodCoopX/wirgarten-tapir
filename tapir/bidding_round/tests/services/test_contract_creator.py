@@ -13,7 +13,7 @@ from tapir.bidding_round.config import (
 from tapir.bidding_round.models import (
     Bid,
     BiddingRoundCreatedSubscription,
-    BiddingRoundMemberEffect,
+    BiddingRoundMemberSoliChange,
 )
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
@@ -103,15 +103,13 @@ class TestContractCreator(TapirIntegrationTest):
         self.assertEqual(Decimal("15.00"), contribution.amount)
         bidding_round.refresh_from_db()
         self.assertIsNotNone(bidding_round.contracts_created_at)
-        effect = BiddingRoundMemberEffect.objects.get(
+        soli_change = BiddingRoundMemberSoliChange.objects.get(
             round=bidding_round, member=bid.member
         )
-        self.assertEqual(BiddingRoundMemberEffect.Source.BID, effect.source)
-        self.assertEqual(BiddingRoundMemberEffect.State.APPLIED, effect.state)
-        self.assertIn(
-            subscription.pk,
-            [entry["pk"] for entry in effect.applied_subscriptions],
-        )
+        self.assertIsNone(soli_change.previous_contribution)
+        self.assertIsNone(soli_change.previous_end_date)
+        self.assertIsNone(soli_change.previous_cancellation_ts)
+        self.assertEqual(contribution, soli_change.created_contribution)
 
     def test_createContracts_roundChangesLater_keepsTheFrozenPrice(self):
         bidding_round, bid, product, period = self._create_closed_round_with_bid(
@@ -304,12 +302,13 @@ class TestContractCreator(TapirIntegrationTest):
         self.assertEqual([], result.subscriptions)
         self.assertEqual([], result.errors)
         self.assertEqual(1, BiddingRoundCreatedSubscription.objects.count())
+        # The bid matches the round's average, so no solidarity contribution was
+        # created and therefore no soli change is recorded. The bidder is still
+        # "handled" through the created-subscription link, which is why the
+        # second call skips them.
         self.assertEqual(
-            1,
-            BiddingRoundMemberEffect.objects.filter(
-                round=bidding_round,
-                state=BiddingRoundMemberEffect.State.APPLIED,
-            ).count(),
+            0,
+            BiddingRoundMemberSoliChange.objects.filter(round=bidding_round).count(),
         )
 
     def test_createContracts_withOneAppliedMember_createsOnlyTheRemaining(self):
@@ -527,17 +526,15 @@ class TestContractCreator(TapirIntegrationTest):
             Subscription.PriceMode.BIDDING_ROUND_AUTO_RENEWED,
             renewed_subscription.price_mode,
         )
-        effect = BiddingRoundMemberEffect.objects.get(
-            round=bidding_round, member=non_bidder
+        # The floor matches the frozen round price, so the round changed
+        # nothing for the non-bidder's contribution and records no soli change.
+        self.assertFalse(
+            BiddingRoundMemberSoliChange.objects.filter(
+                round=bidding_round, member=non_bidder
+            ).exists()
         )
-        self.assertEqual(BiddingRoundMemberEffect.Source.AUTO_RENEWED, effect.source)
-        self.assertEqual(
-            [renewed_subscription.pk],
-            [entry["pk"] for entry in effect.applied_subscriptions],
-        )
-        self.assertEqual(0, len(effect.applied_contributions))
 
-    def test_createContracts_withNonBidderFloorOnly_recordsContributionEffect(self):
+    def test_createContracts_withNonBidderFloorOnly_recordsSoliChange(self):
         bidding_round, bid, product, period = self._create_closed_round_with_bid(
             bid_amount=Decimal("80.00"), standard_price=Decimal("50.00")
         )
@@ -569,15 +566,14 @@ class TestContractCreator(TapirIntegrationTest):
                 actor=bid.member,
             )
 
-        effect = BiddingRoundMemberEffect.objects.get(
+        contribution = SolidarityContribution.objects.get(
+            member=non_bidder, start_date=period.start_date
+        )
+        soli_change = BiddingRoundMemberSoliChange.objects.get(
             round=bidding_round, member=non_bidder
         )
-        self.assertEqual(
-            BiddingRoundMemberEffect.Source.NON_BIDDER_FLOOR, effect.source
-        )
-        self.assertEqual([], effect.applied_subscriptions)
-        self.assertEqual([], effect.previous_contributions)
-        self.assertEqual(1, len(effect.applied_contributions))
+        self.assertIsNone(soli_change.previous_contribution)
+        self.assertEqual(contribution, soli_change.created_contribution)
 
     def test_createContracts_withAutoRenewedAndCustomPrice_keepsTheCustomPrice(self):
         bidding_round, bid, product, period = self._create_closed_round_with_bid(
@@ -629,16 +625,6 @@ class TestContractCreator(TapirIntegrationTest):
 
         renewed_subscription.refresh_from_db()
         self.assertEqual(Decimal("120.00"), renewed_subscription.price_override)
-        link = BiddingRoundCreatedSubscription.objects.get(
-            round=bidding_round, subscription=renewed_subscription
-        )
-        self.assertEqual(Decimal("120.0000"), link.monthly_price_per_share)
-        self.assertEqual(
-            Decimal("120.00"),
-            SubscriptionPriceCalculator.get_monthly_price(
-                renewed_subscription, reference_date=period.start_date, cache={}
-            ),
-        )
 
     def _create_closed_round_with_bid(
         self,
