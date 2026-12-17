@@ -11,14 +11,14 @@ import ContractsCard, {
 } from "./components/ContractsCard.tsx";
 import FinancingProjectionCard from "./components/FinancingProjectionCard.tsx";
 import PickupFillCard from "./components/PickupFillCard.tsx";
-import RollbackModal from "./components/RollbackModal.tsx";
+import ResetMembersModal from "./components/ResetMembersModal.tsx";
 import { useBiddingRoundResults } from "./hooks/useBiddingRoundResults.ts";
-import { useRollback } from "./hooks/useRollback.ts";
+import { useResetMembers } from "./hooks/useResetMembers.ts";
 import type { BiddingRoundSections } from "./types.ts";
 
 const BiddingRoundResults: React.FC = () => {
   const results = useBiddingRoundResults();
-  const rollback = useRollback({
+  const reset = useResetMembers({
     api: results.api,
     roundId: results.roundId,
     reload: results.reload,
@@ -149,8 +149,8 @@ const BiddingRoundResults: React.FC = () => {
           onCreateBid={results.openCreateBidModal}
           onEditBid={results.openEditBidModal}
           onDeleteBid={results.deleteBid}
-          rollbackAvailable={results.data?.rollbackAvailable ?? false}
-          onRollbackAll={() => rollback.openRollbackModal(null, [])}
+          contractsCreatedAt={results.contractsCreatedAt}
+          onResetAll={() => reset.openResetModal(null, [])}
         />
 
         {results.contracts.length > 0 && (
@@ -164,9 +164,8 @@ const BiddingRoundResults: React.FC = () => {
             }
             contracts={results.contracts}
             growingPeriodId={results.data?.growingPeriodId ?? null}
-            rollbackUntracked={results.data?.rollbackUntracked ?? false}
-            onRollback={(memberIds, memberNames) =>
-              rollback.openRollbackModal(memberIds, memberNames)
+            onReset={(memberIds, memberNames) =>
+              reset.openResetModal(memberIds, memberNames)
             }
           />
         )}
@@ -193,18 +192,15 @@ const BiddingRoundResults: React.FC = () => {
         onAlignStandardPrices={results.alignStandardPrices}
       />
 
-      <RollbackModal
-        show={rollback.target !== null}
-        onHide={rollback.closeRollbackModal}
-        target={rollback.target}
-        reason={rollback.reason}
-        onReasonChange={rollback.setReason}
-        force={rollback.force}
-        onForceChange={rollback.setForce}
-        conflicts={rollback.conflicts}
-        error={rollback.error}
-        loading={rollback.loading}
-        onRun={rollback.runRollback}
+      <ResetMembersModal
+        show={reset.target !== null}
+        onHide={reset.closeResetModal}
+        target={reset.target}
+        reason={reset.reason}
+        onReasonChange={reset.setReason}
+        error={reset.error}
+        loading={reset.loading}
+        onRun={reset.runReset}
       />
 
       <BidEditModal

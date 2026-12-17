@@ -18,8 +18,8 @@ interface BidsTableCardProps {
   onToggle: () => void;
   roundId: string;
   members: BiddingRoundMemberRow[];
-  rollbackAvailable: boolean;
-  onRollbackAll: () => void;
+  contractsCreatedAt: string | null;
+  onResetAll: () => void;
   autoRenewedEnabled: boolean;
   unconfirmedBidCount: number;
   isBidRange: boolean;
@@ -55,8 +55,8 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
   onToggle,
   roundId,
   members,
-  rollbackAvailable,
-  onRollbackAll,
+  contractsCreatedAt,
+  onResetAll,
   autoRenewedEnabled,
   unconfirmedBidCount,
   isBidRange,
@@ -407,12 +407,12 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         text="CSV"
         href={`/bidding_rounds/api/${roundId}/export.csv`}
       />
-      {rollbackAvailable && (
+      {contractsCreatedAt != null && (
         <TapirButton
           variant="outline-danger"
-          icon="undo"
-          text="Alle zurücknehmen"
-          onClick={onRollbackAll}
+          icon="restart_alt"
+          text="Alle zurücksetzen"
+          onClick={onResetAll}
         />
       )}
     </CollapsibleCard>

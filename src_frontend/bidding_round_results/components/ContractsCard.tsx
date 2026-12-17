@@ -16,8 +16,7 @@ interface ContractsCardProps {
   onToggle: () => void;
   contracts: BiddingRoundContractRow[];
   growingPeriodId: string | null;
-  rollbackUntracked: boolean;
-  onRollback: (memberIds: string[], memberNames: string[]) => void;
+  onReset: (memberIds: string[], memberNames: string[]) => void;
 }
 
 const isSolidarityRound = true;
@@ -27,8 +26,7 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
   onToggle,
   contracts,
   growingPeriodId,
-  rollbackUntracked,
-  onRollback,
+  onReset,
 }) => {
   return (
     <CollapsibleCard
@@ -135,14 +133,14 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
                 </a>
               </td>
               <td>
-                {contract.rollbackState === "applied" && (
+                {contract.isHandled && (
                   <TapirButton
                     variant="outline-danger"
                     size="sm"
-                    icon="undo"
-                    text="Zurücknehmen"
+                    icon="restart_alt"
+                    text="Zurücksetzen"
                     onClick={() =>
-                      onRollback([contract.memberId], [contract.memberName])
+                      onReset([contract.memberId], [contract.memberName])
                     }
                   />
                 )}
@@ -151,13 +149,6 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
           ))}
         </tbody>
       </Table>
-      {rollbackUntracked && (
-        <p className="text-muted small mt-2 mb-0">
-          {
-            "Diese Runde wurde vor der Effekt-Aufzeichnung erzeugt. Eine automatische Rücknahme ist nicht möglich; bitte manuell prüfen."
-          }
-        </p>
-      )}
     </CollapsibleCard>
   );
 };

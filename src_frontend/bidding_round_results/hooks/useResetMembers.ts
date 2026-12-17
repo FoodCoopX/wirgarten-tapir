@@ -3,52 +3,46 @@ import { useState } from "react";
 
 import { ResponseError } from "../../api-client";
 import type { BiddingRoundsApi } from "../../api-client/apis/BiddingRoundsApi.ts";
-import type { RollbackResult } from "../../api-client/models/RollbackResult.ts";
+import type { ResetResult } from "../../api-client/models/ResetResult.ts";
 import type { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 import { interpolate } from "../../utils/interpolate.ts";
-import type { RollbackConflict, RollbackTarget } from "../types.ts";
+import type { ResetTarget } from "../types.ts";
 
-interface RollbackErrorBody {
-  code?: string;
+interface ResetErrorBody {
   error?: string;
-  conflicts?: RollbackConflict[];
 }
 
-interface UseRollbackArgs {
+interface UseResetMembersArgs {
   api: BiddingRoundsApi;
   roundId: string;
   reload: () => void;
-  setResultMessage: (message: string) => void;
+  setResultMessage: (message: string | null) => void;
   setToastDatas: Dispatch<SetStateAction<ToastData[]>>;
 }
 
-export function useRollback({
+export function useResetMembers({
   api,
   roundId,
   reload,
   setResultMessage,
   setToastDatas,
-}: UseRollbackArgs) {
-  const [target, setTarget] = useState<RollbackTarget | null>(null);
+}: UseResetMembersArgs) {
+  const [target, setTarget] = useState<ResetTarget | null>(null);
   const [reason, setReason] = useState("");
-  const [force, setForce] = useState(false);
-  const [conflicts, setConflicts] = useState<RollbackConflict[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const openRollbackModal = (
+  const openResetModal = (
     memberIds: string[] | null,
     memberNames: string[],
   ) => {
     setTarget({ memberIds, memberNames });
     setReason("");
-    setForce(false);
-    setConflicts([]);
     setError(null);
   };
 
-  const closeRollbackModal = () => {
+  const closeResetModal = () => {
     if (!loading) {
       setTarget(null);
     }
@@ -56,48 +50,48 @@ export function useRollback({
 
   const readErrorBody = async (
     requestError: unknown,
-  ): Promise<RollbackErrorBody | null> => {
+  ): Promise<ResetErrorBody | null> => {
     if (requestError instanceof ResponseError) {
       return (await requestError.response
         .clone()
         .json()
-        .catch(() => null)) as RollbackErrorBody | null;
+        .catch(() => null)) as ResetErrorBody | null;
     }
     return null;
   };
 
-  const runRollback = async () => {
+  const runReset = async () => {
     if (!target) {
       return;
     }
-    if (force && !reason.trim()) {
-      setError("Bitte für die erzwungene Rücknahme eine Begründung angeben.");
+    if (!reason.trim()) {
+      setError("Bitte eine Begründung für die Zurücksetzung angeben.");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const response = await api.biddingRoundsApiRollbackMembersCreate({
+      const response = await api.biddingRoundsApiResetMembersCreate({
         roundId,
-        rollbackMembersRequest: {
+        resetMemberRequest: {
           all: target.memberIds === null,
           memberIds: target.memberIds ?? undefined,
-          force,
           reason,
         },
       });
-      const results: RollbackResult[] = response.results ?? [];
-      const reverted = results.filter((result) => result.state === "reverted");
+      const results: ResetResult[] = response.results ?? [];
+      const resetted = results.filter((result) => result.state === "resetted");
       setResultMessage(
         interpolate(
-          "Verträge zurückgenommen: {subscriptions} gelöscht, {contributions} Beiträge wiederhergestellt.",
+          "Zurückgesetzt: {members} Mitglied(er), {subscriptions} Verträge gelöscht, {contributions} Solidaritätsbeiträge zurückgesetzt.",
           {
-            subscriptions: reverted.reduce(
+            members: resetted.length,
+            subscriptions: resetted.reduce(
               (sum, result) => sum + result.subscriptionsDeleted,
               0,
             ),
-            contributions: reverted.reduce(
-              (sum, result) => sum + result.contributionsRestored,
+            contributions: resetted.reduce(
+              (sum, result) => sum + (result.contributionReverted ? 1 : 0),
               0,
             ),
           },
@@ -107,19 +101,12 @@ export function useRollback({
       reload();
     } catch (requestError) {
       const body = await readErrorBody(requestError);
-      if (body?.code === "diverged") {
-        setConflicts(body.conflicts ?? []);
-        setForce(false);
-        setError(body.error ?? "Der Rollback steht im Konflikt.");
-      } else if (body?.code === "cross_round") {
-        setConflicts(body.conflicts ?? []);
-        setError(body.error ?? "Eine andere Runde hängt an diesen Verträgen.");
-      } else if (body?.error) {
+      if (body?.error) {
         setError(body.error);
       } else {
         handleRequestError(
           requestError,
-          "Die Verträge konnten nicht zurückgenommen werden.",
+          "Die Mitglieder konnten nicht zurückgesetzt werden.",
           setToastDatas,
         );
       }
@@ -132,13 +119,10 @@ export function useRollback({
     target,
     reason,
     setReason,
-    force,
-    setForce,
-    conflicts,
     error,
     loading,
-    openRollbackModal,
-    closeRollbackModal,
-    runRollback,
+    openResetModal,
+    closeResetModal,
+    runReset,
   };
 }
