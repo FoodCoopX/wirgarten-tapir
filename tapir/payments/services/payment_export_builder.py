@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Iterable
 
 from django.db import transaction
+from django.utils import timezone
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.payments.config import (
@@ -290,7 +291,9 @@ class PaymentExportBuilder:
                     cls.KEY_INTENDED_USE: intended_use,
                     cls.KEY_MANDATE_REF: payment.mandate_ref.ref,
                     cls.KEY_MANDATE_DATE: format_date(
-                        payment.mandate_ref.member.sepa_consent.date()
+                        timezone.localtime(
+                            payment.mandate_ref.member.sepa_consent
+                        ).date()
                     ),
                 }
             )

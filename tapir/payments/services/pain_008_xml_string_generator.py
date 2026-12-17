@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 from localflavor.generic.validators import IBANValidator
 from lxml import etree
 from lxml.etree import Element
@@ -244,7 +245,9 @@ class Pain008XmlStringGenerator:
         date_of_signature = cls._append_element(
             mandate_related_information, "DtOfSgntr"
         )
-        date_of_signature.text = cls._format_date(payment.mandate_ref.start_ts.date())
+        date_of_signature.text = cls._format_date(
+            timezone.localtime(payment.mandate_ref.member.sepa_consent).date()
+        )
 
         debitor_agent = cls._append_element(direct_debit_transaction_info, "DbtrAgt")
         debitor_institution_id = cls._append_element(debitor_agent, "FinInstnId")

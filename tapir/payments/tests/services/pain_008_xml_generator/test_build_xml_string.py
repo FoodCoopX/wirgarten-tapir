@@ -311,6 +311,33 @@ class TestBuildXmlString(TapirUnitTest):
             ).text,
         )
 
+    def test_buildXmlString_sepaConsentBeforeMidnightUtc_dateOfSignatureIsLocalSepaConsentDate(
+        self,
+    ):
+        payment_1 = PaymentFactory.build(
+            amount=Decimal("75.20"),
+            mandate_ref__start_ts=datetime.datetime(
+                year=2026, month=9, day=29, tzinfo=datetime.UTC
+            ),
+            mandate_ref__member__sepa_consent=datetime.datetime(
+                year=2026, month=2, day=28, hour=23, tzinfo=datetime.UTC
+            ),
+        )
+
+        result_string = Pain008XmlStringGenerator.build_xml_string(
+            payments=[payment_1],
+            collection_date=datetime.date(year=2019, month=9, day=17),
+            cache=self.cache,
+        )
+
+        self.assertEqual(
+            "2026-03-01",
+            self._get_child(
+                "CstmrDrctDbtInitn/PmtInf/DrctDbtTxInf/DrctDbtTx/MndtRltdInf/DtOfSgntr",
+                etree.XML(result_string),
+            ).text,
+        )
+
     def test_buildXmlString_namesLongerThan70Characters_namesTruncatedTo70(self):
         mock_timezone(
             test=self,
