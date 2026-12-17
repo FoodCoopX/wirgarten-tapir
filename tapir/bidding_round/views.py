@@ -47,8 +47,8 @@ from tapir.bidding_round.serializers import (
     ProductTypeOptionSerializer,
     PublicDataResponseSerializer,
     PublicEvaluationResponseSerializer,
-    RollbackMembersResponseSerializer,
-    RollbackMembersSerializer,
+    ResetMemberSerializer,
+    ResetMembersResponseSerializer,
     RoundConfigSerializer,
     RoundCreateSerializer,
     RoundResultsResponseSerializer,
@@ -83,12 +83,7 @@ from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
     RoundPriceInput,
 )
-from tapir.bidding_round.services.round_member_effect_service import (
-    MemberRollbackConflict,
-    NoEffectsError,
-    RoundMemberEffectService,
-    UntrackedRoundError,
-)
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.wirgarten.constants import Permission
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import GrowingPeriod, Member, Product, Subscription
@@ -962,51 +957,27 @@ class StandardPriceView(BiddingRoundFeatureFlagMixin, APIView):
         return Response({"results": results}, status=status.HTTP_200_OK)
 
 
-class RoundRollbackMembersView(BiddingRoundFeatureFlagMixin, APIView):
+class RoundResetMembersView(BiddingRoundFeatureFlagMixin, APIView):
     permission_classes = [BiddingRoundManagePermission]
 
     @extend_schema(
-        request=RollbackMembersSerializer,
-        responses={200: RollbackMembersResponseSerializer},
+        request=ResetMemberSerializer,
+        responses={200: ResetMembersResponseSerializer},
     )
     def post(self, request, round_id):
         cache = {}
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
-        serializer = RollbackMembersSerializer(data=request.data)
+        serializer = ResetMemberSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         validated = serializer.validated_data
-        member_ids = None if validated["all"] else validated["member_ids"]
+        member_ids = None if validated["all"] else validated.get("member_ids")
         try:
-            results = RoundMemberEffectService.revert_members(
+            results = MemberResetService.reset_members(
                 bidding_round,
                 member_ids=member_ids,
                 actor=request.user,
-                reason=validated.get("reason", ""),
-                force=validated.get("force", False),
+                reason=validated["reason"],
                 cache=cache,
-            )
-        except MemberRollbackConflict as error:
-            has_cross_round = any(
-                conflict["kind"] == "cross_round" for conflict in error.conflicts
-            )
-            code = "cross_round" if has_cross_round else "diverged"
-            return Response(
-                {
-                    "error": str(error),
-                    "code": code,
-                    "conflicts": error.conflicts,
-                },
-                status=status.HTTP_409_CONFLICT,
-            )
-        except UntrackedRoundError as error:
-            return Response(
-                {"error": str(error), "code": "untracked"},
-                status=status.HTTP_409_CONFLICT,
-            )
-        except NoEffectsError as error:
-            return Response(
-                {"error": str(error), "code": "no_effects"},
-                status=status.HTTP_409_CONFLICT,
             )
         except ValidationError as error:
             return Response(

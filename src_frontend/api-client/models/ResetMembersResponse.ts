@@ -12,163 +12,157 @@
  * Do not edit the class manually.
  */
 
-import type { RollbackResult } from "./RollbackResult";
-import { RollbackResultFromJSON, RollbackResultToJSON } from "./RollbackResult";
+import type { ResetResult } from "./ResetResult";
+import { ResetResultFromJSON, ResetResultToJSON } from "./ResetResult";
 import type { RoundProduct } from "./RoundProduct";
 import { RoundProductFromJSON, RoundProductToJSON } from "./RoundProduct";
 
 /**
  *
  * @export
- * @interface RollbackMembersResponse
+ * @interface ResetMembersResponse
  */
-export interface RollbackMembersResponse {
+export interface ResetMembersResponse {
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   id: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   name: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   readonly displayName: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   status: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   biddingProcedure: string;
   /**
    *
    * @type {number}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   bidLevels: number;
   /**
    *
    * @type {boolean}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   includeAutoRenewed: boolean;
   /**
    *
    * @type {Date}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   averageBidLockedAt: Date | null;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   lockedBidRangePosition: string | null;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   lockedBidderAveragePerSharePerMonth: string | null;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
+   */
+  lockedAverageBidOffset: string;
+  /**
+   *
+   * @type {string}
+   * @memberof ResetMembersResponse
    */
   lockedSurchargePercent: string;
   /**
    *
    * @type {boolean}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   lockedSurchargeOnBids: boolean;
   /**
    *
    * @type {boolean}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   lockedSurchargeOnAverage: boolean;
   /**
    *
    * @type {Date}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   startAt: Date;
   /**
    *
    * @type {Date}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   endAt: Date;
   /**
    *
    * @type {Date}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   contractsCreatedAt: Date | null;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   growingPeriodId: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   comment: string;
   /**
    *
    * @type {boolean}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   readonly hasBids: boolean;
   /**
    *
-   * @type {string}
-   * @memberof RollbackMembersResponse
-   */
-  readonly rollbackAvailable: string;
-  /**
-   *
-   * @type {string}
-   * @memberof RollbackMembersResponse
-   */
-  readonly rollbackUntracked: string;
-  /**
-   *
    * @type {RoundProduct}
-   * @memberof RollbackMembersResponse
+   * @memberof ResetMembersResponse
    */
   product: RoundProduct;
   /**
    *
-   * @type {Array<RollbackResult>}
-   * @memberof RollbackMembersResponse
+   * @type {Array<ResetResult>}
+   * @memberof ResetMembersResponse
    */
-  results: Array<RollbackResult>;
+  results: Array<ResetResult>;
 }
 
 /**
- * Check if a given object implements the RollbackMembersResponse interface.
+ * Check if a given object implements the ResetMembersResponse interface.
  */
-export function instanceOfRollbackMembersResponse(
+export function instanceOfResetMembersResponse(
   value: object,
-): value is RollbackMembersResponse {
+): value is ResetMembersResponse {
   if (!("id" in value) || value["id"] === undefined) return false;
   if (!("name" in value) || value["name"] === undefined) return false;
   if (!("displayName" in value) || value["displayName"] === undefined)
@@ -198,6 +192,11 @@ export function instanceOfRollbackMembersResponse(
   )
     return false;
   if (
+    !("lockedAverageBidOffset" in value) ||
+    value["lockedAverageBidOffset"] === undefined
+  )
+    return false;
+  if (
     !("lockedSurchargePercent" in value) ||
     value["lockedSurchargePercent"] === undefined
   )
@@ -223,31 +222,19 @@ export function instanceOfRollbackMembersResponse(
     return false;
   if (!("comment" in value) || value["comment"] === undefined) return false;
   if (!("hasBids" in value) || value["hasBids"] === undefined) return false;
-  if (
-    !("rollbackAvailable" in value) ||
-    value["rollbackAvailable"] === undefined
-  )
-    return false;
-  if (
-    !("rollbackUntracked" in value) ||
-    value["rollbackUntracked"] === undefined
-  )
-    return false;
   if (!("product" in value) || value["product"] === undefined) return false;
   if (!("results" in value) || value["results"] === undefined) return false;
   return true;
 }
 
-export function RollbackMembersResponseFromJSON(
-  json: any,
-): RollbackMembersResponse {
-  return RollbackMembersResponseFromJSONTyped(json, false);
+export function ResetMembersResponseFromJSON(json: any): ResetMembersResponse {
+  return ResetMembersResponseFromJSONTyped(json, false);
 }
 
-export function RollbackMembersResponseFromJSONTyped(
+export function ResetMembersResponseFromJSONTyped(
   json: any,
   ignoreDiscriminator: boolean,
-): RollbackMembersResponse {
+): ResetMembersResponse {
   if (json == null) {
     return json;
   }
@@ -266,6 +253,7 @@ export function RollbackMembersResponseFromJSONTyped(
     lockedBidRangePosition: json["locked_bid_range_position"],
     lockedBidderAveragePerSharePerMonth:
       json["locked_bidder_average_per_share_per_month"],
+    lockedAverageBidOffset: json["locked_average_bid_offset"],
     lockedSurchargePercent: json["locked_surcharge_percent"],
     lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
     lockedSurchargeOnAverage: json["locked_surcharge_on_average"],
@@ -278,24 +266,17 @@ export function RollbackMembersResponseFromJSONTyped(
     growingPeriodId: json["growing_period_id"],
     comment: json["comment"],
     hasBids: json["has_bids"],
-    rollbackAvailable: json["rollback_available"],
-    rollbackUntracked: json["rollback_untracked"],
     product: RoundProductFromJSON(json["product"]),
-    results: (json["results"] as Array<any>).map(RollbackResultFromJSON),
+    results: (json["results"] as Array<any>).map(ResetResultFromJSON),
   };
 }
 
-export function RollbackMembersResponseToJSON(
-  json: any,
-): RollbackMembersResponse {
-  return RollbackMembersResponseToJSONTyped(json, false);
+export function ResetMembersResponseToJSON(json: any): ResetMembersResponse {
+  return ResetMembersResponseToJSONTyped(json, false);
 }
 
-export function RollbackMembersResponseToJSONTyped(
-  value?: Omit<
-    RollbackMembersResponse,
-    "display_name" | "has_bids" | "rollback_available" | "rollback_untracked"
-  > | null,
+export function ResetMembersResponseToJSONTyped(
+  value?: Omit<ResetMembersResponse, "display_name" | "has_bids"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -316,6 +297,7 @@ export function RollbackMembersResponseToJSONTyped(
     locked_bid_range_position: value["lockedBidRangePosition"],
     locked_bidder_average_per_share_per_month:
       value["lockedBidderAveragePerSharePerMonth"],
+    locked_average_bid_offset: value["lockedAverageBidOffset"],
     locked_surcharge_percent: value["lockedSurchargePercent"],
     locked_surcharge_on_bids: value["lockedSurchargeOnBids"],
     locked_surcharge_on_average: value["lockedSurchargeOnAverage"],
@@ -328,6 +310,6 @@ export function RollbackMembersResponseToJSONTyped(
     growing_period_id: value["growingPeriodId"],
     comment: value["comment"],
     product: RoundProductToJSON(value["product"]),
-    results: (value["results"] as Array<any>).map(RollbackResultToJSON),
+    results: (value["results"] as Array<any>).map(ResetResultToJSON),
   };
 }

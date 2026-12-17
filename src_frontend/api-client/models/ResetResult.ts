@@ -15,59 +15,45 @@
 /**
  *
  * @export
- * @interface RollbackResult
+ * @interface ResetResult
  */
-export interface RollbackResult {
+export interface ResetResult {
   /**
    *
    * @type {string}
-   * @memberof RollbackResult
+   * @memberof ResetResult
    */
   memberId: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackResult
+   * @memberof ResetResult
    */
   memberName: string;
   /**
    *
    * @type {string}
-   * @memberof RollbackResult
+   * @memberof ResetResult
    */
   state: string;
   /**
    *
    * @type {number}
-   * @memberof RollbackResult
+   * @memberof ResetResult
    */
   subscriptionsDeleted: number;
   /**
    *
-   * @type {number}
-   * @memberof RollbackResult
+   * @type {boolean}
+   * @memberof ResetResult
    */
-  subscriptionsRestored: number;
-  /**
-   *
-   * @type {number}
-   * @memberof RollbackResult
-   */
-  contributionsRestored: number;
-  /**
-   *
-   * @type {string}
-   * @memberof RollbackResult
-   */
-  detail: string;
+  contributionReverted: boolean;
 }
 
 /**
- * Check if a given object implements the RollbackResult interface.
+ * Check if a given object implements the ResetResult interface.
  */
-export function instanceOfRollbackResult(
-  value: object,
-): value is RollbackResult {
+export function instanceOfResetResult(value: object): value is ResetResult {
   if (!("memberId" in value) || value["memberId"] === undefined) return false;
   if (!("memberName" in value) || value["memberName"] === undefined)
     return false;
@@ -78,27 +64,21 @@ export function instanceOfRollbackResult(
   )
     return false;
   if (
-    !("subscriptionsRestored" in value) ||
-    value["subscriptionsRestored"] === undefined
+    !("contributionReverted" in value) ||
+    value["contributionReverted"] === undefined
   )
     return false;
-  if (
-    !("contributionsRestored" in value) ||
-    value["contributionsRestored"] === undefined
-  )
-    return false;
-  if (!("detail" in value) || value["detail"] === undefined) return false;
   return true;
 }
 
-export function RollbackResultFromJSON(json: any): RollbackResult {
-  return RollbackResultFromJSONTyped(json, false);
+export function ResetResultFromJSON(json: any): ResetResult {
+  return ResetResultFromJSONTyped(json, false);
 }
 
-export function RollbackResultFromJSONTyped(
+export function ResetResultFromJSONTyped(
   json: any,
   ignoreDiscriminator: boolean,
-): RollbackResult {
+): ResetResult {
   if (json == null) {
     return json;
   }
@@ -107,18 +87,16 @@ export function RollbackResultFromJSONTyped(
     memberName: json["member_name"],
     state: json["state"],
     subscriptionsDeleted: json["subscriptions_deleted"],
-    subscriptionsRestored: json["subscriptions_restored"],
-    contributionsRestored: json["contributions_restored"],
-    detail: json["detail"],
+    contributionReverted: json["contribution_reverted"],
   };
 }
 
-export function RollbackResultToJSON(json: any): RollbackResult {
-  return RollbackResultToJSONTyped(json, false);
+export function ResetResultToJSON(json: any): ResetResult {
+  return ResetResultToJSONTyped(json, false);
 }
 
-export function RollbackResultToJSONTyped(
-  value?: RollbackResult | null,
+export function ResetResultToJSONTyped(
+  value?: ResetResult | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -130,8 +108,6 @@ export function RollbackResultToJSONTyped(
     member_name: value["memberName"],
     state: value["state"],
     subscriptions_deleted: value["subscriptionsDeleted"],
-    subscriptions_restored: value["subscriptionsRestored"],
-    contributions_restored: value["contributionsRestored"],
-    detail: value["detail"],
+    contribution_reverted: value["contributionReverted"],
   };
 }

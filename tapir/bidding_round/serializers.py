@@ -141,11 +141,10 @@ class StandardPriceAlignResponseSerializer(serializers.Serializer):
     results = StandardPriceAlignResultSerializer(many=True)
 
 
-class RollbackMembersSerializer(serializers.Serializer):
+class ResetMemberSerializer(serializers.Serializer):
     member_ids = serializers.ListField(child=serializers.CharField(), required=False)
     all = serializers.BooleanField(required=False, default=False)
-    force = serializers.BooleanField(required=False, default=False)
-    reason = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    reason = serializers.CharField(max_length=500)
 
     def validate(self, attrs):
         has_selection = bool(attrs.get("member_ids"))
@@ -153,21 +152,19 @@ class RollbackMembersSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 "Genau eines von all oder member_ids angeben."
             )
-        if attrs.get("force") and not attrs.get("reason", "").strip():
+        if not attrs.get("reason", "").strip():
             raise serializers.ValidationError(
-                "Eine erzwungene Rücknahme braucht eine Begründung."
+                "Für eine Zurücksetzung ist eine Begründung erforderlich."
             )
         return attrs
 
 
-class RollbackResultSerializer(serializers.Serializer):
+class ResetResultSerializer(serializers.Serializer):
     member_id = serializers.CharField()
     member_name = serializers.CharField()
     state = serializers.CharField()
     subscriptions_deleted = serializers.IntegerField()
-    subscriptions_restored = serializers.IntegerField()
-    contributions_restored = serializers.IntegerField()
-    detail = serializers.CharField()
+    contribution_reverted = serializers.BooleanField()
 
 
 class RoundProductPriceSerializer(serializers.Serializer):
@@ -251,8 +248,6 @@ class RoundSerializer(serializers.ModelSerializer):
     growing_period_id = serializers.CharField()
     comment = serializers.CharField()
     has_bids = serializers.SerializerMethodField()
-    rollback_available = serializers.SerializerMethodField()
-    rollback_untracked = serializers.SerializerMethodField()
     product = RoundProductSerializer(source="*")
 
     class Meta:
@@ -278,8 +273,6 @@ class RoundSerializer(serializers.ModelSerializer):
             "growing_period_id",
             "comment",
             "has_bids",
-            "rollback_available",
-            "rollback_untracked",
             "product",
         ]
 
@@ -292,15 +285,9 @@ class RoundSerializer(serializers.ModelSerializer):
             return bidding_round.has_bids
         return bidding_round.bids.exists()
 
-    def get_rollback_available(self, bidding_round):
-        return self.context.get("rollback_available", False)
 
-    def get_rollback_untracked(self, bidding_round):
-        return self.context.get("rollback_untracked", False)
-
-
-class RollbackMembersResponseSerializer(RoundSerializer):
-    results = RollbackResultSerializer(many=True)
+class ResetMembersResponseSerializer(RoundSerializer):
+    results = ResetResultSerializer(many=True)
 
     class Meta(RoundSerializer.Meta):
         fields = RoundSerializer.Meta.fields + ["results"]
@@ -779,7 +766,7 @@ class ContractRowSerializer(serializers.Serializer):
     non_bidder_floor_per_month = serializers.CharField(allow_null=True)
     previous_amount_per_month = serializers.CharField(allow_null=True)
     is_created = serializers.BooleanField()
-    rollback_state = serializers.CharField()
+    is_handled = serializers.BooleanField()
 
 
 class PickupLocationUtilizationSerializer(serializers.Serializer):
@@ -814,8 +801,6 @@ class RoundResultsResponseSerializer(EvaluationAggregatesSerializer):
     contracts = ContractRowSerializer(many=True)
     growing_period_id = serializers.CharField(allow_null=True)
     contracts_created_at = serializers.DateTimeField(allow_null=True)
-    rollback_available = serializers.BooleanField()
-    rollback_untracked = serializers.BooleanField()
     round_product_type_id = serializers.CharField(allow_null=True)
     include_auto_renewed = serializers.BooleanField()
     auto_renewed_per_year = serializers.CharField()

@@ -110,8 +110,8 @@ urlpatterns = [
         name="align_standard_prices",
     ),
     path(
-        "api/<str:round_id>/rollback_members",
-        views.RoundRollbackMembersView.as_view(),
-        name="rollback_members",
+        "api/<str:round_id>/reset_members",
+        views.RoundResetMembersView.as_view(),
+        name="reset_members",
     ),
 ]

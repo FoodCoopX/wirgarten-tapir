@@ -12,6 +12,7 @@ from tapir.bidding_round.services.bidding_round_previous_amount_service import (
 from tapir.bidding_round.services.bidding_round_subscription_price_service import (
     BiddingRoundSubscriptionPriceService,
 )
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.core.exceptions import TapirImproperlyConfigured
 from tapir.pickup_locations.services.member_pickup_location_getter import (
     MemberPickupLocationGetter,
@@ -54,11 +55,9 @@ class BiddingRoundContractRowService:
             bids_by_member_id=bids_by_member_id,
         )
         cls._add_auto_renewed_contract_rows(rows, bidding_round, cache)
-        effect_states = dict(
-            bidding_round.member_effects.values_list("member_id", "state")
-        )
+        handled_member_ids = MemberResetService.handled_member_ids(bidding_round)
         for member_id, row in rows.items():
-            row["rollback_state"] = effect_states.get(member_id, "none")
+            row["is_handled"] = member_id in handled_member_ids
         ordered = sorted(
             rows.values(), key=lambda row: (row["member_name"] or "").lower()
         )
@@ -238,7 +237,7 @@ class BiddingRoundContractRowService:
             "floor_amount_per_month": Decimal("0"),
             "current_contribution_per_month": Decimal("0"),
             "keeps_own_price": False,
-            "rollback_state": "none",
+            "is_handled": False,
         }
 
     @classmethod
