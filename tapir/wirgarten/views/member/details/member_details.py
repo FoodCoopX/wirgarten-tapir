@@ -382,8 +382,10 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         )
 
         def period_title(growing_period: GrowingPeriod) -> str:
+            # Only the date range: the "Vertragsperiode" label sits above the dropdown, and a
+            # long prefix would make the options too wide for the card.
             return (
-                f"Vertragsperiode {format_date(growing_period.start_date)}"
+                f"{format_date(growing_period.start_date)}"
                 f" – {format_date(growing_period.end_date)}"
             )
 

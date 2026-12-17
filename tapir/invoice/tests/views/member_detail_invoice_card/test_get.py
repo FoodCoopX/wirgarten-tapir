@@ -94,6 +94,19 @@ class TestMemberDetailInvoiceCard(InvoiceViewsTestBase):
             current_period.id, response.context["selected_invoice_period_id"]
         )
 
+    def test_get_periodDropdown_optionsShowOnlyTheDateRange(self):
+        # The dropdown is labeled "Vertragsperiode"; the option text is only the date range, so
+        # the options stay short enough to fit the card on narrow screens.
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.get_member_detail()
+
+        self.assertStatusCode(response, 200)
+        self.assertTrue(response.context["invoice_period_options"])
+        for option in response.context["invoice_period_options"]:
+            self.assertNotIn("Vertragsperiode", option["title"])
+            self.assertIn(" – ", option["title"])
+
     def test_get_periodParam_selectsThatPeriodAndMarksTheOption(self):
         past_newer = GrowingPeriodFactory.create(
             start_date=datetime.date(year=2025, month=1, day=1),
