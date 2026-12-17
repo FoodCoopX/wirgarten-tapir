@@ -2,34 +2,27 @@ import React from "react";
 import { Form, Table } from "react-bootstrap";
 
 import { ProductTypeOption } from "../../api-client/models/ProductTypeOption.ts";
-import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { REFERENCE_VALUE_TABLE_HELP_TEXT } from "../../bidding_round/utils/statusHelpTexts.ts";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { formatCurrency } from "../../utils/formatCurrency.ts";
 import { PriceDraft, RoundFormState } from "../types.ts";
 function referencePrice(price: PriceDraft): string {
   const reference = Number(price.referenceValue);
-  const size = Number(price.size);
-  if (
-    !price.referenceValue ||
-    !price.size ||
-    !Number.isFinite(reference) ||
-    !Number.isFinite(size)
-  ) {
+  if (!price.referenceValue || !Number.isFinite(reference)) {
     return "–";
   }
-  return formatCurrency(reference * size);
+  return formatCurrency(reference);
 }
 
 const MINIMUM_AMOUNT_TABLE_HELP_TEXT = (
   <p className={"mb-0"}>
     Der <strong>Mindestbetrag</strong> ist die frei setzbare Untergrenze für ein
-    Gebot je Anteil dieser Anteilsgröße und Monat. Er darf den Richtwert der
-    Anteilsgröße nicht übersteigen. Die <strong>Anteilsgröße</strong> wird aus
-    der Produktkonfiguration der Vertragsperiode übernommen; fehlt sie dort,
-    lässt sich die Beitragsrunde nicht speichern.
+    Gebot je Anteil und Monat. Er darf den Richtwert nicht übersteigen. Die{" "}
+    <strong>Anteilsgröße</strong> wird aus der Produktkonfiguration der
+    Vertragsperiode übernommen; fehlt sie dort, lässt sich die Beitragsrunde
+    nicht speichern. Sie dient nur der Kapazitätsrechnung.
   </p>
 );
-
 
 interface RoundPricesTableProps {
   productType: ProductTypeOption;

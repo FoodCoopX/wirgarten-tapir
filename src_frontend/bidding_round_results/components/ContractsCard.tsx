@@ -30,7 +30,7 @@ interface ContractsCardProps {
 const isSolidarityRound = true;
 
 const ALIGN_STANDARD_PRICES_HELP =
-  "Setzt den Standardpreis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf das gesperrte Durchschnittsgebot je Anteil, skaliert mit der Größe der Anteilsgröße und aufgerundet auf die gesperrte Rundungsstufe. Der Preis gilt ab dem nächsten Preisänderungsdatum.";
+  "Setzt den Standardpreis jeder Anteilsgröße in der Produktkonfiguration der Vertragsperiode auf ihren Richtwert mal den gesperrten Solidaritätsfaktor, aufgerundet auf die gesperrte Rundungsstufe. Der Preis gilt ab dem nächsten Preisänderungsdatum.";
 
 const ContractsCard: React.FC<ContractsCardProps> = ({
   open,
@@ -186,7 +186,7 @@ interface CreateContractsModalProps {
   onHide: () => void;
   growingPeriodId: string | null;
   biddableProduct: BiddableProduct | null;
-  biddersAveragePerMonth: number | null;
+  bidderAverageFactor: number | null;
   averageBidRounding: number;
   checkLoading: boolean;
   checkMessage: string | null;
@@ -206,7 +206,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
   onHide,
   growingPeriodId,
   biddableProduct,
-  biddersAveragePerMonth,
+  bidderAverageFactor,
   averageBidRounding,
   checkLoading,
   checkMessage,
@@ -239,7 +239,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
       </Modal.Header>
       <Modal.Body>
         {(biddableProduct?.products?.length ?? 0) > 0 &&
-          biddersAveragePerMonth != null && (
+          bidderAverageFactor != null && (
             <>
               <Alert
                 variant={standardPricesAligned ? "success" : "warning"}
@@ -264,10 +264,10 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                       </th>
                       <th className="text-end">
                         <span className="d-inline-flex align-items-center gap-1">
-                          {"Durchschnittsgebot (€/Monat)"}
+                          {"Richtwert × Faktor (€/Monat)"}
                           <TapirHelpButton
                             buttonSize="sm"
-                            title={"Durchschnittsgebot"}
+                            title={"Solidaritätsfaktor"}
                             text={ADMIN_AVERAGE_BID_HELP_TEXT}
                           />
                         </span>
@@ -275,20 +275,20 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {biddableProduct?.products.map((product) => {
-                      const size = Number(product.size ?? 1);
-                      return (
-                        <tr key={product.id}>
-                          <td>{product.name}</td>
-                          <td className="text-end">
-                            {formatEuro(Number(product.standardPrice ?? 0))}
-                          </td>
-                          <td className="text-end">
-                            {formatEuro(biddersAveragePerMonth * size)}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {biddableProduct?.products.map((product) => (
+                      <tr key={product.id}>
+                        <td>{product.name}</td>
+                        <td className="text-end">
+                          {formatEuro(Number(product.standardPrice ?? 0))}
+                        </td>
+                        <td className="text-end">
+                          {formatEuro(
+                            Number(product.referenceValue ?? 0) *
+                              bidderAverageFactor,
+                          )}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </Table>
                 <div className="mb-2">
@@ -302,7 +302,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
                         averageBidRounding,
                       )} aufgerundet.`
                     : "Alle erzeugten Preise und Beiträge bleiben centgenau (keine Rundung)."}
-                  {biddersAveragePerMonth === 0 &&
+                  {bidderAverageFactor === 1 &&
                     " Ohne Gebote bleibt der Richtwert unverändert."}
                 </div>
                 {growingPeriodId && (

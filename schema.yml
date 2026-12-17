@@ -11257,16 +11257,14 @@ components:
           type: string
         capacity_shares:
           type: string
-        amount_per_share_per_month:
+        factor:
           type: string
-          nullable: true
-        amount_per_share_per_year:
+        amount_per_month:
           type: string
-          nullable: true
       required:
-      - amount_per_share_per_month
-      - amount_per_share_per_year
+      - amount_per_month
       - capacity_shares
+      - factor
       - target_per_year
     BestellWizardBaseDataResponse:
       type: object
@@ -11941,9 +11939,6 @@ components:
         standard_price:
           type: string
           nullable: true
-        size:
-          type: string
-          nullable: true
         current_quantity:
           type: integer
           nullable: true
@@ -11957,7 +11952,6 @@ components:
       - min_amount
       - name
       - reference_value
-      - size
       - standard_price
     BidSubmitRequest:
       type: object
@@ -20547,13 +20541,13 @@ components:
         utilization_percent:
           type: number
           format: double
-        bidder_average_per_share_per_month:
+        bidder_average_factor:
           type: string
       required:
       - bid_levels
       - bid_range_position
+      - bidder_average_factor
       - bidder_average_per_month
-      - bidder_average_per_share_per_month
       - bidding_procedure
       - capacity_shares
       - coverage_percent
@@ -20957,7 +20951,7 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
-        locked_bidder_average_per_share_per_month:
+        locked_bidder_average_factor:
           type: string
           nullable: true
         locked_average_bid_rounding:
@@ -21002,7 +20996,7 @@ components:
       - include_auto_renewed
       - locked_average_bid_rounding
       - locked_bid_range_position
-      - locked_bidder_average_per_share_per_month
+      - locked_bidder_average_factor
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
       - locked_surcharge_percent
@@ -21161,7 +21155,7 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
-        locked_bidder_average_per_share_per_month:
+        locked_bidder_average_factor:
           type: string
           nullable: true
         locked_average_bid_rounding:
@@ -21202,7 +21196,7 @@ components:
       - include_auto_renewed
       - locked_average_bid_rounding
       - locked_bid_range_position
-      - locked_bidder_average_per_share_per_month
+      - locked_bidder_average_factor
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
       - locked_surcharge_percent
@@ -21383,7 +21377,7 @@ components:
             $ref: '#/components/schemas/AutoRenewedMember'
         extra_positions:
           $ref: '#/components/schemas/ExtraPositions'
-        non_bidder_rate_per_share:
+        non_bidder_factor:
           type: string
         reached_per_year:
           type: string
@@ -21441,7 +21435,7 @@ components:
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
       - locked_surcharge_percent
-      - non_bidder_rate_per_share
+      - non_bidder_factor
       - pickup_locations
       - reached_per_year
       - recommended_level

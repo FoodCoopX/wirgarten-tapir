@@ -487,19 +487,20 @@ const FinancingProjectionCard: React.FC<FinancingProjectionCardProps> = ({
             <div className="p-2 bg-light rounded small">
               <strong>{"Gesperrtes Durchschnittsgebot"}</strong>
               {": "}
-              {interpolate(
-                "Durchschnittsgebot der Bietenden {amount} / Anteil / Monat",
-                {
-                  amount: formatEuro(
-                    Number(data.averageBid.amountPerSharePerMonth ?? 0),
-                  ),
-                },
-              )}
+              {interpolate("Solidaritätsfaktor {factor}", {
+                factor: Number(data.averageBid.factor ?? 1).toFixed(2),
+              })}
+              {" · "}
+              {interpolate("Durchschnittsgebot je Bietenden {amount} / Monat", {
+                amount: formatEuro(Number(data.averageBid.amountPerMonth ?? 0)),
+              })}
               {" · "}
               {interpolate(
-                "Beitrag der Nicht-Bietenden {amount} / Anteil / Monat",
+                "Beitrag der Nicht-Bietenden {percent} % des Richtwerts",
                 {
-                  amount: formatEuro(dynamicProjection.averagePerSharePerMonth),
+                  percent: Number(
+                    (Number(data.nonBidderFactor ?? 1) * 100).toFixed(2),
+                  ),
                 },
               )}
               {" · "}

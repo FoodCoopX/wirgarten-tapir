@@ -205,13 +205,14 @@ export function buildUpliftedReachedByPosition(
 /**
  * Fair model: bidders pay their bid at the chosen solidarity level; everyone who
  * did not bid (auto-renewed members and members joining after the round) pays the
- * same dynamic average bid, derived so the target is covered at full capacity.
- * An optional surcharge can be applied to the bids and/or to the average to also
- * cover the gap of unallocated shares. For the bid range the surcharge is capped
- * at the pain threshold (red); the simple procedure has no cap.
+ * same dynamic contribution per capacity share, derived so the target is covered
+ * at full capacity. An optional surcharge can be applied to the bids and/or to the
+ * average to also cover the gap of unallocated shares. For the bid range the
+ * surcharge is capped at the pain threshold (red); the simple procedure has no cap.
  *
  * This is a what-if projection for the solidarity slider. Contract prices use
- * `max(reference_value, locked bidder average)`; see docs/dev/bidding_round.md.
+ * `reference_value × factor` for bidders and `reference_value × max(1, factor)`
+ * for non-bidders; see docs/dev/bidding_round.md.
  */
 export function computeFinancingProjection(
   projection: FinancingProjectionData,
@@ -283,7 +284,7 @@ export function computeFinancingProjection(
     : remainingShares;
 
   // Base average derived so the target is covered at full capacity (no surcharge).
-  // With the non-bidder floor, non-bidders pay at least the bidders' average.
+  // With the non-bidder floor, non-bidders pay at least the reference value.
   let baseAverage =
     payerShares > 0
       ? (target - otherFixed - baseBidReached) / (payerShares * 12)

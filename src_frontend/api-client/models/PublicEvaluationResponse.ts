@@ -101,7 +101,7 @@ export interface PublicEvaluationResponse {
    * @type {string}
    * @memberof PublicEvaluationResponse
    */
-  bidderAveragePerSharePerMonth: string;
+  bidderAverageFactor: string;
 }
 
 /**
@@ -139,8 +139,8 @@ export function instanceOfPublicEvaluationResponse(
   )
     return false;
   if (
-    !("bidderAveragePerSharePerMonth" in value) ||
-    value["bidderAveragePerSharePerMonth"] === undefined
+    !("bidderAverageFactor" in value) ||
+    value["bidderAverageFactor"] === undefined
   )
     return false;
   return true;
@@ -172,7 +172,7 @@ export function PublicEvaluationResponseFromJSONTyped(
     capacityShares: json["capacity_shares"],
     currentShares: json["current_shares"],
     utilizationPercent: json["utilization_percent"],
-    bidderAveragePerSharePerMonth: json["bidder_average_per_share_per_month"],
+    bidderAverageFactor: json["bidder_average_factor"],
   };
 }
 
@@ -203,6 +203,6 @@ export function PublicEvaluationResponseToJSONTyped(
     capacity_shares: value["capacityShares"],
     current_shares: value["currentShares"],
     utilization_percent: value["utilizationPercent"],
-    bidder_average_per_share_per_month: value["bidderAveragePerSharePerMonth"],
+    bidder_average_factor: value["bidderAverageFactor"],
   };
 }

@@ -88,7 +88,7 @@ export interface ResetMembersResponse {
    * @type {string}
    * @memberof ResetMembersResponse
    */
-  lockedBidderAveragePerSharePerMonth: string | null;
+  lockedBidderAverageFactor: string | null;
   /**
    *
    * @type {string}
@@ -192,8 +192,8 @@ export function instanceOfResetMembersResponse(
   )
     return false;
   if (
-    !("lockedBidderAveragePerSharePerMonth" in value) ||
-    value["lockedBidderAveragePerSharePerMonth"] === undefined
+    !("lockedBidderAverageFactor" in value) ||
+    value["lockedBidderAverageFactor"] === undefined
   )
     return false;
   if (
@@ -256,8 +256,7 @@ export function ResetMembersResponseFromJSONTyped(
         ? null
         : new Date(json["average_bid_locked_at"]),
     lockedBidRangePosition: json["locked_bid_range_position"],
-    lockedBidderAveragePerSharePerMonth:
-      json["locked_bidder_average_per_share_per_month"],
+    lockedBidderAverageFactor: json["locked_bidder_average_factor"],
     lockedAverageBidRounding: json["locked_average_bid_rounding"],
     lockedSurchargePercent: json["locked_surcharge_percent"],
     lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
@@ -300,8 +299,7 @@ export function ResetMembersResponseToJSONTyped(
         ? null
         : (value["averageBidLockedAt"] as any).toISOString(),
     locked_bid_range_position: value["lockedBidRangePosition"],
-    locked_bidder_average_per_share_per_month:
-      value["lockedBidderAveragePerSharePerMonth"],
+    locked_bidder_average_factor: value["lockedBidderAverageFactor"],
     locked_average_bid_rounding: value["lockedAverageBidRounding"],
     locked_surcharge_percent: value["lockedSurchargePercent"],
     locked_surcharge_on_bids: value["lockedSurchargeOnBids"],

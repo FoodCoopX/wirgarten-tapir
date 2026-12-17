@@ -47,11 +47,10 @@ const LiveEvaluationCard: React.FC<{
 }> = ({ texts, liveEvaluation, referenceValue, quantity = 1 }) => {
   const coverageStatusVariant =
     COVERAGE_STATUS_VARIANT[liveEvaluation.coverageStatus] ?? "secondary";
-  const bidderAverage = Number(liveEvaluation.bidderAveragePerSharePerMonth);
-  const averageToReferencePercent =
-    referenceValue && referenceValue > 0
-      ? (bidderAverage / referenceValue) * 100
-      : null;
+  const bidderFactor = Number(liveEvaluation.bidderAverageFactor ?? 1);
+  const bidderAverage =
+    referenceValue && referenceValue > 0 ? referenceValue * bidderFactor : null;
+  const averageToReferencePercent = bidderFactor * 100;
   const totalReference =
     referenceValue && referenceValue > 0 ? referenceValue * quantity : null;
 
@@ -111,7 +110,11 @@ const LiveEvaluationCard: React.FC<{
               text={PUBLIC_AVERAGE_BID_HELP_TEXT}
             />
           </span>
-          <strong>{formatCurrency(bidderAverage)} / Monat</strong>
+          <strong>
+            {bidderAverage !== null
+              ? `${formatCurrency(bidderAverage)} / Monat`
+              : formatPercent(averageToReferencePercent)}
+          </strong>
         </div>
         {referenceValue && referenceValue > 0 && (
           <>
@@ -133,12 +136,10 @@ const LiveEvaluationCard: React.FC<{
                 <strong>{formatCurrency(totalReference)} / Monat</strong>
               </div>
             )}
-            {averageToReferencePercent !== null && (
-              <div className={"d-flex justify-content-between"}>
-                <span>Durchschnittsgebot im Verhältnis zum Richtwert</span>
-                <strong>{formatPercent(averageToReferencePercent)}</strong>
-              </div>
-            )}
+            <div className={"d-flex justify-content-between"}>
+              <span>Durchschnittsgebot im Verhältnis zum Richtwert</span>
+              <strong>{formatPercent(averageToReferencePercent)}</strong>
+            </div>
           </>
         )}
       </Card.Body>

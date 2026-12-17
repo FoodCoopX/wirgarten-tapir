@@ -182,9 +182,9 @@ const BiddingRoundResults: React.FC = () => {
         onHide={() => results.setShowContractsModal(false)}
         growingPeriodId={results.data?.growingPeriodId ?? null}
         biddableProduct={results.biddableProduct}
-        biddersAveragePerMonth={
-          results.data?.averageBid.amountPerSharePerMonth != null
-            ? Number(results.data.averageBid.amountPerSharePerMonth)
+        bidderAverageFactor={
+          results.data?.averageBid.factor != null
+            ? Number(results.data.averageBid.factor)
             : null
         }
         averageBidRounding={Number(results.data?.lockedAverageBidRounding ?? 0)}

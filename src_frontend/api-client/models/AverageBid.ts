@@ -35,13 +35,13 @@ export interface AverageBid {
    * @type {string}
    * @memberof AverageBid
    */
-  amountPerSharePerMonth: string | null;
+  factor: string;
   /**
    *
    * @type {string}
    * @memberof AverageBid
    */
-  amountPerSharePerYear: string | null;
+  amountPerMonth: string;
 }
 
 /**
@@ -52,15 +52,8 @@ export function instanceOfAverageBid(value: object): value is AverageBid {
     return false;
   if (!("capacityShares" in value) || value["capacityShares"] === undefined)
     return false;
-  if (
-    !("amountPerSharePerMonth" in value) ||
-    value["amountPerSharePerMonth"] === undefined
-  )
-    return false;
-  if (
-    !("amountPerSharePerYear" in value) ||
-    value["amountPerSharePerYear"] === undefined
-  )
+  if (!("factor" in value) || value["factor"] === undefined) return false;
+  if (!("amountPerMonth" in value) || value["amountPerMonth"] === undefined)
     return false;
   return true;
 }
@@ -79,8 +72,8 @@ export function AverageBidFromJSONTyped(
   return {
     targetPerYear: json["target_per_year"],
     capacityShares: json["capacity_shares"],
-    amountPerSharePerMonth: json["amount_per_share_per_month"],
-    amountPerSharePerYear: json["amount_per_share_per_year"],
+    factor: json["factor"],
+    amountPerMonth: json["amount_per_month"],
   };
 }
 
@@ -99,7 +92,7 @@ export function AverageBidToJSONTyped(
   return {
     target_per_year: value["targetPerYear"],
     capacity_shares: value["capacityShares"],
-    amount_per_share_per_month: value["amountPerSharePerMonth"],
-    amount_per_share_per_year: value["amountPerSharePerYear"],
+    factor: value["factor"],
+    amount_per_month: value["amountPerMonth"],
   };
 }

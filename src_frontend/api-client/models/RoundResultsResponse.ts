@@ -239,7 +239,7 @@ export interface RoundResultsResponse {
    * @type {string}
    * @memberof RoundResultsResponse
    */
-  nonBidderRatePerShare: string;
+  nonBidderFactor: string;
   /**
    *
    * @type {string}
@@ -389,10 +389,7 @@ export function instanceOfRoundResultsResponse(
     return false;
   if (!("extraPositions" in value) || value["extraPositions"] === undefined)
     return false;
-  if (
-    !("nonBidderRatePerShare" in value) ||
-    value["nonBidderRatePerShare"] === undefined
-  )
+  if (!("nonBidderFactor" in value) || value["nonBidderFactor"] === undefined)
     return false;
   if (!("reachedPerYear" in value) || value["reachedPerYear"] === undefined)
     return false;
@@ -491,7 +488,7 @@ export function RoundResultsResponseFromJSONTyped(
       AutoRenewedMemberFromJSON,
     ),
     extraPositions: ExtraPositionsFromJSON(json["extra_positions"]),
-    nonBidderRatePerShare: json["non_bidder_rate_per_share"],
+    nonBidderFactor: json["non_bidder_factor"],
     reachedPerYear: json["reached_per_year"],
     bidderCount: json["bidder_count"],
     unconfirmedBidCount: json["unconfirmed_bid_count"],
@@ -559,7 +556,7 @@ export function RoundResultsResponseToJSONTyped(
       AutoRenewedMemberToJSON,
     ),
     extra_positions: ExtraPositionsToJSON(value["extraPositions"]),
-    non_bidder_rate_per_share: value["nonBidderRatePerShare"],
+    non_bidder_factor: value["nonBidderFactor"],
     reached_per_year: value["reachedPerYear"],
     bidder_count: value["bidderCount"],
     unconfirmed_bid_count: value["unconfirmedBidCount"],

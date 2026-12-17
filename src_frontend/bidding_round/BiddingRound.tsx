@@ -278,11 +278,8 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     const nextVariant = data?.biddableProduct?.products.find(
       (variant) => variant.id === variantId,
     );
-    const previousReference =
-      Number(previousVariant?.referenceValue ?? 0) *
-      Number(previousVariant?.size ?? 1);
-    const nextReference =
-      Number(nextVariant?.referenceValue ?? 0) * Number(nextVariant?.size ?? 1);
+    const previousReference = Number(previousVariant?.referenceValue ?? 0);
+    const nextReference = Number(nextVariant?.referenceValue ?? 0);
     setAmounts((current) =>
       scaleAmountsForVariant(current, previousReference, nextReference),
     );
@@ -357,9 +354,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     }
 
     const providedAmounts = getProvidedAmounts(requiredAmountLevels);
-    const minAmountPerSize = Number(variant.minAmount ?? 0);
-    const size = Number(variant.size ?? 1);
-    const minAmountPerShare = size > 0 ? minAmountPerSize / size : 0;
+    const minAmountPerShare = Number(variant.minAmount ?? 0);
     if (providedAmounts.some((amount) => amount < minAmountPerShare)) {
       addToast(
         {
@@ -443,8 +438,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     }
     setSelectedVariantId(variant.id);
     setQuantity(variant.currentQuantity ?? 1);
-    const reference =
-      Number(variant.referenceValue ?? 0) * Number(variant.size ?? 1);
+    const reference = Number(variant.referenceValue ?? 0);
     if (reference > 0) {
       const next = ["", "", ""];
       for (let index = 0; index < requiredAmountLevels; index++) {

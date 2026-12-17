@@ -106,7 +106,7 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
   );
 
   const selectedReferenceValue = selectedVariant?.referenceValue
-    ? Number(selectedVariant.referenceValue) * Number(selectedVariant.size ?? 1)
+    ? Number(selectedVariant.referenceValue)
     : null;
 
   function buildImageAtIndex(index: number, isBeforeButton: boolean) {
@@ -163,9 +163,7 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
     ? getBidRangeLabels(texts)
     : getAmountLevelLabels(texts, requiredAmountLevels);
 
-  const size = Number(selectedVariant?.size ?? 1);
-  const minAmountPerSize = Number(selectedVariant?.minAmount ?? 0);
-  const minAmountPerShare = size > 0 ? minAmountPerSize / size : 0;
+  const minAmountPerShare = Number(selectedVariant?.minAmount ?? 0);
   const minTotal = minAmountPerShare * quantity;
 
   return (
@@ -319,7 +317,7 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
             {selectedReferenceValue !== null
               ? formatCurrency(selectedReferenceValue)
               : "–"}{" "}
-            / Anteil
+            / Anteil und Monat
             <span className="mx-2">·</span>
             <span className="d-inline-flex align-items-center gap-1">
               <strong className="text-body">Mindestbeitrag</strong>
@@ -329,15 +327,12 @@ const BiddingRoundBidStep: React.FC<BiddingRoundBidStepProps> = ({
                 text={MINIMUM_CONTRIBUTION_HELP_TEXT}
               />
             </span>{" "}
-            {minAmountPerSize > 0 ? formatCurrency(minAmountPerSize) : "–"} /
-            Monat
-            {minAmountPerSize > 0 && (
+            {minAmountPerShare > 0 ? formatCurrency(minAmountPerShare) : "–"} /
+            Anteil und Monat
+            {minAmountPerShare > 0 && quantity > 1 && (
               <>
-                {" ("}
-                {formatCurrency(minAmountPerShare)} / Anteil
-                {quantity > 1 &&
-                  ` · mind. ${formatCurrency(minTotal)} für ${quantity} Anteile`}
-                {")"}
+                {" "}
+                · mind. {formatCurrency(minTotal)} für {quantity} Anteile
               </>
             )}
           </div>
