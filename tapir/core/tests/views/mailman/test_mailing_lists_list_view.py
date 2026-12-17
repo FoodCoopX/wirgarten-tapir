@@ -94,3 +94,36 @@ class TestMailingListListView(TapirIntegrationTest):
             ],
             response_content,
         )
+
+    def test_get_someListsHaveHeldMessages_listsWithHeldMessagesComeFirst(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        MailmanTestHelper.mock_domain(
+            test=self,
+            mailing_list_datas=[
+                MockMailingListData(name="list_A"),
+                MockMailingListData(
+                    name="list_C",
+                    held_messages=[MockHeldMessageData(request_id=0)],
+                ),
+                MockMailingListData(name="list_B"),
+                MockMailingListData(
+                    name="list_D",
+                    held_messages=[MockHeldMessageData(request_id=1)],
+                ),
+            ],
+        )
+
+        response = self.client.get(reverse("core:mailing_list_list"))
+
+        self.assertStatusCode(
+            response=response, expected_status_code=status.HTTP_200_OK
+        )
+        self.assertEqual(
+            [
+                "list_C@example.com",
+                "list_D@example.com",
+                "list_A@example.com",
+                "list_B@example.com",
+            ],
+            [mailing_list["name"] for mailing_list in response.json()],
+        )
