@@ -122,6 +122,9 @@ class BiddingRoundGenerator:
         reference_by_product_id = {
             price.product_id: price.reference_value for price in prices
         }
+        min_amount_by_product_id = {
+            price.product_id: price.min_amount for price in prices
+        }
 
         year = growing_period.start_date.year
         start_at = now - datetime.timedelta(days=1)
@@ -144,7 +147,10 @@ class BiddingRoundGenerator:
         BiddingRoundService.start_round(bid_range_round, cache=cache)
 
         bid_range_amounts = cls._fixed_amounts(
-            assignments, reference_by_product_id, (1, 3)
+            assignments,
+            reference_by_product_id,
+            min_amount_by_product_id,
+            (1, 3),
         )
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
 
@@ -165,10 +171,16 @@ class BiddingRoundGenerator:
         cls._apply_target_amount_per_year(bid_range_round, target_amount_per_year)
 
         simple_three_level_amounts = cls._fixed_amounts(
-            assignments, reference_by_product_id, (1, 2, 3)
+            assignments,
+            reference_by_product_id,
+            min_amount_by_product_id,
+            (1, 2, 3),
         )
         simple_one_level_amounts = cls._fixed_amounts(
-            assignments, reference_by_product_id, (2,)
+            assignments,
+            reference_by_product_id,
+            min_amount_by_product_id,
+            (2,),
         )
 
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
@@ -369,18 +381,37 @@ class BiddingRoundGenerator:
         cls,
         assignments: list[dict],
         reference_by_product_id: dict[str, Decimal],
+        min_amount_by_product_id: dict[str, Decimal | None],
         levels: tuple[int, ...],
     ) -> list[tuple[Decimal, ...]]:
         return [
             tuple(
-                (
-                    reference_by_product_id[assignment["product"].id]
-                    * LEVEL_MULTIPLIERS[level]
-                ).quantize(Decimal("0.01"))
+                cls._level_amount(
+                    assignment["product"].id,
+                    reference_by_product_id,
+                    min_amount_by_product_id,
+                    level,
+                )
                 for level in levels
             )
             for assignment in assignments
         ]
+
+    @classmethod
+    def _level_amount(
+        cls,
+        product_id: str,
+        reference_by_product_id: dict[str, Decimal],
+        min_amount_by_product_id: dict[str, Decimal | None],
+        level: int,
+    ) -> Decimal:
+        amount = (
+            reference_by_product_id[product_id] * LEVEL_MULTIPLIERS[level]
+        ).quantize(Decimal("0.01"))
+        min_amount = min_amount_by_product_id.get(product_id)
+        if min_amount is None:
+            return amount
+        return max(amount, min_amount)
 
     @classmethod
     def _save_bids(
