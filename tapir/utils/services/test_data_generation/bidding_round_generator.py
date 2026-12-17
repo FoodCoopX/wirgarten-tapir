@@ -281,9 +281,6 @@ class BiddingRoundGenerator:
                 {
                     "member": subscription.member,
                     "product": subscription.product,
-                    "size": cls._get_size_or_one(
-                        subscription.product, growing_period, cache
-                    ),
                     "quantity": subscription.quantity,
                 }
             )
@@ -301,24 +298,20 @@ class BiddingRoundGenerator:
     def _build_price(
         cls, product: Product, growing_period: GrowingPeriod, cache: dict
     ) -> RoundPriceInput:
-        size = cls._get_size_or_one(product, growing_period, cache)
-        reference = BiddingRoundReferenceValueService.get_reference_value_per_share(
+        reference = BiddingRoundReferenceValueService.get_catalog_reference_value(
             product, growing_period, cache
         )
         if reference is None:
             reference = REFERENCE_VALUE_PER_SIZE.quantize(Decimal("0.01"))
-        reference_price = (reference * size).quantize(Decimal("0.01"))
         min_amount = max(
             Decimal("0.00"),
-            (reference_price - MIN_AMOUNT_BELOW_REFERENCE_PRICE).quantize(
-                Decimal("0.01")
-            ),
+            (reference - MIN_AMOUNT_BELOW_REFERENCE_PRICE).quantize(Decimal("0.01")),
         )
         return RoundPriceInput(
             product_id=product.id,
             reference_value=reference,
             min_amount=min_amount,
-            size=size,
+            size=cls._get_size_or_one(product, growing_period, cache),
         )
 
     @classmethod
@@ -361,7 +354,6 @@ class BiddingRoundGenerator:
         reference_per_year = sum(
             (
                 reference_by_product_id[assignment["product"].id]
-                * assignment["size"]
                 * assignment["quantity"]
                 * Decimal("12")
                 for assignment in assignments
@@ -383,7 +375,6 @@ class BiddingRoundGenerator:
             tuple(
                 (
                     reference_by_product_id[assignment["product"].id]
-                    * assignment["size"]
                     * LEVEL_MULTIPLIERS[level]
                 ).quantize(Decimal("0.01"))
                 for level in levels
