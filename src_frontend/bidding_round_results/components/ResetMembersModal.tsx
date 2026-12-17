@@ -136,7 +136,8 @@ const ResetMembersModal: React.FC<ResetMembersModalProps> = ({
                 <li>
                   {
                     "Solidaritätsbeiträge: Änderungen werden auf den Stand vor der Runde zurückgesetzt."
-                  </li>
+                  }
+                </li>
                 <li>
                   {"Nicht mehr benötigte SEPA-Mandate werden entfernt."}
                 </li>
