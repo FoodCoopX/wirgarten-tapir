@@ -117,3 +117,5 @@ Comments from #1434
 Comments from #1435
 
 - Rename the "adr" folder to "architecture_decision_record"
+- `docs/dev/glossary.md` has entries that are rarely used and too close to the implementation; kept for
+  now (see `plans/bidding_round_docs_review_plan.md`), revisit when the docs topic comes up again
