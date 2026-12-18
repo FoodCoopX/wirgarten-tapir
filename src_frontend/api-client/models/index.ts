@@ -314,6 +314,7 @@ export * from "./ProductTypesAndConfig";
 export * from "./PublicAssociationDepositSettings";
 export * from "./PublicConfirmWaitingListEntryRequestRequest";
 export * from "./PublicDataResponse";
+export * from "./PublicEvaluationResponse";
 export * from "./PublicPickupLocation";
 export * from "./PublicProduct";
 export * from "./PublicProductType";
