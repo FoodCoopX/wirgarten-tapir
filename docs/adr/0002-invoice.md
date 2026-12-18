@@ -43,7 +43,9 @@ Beschreibung, Menge, Einzelpreis, Steuersatz und Beträge als Snapshot; ein spä
 `rebuild_payment_history` ändert eine bereits erstellte Rechnung nicht. Es gibt keine Vorlaufzeit:
 Eine Periode wird abgerechnet, sobald ihre Zahlungen existieren. Ein Payment gehört genau zu einer
 Periode (Range-Start, sonst Fälligkeit). Zahlungen, die nach der Rechnung entstehen, werden nicht
-nachträglich eingefügt; „Neu erstellen“ ist eine eigene Admin-Aktion.
+nachträglich eingefügt; „Neu erstellen“ rendert nur das PDF neu. Eine ausdrückliche
+„Stornieren und neu erzeugen“-Aktion baut den ausgewählten Beleg mit den aktuellen Parametern neu
+und darf den alten Beleg durch einen aktiven Ersatz ergänzen (E22).
 
 _Begründung:_ Eine Rechnung ist ein Buchhaltungsbeleg und darf sich nicht mit einem Payment-Rebuild
 ändern. Der Verzicht auf einen Vorlauf hält die Erzeugung einfach und vermeidet Rechnungen aus
@@ -201,13 +203,12 @@ Die Admin-Liste heißt „Rechnungen & Gutschriften“, filtert nach Mitglied, Z
 Status und Dokumenttyp, sortiert nach Nummer, Mitglied, E-Mail, Rechnungs- und Versanddatum, Status,
 Zeitraum, Positionen sowie Rechnungs- und Gutschriftsbetrag und trennt Rechnungs- und
 Gutschriftsbeträge.
-Sie bietet Auswahl und Sammelaktionen (senden, neu erstellen, stornieren, löschen) sowie CSV- und
-ZIP-Export. Die Liste braucht `payments.view`, die Aktionen `payments.manage`. Der Statusfilter
-bietet Erstellt, Versendet und Storniert. „Neu erstellen“ rendert das PDF aus den gespeicherten
-Positionen mit derselben Nummer neu; es berechnet die Positionen nicht neu. „Löschen“ entfernt nur
-Dokumente im Status Entwurf oder Erstellt, solange keine Gutschrift verweist; versendete oder
-bereits stornierte Dokumente werden storniert (E18). Der Datenreset löscht hart und entfernt
-zugehörige Gutschriften zuerst.
+Sie bietet Auswahl und Sammelaktionen (senden, neu erstellen, bearbeiten) sowie CSV- und ZIP-Export.
+Die Liste braucht `payments.view`, die Aktionen `payments.manage`. Der Statusfilter bietet Erstellt,
+Versendet und Storniert. „Neu erstellen“ rendert das PDF aus den gespeicherten Positionen mit
+derselben Nummer neu; es berechnet die Positionen nicht neu. „Bearbeiten“ öffnet den Dialog
+Löschen/Stornieren/Stornieren und neu erzeugen (E22). Der frühere separate Löschen-Button ist weg.
+Der Datenreset löscht hart und entfernt zugehörige Gutschriften zuerst.
 
 _Begründung:_ Die Verwaltung arbeitet serienweise; einzelne Zeilenaktionen ohne Sammelaktion wären
 zu langsam. Die Trennung von Ansehen und Ändern hält die Berechtigungen sauber.
@@ -285,16 +286,17 @@ die Zeiteinheit ist, die die Position tatsächlich abdeckt; die Anteile gehören
 
 ### E18 — Stornieren statt Löschen
 
-Gelöscht werden darf ein Dokument nur im Status Entwurf oder Erstellt und solange keine Gutschrift
-darauf verweist. Eine versendete oder bereits stornierte Rechnung wird deshalb storniert: Status
-`cancelled`, `sent_at` bleibt, und
-das Dokument bleibt überall
-sichtbar (Admin-Liste, Mitgliederseite, API, Downloads); es wird nicht mehr gemailt. Der Admin kann
-beim Stornieren eine Storno-Gutschrift erzeugen lassen und muss sie bestätigen; eine bereits
-vorhandene Gutschrift verhindert eine zweite. Die Storno-Gutschrift ist eine Gutschrift mit
+Gelöscht werden darf ein Dokument, solange es nie versendet wurde (`sent_at` leer, Status nicht
+`sent`) und keine Gutschrift darauf verweist. Eine versendete Rechnung wird deshalb storniert:
+Status `cancelled`, `sent_at` bleibt, und das Dokument bleibt überall sichtbar (Admin-Liste,
+Mitgliederseite, API, Downloads); es wird nicht mehr gemailt. Ein bereits storniertes Dokument kann
+nicht erneut storniert werden; wurde es nie versendet und hat es keine Gutschrift, darf es gelöscht
+werden. Nur reguläre Rechnungen sind stornierbar; Gutschriften bleiben Steuerdokumente. Der Admin
+kann beim Stornieren eine Storno-Gutschrift erzeugen lassen; eine bereits vorhandene Gutschrift
+verhindert eine zweite und blockiert das Stornieren. Die Storno-Gutschrift ist eine Gutschrift mit
 `references_invoice`, invertierten Positionen, eigener Nummer und dem Storno-Datum als
-Rechnungsdatum; sie erzeugt weder `MemberCredit` noch Auszahlung. Ein Audit-Log gibt es nicht. Hart
-gelöscht wird nur im Datenreset.
+Rechnungsdatum; in der Dokument-Schicht erzeugt sie weder `MemberCredit` noch Auszahlung. Ein
+Audit-Log gibt es nicht. Hart gelöscht wird nur im Datenreset.
 
 _Begründung:_ Eine versendete Rechnung ist ein Beleg, der nicht verschwinden darf; der
 Storno-Status und die Gutschrift dokumentieren die Korrektur. Die Bestätigung verhindert, dass eine
@@ -401,6 +403,34 @@ Klassifikation der korrigierten Positionen. Die Demo-Daten setzen die Produktkat
 Produkttyp: Vierlande
 rechnet `O`, die übrigen Profile `TAX_RATE`; Vereinsbeiträge und Genossenschaftsanteile sind überall
 O.
+
+### E22 — Stornieren, Löschen und Neu-Erzeugen im Dialog
+
+Die Admin-Liste hat einen Dialog mit drei Aktionen: **Löschen**, **Stornieren** und **Stornieren und
+neu erzeugen**. Der separate Löschen-Button entfällt. Löschen setzt voraus, dass der Beleg nie
+versendet wurde und keine Gutschrift auf ihn verweist; ein stornierter, nie versendeter Beleg ohne
+Gutschrift ist löschbar. Stornieren ist nur für reguläre Rechnungen erlaubt, setzt den Status
+`cancelled`, behält `sent_at` und erzeugt optional die Storno-Gutschrift. Ein bereits stornierter
+Beleg kann nicht erneut storniert werden.
+
+„Stornieren und neu erzeugen“ baut ausschließlich den ausgewählten Beleg aus seinen
+Payment-Verknüpfungen und der aktuellen Konfiguration neu. Die Rechnungsart wird aus der aktuellen
+Steuerkonfiguration abgeleitet; ein Konflikt mit einem bereits aktiven Beleg oder eine Aufteilung
+auf mehrere Rechnungsarten bricht mit 409 ab, statt Positionen still zu verlieren. Andere Belege des
+Mitglieds bleiben unverändert. Ein nie versendeter alter Beleg wird gelöscht, ein versendeter bleibt
+storniert (optional mit Gutschrift). Der Ersatz erhält eine neue Nummer, das heutige Rechnungsdatum
+und das alte Fälligkeitsdatum.
+
+Die Unique-Constraint `unique_invoice_member_period_start_purpose` gilt nur noch für aktive
+reguläre Rechnungen. Ein stornierter Beleg und sein Ersatz dürfen für dieselbe Periode koexistieren.
+Der normale Rechnungslauf behandelt einen stornierten Beleg weiterhin als vorhanden und erzeugt
+keinen Ersatz; nur die ausdrückliche Aktion ignoriert den alten Beleg. Die Zahlungskontrolle
+schließt stornierte Rechnungen und Storno-Gutschriften aus, damit Debit und Auszahlung den
+Geldfluss erklären.
+
+_Begründung:_ Die drei Aktionen trennen Belegbereinigung, endgültige Stornierung und Korrektur mit
+aktuellen Steuerparametern. Der aktive-only-Constraint verhindert Doppelrechnungen, ohne den
+stornierten Beleg zu verlieren; der Abbruch bei Konflikten schützt vor stillen Positionsverlusten.
 
 Zwei Festlegungen sind vorläufig und bleiben unverändert, bis das Steuerbüro entscheidet:
 

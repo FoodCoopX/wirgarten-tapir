@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from tapir.configuration.forms import ParameterForm
 from tapir.configuration.models import TapirParameter
 from tapir.coop.services.member_number_service import MemberNumberService
+from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 
@@ -43,6 +44,7 @@ class ParameterView(PermissionRequiredMixin, generic.FormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["invoice_parameter_category"] = ParameterCategory.INVOICE
         context["member_number_prefix_key"] = ParameterKeys.MEMBER_NUMBER_PREFIX
         context["member_number_length_key"] = (
             ParameterKeys.MEMBER_NUMBER_ZERO_PAD_LENGTH

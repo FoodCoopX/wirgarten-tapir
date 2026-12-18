@@ -17,6 +17,7 @@ from tapir.invoice.config import (
 )
 from tapir.invoice.filters import InvoiceFilter
 from tapir.invoice.models import Invoice, InvoiceItem
+from tapir.wirgarten.models import Payment
 from tapir.invoice.tests.views.base import InvoiceViewsTestBase
 from tapir.wirgarten.tests.factories import (
     MandateReferenceFactory,
@@ -253,7 +254,7 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
             [row["invoice"] for row in response.context["invoice_rows"]],
         )
 
-    def test_get_asAdmin_setsTheDeletionAndCreditNoteDataAttributes(self):
+    def test_get_asAdmin_setsTheActionDataAttributes(self):
         created_invoice = self.build_invoice(
             number="RE-CREATED", status=INVOICE_STATUS_CREATED
         )
@@ -266,6 +267,15 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
         cancelled_invoice = self.build_invoice(
             number="RE-CANCELLED", status=INVOICE_STATUS_CANCELLED
         )
+        reissuable_invoice = self.build_invoice(
+            number="RE-REISSUABLE", status=INVOICE_STATUS_CREATED
+        )
+        payment = PaymentFactory.create(
+            mandate_ref__member=reissuable_invoice.member,
+            transaction=None,
+            status=Payment.PaymentStatus.OPEN,
+        )
+        reissuable_invoice.items.update(payment=payment)
         Invoice.objects.create(
             member=credited_invoice.member,
             purpose=INVOICE_PURPOSE_CREDITS,
@@ -284,17 +294,25 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
         content = response.content.decode()
         created_checkbox = self._get_invoice_checkbox(content, created_invoice)
         self.assertIn('data-deletable="true"', created_checkbox)
+        self.assertIn('data-cancellable="true"', created_checkbox)
+        self.assertIn('data-reissuable="false"', created_checkbox)
         self.assertIn('data-has-credit-note="false"', created_checkbox)
         sent_checkbox = self._get_invoice_checkbox(content, sent_invoice)
         self.assertIn('data-deletable="false"', sent_checkbox)
+        self.assertIn('data-cancellable="true"', sent_checkbox)
         self.assertIn('data-has-credit-note="false"', sent_checkbox)
         credited_checkbox = self._get_invoice_checkbox(content, credited_invoice)
         self.assertIn('data-deletable="false"', credited_checkbox)
+        self.assertIn('data-cancellable="false"', credited_checkbox)
+        self.assertIn('data-reissuable="false"', credited_checkbox)
         self.assertIn('data-has-credit-note="true"', credited_checkbox)
         cancelled_checkbox = self._get_invoice_checkbox(content, cancelled_invoice)
-        self.assertIn('data-deletable="false"', cancelled_checkbox)
-        self.assertIn("Versendete Rechnungen werden storniert.", content)
-        self.assertIn("Storno-Gutschrift automatisch erzeugen?", content)
+        self.assertIn('data-deletable="true"', cancelled_checkbox)
+        self.assertIn('data-cancellable="false"', cancelled_checkbox)
+        reissuable_checkbox = self._get_invoice_checkbox(content, reissuable_invoice)
+        self.assertIn('data-reissuable="true"', reissuable_checkbox)
+        self.assertIn('id="invoice-action-modal"', content)
+        self.assertNotIn("Storno-Gutschrift automatisch erzeugen?", content)
 
     def _get_invoice_checkbox(self, content: str, invoice: Invoice) -> str:
         match = re.search(

@@ -12,10 +12,15 @@
  * Do not edit the class manually.
  */
 
-import type { Invoice, InvoiceCancelRequestRequest } from "../models/index";
+import type {
+  Invoice,
+  InvoiceCancelRequestRequest,
+  InvoiceReissueResponse,
+} from "../models/index";
 import {
   InvoiceCancelRequestRequestToJSON,
   InvoiceFromJSON,
+  InvoiceReissueResponseFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
 
@@ -34,6 +39,11 @@ export interface InvoicesDestroyRequest {
 
 export interface InvoicesRecreateCreateRequest {
   invoiceId: string;
+}
+
+export interface InvoicesReissueCreateRequest {
+  invoiceId: string;
+  invoiceCancelRequestRequest?: InvoiceCancelRequestRequest;
 }
 
 export interface InvoicesSendCreateRequest {
@@ -94,7 +104,7 @@ export class InvoicesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Cancels a document, optionally with the credit note that corrects it.
+   * Cancels a regular invoice, optionally with the credit note that corrects it.
    */
   async invoicesCancelCreateRaw(
     requestParameters: InvoicesCancelCreateRequest,
@@ -149,7 +159,7 @@ export class InvoicesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Cancels a document, optionally with the credit note that corrects it.
+   * Cancels a regular invoice, optionally with the credit note that corrects it.
    */
   async invoicesCancelCreate(
     requestParameters: InvoicesCancelCreateRequest,
@@ -334,6 +344,75 @@ export class InvoicesApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<Invoice> {
     const response = await this.invoicesRecreateCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * Admin \"stornieren und neu erzeugen\": rebuild the selected document.
+   */
+  async invoicesReissueCreateRaw(
+    requestParameters: InvoicesReissueCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<InvoiceReissueResponse>> {
+    if (requestParameters["invoiceId"] == null) {
+      throw new runtime.RequiredError(
+        "invoiceId",
+        'Required parameter "invoiceId" was null or undefined when calling invoicesReissueCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/{invoice_id}/reissue`.replace(
+          `{${"invoice_id"}}`,
+          encodeURIComponent(String(requestParameters["invoiceId"])),
+        ),
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: InvoiceCancelRequestRequestToJSON(
+          requestParameters["invoiceCancelRequestRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceReissueResponseFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * Admin \"stornieren und neu erzeugen\": rebuild the selected document.
+   */
+  async invoicesReissueCreate(
+    requestParameters: InvoicesReissueCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<InvoiceReissueResponse> {
+    const response = await this.invoicesReissueCreateRaw(
       requestParameters,
       initOverrides,
     );
