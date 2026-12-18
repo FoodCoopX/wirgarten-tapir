@@ -106,16 +106,19 @@ const RebuildSubscriptionPaymentsModal: React.FC<
         size={"xl"}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Vertragszahlungen neu exportieren</Modal.Title>
+          <Modal.Title>Zahlungen neu erzeugen (Lastschriften & Überweisungen)</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <p>
             Vertragszahlungsdaten (CSV und XML) ab dem unten angegebenen Monat
-            werden gelöscht und neu erzeugt. Bitte wähle hier immer nur den
-            laufenden Monat aus. Die neu erzeugten Vertragszahlungsdaten
-            beziehen die aktuell gültigen Verträge ein, d.h. auch nachträgliche
-            Vertragsänderungen des laufenden Monats, die sich auf die
-            Zahlungsreihe im aktuellen Monat auswirken, sind berücksichtigt.
+            werden gelöscht und neu erzeugt. Die Neuerzeugung betrifft
+            Lastschriften und Überweisungen gemeinsam – eine getrennte
+            Neuerzeugung einer einzelnen Exportart ist nicht möglich. Bitte
+            wähle hier immer nur den laufenden Monat aus. Die neu erzeugten
+            Vertragszahlungsdaten beziehen die aktuell gültigen Verträge ein,
+            d.h. auch nachträgliche Vertragsänderungen des laufenden Monats,
+            die sich auf die Zahlungsreihe im aktuellen Monat auswirken, sind
+            berücksichtigt.
           </p>
           <p>
             Dieses Aktion kann nicht rückgängig gemacht werden. Wenn die Dateien
@@ -168,8 +171,9 @@ const RebuildSubscriptionPaymentsModal: React.FC<
         message={
           <>
             <p>
-              Bist du sicher das du die Lastschrift-Dateien ab{" "}
-              {getMonthDisplay(month)} {year} neu erzeugen willst?
+              Bist du sicher, dass du die Zahlungsdateien (Lastschriften und
+              Überweisungen) ab {getMonthDisplay(month)} {year} neu erzeugen
+              willst?
             </p>
             {membersNeedingBankingData.length > 0 && (
               <MembersNeedingBankingDataDetails

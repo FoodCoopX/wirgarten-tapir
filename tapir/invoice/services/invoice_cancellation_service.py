@@ -16,6 +16,7 @@ from tapir.invoice.models import (
     InvoiceDeletedLogEntry,
     InvoiceItem,
 )
+from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
 from tapir.invoice.services.invoice_payment_settlement_service import (
     SETTLEMENT_BLOCK_REASON_PAYMENT_EXPORTED,
@@ -164,6 +165,10 @@ class InvoiceCancellationService:
             InvoiceCreatedLogEntry().populate(
                 model=credit_note, user=credit_note.member, actor=actor
             ).save()
+            # The storno goes out like a regular invoice mail. The nightly run deliberately skips
+            # cancellation credit notes, so the admin cancellation action is the only channel that
+            # mails them; without this call the member would never see the correction.
+            InvoiceMailSender.send_invoice_mail(invoice=credit_note, cache=cache)
         if plan is not None:
             InvoicePaymentSettlementService.apply(plan)
         return credit_note

@@ -60,6 +60,17 @@ class TestParameterForm(TapirIntegrationTest):
         self.assertFalse(form.is_valid())
         self.assertIn(ParameterKeys.SITE_NAME, form.errors)
 
+    def test_isValid_solidarityTaxProductTypeEmpty_theEmptyOptionIsAccepted(self):
+        # "Kein fester Produkttyp" is the empty option of the product type dropdown. Without the
+        # empty option being allowed, saving the form failed even though the option was offered.
+        form = ParameterForm(
+            data={ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE: ""}
+        )
+
+        self.assertNotIn(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE, form.errors
+        )
+
     def test_clean_stringValueWithCarriageReturns_carriageReturnsReplacedByNewlines(
         self,
     ):

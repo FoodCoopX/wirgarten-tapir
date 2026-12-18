@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import TapirHelpButton from "../components/TapirHelpButton.tsx";
+import { mountHelpButtons } from "../components/mountHelpButtons.tsx";
 import AssociationMembershipCard from "./association_membership/AssociationMembershipCard.tsx";
 import MemberBankingDataBase from "./banking_data/MemberBankingDataBase.tsx";
 import CoopSharesCard from "./coop_shares/CoopSharesCard.tsx";
@@ -257,3 +258,5 @@ if (domNodeLinkCardHelpButton) {
     />,
   );
 }
+
+mountHelpButtons();

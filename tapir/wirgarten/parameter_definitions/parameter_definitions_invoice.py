@@ -14,6 +14,7 @@ from tapir.invoice.config import (
     OPTIONS_DELIVERY_CHARGE_TAX_CATEGORY,
     OPTIONS_INVOICE_TAX_REGIME,
 )
+from tapir.invoice.services.invoice_mail_schedule import InvoiceMailSchedule
 from tapir.invoice.services.invoice_number_pattern_validator import (
     InvoiceNumberPatternValidator,
 )
@@ -60,6 +61,52 @@ class ParameterDefinitionsInvoice:
             description="Wenn aktiv, werden Rechnungen erzeugt.",
             category=ParameterCategory.INVOICE,
             order_priority=order_priority,
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_MAIL_SEND_ENABLED,
+            label="Rechnungsversand aktivieren",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=True,
+            description="Wenn aktiv, verschickt Tapir die Rechnungen automatisch per E-Mail. "
+            "Ist der Schalter aus, werden Rechnungen weiterhin erzeugt und im "
+            "Mitgliederbereich angezeigt, aber nicht automatisch versendet; der Versand "
+            "erfolgt dann manuell in der Rechnungsliste.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_MAIL_SEND_DAY,
+            label="Rechnungsversand ab Tag des Monats",
+            datatype=TapirParameterDatatype.INTEGER,
+            initial_value=0,
+            description="Ab welchem Tag im Monat der automatische Versand läuft, gezählt ab "
+            "dem 1.: 0 = ab dem 1., 1 = ab dem 2., 5 = ab dem 6. Ab diesem Tag verschickt "
+            "Tapir bei jedem Prüflauf (alle 15 Minuten) alle noch nicht versendeten "
+            "Rechnungen. So werden auch Rechnungen erfasst, die erst später im Monat "
+            "entstehen.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                validators=[
+                    MinValueValidator(limit_value=0),
+                    MaxValueValidator(limit_value=27),
+                ]
+            ),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_MAIL_SEND_TIME,
+            label="Uhrzeit des Rechnungsversands",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="07:00",
+            description="Uhrzeit, ab der die Rechnungs-Mails am Versandtag rausgehen "
+            "(Serverzeit), Format HH:MM, z. B. 07:00. Tapir prüft alle 15 Minuten und "
+            "verschickt spätestens beim nächsten Prüflauf.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+            meta=ParameterMeta(validators=[InvoiceMailSchedule.validate_time]),
         )
         order_priority -= 1
         importer.parameter_definition(

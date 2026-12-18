@@ -3,7 +3,8 @@
 Ordering matters (see the beat schedule in ``tapir/settings/deployment.py``): the payments of the
 month are created at 23:59; the payment export at 05:00 creates any that are still missing, and the
 joker credits are created at 04:00 before that export. The invoices are generated at 05:10, after
-those tasks, and the mails go out at 07:00.
+those tasks, and the mails go out from the configured day and time (default: 07:00 on the 1st of
+the month).
 
 On the first of a month the run also processes the previous day. A credit created after the last
 regular run of the previous month - the joker credit at 04:00, an admin or pickup refund later that day -
@@ -19,9 +20,11 @@ import logging
 from celery import shared_task
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.invoice.services.invoice_builder import InvoiceBuilder
+from tapir.invoice.services.invoice_mail_schedule import InvoiceMailSchedule
 from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -73,14 +76,27 @@ def generate_invoices_for_today(
 @shared_task
 def send_invoice_mails_for_today(
     reference_date: datetime.date | None = None,
+    now: datetime.datetime | None = None,
 ) -> list[str]:
-    """Mail every invoice that has not been sent yet and whose period has started."""
+    """Mail every invoice that has not been sent yet and whose period has started.
+
+    The cron runs every 15 minutes, so the task itself checks the configured send day and time
+    (see ``InvoiceMailSchedule``). Passing ``reference_date`` and ``now`` keeps the schedule
+    testable.
+    """
     cache = {}
     if reference_date is None:
         reference_date = get_today(cache=cache)
+    if now is None:
+        now = timezone.localtime()
 
     if not settings.INVOICE_MODULE_ENABLED or not get_parameter_value(
         key=ParameterKeys.INVOICE_ENABLED, cache=cache
+    ):
+        return []
+
+    if not InvoiceMailSchedule.is_due(
+        reference_date=reference_date, now=now, cache=cache
     ):
         return []
 

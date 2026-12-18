@@ -147,18 +147,16 @@ class TestInvoiceCancelViewPost(InvoiceViewsTestBase):
         invoice = self.build_invoice(status=INVOICE_STATUS_SENT, sent_at=timezone.now())
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(reverse("invoice:invoice_admin_list"))
+        response = self.client.get(
+            reverse("invoice:invoice_admin_list_api"), {"limit": 50, "offset": 0}
+        )
 
         self.assertStatusCode(response, 200)
-        content = response.content.decode()
-        cancel_url_template = reverse("invoice:invoice_cancel", args=["INVOICE_ID"])
-        self.assertIn(cancel_url_template, content)
-        self.assertIn(reverse("invoice:invoice_reissue", args=["INVOICE_ID"]), content)
-        self.assertIn('id="invoice-action-modal"', content)
-        self.assertNotIn("Storno-Gutschrift automatisch erzeugen?", content)
+        # The admin page offers the action because the API marks the row as cancellable.
+        self.assertTrue(response.json()["results"][0]["cancellable"])
 
         response = self.client.post(
-            cancel_url_template.replace("INVOICE_ID", invoice.id),
+            reverse("invoice:invoice_cancel", args=[invoice.id]),
             {"create_credit_note": "true"},
         )
 

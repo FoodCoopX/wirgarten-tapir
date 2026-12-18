@@ -21,11 +21,19 @@ const SortableTableHeader: React.FC<SortableTableHeaderProps> = ({
     return "";
   }
 
+  // Clicks on a help button of the column must not reorder the list.
+  function sort(event: React.MouseEvent<HTMLTableCellElement>) {
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.closest("[data-no-sort]")
+    ) {
+      return;
+    }
+    setOrdering(ordering === field ? `-${field}` : field);
+  }
+
   return (
-    <th
-      style={{ cursor: "pointer", ...style }}
-      onClick={() => setOrdering(ordering === field ? `-${field}` : field)}
-    >
+    <th style={{ cursor: "pointer", ...style }} onClick={sort}>
       {getSortSymbol()}
       {children}
     </th>

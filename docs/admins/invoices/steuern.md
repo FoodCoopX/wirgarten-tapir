@@ -59,7 +59,9 @@ Die Einstellung gilt für die ganze Organisation, nicht je Abholort.
 
 ## Belege korrigieren und neu erzeugen
 
-„Stornieren“ in der Admin-Liste öffnet einen Dialog mit drei Aktionen:
+Die Liste erreichst du über „Finanzen“ → Gruppe „Rechnungen & Gutschriften“: Rechnungen (RE) und
+Gutschriften (GU) liegen als getrennte Register „Rechnungen“ und „Gutschriften“. „Stornieren“ in
+der Admin-Liste öffnet einen Dialog mit drei Aktionen:
 
 - **Löschen:** entfernt einen noch nicht versendeten Beleg ohne Gutschrift. Ein stornierter Beleg,
   der nie versendet wurde und keine Gutschrift hat, darf ebenfalls gelöscht werden. Noch nicht
@@ -68,8 +70,10 @@ Die Einstellung gilt für die ganze Organisation, nicht je Abholort.
 - **Stornieren:** behält den Beleg, setzt ihn auf „Storniert“ und erzeugt optional eine
   Storno-Gutschrift. Noch nicht exportierte Zahlungen werden gelöscht oder reduziert; bereits
   exportierte oder bezahlte Zahlungen erzeugen eine „Auszahlung“ in „Zahlungen & Auszahlungen“.
-  Für die Auszahlung muss die Storno-Gutschrift aktiviert sein. Ein bereits stornierter Beleg kann
-  nicht erneut storniert werden; Gutschriften bleiben als Steuerdokumente unangetastet.
+  Für die Auszahlung muss die Storno-Gutschrift aktiviert sein. Die Storno-Gutschrift wird dabei
+  **sofort automatisch per E-Mail an das Mitglied geschickt** – der nächtliche Mail-Lauf versendet
+  Storno-Gutschriften bewusst nicht selbst. Ein bereits stornierter Beleg kann nicht erneut
+  storniert werden; Gutschriften bleiben als Steuerdokumente unangetastet.
 - **Stornieren und neu erzeugen:** baut nur den ausgewählten Beleg mit den aktuellen
   Steuerparametern neu auf. Zahlungen und Auszahlungen bleiben unverändert. Ein nie versendeter
   Beleg wird dabei gelöscht, ein versendeter bleibt als Storno erhalten. Andere Belege des Mitglieds

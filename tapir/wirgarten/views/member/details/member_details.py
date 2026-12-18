@@ -3,7 +3,7 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db.models import F, Sum
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy as _
 from django.views import generic
 from tapir.mail.models import MailCategory
 
@@ -15,6 +15,9 @@ from tapir.bidding_round.services.bidding_round_view_service import (
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
+)
+from tapir.invoice.services.member_invoice_overview_service import (
+    MemberInvoiceOverviewService,
 )
 from tapir.coop.services.membership_text_service import MembershipTextService
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
@@ -39,6 +42,7 @@ from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
     CoopShareTransaction,
@@ -255,9 +259,11 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["show_invoice_card"] = invoice_enabled and (
             is_invoice_admin or members_can_see_own_payments
         )
-        # With invoicing on, an admin still gets the invoice card. The payments card would only
-        # duplicate it for members (it lists the payments of the older periods itself).
-        context["show_payments_card"] = not invoice_enabled and (
+        if context["show_invoice_card"]:
+            self.add_invoice_card_context(context=context, today=today, cache=cache)
+        # The invoice card sits below the next-payment card: the member sees both at once. The
+        # payments card shows the payment series, the invoice card the documents built from it.
+        context["show_payments_card"] = (
             self.request.user.has_perm(Permission.Coop.MANAGE)
             or members_can_see_own_payments
         )
@@ -333,6 +339,57 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
                 key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT, cache=cache
             ),
         }
+
+    def add_invoice_card_context(
+        self, context: dict, today: datetime.date, cache: dict
+    ):
+        """The "Rechnungen" card shows the current invoice and the next two.
+
+        The "Alle Rechnungen" modal lists all upcoming invoices of the current and the next
+        growing period; "Vergangene Rechnungen anzeigen" adds the earlier ones. A row whose
+        period is not over yet counts as upcoming, so the current invoice of the running month
+        stays in the card.
+        """
+        overview = MemberInvoiceOverviewService.get_overview(
+            member=self.object, cache=cache
+        )
+        current_period = overview["current_period"]
+        future_blocks = []
+        past_blocks = []
+        card_rows = []
+
+        if current_period is not None:
+            upcoming = [
+                row for row in current_period["rows"] if row["period_end"] >= today
+            ]
+            if upcoming:
+                future_blocks.append(
+                    {"title": current_period["title"], "rows": upcoming}
+                )
+                card_rows.extend(upcoming)
+            past = [row for row in current_period["rows"] if row["period_end"] < today]
+            if past:
+                past_blocks.append({"title": current_period["title"], "rows": past})
+
+        next_period = overview["next_period"]
+        if next_period is not None and next_period["rows"]:
+            future_blocks.append(next_period)
+            card_rows.extend(next_period["rows"])
+
+        past_blocks.extend(block for block in overview["past_periods"] if block["rows"])
+
+        context["member_invoice_card_rows"] = sorted(
+            card_rows, key=lambda row: (row["period_start"], row["purpose"])
+        )[:3]
+        context["member_invoice_future_blocks"] = future_blocks
+        context["member_invoice_past_blocks"] = past_blocks
+        context["member_invoice_help"] = _(
+            "Deine aktuelle Rechnung und die nächsten zwei. Vorschau-Rechnungen werden aus "
+            "deinen erwarteten Zahlungen berechnet und können sich bis zur echten Rechnung "
+            "noch ändern. Über „Alle Rechnungen“ siehst du alle kommenden Rechnungen der "
+            "aktuellen und der nächsten Vertragsperiode, mit „Vergangene Rechnungen anzeigen“ "
+            "auch die früheren."
+        )
 
     def add_delivery_address_context(
         self, context: dict, today: datetime.date, cache: dict

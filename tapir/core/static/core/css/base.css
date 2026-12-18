@@ -99,10 +99,6 @@ body {
   font-size: 16px;
 }
 
-.tapir-tooltip-icon {
-  font-size: 16px;
-}
-
 .tooltip-inner {
   max-width: 350px;
 }
@@ -279,4 +275,61 @@ main {
   bottom: 1px;
   width: auto;
   font-size: 0.8em;
+}
+
+/* ===== Finance tab strip: the card header of the money lists ===== */
+.finance-tabs {
+  padding: 0.2rem 0.6rem 0;
+  background: var(--bs-tertiary-bg);
+  /* Six tabs do not fit on a phone: scroll them instead of wrapping onto a second row. */
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.finance-tabs .nav-tabs {
+  flex-wrap: nowrap;
+  border-bottom: 0;
+}
+
+.finance-tabs .nav-link {
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+}
+
+.finance-tabs .nav-link:hover {
+  color: var(--bs-primary);
+}
+
+.finance-tabs .nav-link.active {
+  color: var(--bs-primary);
+  background: transparent;
+  border-bottom-color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.finance-tabs-separator {
+  align-self: center;
+  width: 1px;
+  height: 1.4em;
+  margin: 0 0.5rem;
+  background: var(--bs-border-color);
+}
+
+/* On the export pages the tab strip is not inside a card, so it draws and rounds its own box and
+   the React card below it drops its top border to sit flush underneath. */
+.finance-page > .finance-tabs {
+  border: 1px solid var(--bs-border-color);
+  border-bottom: 0;
+  border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+}
+
+.finance-page > span > .card {
+  margin-top: 0 !important;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }

@@ -244,7 +244,10 @@ class TestInvoicesCommand(TapirIntegrationTest):
         credit_note = invoice.credit_notes.get()
         self.assertEqual(INVOICE_DOCUMENT_TYPE_CREDIT_NOTE, credit_note.document_type)
         self.assertEqual(INVOICE_PURPOSE_CREDITS, credit_note.purpose)
-        self.assertEqual(INVOICE_STATUS_CREATED, credit_note.status)
+        # The cancellation credit note is mailed automatically, exactly like through the admin
+        # action, so it is sent right away.
+        self.assertEqual(INVOICE_STATUS_SENT, credit_note.status)
+        self.assertIsNotNone(credit_note.sent_at)
 
     def test_cancel_dryRun_changesNothing(self):
         invoice = self.build_invoice()

@@ -24,6 +24,9 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
+# The schedule gate compares against this local time; noon is after the default 07:00.
+NOON = datetime.datetime(year=2026, month=1, day=1, hour=12)
+
 
 class TestInvoiceTasks(TapirIntegrationTest):
     @classmethod
@@ -53,7 +56,7 @@ class TestInvoiceTasks(TapirIntegrationTest):
 
         with patch.object(TransactionalTrigger, "fire_action") as fire_action:
             sent_invoice_ids = send_invoice_mails_for_today(
-                reference_date=datetime.date(2026, 1, 1)
+                reference_date=datetime.date(2026, 1, 1), now=NOON
             )
 
         self.assertEqual([], sent_invoice_ids)
@@ -64,7 +67,7 @@ class TestInvoiceTasks(TapirIntegrationTest):
 
         with patch.object(TransactionalTrigger, "fire_action") as fire_action:
             sent_invoice_ids = send_invoice_mails_for_today(
-                reference_date=datetime.date(2026, 1, 1)
+                reference_date=datetime.date(2026, 1, 1), now=NOON
             )
 
         self.assertEqual([invoice.id], sent_invoice_ids)
@@ -76,11 +79,13 @@ class TestInvoiceTasks(TapirIntegrationTest):
         InvoiceFactory.create()
 
         with patch.object(TransactionalTrigger, "fire_action"):
-            send_invoice_mails_for_today(reference_date=datetime.date(2026, 1, 1))
+            send_invoice_mails_for_today(
+                reference_date=datetime.date(2026, 1, 1), now=NOON
+            )
 
         with patch.object(TransactionalTrigger, "fire_action") as fire_action:
             sent_invoice_ids = send_invoice_mails_for_today(
-                reference_date=datetime.date(2026, 1, 1)
+                reference_date=datetime.date(2026, 1, 1), now=NOON
             )
 
         self.assertEqual([], sent_invoice_ids)
@@ -91,7 +96,57 @@ class TestInvoiceTasks(TapirIntegrationTest):
 
         with patch.object(TransactionalTrigger, "fire_action") as fire_action:
             sent_invoice_ids = send_invoice_mails_for_today(
-                reference_date=datetime.date(2026, 1, 1)
+                reference_date=datetime.date(2026, 1, 1), now=NOON
+            )
+
+        self.assertEqual([invoice.id], sent_invoice_ids)
+        fire_action.assert_called_once()
+
+    def test_sendInvoiceMailsForToday_sendingDisabled_doesNotSend(self):
+        InvoiceFactory.create()
+        self._set_parameter(ParameterKeys.INVOICE_MAIL_SEND_ENABLED, False)
+
+        with patch.object(TransactionalTrigger, "fire_action") as fire_action:
+            sent_invoice_ids = send_invoice_mails_for_today(
+                reference_date=datetime.date(2026, 1, 1), now=NOON
+            )
+
+        self.assertEqual([], sent_invoice_ids)
+        fire_action.assert_not_called()
+
+    def test_sendInvoiceMailsForToday_beforeConfiguredTime_doesNotSend(self):
+        InvoiceFactory.create()
+        self._set_parameter(ParameterKeys.INVOICE_MAIL_SEND_TIME, "18:00")
+
+        with patch.object(TransactionalTrigger, "fire_action") as fire_action:
+            sent_invoice_ids = send_invoice_mails_for_today(
+                reference_date=datetime.date(2026, 1, 1),
+                now=datetime.datetime(year=2026, month=1, day=1, hour=17, minute=59),
+            )
+
+        self.assertEqual([], sent_invoice_ids)
+        fire_action.assert_not_called()
+
+    def test_sendInvoiceMailsForToday_beforeConfiguredDay_doesNotSend(self):
+        InvoiceFactory.create()
+        self._set_parameter(ParameterKeys.INVOICE_MAIL_SEND_DAY, 5)
+
+        with patch.object(TransactionalTrigger, "fire_action") as fire_action:
+            sent_invoice_ids = send_invoice_mails_for_today(
+                reference_date=datetime.date(2026, 1, 5),
+                now=datetime.datetime(year=2026, month=1, day=5, hour=12),
+            )
+
+        self.assertEqual([], sent_invoice_ids)
+        fire_action.assert_not_called()
+
+    def test_sendInvoiceMailsForToday_fromConfiguredDayOnwards_sends(self):
+        invoice = InvoiceFactory.create()
+        self._set_parameter(ParameterKeys.INVOICE_MAIL_SEND_DAY, 5)
+
+        with patch.object(TransactionalTrigger, "fire_action") as fire_action:
+            sent_invoice_ids = send_invoice_mails_for_today(
+                reference_date=datetime.date(2026, 1, 6), now=NOON
             )
 
         self.assertEqual([invoice.id], sent_invoice_ids)
@@ -102,7 +157,7 @@ class TestInvoiceTasks(TapirIntegrationTest):
 
         with patch.object(TransactionalTrigger, "fire_action") as fire_action:
             sent_invoice_ids = send_invoice_mails_for_today(
-                reference_date=datetime.date(2026, 1, 1)
+                reference_date=datetime.date(2026, 1, 1), now=NOON
             )
 
         self.assertEqual([], sent_invoice_ids)

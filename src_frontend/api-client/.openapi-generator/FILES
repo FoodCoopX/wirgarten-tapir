@@ -168,6 +168,11 @@ models/IncreaseAssociationDepositRequestRequest.ts
 models/Ingredient.ts
 models/IngredientRequest.ts
 models/Invoice.ts
+models/InvoiceAdminListConfig.ts
+models/InvoiceAdminListContractLink.ts
+models/InvoiceAdminListItem.ts
+models/InvoiceAdminListPage.ts
+models/InvoiceAdminListRow.ts
 models/InvoiceCancelRequestRequest.ts
 models/InvoiceItem.ts
 models/InvoiceItemTaxCategory.ts
@@ -302,6 +307,12 @@ models/PaymentExportExclusionPeriodOverview.ts
 models/PaymentExportExclusionPeriodUpdateRequestRequest.ts
 models/PaymentIntendedUsePreviewResponse.ts
 models/PaymentList.ts
+models/PaymentListConfig.ts
+models/PaymentListContractLink.ts
+models/PaymentListCredit.ts
+models/PaymentListDocumentReference.ts
+models/PaymentListPage.ts
+models/PaymentListRow.ts
 models/PaymentRhythmEnum.ts
 models/PaymentRhythmSerializerRequest.ts
 models/PaymentStatusEnum.ts

@@ -1,7 +1,7 @@
 {% load wirgarten %}
 Gutschrift erzeugt: <br />
 <ul>
-    {% for key, value in values %}
+    {% for key, value in values.items %}
         {% if key == "amount" %}
             <li>Wert: {{ value|format_currency }} €</li>
         {% endif %}

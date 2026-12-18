@@ -78,13 +78,43 @@ urlpatterns = [
     ),
     path(
         "payment_transaction_list",
-        views.PaymentTransactionsListView.as_view(),
+        views.PaymentTransactionsListView.as_view(kind="direct_debit"),
         name="payment_transaction_list",
     ),
     path(
+        "payment_transaction_list/payouts",
+        views.PaymentTransactionsListView.as_view(kind="payout"),
+        name="payment_transaction_list_payouts",
+    ),
+    path(
         "payment_list",
-        views.PaymentListView.as_view(),
+        views.PaymentListView.as_view(kind="payments"),
         name="payment_list",
+    ),
+    path(
+        "payment_list/payouts",
+        views.PaymentListView.as_view(kind="payouts"),
+        name="payment_list_payouts",
+    ),
+    path(
+        "api/payment_list",
+        views.PaymentListApiView.as_view(kind="payments"),
+        name="payment_list_api",
+    ),
+    path(
+        "api/payment_list/payouts",
+        views.PaymentListApiView.as_view(kind="payouts"),
+        name="payment_list_payouts_api",
+    ),
+    path(
+        "api/payment_list_config",
+        views.PaymentListConfigApiView.as_view(kind="payments"),
+        name="payment_list_config_api",
+    ),
+    path(
+        "api/payment_list_config/payouts",
+        views.PaymentListConfigApiView.as_view(kind="payouts"),
+        name="payment_list_payouts_config_api",
     ),
     path(
         "api/payment_transaction_details",

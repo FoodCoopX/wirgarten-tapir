@@ -10,6 +10,7 @@
     </div>
     <div {% if filter.form %}style="grid-gap: 1em; display:grid; grid-template-columns: 5fr 1fr"{% endif %}>
         <div class="card">
+            {% block card_tabs %}{% endblock %}
             <div class="card-header"
                  style="display: flex;
                         justify-content: space-between;
@@ -17,7 +18,7 @@
                 {% block card_header %}{% endblock %}
             </div>
             <div class="card-body"
-                 style="height: calc(100vh - {% if is_paginated %}14em{% else %}9.5em{% endif %});
+                 style="height: calc(100vh - {% if is_paginated %}14em{% else %}9.5em{% endif %} - var(--tapir-page-tabs-height, 0px));
                         overflow-y: scroll;
                         padding: 0px">
                 <table class="table text-nowrap"
@@ -87,6 +88,7 @@
                 <div class="card-body">
                     <form id="filter-form" method="get">
                         {% for field in filter.form %}
+                            {% if field.name not in hide_filter_fields %}
                             {% if field.name == 'member' or field.name == 'member__pickup_location' or field.name == 'product' or field.name == 'product__type' %}
                                 <div class="mb-3 searchable-select">
                                     <label class="form-label" for="id_{{ field.name }}">{{ field.label }}</label>
@@ -103,8 +105,11 @@
                             {% else %}
                                 {% bootstrap_field field %}
                             {% endif %}
+                            {% endif %}
                         {% endfor %}
-                        <button style="float:right" class="btn tapir-btn btn-primary" type="submit">{% translate 'Suchen' %}</button>
+                        {% block filter_submit %}
+                            <button style="float:right" class="btn tapir-btn btn-primary" type="submit">{% translate 'Suchen' %}</button>
+                        {% endblock filter_submit %}
                     </form>
                 </div>
             </div>
@@ -162,6 +167,48 @@
                 });
             });
         });
+
+        // Auto-submit: native selects (month, year, status, type, ...) apply on "change". The
+        // searchable selects (member, ...) are selectize controls. Selectize only talks to the
+        // original <select> through its own (jQuery) event stack, so no native "change" or
+        // "input" event ever reaches the element — addEventListener would not fire. Subscribe
+        // to the selectize instance's "change" event instead: it fires synchronously right
+        // after the chosen value has been committed to the original <select>
+        // (updateOriginalInput). layout.html initializes selectize at the end of <body>, so the
+        // instances are available once DOMContentLoaded fires. The free text search applies on
+        // a short pause. The "Suchen" button stays as a fallback.
+        const wireAutoSubmit = () => {
+            const autoSubmitForm = document.getElementById('filter-form');
+            if (!autoSubmitForm) {
+                return;
+            }
+            autoSubmitForm.querySelectorAll('select').forEach(select => {
+                if (select.id === 'id_o') {
+                    return;
+                }
+                if (select.closest('.searchable-select')) {
+                    const selectizeInstance = window.jQuery && window.jQuery(select).data('selectize');
+                    if (selectizeInstance) {
+                        selectizeInstance.on('change', () => autoSubmitForm.submit());
+                        return;
+                    }
+                }
+                select.addEventListener('change', () => autoSubmitForm.submit());
+            });
+            const searchInput = autoSubmitForm.querySelector('input[name="search"]');
+            if (searchInput) {
+                let searchTimer = null;
+                searchInput.addEventListener('input', () => {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(() => autoSubmitForm.submit(), 500);
+                });
+            }
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', wireAutoSubmit);
+        } else {
+            wireAutoSubmit();
+        }
     </script>
     {% block script %}
     {% endblock %}

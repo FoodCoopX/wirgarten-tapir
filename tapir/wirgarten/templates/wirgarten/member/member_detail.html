@@ -88,38 +88,78 @@
         </div>
       {% endif %}
       {% if show_invoice_card %}
-        {% member_invoice_overview object cache is_invoice_admin as invoice_overview %}
         <div id="member-invoices" class="card">
-          <h5 class="card-header">{% translate "Rechnungen" %}</h5>
+          <div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <h5 class="mb-0 d-flex align-items-center gap-2">
+              {% translate "Rechnungen" %}
+              <span class="tapir-help-button" data-help-text="{{ member_invoice_help }}"></span>
+            </h5>
+            <button type="button"
+                    class="btn btn-outline-secondary d-flex align-items-center gap-2"
+                    id="member_invoices_button"
+                    onclick="showMemberInvoices()">
+              <span class="material-icons" aria-hidden="true">receipt_long</span>
+              {% translate "Alle Rechnungen" %}
+            </button>
+          </div>
           <div class="card-body">
-            {% if invoice_overview.past_periods %}
-              <details class="member-invoice-toggle mt-3">
-                <summary>
-                  <span class="material-icons" aria-hidden="true">expand_more</span>{% translate "Vergangene Vertragsperioden" %}
-                </summary>
-                {% for past_period in invoice_overview.past_periods %}
-                  <h6 class="mt-2">{{ past_period.title }}</h6>
-                  {% include "invoice/member_invoice_rows.html" with rows=past_period.rows %}
-                {% endfor %}
-              </details>
-            {% endif %}
-            {% if invoice_overview.current_period %}
-              <h6 class="mt-2">{{ invoice_overview.current_period.title }}</h6>
-              {% include "invoice/member_invoice_rows.html" with rows=invoice_overview.current_period.rows %}
-            {% else %}
-              <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
-            {% endif %}
-            {% if invoice_overview.next_period %}
-              <details class="member-invoice-toggle mt-3">
-                <summary>
-                  <span class="material-icons" aria-hidden="true">expand_more</span>{% translate "Nächste Vertragsperiode" %}
-                </summary>
-                <h6 class="mt-2">{{ invoice_overview.next_period.title }}</h6>
-                {% include "invoice/member_invoice_rows.html" with rows=invoice_overview.next_period.rows %}
-              </details>
-            {% endif %}
+            {% include "invoice/member_invoice_rows.html" with rows=member_invoice_card_rows %}
           </div>
         </div>
+        <div class="modal fade" id="member-invoices-modal" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title mb-0 d-flex align-items-center gap-2">
+                  {% translate "Rechnungen" %}
+                  <span class="tapir-help-button" data-help-text="{{ member_invoice_help }}"></span>
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="{% translate 'Schließen' %}"></button>
+              </div>
+              <div class="modal-body member-invoice-modal-body">
+                <div class="form-check mb-3">
+                  <input class="form-check-input"
+                         type="checkbox"
+                         id="member-invoice-past-toggle">
+                  <label class="form-check-label" for="member-invoice-past-toggle">{% translate "Vergangene Rechnungen anzeigen" %}</label>
+                </div>
+                <div id="member-invoice-future-tables">
+                  {% for block in member_invoice_future_blocks %}
+                    <h6>{{ block.title }}</h6>
+                    {% include "invoice/member_invoice_rows.html" with rows=block.rows %}
+                  {% empty %}
+                    <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
+                  {% endfor %}
+                </div>
+                <div id="member-invoice-past-tables" class="d-none">
+                  {% for block in member_invoice_past_blocks %}
+                    <h6>{{ block.title }}</h6>
+                    {% include "invoice/member_invoice_rows.html" with rows=block.rows %}
+                  {% empty %}
+                    <p class="mb-0 text-muted">{% translate "Keine vergangenen Rechnungen vorhanden." %}</p>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <script>
+          const showMemberInvoices = () => {
+            bootstrap.Modal.getOrCreateInstance(
+              document.getElementById("member-invoices-modal"),
+            ).show();
+          };
+          document
+            .getElementById("member-invoice-past-toggle")
+            .addEventListener("change", (event) => {
+              document
+                .getElementById("member-invoice-past-tables")
+                .classList.toggle("d-none", !event.target.checked);
+            });
+        </script>
       {% endif %}
     </div>
     <div id="member-detail-middle-column">

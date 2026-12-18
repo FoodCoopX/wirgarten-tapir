@@ -118,8 +118,10 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": celery.schedules.crontab(hour="5", minute="10"),
     },
     "send_invoice_mails": {
+        # The task checks the configured day and time itself, so the beat only has to wake it
+        # often enough: every 15 minutes keeps a configured minute within a quarter of an hour.
         "task": "tapir.invoice.tasks.send_invoice_mails_for_today",
-        "schedule": celery.schedules.crontab(hour="7", minute="0"),
+        "schedule": celery.schedules.crontab(minute="*/15"),
     },
     "clean_members_without_subscription_task": {
         "task": "tapir.pickup_locations.tasks.clean_members_without_subscription_task",

@@ -1,0 +1,21 @@
+{% if finance_groups %}
+    {# The lists size themselves to the window; the tab strip is the card header, so tell them its height. #}
+    <style>:root { --tapir-page-tabs-height: 48px; }</style>
+    <div class="finance-tabs card-header">
+        <ul class="nav nav-tabs">
+            {% for group in finance_groups %}
+                {% if not forloop.first %}<li class="finance-tabs-separator" aria-hidden="true"></li>{% endif %}
+                {% for tab in group.tabs %}
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center gap-1 {% if tab.is_active %}active{% endif %}"
+                           {% if tab.is_active %}aria-current="page"{% endif %}
+                           href="{{ tab.url }}">
+                            <span class="material-icons" style="font-size: 1.1em;">{{ tab.material_icon }}</span>
+                            <span class="text-nowrap">{{ tab.display_name }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}

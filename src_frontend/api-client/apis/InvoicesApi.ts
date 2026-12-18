@@ -14,23 +14,45 @@
 
 import type {
   Invoice,
+  InvoiceAdminListConfig,
+  InvoiceAdminListPage,
   InvoiceCancelRequestRequest,
   InvoiceReissueResponse,
 } from "../models/index";
 import {
+  InvoiceAdminListConfigFromJSON,
+  InvoiceAdminListPageFromJSON,
   InvoiceCancelRequestRequestToJSON,
   InvoiceFromJSON,
   InvoiceReissueResponseFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
 
+export interface InvoicesAdminApiListRetrieveRequest {
+  limit: number;
+  member?: string;
+  month?: number;
+  o?: string;
+  offset: number;
+  period?: string;
+  status?: string;
+  year?: number;
+}
+
+export interface InvoicesAdminCreditNotesApiListRetrieveRequest {
+  limit: number;
+  member?: string;
+  month?: number;
+  o?: string;
+  offset: number;
+  period?: string;
+  status?: string;
+  year?: number;
+}
+
 export interface InvoicesCancelCreateRequest {
   invoiceId: string;
   invoiceCancelRequestRequest?: InvoiceCancelRequestRequest;
-}
-
-export interface InvoicesCreateRequest {
-  invoiceId: string;
 }
 
 export interface InvoicesDestroyRequest {
@@ -54,6 +76,306 @@ export interface InvoicesSendCreateRequest {
  *
  */
 export class InvoicesApi extends runtime.BaseAPI {
+  /**
+   * The filter options and whether the administrator may run the document actions.
+   */
+  async invoicesAdminApiConfigRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<InvoiceAdminListConfig>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/admin/api/config`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceAdminListConfigFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * The filter options and whether the administrator may run the document actions.
+   */
+  async invoicesAdminApiConfigRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<InvoiceAdminListConfig> {
+    const response =
+      await this.invoicesAdminApiConfigRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   * One page of the admin invoice list, with the sums over the whole filtered list.
+   */
+  async invoicesAdminApiListRetrieveRaw(
+    requestParameters: InvoicesAdminApiListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<InvoiceAdminListPage>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling invoicesAdminApiListRetrieve().',
+      );
+    }
+
+    if (requestParameters["offset"] == null) {
+      throw new runtime.RequiredError(
+        "offset",
+        'Required parameter "offset" was null or undefined when calling invoicesAdminApiListRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["member"] != null) {
+      queryParameters["member"] = requestParameters["member"];
+    }
+
+    if (requestParameters["month"] != null) {
+      queryParameters["month"] = requestParameters["month"];
+    }
+
+    if (requestParameters["o"] != null) {
+      queryParameters["o"] = requestParameters["o"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["period"] != null) {
+      queryParameters["period"] = requestParameters["period"];
+    }
+
+    if (requestParameters["status"] != null) {
+      queryParameters["status"] = requestParameters["status"];
+    }
+
+    if (requestParameters["year"] != null) {
+      queryParameters["year"] = requestParameters["year"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/admin/api/list`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceAdminListPageFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * One page of the admin invoice list, with the sums over the whole filtered list.
+   */
+  async invoicesAdminApiListRetrieve(
+    requestParameters: InvoicesAdminApiListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<InvoiceAdminListPage> {
+    const response = await this.invoicesAdminApiListRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * The filter options and whether the administrator may run the document actions.
+   */
+  async invoicesAdminCreditNotesApiConfigRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<InvoiceAdminListConfig>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/admin/credit_notes/api/config`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceAdminListConfigFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * The filter options and whether the administrator may run the document actions.
+   */
+  async invoicesAdminCreditNotesApiConfigRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<InvoiceAdminListConfig> {
+    const response =
+      await this.invoicesAdminCreditNotesApiConfigRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   * One page of the admin invoice list, with the sums over the whole filtered list.
+   */
+  async invoicesAdminCreditNotesApiListRetrieveRaw(
+    requestParameters: InvoicesAdminCreditNotesApiListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<InvoiceAdminListPage>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling invoicesAdminCreditNotesApiListRetrieve().',
+      );
+    }
+
+    if (requestParameters["offset"] == null) {
+      throw new runtime.RequiredError(
+        "offset",
+        'Required parameter "offset" was null or undefined when calling invoicesAdminCreditNotesApiListRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["member"] != null) {
+      queryParameters["member"] = requestParameters["member"];
+    }
+
+    if (requestParameters["month"] != null) {
+      queryParameters["month"] = requestParameters["month"];
+    }
+
+    if (requestParameters["o"] != null) {
+      queryParameters["o"] = requestParameters["o"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["period"] != null) {
+      queryParameters["period"] = requestParameters["period"];
+    }
+
+    if (requestParameters["status"] != null) {
+      queryParameters["status"] = requestParameters["status"];
+    }
+
+    if (requestParameters["year"] != null) {
+      queryParameters["year"] = requestParameters["year"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/admin/credit_notes/api/list`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceAdminListPageFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * One page of the admin invoice list, with the sums over the whole filtered list.
+   */
+  async invoicesAdminCreditNotesApiListRetrieve(
+    requestParameters: InvoicesAdminCreditNotesApiListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<InvoiceAdminListPage> {
+    const response = await this.invoicesAdminCreditNotesApiListRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
   /**
    * The list the frontend table uses; the member only ever sees their own invoices.
    */
@@ -170,64 +492,6 @@ export class InvoicesApi extends runtime.BaseAPI {
       initOverrides,
     );
     return await response.value();
-  }
-
-  /**
-   * The server rendered admin table posts a form, the frontend uses DELETE.
-   */
-  async invoicesCreateRaw(
-    requestParameters: InvoicesCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<void>> {
-    if (requestParameters["invoiceId"] == null) {
-      throw new runtime.RequiredError(
-        "invoiceId",
-        'Required parameter "invoiceId" was null or undefined when calling invoicesCreate().',
-      );
-    }
-
-    const queryParameters: any = {};
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/invoices/{invoice_id}`.replace(
-          `{${"invoice_id"}}`,
-          encodeURIComponent(String(requestParameters["invoiceId"])),
-        ),
-        method: "POST",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.VoidApiResponse(response);
-  }
-
-  /**
-   * The server rendered admin table posts a form, the frontend uses DELETE.
-   */
-  async invoicesCreate(
-    requestParameters: InvoicesCreateRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<void> {
-    await this.invoicesCreateRaw(requestParameters, initOverrides);
   }
 
   /**
@@ -420,7 +684,7 @@ export class InvoicesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Admin \"per E-Mail senden\": send the invoice mail for one invoice.  The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled for documents outside the retry window.
+   * Admin \"per E-Mail senden\": send the invoice mail for one invoice.  The admin list posts here; the response is JSON. The button in the list stays disabled for documents outside the retry window.
    */
   async invoicesSendCreateRaw(
     requestParameters: InvoicesSendCreateRequest,
@@ -470,7 +734,7 @@ export class InvoicesApi extends runtime.BaseAPI {
   }
 
   /**
-   * Admin \"per E-Mail senden\": send the invoice mail for one invoice.  The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled for documents outside the retry window.
+   * Admin \"per E-Mail senden\": send the invoice mail for one invoice.  The admin list posts here; the response is JSON. The button in the list stays disabled for documents outside the retry window.
    */
   async invoicesSendCreate(
     requestParameters: InvoicesSendCreateRequest,

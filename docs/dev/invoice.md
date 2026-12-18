@@ -52,7 +52,7 @@ flowchart LR
 
     subgraph access["Access"]
         direction TB
-        mail["Mail at 07:00<br/>signed download link, 30 days"]
+        mail["Mail on the configured day<br/>and time, default 07:00<br/>signed download link, 30 days"]
         member["Member area<br/>/invoices/ and member detail card"]
         admin["Admin list<br/>/invoices/admin/<br/>send, re-render, edit (delete/cancel/reissue), export"]
         control["Payment control<br/>/invoices/admin/reconciliation/"]
@@ -114,12 +114,12 @@ that references the cancelled invoice.
 | Mail                                     | `tapir/invoice/services/invoice_mail_sender.py`, `invoice_mail_token_builder.py`                                                     |
 | Download token                           | `tapir/invoice/services/invoice_download_token_service.py`                                                                           |
 | Cron                                     | `tapir/invoice/tasks.py` + `CELERY_BEAT_SCHEDULE` in `tapir/settings/deployment.py`                                                  |
-| Pages, API, actions                      | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**`                                                                       |
+| Pages, API, actions                      | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**`, `src_frontend/invoice_admin_list/**`                                 |
 | Batch command                            | `tapir/invoice/management/commands/invoices.py`                                                                                      |
 | Cancelling and cancellation credit notes | `tapir/invoice/services/invoice_cancellation_service.py`                                                                             |
 | Payout repair                            | `tapir/payments/services/credit_payout_repair_service.py`, `management/commands/repair_credit_payouts.py`, `tapir/payments/tasks.py` |
 | SEPA payment export                      | `tapir/payments/services/pain_008_xml_string_generator.py`, `pain_001_xml_string_generator.py`                                       |
-| The combined payment list                | `tapir/payments/views.py`, `filters.py`, `templates/payments/payment_list.html`                                                      |
+| The combined payment list                | `tapir/payments/views.py`, `filters.py`, `services/payment_list_row_builder.py`, `src_frontend/payment_list/**`                      |
 | Validation against a real validator      | `docker/mustang/**`, `tapir/invoice/tests/validation/**`                                                                             |
 
 ## Data model
@@ -322,9 +322,11 @@ Invoices are built **from stored payments**, never from a payment that only exis
 why there is no lead time before the billed period: `create_payments_for_this_month` runs at 23:59;
 the joker credits are created at 04:00 and the payout repair at 04:45 creates the payout of a credit
 that is missing one. The payment export at 05:00 creates any payments that are still missing.
-`generate_invoices_for_today` runs at 05:10, after those tasks, and the mails go out at 07:00. On the
-first of a month the same run also processes the previous day, so a credit created after the last
-regular run of the previous month still gets its credit note.
+`generate_invoices_for_today` runs at 05:10, after those tasks. The mails go out from the configured
+day of the month and time on (`InvoiceMailSchedule`, default: the 1st at 07:00): the beat task runs
+every 15 minutes and the task itself checks whether the day and time have been reached. On the first
+of a month the same run also processes the previous day, so a credit created after the last regular
+run of the previous month still gets its credit note.
 
 ```mermaid
 sequenceDiagram
@@ -342,11 +344,19 @@ sequenceDiagram
     Beat->>Inv: 05:10, invoices from payments and credits
     Inv->>Inv: skip existing periods (unique member + period + purpose)
     Inv->>Inv: render the PDFs of the new documents
-    Beat->>Mail: 07:00, mails the unsent invoices of started periods
+    Beat->>Mail: every 15 min, mails once day and time are reached
     Mail->>Mail: set sent_at, status=sent (a second run is a no-op)
 ```
 
 Every step is idempotent: a second run creates no second invoice and sends no second mail.
+
+The mail run is configured by three parameters in the "Rechnungen" category:
+`INVOICE_MAIL_SEND_ENABLED` (default on), `INVOICE_MAIL_SEND_DAY` (0-based offset from the 1st of the
+month, default 0) and `INVOICE_MAIL_SEND_TIME` (`HH:MM`, default `07:00`). `InvoiceMailSchedule`
+validates the time and decides whether a run is due. Because the beat task fires every 15 minutes,
+a configured minute is reached within a quarter of an hour. From the configured day on, every run
+mails everything still unsent, so a missed run or a document created later in the month is caught
+up by the next one; the retry window below still bounds how far back a document may be.
 
 The 05:10 cron renders the PDFs of the newly created documents. The download is a lazy fallback:
 when a document has no file (tests, demo data, a manual creation, a failed render), the first
@@ -435,45 +445,69 @@ The member area `/invoices/` is a React island: it loads the invoice list endpoi
 server rendered fallback, so it needs JavaScript like the other React islands. The invoice card on
 the member detail page is server rendered and stays available without JavaScript.
 
+The admin list is a React island as well. The page (`InvoiceAdminListView`) is only a shell that
+renders the finance tabs and mounts `src_frontend/invoice_admin_list`; the rows, the filters, the
+selection, the sums and the action modal come from `InvoiceAdminListApiView` (one page of rows plus
+the sums over the whole filtered list) and `InvoiceAdminListConfigApiView` (filter options). The
+row builder (`tapir/invoice/services/invoice_admin_list_row_builder.py`) decides what a row offers:
+it sets `deletable`, `cancellable`, `reissuable` and `mailable`, so the page never has to repeat
+the cancellation rules. The table, the filter card and the action modal follow the pattern of the
+member and payments lists: `TapirHelpButton` for every "?", `FilterCard`, `SortableTableHeader`,
+`BootstrapPagination` and the filters in the URL query, so a filtered list can be linked.
+
 The admin actions (send, re-render, delete, cancel and reissue) need `payments.manage`. An expired or
 manipulated token does not deliver a PDF but a page that points to the member area.
 `invoice_preview` renders inline (so a click opens the PDF), `invoice_download` as an attachment;
 both allow the invoice's own member and the invoice admins.
 
-The admin list is called "Rechnungen & Gutschriften": it holds both document types and shows
-their document status and send date next to the invoice date (Erstellt/Versendet/Storniert). The
-status filter offers created, sent and cancelled; draft is an internal intermediate state and not
-offered. "Stornieren" opens one modal with **Löschen**, **Stornieren** and **Stornieren und neu
-erzeugen**; it replaces the former separate delete button. The endpoint answers 409 with
-`invoice_sent`, `invoice_has_credit_note`, `invoice_cancellation_credit_note`,
-`invoice_cancelled` or `invoice_is_credit_note`.
+The admin list is called "Rechnungen & Gutschriften". It is a tab group: the tab **Rechnungen**
+shows the regular invoices (RE) and the tab **Gutschriften** the credit notes (GU), each with their
+own page and only their own document type. Every page shows the document status and send date next
+to the invoice date (Erstellt/Versendet/Storniert) as colored status badges. A "?" next to the
+heading, the status column, the status filter and the "Verträge" column opens the explanation as a
+click popover (`TapirHelpButton`), because the texts are too long for a hover tooltip. Every "?" is
+the small `help_outline` variant and sits inline with its label, so a heading, a column header or a
+filter label keeps its "?" on the same line. The status filter offers created, sent and cancelled;
+draft is an internal intermediate state and not offered. "Stornieren" opens one modal with
+**Löschen**, **Stornieren** and **Stornieren und neu erzeugen**; it replaces the former separate
+delete button. The endpoint answers 409 with `invoice_sent`, `invoice_has_credit_note`,
+`invoice_cancellation_credit_note`, `invoice_cancelled` or `invoice_is_credit_note`.
 
 The number of a document links to its inline preview and the member name to the member detail page;
 a coop-share row shows "–" in the period column, because a capital contribution has no service
 period. Each item description links to the payment list filtered by that member, growing period,
 month and payment type, so an administrator can see which payments the snapshot was built from.
 
-The member level list `/payments/payment_list` is called "Zahlungen & Auszahlungen". It shows the
-individual payments and the credit payouts together: a payout is its own row, enriched with the
-credit's purpose and comment, and the credit actions (create, edit, delete, mark paid) operate on
-the `MemberCredit` behind it. The list filters by search, member, growing period, month, status and
-payment type, sorts by due date, export month, period, status, name, e-mail, IBAN, mandate
-reference, invoice and credit-note number and the two amount columns "Zahlungsbetrag" and
-"Auszahlungsbetrag"; the IBAN column is hidden until it is switched on. The
-`/payments/credit_list` redirects here permanently. "Als bezahlt markieren" sets the payout status
-to `PAID` and its `paid_on`; the payment control will eventually derive that from the bank
-statement. Editing or deleting a credit needs its payout in status `OPEN`, outside an export
-transaction and without a credit note; marking paid only requires a payout that is not `PAID` yet.
+The member level list `/payments/payment_list` is the tab **Zahlungen** under the group tab
+"Zahlungen & Auszahlungen"; the tab **Auszahlungen** (`/payments/payment_list_payouts`) shows only
+the credit payouts. The payment page shows each payment with its invoice number (Rechnungsnr.), the
+credit-note number (Gutschriftsnr.), the member, due date, export month, period, payment type,
+purpose and the "Zahlungsbetrag" amount column. The payouts page shows the credit payouts: each
+payout is its own row, enriched with the credit's purpose and comment, the "Auszahlungsbetrag"
+amount column and the credit actions (create, edit, delete, mark paid) which operate on the
+`MemberCredit` behind it. Both lists filter by search, member, growing period, month, year, status
+and payment type, and sort by due date, export month, period, status, name, mandate reference,
+invoice and credit-note number and the amount column; the e-mail and IBAN columns and their sort
+options have been removed. The type filter follows the tab: "Zahlungen" omits the payout type,
+"Auszahlungen" offers only it, so the dropdown never offers a type whose rows cannot occur on the
+current tab. The year filter is a dropdown that offers exactly the years that occur,
+newest first. The `/payments/credit_list` redirects to the payouts page permanently. "Als bezahlt
+markieren" sets the payout status to `PAID` and its `paid_on`; the payment control will eventually
+derive that from the bank statement. Editing or deleting a credit needs its payout in status
+`OPEN`, outside an export transaction and without a credit note; marking paid only requires a
+payout that is not `PAID` yet.
 
-The member detail page shows one card "Rechnungen" while the feature is on (the payments card of
-the member profile is hidden then). This also holds for an invoice admin: with invoicing active the
-admin gets the invoice card, not the payments card; the two cards are mutually exclusive. The card
-contains the invoices of the current and the next growing period, and the ones that are still to
-come as "VORSCHAU" rows. Those rows are not stored invoices -
-`MemberInvoiceOverviewService` builds their positions from the payments `MonthPaymentBuilder`
-estimates for the coming months (the same in-memory mechanism the future payments card uses) and
-`InvoicePotentialPreviewView` renders them inline with a "VORSCHAU" mark across the page. The
-invoices of the past growing periods are folded out below (details/summary).
+The member detail page shows a "Rechnungen" card below the "Nächste Zahlung" card while the feature
+is on; the payments card stays visible next to it (the invoice card lists documents, the payments
+card the payment series). The card shows the current invoice and the next two, even when they fall
+into the next growing period. "Alle Rechnungen" opens a modal with all upcoming invoices of the
+current and the next growing period; "Vergangene Rechnungen anzeigen" adds the past periods. A
+"?" next to the card and modal heading explains the preview rows. The rows are built with
+`MemberInvoiceOverviewService.build_rows`, so a missing current or next invoice appears as a
+"VORSCHAU" row - those preview rows are not stored invoices, the service builds them from the
+payments `MonthPaymentBuilder` estimates for the coming months (the same in-memory mechanism the
+future payments card uses). `member_invoice_card.css` turns the table into a block per invoice on a
+narrow card (container query) and keeps the table in the wide modal.
 
 The cron renders the documents; every download path delivers the **ZUGFeRD** document:
 `build_pdf_response` (member area, mail token, inline preview) prefers `zugferd_file` and renders
@@ -503,7 +537,11 @@ document stays visible in the admin list, the member card, the API and every dow
 never mailed. Cancelling optionally creates a cancellation credit note that reverses every position
 of the original invoice (`unit_price_net`, `amount_net` and `amount_gross` negated; quantity, kind,
 tax rate, `tax_category` and the exemption reason and code copied unchanged), references the
-original invoice, gets its own number and is dated the day of the cancellation.
+original invoice, gets its own number and is dated the day of the cancellation. The credit note is
+**mailed automatically**: `InvoiceCancellationService.cancel` sends it right away through
+`InvoiceMailSender.send_invoice_mail`, so the member receives the correction immediately. The
+nightly run (`send_unsent_invoices_until`) deliberately skips cancellation credit notes, so this
+admin action is the only channel that mails them.
 
 Cancelling settles the payment side: unexported payments are deleted or reduced by the cancelled
 share; exported/paid payments stay and get a `MemberCredit` (source "Storno") with a negative
@@ -629,7 +667,7 @@ make manage ARGS="repair_credit_payouts --dry-run"
 ```
 
 Sending is not part of the batch command: the admin action "Per E-Mail senden", the send endpoint
-and the 07:00 cron all use `InvoiceMailSender`.
+and the scheduled mail run all use `InvoiceMailSender`.
 
 `populate --reset_all` generates demo invoices for **every growing period** the generator created, the
 past ones included; it clears invoices and the number sequence before the members, so the `PROTECT`
@@ -643,7 +681,7 @@ documents of new invoices. A missing file is rendered on first access or with "N
 (`EmailConfigurationGenerator`, same as the bidding round stack): without a released
 `EmailConfigurationVersion` a trigger is registered in code but has nothing to render, so the
 invoice mail (`invoice_created`) would never leave the instance. With it, the admin send action and
-the 07:00 cron really send the mail.
+the scheduled mail run really send the mail.
 
 `populate --reset_all` can generate a larger organization profile: 226 members, three harvest share
 sizes, eleven regular pickup locations (six of them with a per-delivery surcharge) plus a generated

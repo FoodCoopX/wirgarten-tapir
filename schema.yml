@@ -5820,25 +5820,6 @@ paths:
         '204':
           description: No response body
   /invoices/{invoice_id}:
-    post:
-      operationId: invoices_create
-      description: The server rendered admin table posts a form, the frontend uses
-        DELETE.
-      parameters:
-      - in: path
-        name: invoice_id
-        schema:
-          type: string
-        required: true
-      tags:
-      - invoices
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          description: No response body
     delete:
       operationId: invoices_destroy
       parameters:
@@ -5963,8 +5944,8 @@ paths:
       description: |-
         Admin "per E-Mail senden": send the invoice mail for one invoice.
 
-        The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled
-        for documents outside the retry window.
+        The admin list posts here; the response is JSON. The button in the list stays disabled for
+        documents outside the retry window.
       parameters:
       - in: path
         name: invoice_id
@@ -5986,6 +5967,150 @@ paths:
           description: ''
         '400':
           description: The document date is outside the retry window.
+  /invoices/admin/api/config:
+    get:
+      operationId: invoices_admin_api_config_retrieve
+      description: The filter options and whether the administrator may run the document
+        actions.
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListConfig'
+          description: ''
+  /invoices/admin/api/list:
+    get:
+      operationId: invoices_admin_api_list_retrieve
+      description: One page of the admin invoice list, with the sums over the whole
+        filtered list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListPage'
+          description: ''
+  /invoices/admin/credit_notes/api/config:
+    get:
+      operationId: invoices_admin_credit_notes_api_config_retrieve
+      description: The filter options and whether the administrator may run the document
+        actions.
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListConfig'
+          description: ''
+  /invoices/admin/credit_notes/api/list:
+    get:
+      operationId: invoices_admin_credit_notes_api_list_retrieve
+      description: One page of the admin invoice list, with the sums over the whole
+        filtered list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListPage'
+          description: ''
   /invoices/api/list:
     get:
       operationId: invoices_api_list_list
@@ -6483,6 +6608,174 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPaymentExportExclusionPeriodOverviewList'
           description: ''
+  /payments/api/payment_list:
+    get:
+      operationId: payments_api_payment_list_retrieve
+      description: One page of the payments list, with the sums over the whole filtered
+        list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - EXPORTED
+          - OPEN
+          - PAID
+      - in: query
+        name: type
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListPage'
+          description: ''
+  /payments/api/payment_list/payouts:
+    get:
+      operationId: payments_api_payment_list_payouts_retrieve
+      description: One page of the payments list, with the sums over the whole filtered
+        list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - EXPORTED
+          - OPEN
+          - PAID
+      - in: query
+        name: type
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListPage'
+          description: ''
+  /payments/api/payment_list_config:
+    get:
+      operationId: payments_api_payment_list_config_retrieve
+      description: The filter options, the member list of the credit modal and today's
+        date.
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListConfig'
+          description: ''
+  /payments/api/payment_list_config/payouts:
+    get:
+      operationId: payments_api_payment_list_config_payouts_retrieve
+      description: The filter options, the member list of the credit modal and today's
+        date.
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListConfig'
+          description: ''
   /payments/api/payment_transaction_details:
     get:
       operationId: payments_api_payment_transaction_details_retrieve
@@ -6560,6 +6853,12 @@ paths:
     get:
       operationId: payments_payment_transactions_list
       parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+        description: 'Filter the transactions of one export type: "direct_debit" for
+          the SEPA direct debits, "payout" for the credit payouts (transfers).'
       - name: limit
         required: false
         in: query
@@ -16221,6 +16520,177 @@ components:
       - period_end
       - period_start
       - purpose
+    InvoiceAdminListConfig:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        can_manage:
+          type: boolean
+      required:
+      - can_manage
+      - members
+      - months
+      - periods
+      - statuses
+      - years
+    InvoiceAdminListContractLink:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+        url:
+          type: string
+      required:
+      - label
+      - url
+    InvoiceAdminListItem:
+      type: object
+      properties:
+        description:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        unit_price_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payments_url:
+          type: string
+      required:
+      - description
+      - payments_url
+      - quantity
+      - unit_price_gross
+    InvoiceAdminListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceAdminListRow'
+        invoice_total_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        credit_note_total_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - count
+      - credit_note_total_sum
+      - invoice_total_sum
+      - results
+    InvoiceAdminListRow:
+      type: object
+      properties:
+        invoice_id:
+          type: string
+        number:
+          type: string
+          nullable: true
+        document_url:
+          type: string
+        member_display_name:
+          type: string
+        member_url:
+          type: string
+        invoice_date:
+          type: string
+          format: date
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+        status_label:
+          type: string
+        purpose:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        is_credit_note:
+          type: boolean
+        deletable:
+          type: boolean
+        cancellable:
+          type: boolean
+        reissuable:
+          type: boolean
+        mailable:
+          type: boolean
+        has_credit_note:
+          type: boolean
+        invoice_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        credit_note_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceAdminListItem'
+        contract_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceAdminListContractLink'
+      required:
+      - cancellable
+      - contract_links
+      - credit_note_amount
+      - deletable
+      - document_url
+      - has_credit_note
+      - invoice_amount
+      - invoice_date
+      - invoice_id
+      - is_credit_note
+      - items
+      - mailable
+      - member_display_name
+      - member_url
+      - number
+      - period_end
+      - period_start
+      - purpose
+      - reissuable
+      - sent_at
+      - status
+      - status_label
     InvoiceCancelRequestRequest:
       type: object
       properties:
@@ -19281,6 +19751,207 @@ components:
             $ref: '#/components/schemas/Payment'
       required:
       - payments
+    PaymentListConfig:
+      type: object
+      properties:
+        invoices_enabled:
+          type: boolean
+        today:
+          type: string
+          format: date
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+      required:
+      - invoices_enabled
+      - members
+      - months
+      - periods
+      - statuses
+      - today
+      - types
+      - years
+    PaymentListContractLink:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+        url:
+          type: string
+      required:
+      - label
+      - url
+    PaymentListCredit:
+      type: object
+      properties:
+        id:
+          type: string
+        due_date:
+          type: string
+          format: date
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        purpose:
+          type: string
+        comment:
+          type: string
+      required:
+      - amount
+      - comment
+      - due_date
+      - id
+      - purpose
+    PaymentListDocumentReference:
+      type: object
+      description: A document that bills (invoice) or corrects (credit note) the listed
+        payment.
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+          nullable: true
+        url:
+          type: string
+      required:
+      - id
+      - number
+      - url
+    PaymentListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListRow'
+        payment_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payout_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        invoices_enabled:
+          type: boolean
+      required:
+      - count
+      - invoices_enabled
+      - payment_sum
+      - payout_sum
+      - results
+    PaymentListRow:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        member_display_name:
+          type: string
+        member_url:
+          type: string
+        due_date:
+          type: string
+          format: date
+        export_month:
+          type: string
+          nullable: true
+        range_start:
+          type: string
+          format: date
+          nullable: true
+        range_end:
+          type: string
+          format: date
+          nullable: true
+        type_label:
+          type: string
+        purpose:
+          type: string
+        comment:
+          type: string
+        invoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListDocumentReference'
+        credit_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListDocumentReference'
+        invoice_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        credit_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          type: string
+        status_label:
+          type: string
+        mandate_reference:
+          type: string
+          nullable: true
+        contract_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListContractLink'
+        exported:
+          type: boolean
+        has_credit_note:
+          type: boolean
+        credit:
+          allOf:
+          - $ref: '#/components/schemas/PaymentListCredit'
+          nullable: true
+      required:
+      - comment
+      - contract_links
+      - credit
+      - credit_notes
+      - credit_total
+      - due_date
+      - export_month
+      - exported
+      - has_credit_note
+      - invoice_total
+      - invoices
+      - mandate_reference
+      - member_display_name
+      - member_url
+      - payment_id
+      - purpose
+      - range_end
+      - range_start
+      - status
+      - status_label
+      - type_label
     PaymentRhythmEnum:
       enum:
       - monthly

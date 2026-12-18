@@ -1,6 +1,10 @@
 {% extends 'wirgarten/generic/filter-list.html' %}
 {% load i18n %}
+{% load core %}
 {% block title %}{% translate "Zahlungskontrolle" %} - {{ block.super }}{% endblock title %}
+{% block card_tabs %}
+  {% finance_tabs %}
+{% endblock card_tabs %}
 {% block card_header %}
   <h4 class="mb-0">
     {{ rows|length }} {% translate "Mitglieder" %} ·

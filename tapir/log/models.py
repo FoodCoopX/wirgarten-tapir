@@ -176,5 +176,8 @@ class ModelLogEntry(LogEntry):
 
     def get_context_data(self):
         context = super().get_context_data()
-        context["values"] = self.values.items()
+        # The values are frozen field names -> strings; the log templates address them by name
+        # (``values.number``, ``values.period_start``), so the dict is passed as is. ``.items()``
+        # would hand the template an opaque view that resolves nothing.
+        context["values"] = self.values
         return context

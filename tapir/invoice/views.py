@@ -9,9 +9,8 @@ Two access paths:
 The whole app sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and
 every endpoint answers 404, so an installation that does not invoice exposes nothing.
 
-The admin views render their tables on the server. The member page is a template shell whose table
-the invoice list island fills from the invoice API; it has no server rendered fallback and needs
-JavaScript like the other React islands.
+The member page and the admin lists are template shells whose tables a React island fills from
+the API; they have no server rendered fallback and need JavaScript like the other React islands.
 """
 
 import csv
@@ -19,20 +18,19 @@ import datetime
 import io
 import zipfile
 from django.conf import settings
-from decimal import ROUND_HALF_UP, Decimal
-from urllib.parse import parse_qs, urlencode
+from decimal import Decimal
 
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404
-from django.db.models import Count, Q, Sum
+from django.db.models import Sum
 from django.template.response import TemplateResponse
-from django.urls import reverse
-from django_filters.views import FilterView
 from django.views.generic import TemplateView, View
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import permissions, status
+from rest_framework.pagination import LimitOffsetPagination
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -42,12 +40,19 @@ from tapir.invoice.config import (
     INVOICE_DOCUMENT_TYPE_INVOICE,
     OPTIONS_INVOICE_PURPOSE,
 )
-from tapir.invoice.filters import InvoiceFilter
+from tapir.invoice.filters import MONTH_CHOICES, InvoiceFilter
 from tapir.invoice.models import Invoice
+from tapir.invoice.permissions import HasInvoiceAdminPermission
 from tapir.invoice.serializers import (
+    InvoiceAdminListConfigSerializer,
+    InvoiceAdminListPageSerializer,
     InvoiceCancelRequestSerializer,
     InvoiceReissueResponseSerializer,
     InvoiceSerializer,
+)
+from tapir.invoice.services.invoice_admin_list_row_builder import (
+    InvoiceAdminListRowBuilder,
+    build_invoice_admin_list_queryset,
 )
 from tapir.invoice.services.invoice_cancellation_service import (
     InvoiceCannotBeCancelled,
@@ -72,7 +77,7 @@ from tapir.invoice.services.member_invoice_overview_service import (
     MemberInvoiceOverviewService,
 )
 from tapir.wirgarten.constants import Permission
-from tapir.wirgarten.models import GrowingPeriod, Member, ProductType
+from tapir.wirgarten.models import GrowingPeriod, Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 PDF_CONTENT_TYPE = "application/pdf"
@@ -140,184 +145,132 @@ class InvoiceListView(InvoiceFeatureFlagMixin, LoginRequiredMixin, TemplateView)
 
 
 class InvoiceAdminListView(
-    InvoiceFeatureFlagMixin, PermissionRequiredMixin, FilterView
+    InvoiceFeatureFlagMixin, PermissionRequiredMixin, TemplateView
 ):
-    """
-    The global "Zahlungen / Rechnungen" view, built like the contract list: a filter form, a
-    paginated table and a button bar that works on the selected rows.
+    """Shell of the admin page "Rechnungen" or "Gutschriften".
+
+    The table, its filters, the row selection and the action modals are a React island; it loads
+    its rows from ``InvoiceAdminListApiView``. The page itself only knows which document type the
+    finance tab shows.
     """
 
     permission_required = Permission.Payments.VIEW
     template_name = "invoice/invoice_admin_list.html"
-    filterset_class = InvoiceFilter
-    # The same page size as the payments list, so both lists page the same way: Django's
-    # ``Paginator``, the widget of the shared filter-list template and ``filter_query`` keeping the
-    # filters in the page links.
-    paginate_by = 50
-    model = Invoice
-
-    def get_queryset(self):
-        return (
-            Invoice.objects.annotate(
-                invoice_total=Sum(
-                    "items__amount_gross",
-                    filter=Q(document_type=INVOICE_DOCUMENT_TYPE_INVOICE),
-                ),
-                credit_note_total=Sum(
-                    "items__amount_gross",
-                    filter=Q(document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE),
-                ),
-                item_count=Count("items", distinct=True),
-            )
-            .select_related("member", "growing_period")
-            .prefetch_related("items__payment", "credit_notes")
-            .order_by("-period_start", "member__last_name")
-        )
+    # "invoices" or "credit_notes": the finance tab behind this URL. It pins the document type, so
+    # the page shows only that kind of document.
+    preset = None
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        queryset = self.filterset.qs
-        context["invoice_count"] = queryset.count()
-        context["invoice_total_sum"] = (
-            queryset.aggregate(total=Sum("invoice_total"))["total"] or 0
-        )
-        context["credit_note_total_sum"] = abs(
-            queryset.aggregate(total=Sum("credit_note_total"))["total"] or 0
-        )
-
-        query_dict = parse_qs(self.request.GET.urlencode())
-        query_dict.pop("page", None)
-        context["filter_query"] = urlencode(query_dict, doseq=True)
-
-        product_type_ids_by_name = self._get_product_type_ids_by_name(
-            object_list=context["object_list"]
-        )
-        context["invoice_rows"] = [
-            self._build_row(
-                invoice=invoice, product_type_ids_by_name=product_type_ids_by_name
-            )
-            for invoice in context["object_list"]
-        ]
+        context["preset"] = self.preset
         return context
 
-    @classmethod
-    def _build_row(cls, invoice: Invoice, product_type_ids_by_name: dict) -> dict:
-        items = list(invoice.items.all())
-        is_credit_note = invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
-        return {
-            "invoice": invoice,
-            "is_credit_note": is_credit_note,
-            "deletable": InvoiceCancellationService.can_delete(invoice),
-            "cancellable": (
-                InvoiceCancellationService.get_cancellation_block_reason(invoice)
-                is None
-            ),
-            "reissuable": InvoiceReissueService.get_block_reason(invoice) is None,
-            "has_credit_note": bool(invoice.credit_notes.all()),
-            "invoice_amount": (
-                None if is_credit_note else invoice.invoice_total or Decimal(0)
-            ),
-            "credit_note_amount": (
-                abs(invoice.credit_note_total or Decimal(0)) if is_credit_note else None
-            ),
-            "items": [
-                {
-                    "description": item.description,
-                    "quantity": item.quantity,
-                    "unit_price_gross": cls._get_unit_price_gross(item=item),
-                    "payments_url": cls._build_payments_url(invoice=invoice, item=item),
-                }
-                for item in items
-            ],
-            "contract_links": cls._build_contract_links(
-                invoice=invoice,
-                items=items,
-                product_type_ids_by_name=product_type_ids_by_name,
-            ),
-        }
 
-    @staticmethod
-    def _get_unit_price_gross(item) -> Decimal:
-        if not item.quantity:
-            return Decimal(0)
-        return (item.unit_price_net * (1 + item.tax_rate / 100)).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
+class InvoiceAdminListApiView(InvoiceFeatureFlagMixin, APIView):
+    """One page of the admin invoice list, with the sums over the whole filtered list."""
+
+    permission_classes = [permissions.IsAuthenticated, HasInvoiceAdminPermission]
+    preset = None
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.cache = {}
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="limit", type=int, required=True),
+            OpenApiParameter(name="offset", type=int, required=True),
+            OpenApiParameter(name="member", type=str),
+            OpenApiParameter(name="period", type=str),
+            OpenApiParameter(name="month", type=int),
+            OpenApiParameter(name="year", type=int),
+            OpenApiParameter(name="status", type=str),
+            OpenApiParameter(
+                name="o",
+                type=str,
+                description="A column of the list, prefixed with '-' for descending order.",
+            ),
+        ],
+        responses={200: InvoiceAdminListPageSerializer},
+    )
+    def get(self, request: Request):
+        filterset = InvoiceFilter(
+            self._get_filter_data(request), queryset=build_invoice_admin_list_queryset()
+        )
+        if not filterset.is_valid():
+            return Response(filterset.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        pagination = LimitOffsetPagination()
+        page = pagination.paginate_queryset(filterset.qs, request)
+        rows = InvoiceAdminListRowBuilder(cache=self.cache).build_rows(page)
+
+        queryset = filterset.qs
+        invoice_total_sum = queryset.aggregate(total=Sum("invoice_total"))["total"] or 0
+        credit_note_total_sum = abs(
+            queryset.aggregate(total=Sum("credit_note_total"))["total"] or 0
+        )
+        return Response(
+            InvoiceAdminListPageSerializer(
+                {
+                    "count": pagination.count,
+                    "results": rows,
+                    "invoice_total_sum": invoice_total_sum,
+                    "credit_note_total_sum": credit_note_total_sum,
+                }
+            ).data
         )
 
-    @staticmethod
-    def _get_product_type_ids_by_name(object_list) -> dict:
-        """
-        A position carries the payment type, which is the product type name for product contracts.
-
-        Resolved once per page instead of once per position, and only for the types that actually
-        appear.
-        """
-        payment_types = {
-            item.payment.type
-            for invoice in object_list
-            for item in invoice.items.all()
-            if item.payment is not None
-        }
-        if not payment_types:
-            return {}
-        return {
-            product_type.name: product_type.id
-            for product_type in ProductType.objects.filter(name__in=payment_types)
-        }
-
-    @classmethod
-    def _build_contract_links(
-        cls, invoice: Invoice, items: list, product_type_ids_by_name: dict
-    ) -> list[dict]:
-        """
-        The links to the contract list of that member, filtered by member and period.
-
-        One link per billed product type: a product contract carries the product type name as its
-        payment type, and the variant is not part of the invoice snapshot - so the link shows every
-        variant of that product type instead of guessing one. An invoice without a resolvable
-        product type (coop shares, credits, a deleted payment) still links to the member's contracts
-        of that period.
-        """
-        links: dict[str, str | None] = {}
-        for item in items:
-            payment_type = item.payment.type if item.payment is not None else None
-            product_type_id = product_type_ids_by_name.get(payment_type, "")
-            links.setdefault(
-                cls._build_contract_url(
-                    invoice=invoice, product_type_id=product_type_id
-                ),
-                payment_type if product_type_id else None,
+    def _get_filter_data(self, request) -> QueryDict:
+        data = request.query_params.copy()
+        # The tab decides the document type: a caller cannot mix credit notes into the invoice tab.
+        if self.preset:
+            data["document_type"] = (
+                INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+                if self.preset == "credit_notes"
+                else INVOICE_DOCUMENT_TYPE_INVOICE
             )
-        if not links:
-            links[cls._build_contract_url(invoice=invoice, product_type_id="")] = None
-        return [{"label": label, "url": url} for url, label in links.items()]
+        return data
 
-    @staticmethod
-    def _build_contract_url(invoice: Invoice, product_type_id: str) -> str:
-        parameters = {
-            "member": invoice.member_id,
-            "period": invoice.growing_period_id or "",
-            "product__type": product_type_id,
-            "o": "",
-        }
-        return f"{reverse('wirgarten:subscription_list')}?{urlencode(parameters)}"
 
-    @staticmethod
-    def _build_payments_url(invoice: Invoice, item) -> str:
-        """The payments behind this position, filtered by member, period, month and payment type.
+class InvoiceAdminListConfigApiView(InvoiceFeatureFlagMixin, APIView):
+    """The filter options and whether the administrator may run the document actions."""
 
-        The invoice is only a snapshot of the payments: the payments list is where an administrator
-        sees what the position is made of and which export it ended up in.
-        """
-        parameters = {
-            "member": invoice.member_id,
-            "period": invoice.growing_period_id or "",
-            # The payments list filters by the month of the due date, so the position shows only
-            # the payments of the invoice's month.
-            "month": invoice.period_start.month,
-            "type": item.payment.type if item.payment is not None else "",
-        }
-        return f"{reverse('payments:payment_list')}?{urlencode(parameters)}"
+    permission_classes = [permissions.IsAuthenticated, HasInvoiceAdminPermission]
+    preset = None
+
+    @extend_schema(responses={200: InvoiceAdminListConfigSerializer})
+    def get(self, request):
+        filterset = InvoiceFilter(queryset=Invoice.objects.all())
+        return Response(
+            InvoiceAdminListConfigSerializer(
+                {
+                    "members": [
+                        {
+                            "id": member.id,
+                            "label": f"{member.member_no or '–'} {member.get_display_name()}",
+                        }
+                        for member in filterset.filters["member"].queryset
+                    ],
+                    "periods": [
+                        {"id": period.id, "label": str(period)}
+                        for period in filterset.filters["period"].queryset
+                    ],
+                    "months": [
+                        {"id": str(value), "label": str(label)}
+                        for value, label in MONTH_CHOICES
+                    ],
+                    "years": [
+                        {"id": str(value), "label": str(label)}
+                        for value, label in filterset.filters["year"].extra["choices"]
+                    ],
+                    "statuses": [
+                        {"id": str(value), "label": str(label)}
+                        for value, label in filterset.filters["status"].extra["choices"]
+                    ],
+                    "can_manage": request.user.has_perm(Permission.Payments.MANAGE),
+                }
+            ).data
+        )
 
 
 class InvoiceReconciliationView(
@@ -520,10 +473,6 @@ class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
             return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
         return Response(status=204)
 
-    def post(self, request, invoice_id):
-        """The server rendered admin table posts a form, the frontend uses DELETE."""
-        return self.delete(request, invoice_id)
-
 
 class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
     """Cancels a regular invoice, optionally with the credit note that corrects it."""
@@ -615,8 +564,8 @@ class InvoiceReissueView(InvoiceFeatureFlagMixin, APIView):
 class InvoiceSendView(InvoiceFeatureFlagMixin, APIView):
     """Admin "per E-Mail senden": send the invoice mail for one invoice.
 
-    The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled
-    for documents outside the retry window.
+    The admin list posts here; the response is JSON. The button in the list stays disabled for
+    documents outside the retry window.
     """
 
     permission_classes = [permissions.IsAuthenticated]

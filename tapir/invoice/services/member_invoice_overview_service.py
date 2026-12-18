@@ -1,9 +1,10 @@
-"""The data of the "Rechnungen" card on the member page.
+"""The data of the "Rechnungen" card and its modal on the member page.
 
-The card shows the invoices of the current growing period. Two more sections can be folded out: the
-**next** growing period and the **past** ones. An invoice that is not created yet is shown as a
-preview: its positions come from the payments ``MonthPaymentBuilder`` estimates for the coming months
-(those are never stored), and the renderer prints the document with a "VORSCHAU" mark.
+The card shows the current invoice and the next two, even when they fall into the next growing
+period. The **"Alle Rechnungen"** modal lists all upcoming invoices of the current and the next
+period; a toggle adds the **past** periods. An invoice that is not created yet is shown as a
+preview: its positions come from the payments ``MonthPaymentBuilder`` estimates for the coming
+months (those are never stored), and the renderer prints the document with a "VORSCHAU" mark.
 
 The payments of a period are not repeated here: this card lists the invoices (and credit notes).
 """

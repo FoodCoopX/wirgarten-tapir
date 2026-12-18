@@ -42,7 +42,7 @@ des Zeitraums abdeckt.
     Das Ändern oder Löschen eines Zeitraums wirkt sich nur auf zukünftige
     Exporte aus. Bereits exportierte Zahlungen werden nicht geändert. Wenn
     vergangene Zahlungen rückwirkend betroffen sein sollen, nutze die Funktion
-    "Lastschriften neu erzeugen".
+    "Zahlungen neu erzeugen".
 
 !!! warning
     Gutschriften werden für ausgeschlossene Mitglieder weiterhin erzeugt, zum
