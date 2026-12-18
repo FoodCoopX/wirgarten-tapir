@@ -36,6 +36,10 @@ export interface InvoicesRecreateCreateRequest {
   invoiceId: string;
 }
 
+export interface InvoicesSendCreateRequest {
+  invoiceId: string;
+}
+
 /**
  *
  */
@@ -168,7 +172,6 @@ export class InvoicesApi extends runtime.BaseAPI {
   }
 
   /**
-   * While the feature flag is off, the invoice pages and endpoints do not exist.
    */
   async invoicesDestroyRaw(
     requestParameters: InvoicesDestroyRequest,
@@ -216,7 +219,6 @@ export class InvoicesApi extends runtime.BaseAPI {
   }
 
   /**
-   * While the feature flag is off, the invoice pages and endpoints do not exist.
    */
   async invoicesDestroy(
     requestParameters: InvoicesDestroyRequest,
@@ -283,6 +285,70 @@ export class InvoicesApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<Invoice> {
     const response = await this.invoicesRecreateCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * Admin \"per E-Mail senden\": send the invoice mail for one invoice.  The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled for documents outside the retry window.
+   */
+  async invoicesSendCreateRaw(
+    requestParameters: InvoicesSendCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<Invoice>> {
+    if (requestParameters["invoiceId"] == null) {
+      throw new runtime.RequiredError(
+        "invoiceId",
+        'Required parameter "invoiceId" was null or undefined when calling invoicesSendCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/invoices/{invoice_id}/send`.replace(
+          `{${"invoice_id"}}`,
+          encodeURIComponent(String(requestParameters["invoiceId"])),
+        ),
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      InvoiceFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * Admin \"per E-Mail senden\": send the invoice mail for one invoice.  The server-rendered form POSTs here; the response is JSON. The button in the list stays disabled for documents outside the retry window.
+   */
+  async invoicesSendCreate(
+    requestParameters: InvoicesSendCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<Invoice> {
+    const response = await this.invoicesSendCreateRaw(
       requestParameters,
       initOverrides,
     );

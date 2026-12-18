@@ -442,6 +442,20 @@ def _register_triggers():
         tokens=bid_tokens,
         required=True,
     )
+    register_transactional_trigger(
+        name="Rechnung",
+        key=Events.INVOICE_CREATED,
+        tokens={
+            "Rechnungsnummer": "invoice_number",
+            "Rechnungsdatum": "invoice_date",
+            "Leistungszeitraum": "period",
+            "Betrag": "amount",
+            "Fällig am": "due_date",
+            "Download-Link": "download_link",
+        },
+        required=lambda cache: settings.INVOICE_MODULE_ENABLED
+        and get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache),
+    )
 
 
 def register_transactional_trigger(

@@ -111,6 +111,16 @@ CELERY_BEAT_SCHEDULE = {
         "task": "tapir.payments.tasks.repair_missing_credit_payouts",
         "schedule": celery.schedules.crontab(hour="4", minute="45"),
     },
+    "generate_invoices": {
+        # After create_credits_for_jokers (04:00) and the payment export (05:00), which creates
+        # missing payments first - the invoices read both the stored payments and the credits.
+        "task": "tapir.invoice.tasks.generate_invoices_for_today",
+        "schedule": celery.schedules.crontab(hour="5", minute="10"),
+    },
+    "send_invoice_mails": {
+        "task": "tapir.invoice.tasks.send_invoice_mails_for_today",
+        "schedule": celery.schedules.crontab(hour="7", minute="0"),
+    },
     "clean_members_without_subscription_task": {
         "task": "tapir.pickup_locations.tasks.clean_members_without_subscription_task",
         "schedule": celery.schedules.crontab(hour="3", minute="0"),

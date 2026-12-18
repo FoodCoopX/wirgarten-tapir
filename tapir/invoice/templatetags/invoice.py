@@ -7,10 +7,12 @@ data itself instead of requiring new context there.
 from django import template
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
 from tapir.invoice.services.member_invoice_overview_service import (
     MemberInvoiceOverviewService,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.utils import get_today
 
 register = template.Library()
 
@@ -32,3 +34,11 @@ def member_invoice_overview(member, cache, is_invoice_admin: bool = False) -> di
             "past_periods": [],
         }
     return MemberInvoiceOverviewService.get_overview(member=member, cache=cache)
+
+
+@register.filter
+def invoice_mailable(invoice) -> bool:
+    cache = {}
+    return InvoiceMailSender.is_mailable(
+        invoice=invoice, cache=cache, reference_date=get_today(cache=cache)
+    )
