@@ -43,7 +43,7 @@ class TestExportAllUnexportedPayments(TapirIntegrationTest):
         self.excluded_member = MemberFactory.create(iban="DE89370400440532013000")
         self.other_member = MemberFactory.create(iban="NL91ABNA0417164300")
 
-    def test_exportAllUnexportedPayments_memberExcludedAtDueDate_paymentNotInFilesButMarkedAsPaid(
+    def test_exportAllUnexportedPayments_memberExcludedAtDueDate_paymentNotInFilesButMarkedAsExported(
         self,
     ):
         PaymentExportExclusionPeriodFactory.create(
@@ -59,7 +59,7 @@ class TestExportAllUnexportedPayments(TapirIntegrationTest):
         self._assert_member_not_in_files(member=self.excluded_member)
         self._assert_member_in_files(member=self.other_member)
         excluded_payment.refresh_from_db()
-        self.assertEqual(Payment.PaymentStatus.PAID, excluded_payment.status)
+        self.assertEqual(Payment.PaymentStatus.EXPORTED, excluded_payment.status)
         self.assertIsNotNone(excluded_payment.transaction)
         self.assertTrue(excluded_payment.excluded_from_export)
         other_payment.refresh_from_db()
@@ -145,7 +145,7 @@ class TestExportAllUnexportedPayments(TapirIntegrationTest):
             mandate_ref=MandateReferenceFactory.create(member=member),
             due_date=self.REFERENCE_DATE,
             type=payment_type,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             transaction=None,
             subscription_payment_range_start=self.REFERENCE_DATE,
             subscription_payment_range_end=datetime.date(year=2026, month=6, day=30),

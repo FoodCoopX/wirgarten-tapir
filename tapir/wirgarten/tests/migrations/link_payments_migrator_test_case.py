@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from django_test_migrations.contrib.unittest_case import MigratorTestCase
 
+from tapir.wirgarten.tests.migrations.migration_test_helpers import create_mandate_ref
+
 MIGRATION_BEFORE = ("wirgarten", "0139_payment_coop_share_transaction")
 MIGRATION_TESTED = ("wirgarten", "0140_link_payments_to_coop_share_transactions")
 
@@ -14,18 +16,7 @@ class LinkPaymentsMigratorTestCase(MigratorTestCase):
     migrate_to = MIGRATION_TESTED
 
     def _create_mandate_ref(self, member_no: int):
-        member = self.old_state.apps.get_model("wirgarten", "Member").objects.create(
-            username=f"test_member_{member_no}",
-            email=f"test_{member_no}@example.com",
-            member_no=member_no,
-        )
-        return self.old_state.apps.get_model(
-            "wirgarten", "MandateReference"
-        ).objects.create(
-            ref=f"TEST/REF/{member_no}",
-            member=member,
-            start_ts=datetime.datetime(year=2025, month=1, day=1, tzinfo=datetime.UTC),
-        )
+        return create_mandate_ref(self.old_state, member_no)
 
     def _create_payment(self, mandate_ref, amount, exported: bool):
         payment_transaction_id = None

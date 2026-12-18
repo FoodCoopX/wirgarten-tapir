@@ -83,7 +83,7 @@ class CoopSharePurchaseHandler:
             ),
             amount=coop_share_transaction.total_price,
             mandate_ref=coop_share_transaction.mandate_ref,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             type=PAYMENT_TYPE_COOP_SHARES,
             coop_share_transaction=coop_share_transaction,
         )
@@ -108,7 +108,7 @@ class CoopSharePurchaseHandler:
                     due_date=first_due_date + relativedelta(months=index),
                     amount=instalment_amount,
                     mandate_ref=coop_share_transaction.mandate_ref,
-                    status=Payment.PaymentStatus.DUE,
+                    status=Payment.PaymentStatus.OPEN,
                     type=PAYMENT_TYPE_COOP_SHARES,
                     coop_share_transaction=coop_share_transaction,
                     instalment_number=index + 1,

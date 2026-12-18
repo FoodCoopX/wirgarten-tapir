@@ -343,6 +343,16 @@ The SEPA payment export writes ISO 20022 XML: direct debits as `pain.008.001.08`
 transfers, including the credit payouts, as `pain.001.001.09`. A payout therefore leaves with the
 regular payment export, not as a separate file.
 
+## Payment status
+
+A payment carries a `status`. The values are `OPEN` ("Offen"), `EXPORTED` ("An Bank gemeldet") and
+`PAID` ("Bezahlt"). The export marks every payment it puts into a transaction as `EXPORTED`; `PAID`
+is reserved for money that has actually been paid and nothing sets it yet, so the vocabulary can
+arrive before the payment control does. The data migration maps the old `DUE` to `OPEN` and the old
+`PAID` to `EXPORTED`, and the reverse direction maps back: an exported direct debit is no longer
+displayed as paid. The future payments of the member page are selected by due date and `OPEN`
+status, for the same reason.
+
 ## E-invoice
 
 The rendered file is a PDF/A-3b with an embedded `factur-x.xml` (UN/CEFACT CrossIndustryInvoice,

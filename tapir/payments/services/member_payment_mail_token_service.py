@@ -121,7 +121,7 @@ class MemberPaymentMailTokenService:
     def _get_upcoming_due_payments(cls, member: Member, cache: dict):
         return Payment.objects.filter(
             mandate_ref__member_id=member.id,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             due_date__gte=get_today(cache=cache),
         )
 

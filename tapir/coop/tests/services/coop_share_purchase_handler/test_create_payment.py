@@ -43,7 +43,7 @@ class TestCreatePayment(TapirIntegrationTest):
         self.assertEqual(due_date, result.due_date)
         self.assertEqual(transaction, result.coop_share_transaction)
         self.assertEqual(transaction.mandate_ref, result.mandate_ref)
-        self.assertEqual(Payment.PaymentStatus.DUE, result.status)
+        self.assertEqual(Payment.PaymentStatus.OPEN, result.status)
         self.assertEqual(PAYMENT_TYPE_COOP_SHARES, result.type)
         self.assertIsNone(result.instalment_number)
         mock_get_first_due_date_on_or_after.assert_called_once_with(
@@ -66,7 +66,7 @@ class TestCreatePayment(TapirIntegrationTest):
             mandate_ref=first_transaction.mandate_ref,
             due_date=due_date,
             amount=100,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             transaction=None,
         )
         second_transaction = CoopShareTransactionFactory.create(

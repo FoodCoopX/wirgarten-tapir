@@ -75,7 +75,7 @@ class TestGetNextDebitDateIntegration(TapirIntegrationTest):
             type=PAYMENT_TYPE_COOP_SHARES,
             amount=Decimal(100),
             due_date=due_date,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             transaction=None,
         )
 

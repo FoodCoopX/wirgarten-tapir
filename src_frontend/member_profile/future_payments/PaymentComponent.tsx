@@ -112,8 +112,10 @@ function getBadgeBackground(payment: Payment) {
   }
 
   switch (payment.status) {
-    case "DUE":
+    case "OPEN":
       return "danger";
+    case "EXPORTED":
+      return "info";
     case "PAID":
       return "success";
     default:
@@ -123,12 +125,14 @@ function getBadgeBackground(payment: Payment) {
 
 function getBadgeText(payment: Payment) {
   if (payment.dueDate > toApiDate(new Date())) {
-    return "Geplant";
+    return "Ausstehend";
   }
 
   switch (payment.status) {
-    case "DUE":
+    case "OPEN":
       return "Offen";
+    case "EXPORTED":
+      return "An Bank gemeldet";
     case "PAID":
       return "Bezahlt";
     default:

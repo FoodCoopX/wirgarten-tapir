@@ -3,7 +3,7 @@ import datetime
 from django.core import mail
 
 from tapir.payments.tasks import export_payments_for_this_month
-from tapir.wirgarten.models import Subscription
+from tapir.wirgarten.models import Payment, Subscription
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -89,6 +89,10 @@ class TestExportPaymentsForThisMonth(TapirIntegrationTest):
         self.assertEqual(
             "<p>Hallo Admin,</p><p>im Anhang findest du die aktuelle Verträge-Einzahlungen Juni 2019_20190615_000000.xml.</p><p>(Automatisch von Tapir versendet)</p>",
             sent_mail.body,
+        )
+        self.assertTrue(Payment.objects.exists())
+        self.assertFalse(
+            Payment.objects.exclude(status=Payment.PaymentStatus.EXPORTED).exists()
         )
 
     def test_exportPaymentsForThisMonth_invalidConfig_sendsMailWithErrorDetails(self):

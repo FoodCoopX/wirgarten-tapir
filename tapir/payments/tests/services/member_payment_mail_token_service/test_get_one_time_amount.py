@@ -32,7 +32,7 @@ class TestGetOneTimeAmount(TapirIntegrationTest):
         payment_type: str,
         amount: str,
         due_date: datetime.date,
-        status: str = Payment.PaymentStatus.DUE,
+        status: str = Payment.PaymentStatus.OPEN,
     ) -> Payment:
         return PaymentFactory.create(
             mandate_ref=mandate_reference,
