@@ -11,7 +11,9 @@ References to:
 - [log](log.md): inherits 1
 - [wirgarten](wirgarten.md): CASCADE 1
 
-Not referenced by other apps.
+Referenced by:
+
+- [bidding_round](bidding_round.md): CASCADE 1, SET_NULL 1
 
 ## Entity relationship diagram
 
@@ -94,6 +96,8 @@ The relations of each model, in both directions. Kind is the on_delete behaviour
 
 | Referenced by | Field | Kind |
 |---|---|---|
+| [bidding_round.BiddingRoundMemberSoliChange](bidding_round.md#biddingroundmembersolichange) | created_contribution | CASCADE |
+| [bidding_round.BiddingRoundMemberSoliChange](bidding_round.md#biddingroundmembersolichange) | previous_contribution | SET_NULL |
 | [SolidarityContributionChangedLogEntry](#solidaritycontributionchangedlogentry) | new_contribution | SET_NULL |
 | [SolidarityContributionChangedLogEntry](#solidaritycontributionchangedlogentry) | old_contribution | SET_NULL |
 

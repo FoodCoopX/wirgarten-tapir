@@ -18,7 +18,7 @@ Referenced by:
 - [associations](associations.md): CASCADE 2
 - [bakery](bakery.md): CASCADE 5
 - [bestell_wizard](bestell_wizard.md): CASCADE 1
-- [bidding_round](bidding_round.md): CASCADE 6
+- [bidding_round](bidding_round.md): CASCADE 7
 - [deliveries](deliveries.md): CASCADE 5
 - [generic_exports](generic_exports.md): CASCADE 2
 - [invoice](invoice.md): PROTECT 1, SET_NULL 3
@@ -1064,6 +1064,7 @@ References no other model.
 | [associations.AssociationMembership](associations.md#associationmembership) | member | CASCADE |
 | [bakery.PreferredBread](bakery.md#preferredbread) | member | CASCADE |
 | [bidding_round.Bid](bidding_round.md#bid) | member | CASCADE |
+| [bidding_round.BiddingRoundMemberSoliChange](bidding_round.md#biddingroundmembersolichange) | member | CASCADE |
 | [deliveries.DeliveryDonation](deliveries.md#deliverydonation) | member | CASCADE |
 | [deliveries.Joker](deliveries.md#joker) | member | CASCADE |
 | [invoice.Invoice](invoice.md#invoice) | member | PROTECT |
