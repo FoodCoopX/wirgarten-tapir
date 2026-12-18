@@ -51,6 +51,13 @@ class Invoice(TapirModel):
         blank=True,
         related_name="invoice_pdf_files",
     )
+    zugferd_file = models.ForeignKey(
+        ExportedFile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoice_zugferd_files",
+    )
     sent_at = models.DateTimeField(null=True, blank=True)
     # Only set on a credit note: the invoice whose amount it corrects (EN 16931 BT-25). SET_NULL:
     # deleting the corrected invoice must not delete the correction document.

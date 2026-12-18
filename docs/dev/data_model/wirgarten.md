@@ -21,7 +21,7 @@ Referenced by:
 - [bidding_round](bidding_round.md): CASCADE 7
 - [deliveries](deliveries.md): CASCADE 5
 - [generic_exports](generic_exports.md): CASCADE 2
-- [invoice](invoice.md): PROTECT 1, SET_NULL 3
+- [invoice](invoice.md): PROTECT 1, SET_NULL 4
 - [payments](payments.md): CASCADE 3, PROTECT 1, SET_NULL 1
 - [pickup_locations](pickup_locations.md): CASCADE 3
 - [solidarity_contribution](solidarity_contribution.md): CASCADE 1
@@ -1015,6 +1015,7 @@ References no other model.
 | [generic_exports.AutomatedCsvExportResult](generic_exports.md#automatedcsvexportresult) | file | CASCADE |
 | [generic_exports.AutomatedPdfExportResult](generic_exports.md#automatedpdfexportresult) | file | CASCADE |
 | [invoice.Invoice](invoice.md#invoice) | pdf_file | SET_NULL |
+| [invoice.Invoice](invoice.md#invoice) | zugferd_file | SET_NULL |
 | [PaymentTransaction](#paymenttransaction) | csv_file | PROTECT |
 | [PaymentTransaction](#paymenttransaction) | xml_file | PROTECT |
 

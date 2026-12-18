@@ -10,7 +10,7 @@ References to:
 
 - [log](log.md): inherits 3
 - [payments](payments.md): SET_NULL 1
-- [wirgarten](wirgarten.md): PROTECT 1, SET_NULL 3
+- [wirgarten](wirgarten.md): PROTECT 1, SET_NULL 4
 
 Not referenced by other apps.
 
@@ -33,6 +33,7 @@ erDiagram
         CharField number UK
         CharField status
         ForeignKey pdf_file FK
+        ForeignKey zugferd_file FK
         DateTimeField sent_at
         ForeignKey references_invoice FK
     }
@@ -75,6 +76,7 @@ erDiagram
     Member ||--o{ Invoice : "member PROTECT"
     GrowingPeriod |o--o{ Invoice : "growing_period SET_NULL"
     ExportedFile |o--o{ Invoice : "pdf_file SET_NULL"
+    ExportedFile |o--o{ Invoice : "zugferd_file SET_NULL"
     Invoice |o--o{ Invoice : "references_invoice SET_NULL"
     LogEntry ||--o| InvoiceCancelledLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceCreatedLogEntry : "logentry_ptr CASCADE"
@@ -103,6 +105,7 @@ classDiagram
         +CharField number
         +CharField status
         +ForeignKey pdf_file
+        +ForeignKey zugferd_file
         +DateTimeField sent_at
         +ForeignKey references_invoice
     }
@@ -142,6 +145,7 @@ classDiagram
     Invoice "*" --> "1" Member : member PROTECT
     Invoice "*" --> "0..1" GrowingPeriod : growing_period SET_NULL
     Invoice "*" --> "0..1" ExportedFile : pdf_file SET_NULL
+    Invoice "*" --> "0..1" ExportedFile : zugferd_file SET_NULL
     Invoice "*" --> "0..1" Invoice : references_invoice SET_NULL
     LogEntry <|-- InvoiceCancelledLogEntry
     LogEntry <|-- InvoiceCreatedLogEntry
@@ -174,6 +178,7 @@ The relations of each model, in both directions. Kind is the on_delete behaviour
 | member | [wirgarten.Member](wirgarten.md#member) | PROTECT |
 | growing_period | [wirgarten.GrowingPeriod](wirgarten.md#growingperiod) | SET_NULL |
 | pdf_file | [wirgarten.ExportedFile](wirgarten.md#exportedfile) | SET_NULL |
+| zugferd_file | [wirgarten.ExportedFile](wirgarten.md#exportedfile) | SET_NULL |
 | references_invoice | [Invoice](#invoice) | SET_NULL |
 
 | Referenced by | Field | Kind |
