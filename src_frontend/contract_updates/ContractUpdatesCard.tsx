@@ -286,6 +286,14 @@ const ContractUpdatesCard: React.FC = () => {
     }
   }
 
+  function areAllFilteredChangesSelected() {
+    const filteredChanges = getFilteredChanges();
+    return (
+      filteredChanges.length > 0 &&
+      filteredChanges.every((change) => selectedChanges.has(change))
+    );
+  }
+
   function doesChangeHaveCreations(change: MemberDataToConfirm) {
     return (
       change.subscriptionCreations.length > 0 ||
@@ -428,16 +436,12 @@ const ContractUpdatesCard: React.FC = () => {
                     <tr>
                       <th>
                         <Form.Check
-                          checked={
-                            selectedChanges.size === changesToConfirm.length
-                          }
+                          checked={areAllFilteredChangesSelected()}
                           onClick={() => {
-                            if (
-                              selectedChanges.size === changesToConfirm.length
-                            ) {
+                            if (areAllFilteredChangesSelected()) {
                               setSelectedChanges(new Set());
                             } else {
-                              setSelectedChanges(new Set(changesToConfirm));
+                              setSelectedChanges(new Set(getFilteredChanges()));
                             }
                           }}
                         />
