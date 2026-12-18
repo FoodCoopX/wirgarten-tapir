@@ -93,7 +93,8 @@ class TestInvoiceConformance(TapirIntegrationTest):
         invoice = build_sample_invoice()
         add_item(
             invoice=invoice,
-            description="Solidarbeitrag, 01.01.2026 – 31.01.2026",
+            product_name="Solidarbeitrag",
+            period_text="01.01.2026 – 31.01.2026",
             net=Decimal("-1.13"),
             gross=Decimal("-1.13"),
             tax_rate=Decimal("0.00"),
@@ -114,7 +115,8 @@ class TestInvoiceConformance(TapirIntegrationTest):
         )
         add_item(
             invoice=invoice,
-            description="Ernteanteile, 01.01.2026 – 31.12.2026",
+            product_name="Ernteanteile",
+            period_text="01.01.2026 – 31.12.2026",
             net=Decimal("200.00"),
             gross=Decimal("214.00"),
             tax_rate=Decimal("7.00"),
@@ -137,7 +139,7 @@ class TestInvoiceConformance(TapirIntegrationTest):
         # the document, so the validator sees positive amounts and the type code 381.
         add_item(
             invoice=credit_note,
-            description="Gutschrift Joker",
+            product_name="Gutschrift Joker",
             net=Decimal("-13.76"),
             gross=Decimal("-14.72"),
             tax_rate=Decimal("7.00"),
@@ -201,17 +203,19 @@ def build_invoice(
 
 def add_item(
     invoice: Invoice,
-    description: str,
+    product_name: str,
     net: Decimal,
     gross: Decimal,
     tax_rate: Decimal,
+    period_text: str = "",
     kind: str = "product",
     quantity: Decimal = Decimal("1.00"),
     unit_price_net: Decimal | None = None,
 ) -> InvoiceItem:
     return InvoiceItem.objects.create(
         invoice=invoice,
-        description=description,
+        product_name=product_name,
+        period_text=period_text,
         kind=kind,
         quantity=quantity,
         unit_price_net=net if unit_price_net is None else unit_price_net,
@@ -225,7 +229,7 @@ def build_sample_invoice() -> Invoice:
     invoice = build_invoice(member=build_member(), number="RE-20260001")
     add_item(
         invoice=invoice,
-        description="Ernteanteil",
+        product_name="Ernteanteil",
         net=Decimal("100.00"),
         gross=Decimal("107.00"),
         tax_rate=Decimal("7.00"),
