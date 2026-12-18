@@ -63,6 +63,9 @@ erDiagram
         ForeignKey round FK
         ForeignKey subscription FK
         DecimalField monthly_price_per_share
+        BooleanField is_bidder_contract
+        BooleanField was_reused
+        PositiveSmallIntegerField original_quantity
     }
     BiddingRoundProductPrice {
         CharField id PK
@@ -134,6 +137,9 @@ classDiagram
         +ForeignKey round
         +ForeignKey subscription
         +DecimalField monthly_price_per_share
+        +BooleanField is_bidder_contract
+        +BooleanField was_reused
+        +PositiveSmallIntegerField original_quantity
     }
     class BiddingRoundProductPrice {
         +CharField id

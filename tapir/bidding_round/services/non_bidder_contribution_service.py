@@ -5,6 +5,9 @@ from tapir.bidding_round.models import BiddingRound
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
+from tapir.bidding_round.services.bidding_round_subscription_price_service import (
+    BiddingRoundSubscriptionPriceService,
+)
 from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.solidarity_contribution.services.member_solidarity_contribution_service import (
     MemberSolidarityContributionService,
@@ -20,23 +23,25 @@ from tapir.wirgarten.models import Member, Subscription
 from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_now
 
+from tapir.bidding_round.services.bidding_round_previous_amount_service import (
+    BiddingRoundPreviousAmountService,
+)
+
 
 class NonBidderContributionService:
     """
     Global rule: non-bidders pay at least the bidders' average bid.
     Applied to auto-renewed members when the round is closed and to latecomers when
-    they join, depending on the round's contribution mode. Existing higher
+    they join, depending on the round's contribution mode. Subscriptions that keep
+    their own price (custom or free) are exempt from the floor; existing higher
     contributions/overrides are never lowered.
     """
 
     @classmethod
-    def _get_size(cls, subscription, reference_date, cache) -> Decimal:
-        price = get_product_price(
-            product=subscription.product,
-            reference_date=reference_date,
-            cache=cache,
+    def _get_size(cls, subscription, bidding_round, cache) -> Decimal:
+        return BiddingRoundStatsService.get_product_size(
+            subscription.product, bidding_round, cache
         )
-        return Decimal(price.size) if price is not None and price.size else Decimal("1")
 
     @classmethod
     def _get_bid_member_ids(cls, bidding_round) -> set[str]:
@@ -150,32 +155,42 @@ class NonBidderContributionService:
         if not basis_subscriptions:
             return None
 
-        shares = Decimal("0")
-        standard_monthly_total = Decimal("0")
-        for subscription in basis_subscriptions:
-            shares += cls._get_size(subscription, reference_date, cache) * (
-                subscription.quantity
+        basis_subscriptions = [
+            subscription
+            for subscription in basis_subscriptions
+            if not BiddingRoundSubscriptionPriceService.has_individual_price(
+                subscription
             )
-            standard_monthly_total += SubscriptionPriceCalculator.get_monthly_price(
-                subscription, reference_date=reference_date, cache=cache
-            )
-        if shares <= 0:
+        ]
+        if not basis_subscriptions:
             return None
 
-        target_monthly_total = rate * shares
+        contract_monthly_total = Decimal("0")
+        floor_monthly_total = Decimal("0")
+        for subscription in basis_subscriptions:
+            size = cls._get_size(subscription, bidding_round, cache)
+            contract_monthly_total += SubscriptionPriceCalculator.get_monthly_price(
+                subscription, reference_date=reference_date, cache=cache
+            )
+            floor_monthly_total += size * subscription.quantity * rate
+
+        previous_monthly_total = BiddingRoundPreviousAmountService.get_previous_amount(
+            member.id, bidding_round, [product_type_id], cache
+        ) or Decimal("0")
+        target_monthly_total = max(floor_monthly_total, previous_monthly_total)
         current_contribution = (
             MemberSolidarityContributionService.get_member_contribution(
                 member_id=member.id, reference_date=reference_date, cache=cache
             )
             or Decimal("0")
         )
-        if standard_monthly_total + current_contribution >= target_monthly_total:
+        if contract_monthly_total + current_contribution >= target_monthly_total:
             return None
 
         return MemberSolidarityContributionService.assign_contribution_to_member(
             member=member,
             change_date=reference_date,
-            amount=target_monthly_total - standard_monthly_total,
+            amount=target_monthly_total - contract_monthly_total,
             admin_confirmed=get_now(cache=cache),
             cache=cache,
             actor=actor,

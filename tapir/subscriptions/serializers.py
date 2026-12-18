@@ -431,4 +431,5 @@ class SubscriptionListConfigSerializer(serializers.Serializer):
     product_types = SelectOptionSerializer(many=True)
     products = ProductSelectOptionSerializer(many=True)
     membership_types = SelectOptionSerializer(many=True)
+    price_modes = SelectOptionSerializer(many=True)
     trial_period_enabled = serializers.BooleanField()
