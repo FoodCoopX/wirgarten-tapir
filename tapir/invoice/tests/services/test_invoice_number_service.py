@@ -161,7 +161,7 @@ class TestInvoiceNumberService(TapirIntegrationTest):
 
     def test_getNextNumber_creditNoteUsesItsOwnPattern(self):
         self._set_parameter(
-            ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
+            ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PATTERN,
             "GS-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
         )
 

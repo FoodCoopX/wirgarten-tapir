@@ -92,6 +92,7 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(2, 17),
             cache={},
         )
@@ -105,6 +106,7 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(5, 2),
             cache={},
         )
@@ -122,6 +124,7 @@ class TestGetInvoicePeriod(InvoiceBuilderTestBase):
 
         period = InvoiceBuilder.get_invoice_period(
             member=member,
+            purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
             reference_date=day(5, 2),
             cache={},
         )

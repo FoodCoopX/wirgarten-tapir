@@ -72,7 +72,7 @@ class ParameterDefinitionsInvoice:
         order_priority -= 1
 
         importer.parameter_definition(
-            key=ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PREFIX,
+            key=ParameterKeys.INVOICE_CREDIT_NOTE_NUMBER_PATTERN,
             label="Gutschriftsnummer-Muster",
             datatype=TapirParameterDatatype.STRING,
             initial_value="GU-{YEAR}-{MONTH}-{INVOICE_NUMBER}",
