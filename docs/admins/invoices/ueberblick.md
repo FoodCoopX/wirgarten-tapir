@@ -31,12 +31,16 @@ erzeugt nichts doppelt.
 4. **05:00** – Zahlungsexport: Lastschriften und Überweisungen.
 5. **05:10** – Aus Zahlungen und Gutschriften entstehen Rechnungen und Gutschriften (RE/GU), samt
    PDF.
-6. **07:00** – Mails mit Download-Link gehen an die Mitglieder.
+6. **Rechnungsversand** – Mails mit Download-Link gehen an die Mitglieder. Standardmäßig läuft das
+   ab dem 1. des Monats um 07:00; Tag und Uhrzeit sind unter „Konfiguration“ → „Rechnungen“
+   einstellbar.
 
 Am Monatsersten verarbeitet der Lauf um 05:10 auch den Vortag mit, damit eine späte Gutschrift des
 Vormonats noch ihren Beleg bekommt. Eine Mail wird bis zu sieben Tage lang nachgeholt. Stornierte
 Belege verschickt der Mail-Lauf nie; die Storno-Gutschrift geht direkt beim Stornieren raus (siehe
-unten).
+unten). Ist der automatische Versand ausgeschaltet oder der Versandtag noch nicht erreicht, bleiben
+die Belege liegen und werden im nächsten passenden Lauf beziehungsweise manuell in der
+Rechnungsliste versendet.
 
 ## Finanzen: Register, Listen und Aktionen
 
@@ -118,14 +122,15 @@ Zahlungen und Auszahlungen:
 
 Die Filter werden **automatisch angewendet**, sobald sie geändert werden: Dropdowns (Monat, Jahr,
 Status, Typ, Periode, Mitglied) filtern sofort, Textfelder mit kurzer Verzögerung. Es gibt keinen
-separaten „Filtern“-Knopf mehr.
+separaten „Suchen“-Knopf. Was eine Liste zeigt, erklärt das **?** neben ihrer Überschrift.
 
 Der **Jahr-Filter ist ein Dropdown**, das nur die Jahre anbietet, die in den Daten tatsächlich
 vorkommen, die neuesten zuerst. Beim ersten Öffnen der Seite sind alle Jahre ausgewählt; über das
 Dropdown grenzt du auf ein Jahr ein.
 
 Die Spalte „Verträge“ öffnet die Verträge des Mitglieds in einem neuen Tab (Linkziel `_blank`),
-damit die offene Liste erhalten bleibt.
+damit die offene Liste erhalten bleibt. Das **?** neben der Spaltenüberschrift erklärt, was in der
+Spalte steht und wohin die Links führen.
 
 ## Zeilen auswählen und Aktionen
 
@@ -142,14 +147,16 @@ Aktions-Buttons (z. B. „Stornieren…“, „Als bezahlt markieren“) wirken 
 
 Mitglieder erreichen ihre Belege auf drei Wegen; jeder zeigt nur die eigenen.
 
-- **Mail:** Um 07:00 kommt eine Mail mit Download-Link. Der Link funktioniert 30 Tage ohne Login;
-  danach verweist die Seite auf den Mitgliederbereich.
+- **Mail:** Standardmäßig ab dem 1. des Monats um 07:00 kommt eine Mail mit Download-Link. Tag und
+  Uhrzeit sind unter „Konfiguration“ → „Rechnungen“ einstellbar; der Versand lässt sich dort auch
+  ganz abschalten. Der Link funktioniert 30 Tage ohne Login; danach verweist die Seite auf den
+  Mitgliederbereich.
 - **Mitgliederbereich, Seite Rechnungen:** Liste aller eigenen Belege zum Herunterladen.
-- **Mitgliederprofil, Karte „Rechnungen“:** Sobald die Rechnungsstellung aktiviert ist, ersetzt
-  diese Karte die bisherige Zahlungen-Karte, auch in der Admin-Ansicht eines Mitglieds. Sie zeigt
-  eine Vertragsperiode zur Zeit, wählbar über ein Dropdown. Voreingestellt ist die aktuelle
-  Periode; angeboten werden zuerst die aktuelle, dann die nächste (falls vorhanden) und danach
-  die vergangenen Perioden, die neuesten zuerst.
+- **Mitgliederprofil, Karte „Rechnungen“:** Die Karte steht unter „Nächste Zahlung“ und zeigt die
+  aktuelle Rechnung sowie die nächsten zwei. Der Knopf „Alle Rechnungen“ öffnet ein Fenster mit
+  allen kommenden Rechnungen der aktuellen und der nächsten Vertragsperiode; „Vergangene
+  Rechnungen anzeigen“ blendet die früheren Perioden ein. Das **?** an der Karte erklärt die
+  Vorschau-Rechnungen.
 
 Zeilen mit dem Badge **VORSCHAU** in der Karte sind Rechnungen, die für die kommenden Monate erst
 noch entstehen. Das sind keine gespeicherten Belege, sondern eine Hochrechnung aus den erwarteten
@@ -167,6 +174,7 @@ Rechnungen](steuern.md).
 | Bereich                   | Einstellungen (Bezeichnung in Tapir)                                                                                                                              |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Schalter                  | Rechnungsstellung aktivieren · Zahlungskontrolle aktivieren · Vereinsbeiträge als Einzelrechnung                                                                  |
+| Mailversand               | Rechnungsversand aktivieren (Standard: an) · Rechnungsversand ab Tag des Monats (0 = ab dem 1.) · Uhrzeit des Rechnungsversands (Standard `07:00`)                |
 | Nummernkreis              | Rechnungsnummer-Muster (Standard `RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`) · Gutschriftsnummer-Muster (`GU-…`) · Stellenzahl der laufenden Nummer · Startwert · jährlich zurücksetzen |
 | Zahlung                   | Zahlungsziel der Rechnungen (Tage), Standard 14                                                                                                                   |
 | Texte auf dem PDF         | Titel, Einleitungstext, Zahlungssatz, Fußtext und rechtlicher Fußtext, jeweils für Rechnung und Gutschrift                                                         |

@@ -52,7 +52,7 @@ flowchart LR
 
     subgraph access["Access"]
         direction TB
-        mail["Mail at 07:00<br/>signed download link, 30 days"]
+        mail["Mail on the configured day<br/>and time, default 07:00<br/>signed download link, 30 days"]
         member["Member area<br/>/invoices/ and member detail card"]
         admin["Admin list<br/>/invoices/admin/<br/>send, re-render, edit (delete/cancel/reissue), export"]
         control["Payment control<br/>/invoices/admin/reconciliation/"]
@@ -322,9 +322,11 @@ Invoices are built **from stored payments**, never from a payment that only exis
 why there is no lead time before the billed period: `create_payments_for_this_month` runs at 23:59;
 the joker credits are created at 04:00 and the payout repair at 04:45 creates the payout of a credit
 that is missing one. The payment export at 05:00 creates any payments that are still missing.
-`generate_invoices_for_today` runs at 05:10, after those tasks, and the mails go out at 07:00. On the
-first of a month the same run also processes the previous day, so a credit created after the last
-regular run of the previous month still gets its credit note.
+`generate_invoices_for_today` runs at 05:10, after those tasks. The mails go out from the configured
+day of the month and time on (`InvoiceMailSchedule`, default: the 1st at 07:00): the beat task runs
+every 15 minutes and the task itself checks whether the day and time have been reached. On the first
+of a month the same run also processes the previous day, so a credit created after the last regular
+run of the previous month still gets its credit note.
 
 ```mermaid
 sequenceDiagram
@@ -342,11 +344,19 @@ sequenceDiagram
     Beat->>Inv: 05:10, invoices from payments and credits
     Inv->>Inv: skip existing periods (unique member + period + purpose)
     Inv->>Inv: render the PDFs of the new documents
-    Beat->>Mail: 07:00, mails the unsent invoices of started periods
+    Beat->>Mail: every 15 min, mails once day and time are reached
     Mail->>Mail: set sent_at, status=sent (a second run is a no-op)
 ```
 
 Every step is idempotent: a second run creates no second invoice and sends no second mail.
+
+The mail run is configured by three parameters in the "Rechnungen" category:
+`INVOICE_MAIL_SEND_ENABLED` (default on), `INVOICE_MAIL_SEND_DAY` (0-based offset from the 1st of the
+month, default 0) and `INVOICE_MAIL_SEND_TIME` (`HH:MM`, default `07:00`). `InvoiceMailSchedule`
+validates the time and decides whether a run is due. Because the beat task fires every 15 minutes,
+a configured minute is reached within a quarter of an hour. From the configured day on, every run
+mails everything still unsent, so a missed run or a document created later in the month is caught
+up by the next one; the retry window below still bounds how far back a document may be.
 
 The 05:10 cron renders the PDFs of the newly created documents. The download is a lazy fallback:
 when a document has no file (tests, demo data, a manual creation, a failed render), the first
@@ -443,8 +453,9 @@ both allow the invoice's own member and the invoice admins.
 The admin list is called "Rechnungen & Gutschriften". It is a tab group: the tab **Rechnungen**
 shows the regular invoices (RE) and the tab **Gutschriften** the credit notes (GU), each with their
 own page and only their own document type. Every page shows the document status and send date next
-to the invoice date (Erstellt/Versendet/Storniert) as colored status badges; the help modal
-"Was zeigt diese Liste?" explains the badges and the actions and replaces the former blue alert. The
+to the invoice date (Erstellt/Versendet/Storniert) as colored status badges. A "?" next to the
+heading explains the list and its actions, another one next to the "Verträge" column explains the
+contract links; both replace the former help modal and blue alert. The
 status filter offers created, sent and cancelled; draft is an internal intermediate state and not
 offered. "Stornieren" opens one modal with **Löschen**, **Stornieren** and **Stornieren und neu
 erzeugen**; it replaces the former separate delete button. The endpoint answers 409 with
@@ -475,20 +486,17 @@ derive that from the bank statement. Editing or deleting a credit needs its payo
 `OPEN`, outside an export transaction and without a credit note; marking paid only requires a
 payout that is not `PAID` yet.
 
-The member detail page shows one card "Rechnungen" while the feature is on (the payments card of
-the member profile is hidden then). This also holds for an invoice admin: with invoicing active the
-admin gets the invoice card, not the payments card; the two cards are mutually exclusive. The card
-shows one growing period at a time, chosen via a "Vertragsperiode" dropdown. The label sits above
-the dropdown, and the options show only the period's date range (e.g. "01.01.2026 – 31.12.2026"),
-so they stay short enough to fit the card. The dropdown lists the
-current period first, then the next one (if any) and the past periods newest first; it is preselected
-to the current period and can be addressed through `?invoice_period=<growing period id>`. The rows
-are built with `MemberInvoiceOverviewService.build_rows` for the selected period, so a missing
-current or next invoice appears as a "VORSCHAU" row exactly like before - those preview rows are not
-stored invoices, the service builds them from the payments `MonthPaymentBuilder` estimates for the
-coming months (the same in-memory mechanism the future payments card uses). Previously the card
-showed the current/next periods with past periods folded into `<details>` blocks; the dropdown
-replaces both.
+The member detail page shows a "Rechnungen" card below the "Nächste Zahlung" card while the feature
+is on; the payments card stays visible next to it (the invoice card lists documents, the payments
+card the payment series). The card shows the current invoice and the next two, even when they fall
+into the next growing period. "Alle Rechnungen" opens a modal with all upcoming invoices of the
+current and the next growing period; "Vergangene Rechnungen anzeigen" adds the past periods. A
+"?" next to the card and modal heading explains the preview rows. The rows are built with
+`MemberInvoiceOverviewService.build_rows`, so a missing current or next invoice appears as a
+"VORSCHAU" row - those preview rows are not stored invoices, the service builds them from the
+payments `MonthPaymentBuilder` estimates for the coming months (the same in-memory mechanism the
+future payments card uses). `member_invoice_card.css` turns the table into a block per invoice on a
+narrow card (container query) and keeps the table in the wide modal.
 
 The cron renders the documents; every download path delivers the **ZUGFeRD** document:
 `build_pdf_response` (member area, mail token, inline preview) prefers `zugferd_file` and renders
@@ -648,7 +656,7 @@ make manage ARGS="repair_credit_payouts --dry-run"
 ```
 
 Sending is not part of the batch command: the admin action "Per E-Mail senden", the send endpoint
-and the 07:00 cron all use `InvoiceMailSender`.
+and the scheduled mail run all use `InvoiceMailSender`.
 
 `populate --reset_all` generates demo invoices for **every growing period** the generator created, the
 past ones included; it clears invoices and the number sequence before the members, so the `PROTECT`
@@ -662,7 +670,7 @@ documents of new invoices. A missing file is rendered on first access or with "N
 (`EmailConfigurationGenerator`, same as the bidding round stack): without a released
 `EmailConfigurationVersion` a trigger is registered in code but has nothing to render, so the
 invoice mail (`invoice_created`) would never leave the instance. With it, the admin send action and
-the 07:00 cron really send the mail.
+the scheduled mail run really send the mail.
 
 `populate --reset_all` can generate a larger organization profile: 226 members, three harvest share
 sizes, eleven regular pickup locations (six of them with a per-delivery surcharge) plus a generated
