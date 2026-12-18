@@ -223,11 +223,29 @@ class BiddingRoundEvaluationService:
         cache_key = ("bidding_round_pickup_capacity", bidding_round.id)
         if cache_key in cache:
             return cache[cache_key]
-        product_type_ids = [bidding_round.product_type_id]
         if bids is None:
             bids = list(bidding_round.bids.select_related("product").all())
-        reference_date = bidding_round.growing_period.start_date
+        demand_by_location = cls._get_bid_demand_by_location(bidding_round, bids, cache)
+        if bidding_round.include_auto_renewed:
+            cls._add_auto_renewed_demand(
+                demand_by_location, bidding_round, auto_renewed_by_member, cache
+            )
+        capacity_by_location = cls._get_capacity_by_location(
+            [bidding_round.product_type_id]
+        )
 
+        result = [
+            cls._build_pickup_location_capacity_entry(
+                pickup_location, capacity_by_location, demand_by_location
+            )
+            for pickup_location in PickupLocation.objects.all()
+        ]
+        cache[cache_key] = result
+        return result
+
+    @classmethod
+    def _get_bid_demand_by_location(cls, bidding_round, bids, cache) -> dict:
+        reference_date = bidding_round.growing_period.start_date
         demand_by_location = {}
         for bid in bids:
             shares = (
@@ -247,22 +265,28 @@ class BiddingRoundEvaluationService:
                 demand_by_location[pickup_location_id] = (
                     demand_by_location.get(pickup_location_id, Decimal("0")) + shares
                 )
+        return demand_by_location
 
-        if bidding_round.include_auto_renewed:
-            if auto_renewed_by_member is None:
-                auto_renewed_by_member = (
-                    BiddingRoundAutoRenewedService.get_auto_renewed_by_member(
-                        bidding_round, cache=cache
-                    )
+    @classmethod
+    def _add_auto_renewed_demand(
+        cls, demand_by_location, bidding_round, auto_renewed_by_member, cache
+    ) -> None:
+        if auto_renewed_by_member is None:
+            auto_renewed_by_member = (
+                BiddingRoundAutoRenewedService.get_auto_renewed_by_member(
+                    bidding_round, cache=cache
                 )
-            for entry in auto_renewed_by_member.values():
-                pickup_location_id = entry.get("pickup_location_id")
-                if not pickup_location_id:
-                    continue
-                demand_by_location[pickup_location_id] = demand_by_location.get(
-                    pickup_location_id, Decimal("0")
-                ) + entry.get("shares", Decimal("0"))
+            )
+        for entry in auto_renewed_by_member.values():
+            pickup_location_id = entry.get("pickup_location_id")
+            if not pickup_location_id:
+                continue
+            demand_by_location[pickup_location_id] = demand_by_location.get(
+                pickup_location_id, Decimal("0")
+            ) + entry.get("shares", Decimal("0"))
 
+    @classmethod
+    def _get_capacity_by_location(cls, product_type_ids) -> dict:
         capacity_by_location = {}
         for capability in PickupLocationCapability.objects.filter(
             product_type_id__in=product_type_ids
@@ -271,23 +295,20 @@ class BiddingRoundEvaluationService:
                 capacity_by_location.get(capability.pickup_location_id, Decimal("0"))
                 + (capability.max_capacity or Decimal("0"))
             )
+        return capacity_by_location
 
-        result = []
-        for pickup_location in PickupLocation.objects.all():
-            capacity = capacity_by_location.get(pickup_location.id, Decimal("0"))
-            demand = demand_by_location.get(pickup_location.id, Decimal("0"))
-            result.append(
-                {
-                    "pickup_location": pickup_location,
-                    "capacity": capacity,
-                    "demand": demand,
-                    "fill_percent": (
-                        float(demand / capacity * 100) if capacity else None
-                    ),
-                }
-            )
-        cache[cache_key] = result
-        return result
+    @classmethod
+    def _build_pickup_location_capacity_entry(
+        cls, pickup_location, capacity_by_location, demand_by_location
+    ) -> dict:
+        capacity = capacity_by_location.get(pickup_location.id, Decimal("0"))
+        demand = demand_by_location.get(pickup_location.id, Decimal("0"))
+        return {
+            "pickup_location": pickup_location,
+            "capacity": capacity,
+            "demand": demand,
+            "fill_percent": float(demand / capacity * 100) if capacity else None,
+        }
 
     @classmethod
     def build_public_pickup_location_utilization(cls, bidding_round, cache) -> dict:
@@ -430,6 +451,57 @@ class BiddingRoundEvaluationService:
         ]
 
     @classmethod
+    def _build_bid_rows(cls, bids, position, cache):
+        bids_by_member_id = {}
+        serialized_bids_by_member_id = {}
+        rows = []
+        for bid in bids:
+            serialized = BiddingRoundViewService.serialize_bid(
+                bid, effective_position=position, cache=cache
+            )
+            bids_by_member_id[bid.member_id] = bid
+            serialized_bids_by_member_id[bid.member_id] = serialized
+            rows.append(cls._build_bid_row(bid, serialized))
+        rows.sort(key=lambda row: row["member_name"].lower())
+        return bids_by_member_id, serialized_bids_by_member_id, rows
+
+    @classmethod
+    def _build_bid_row(cls, bid, serialized) -> dict:
+        return {
+            "bid_id": bid.id,
+            "member_id": bid.member_id,
+            "member_name": str(bid.member),
+            "email": bid.member.email,
+            "pickup_location_name": serialized["pickup_location_name"],
+            "product_id": bid.product_id,
+            "product_name": bid.product.name,
+            "quantity": bid.quantity,
+            "amount_1": (str(bid.amount_1) if bid.amount_1 is not None else None),
+            "amount_2": (str(bid.amount_2) if bid.amount_2 is not None else None),
+            "amount_3": (str(bid.amount_3) if bid.amount_3 is not None else None),
+            "entered_by_admin": bid.entered_by_admin,
+            "admin_confirmed": (
+                bid.admin_confirmed.isoformat() if bid.admin_confirmed else None
+            ),
+            "updated_at": (bid.updated_at.isoformat() if bid.updated_at else None),
+            "effective_amount": serialized["effective_amount"],
+            "amount_per_month": serialized["effective_amount"],
+            "amount_per_year": serialized["total_per_year"],
+        }
+
+    @classmethod
+    def _resolve_evaluation_position(
+        cls, bidding_round, cache, position, bid_range_position
+    ):
+        if bid_range_position is not None:
+            position = bid_range_position
+        if position is None:
+            position = BiddingRoundFinancingService.get_default_position(
+                bidding_round, cache
+            )
+        return BiddingRoundBidAmountService.clamp_position(position)
+
+    @classmethod
     def build_admin_evaluation(
         cls,
         bidding_round,
@@ -442,13 +514,9 @@ class BiddingRoundEvaluationService:
     ) -> dict:
         if include_auto_renewed is None:
             include_auto_renewed = bidding_round.include_auto_renewed
-        if bid_range_position is not None:
-            position = bid_range_position
-        if position is None:
-            position = BiddingRoundFinancingService.get_default_position(
-                bidding_round, cache
-            )
-        position = BiddingRoundBidAmountService.clamp_position(position)
+        position = cls._resolve_evaluation_position(
+            bidding_round, cache, position, bid_range_position
+        )
         default_position = BiddingRoundFinancingService.get_default_position(
             bidding_round, cache
         )
@@ -487,46 +555,9 @@ class BiddingRoundEvaluationService:
                 "member", "product", "round__growing_period"
             ).all()
         )
-        bids_by_member_id = {bid.member_id: bid for bid in bids}
-        serialized_bids_by_member_id = {}
-        rows = []
-        for bid in bids:
-            serialized = BiddingRoundViewService.serialize_bid(
-                bid, effective_position=position, cache=cache
-            )
-            serialized_bids_by_member_id[bid.member_id] = serialized
-            rows.append(
-                {
-                    "bid_id": bid.id,
-                    "member_id": bid.member_id,
-                    "member_name": str(bid.member),
-                    "email": bid.member.email,
-                    "pickup_location_name": serialized["pickup_location_name"],
-                    "product_id": bid.product_id,
-                    "product_name": bid.product.name,
-                    "quantity": bid.quantity,
-                    "amount_1": (
-                        str(bid.amount_1) if bid.amount_1 is not None else None
-                    ),
-                    "amount_2": (
-                        str(bid.amount_2) if bid.amount_2 is not None else None
-                    ),
-                    "amount_3": (
-                        str(bid.amount_3) if bid.amount_3 is not None else None
-                    ),
-                    "entered_by_admin": bid.entered_by_admin,
-                    "admin_confirmed": (
-                        bid.admin_confirmed.isoformat() if bid.admin_confirmed else None
-                    ),
-                    "updated_at": (
-                        bid.updated_at.isoformat() if bid.updated_at else None
-                    ),
-                    "effective_amount": serialized["effective_amount"],
-                    "amount_per_month": serialized["effective_amount"],
-                    "amount_per_year": serialized["total_per_year"],
-                }
-            )
-        rows.sort(key=lambda row: row["member_name"].lower())
+        bids_by_member_id, serialized_bids_by_member_id, rows = cls._build_bid_rows(
+            bids, position, cache
+        )
 
         results_table = cls.build_results_table(
             bidding_round,
