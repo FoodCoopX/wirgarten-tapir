@@ -18,6 +18,9 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("wirgarten", "0164_merge_20261201_1652"),
+        # The bidding round layer added this leaf after the merge above, so without it the graph
+        # has two leaves and Django refuses to build the test database.
+        ("wirgarten", "0154_orderfeedback_bidding_round"),
     ]
 
     operations = [
