@@ -55,6 +55,7 @@ flowchart LR
     waiting_list -->|"inherits 1"| log
     wirgarten -->|"inherits 1"| accounts
     wirgarten -->|"SET_NULL 1"| associations
+    wirgarten -->|"CASCADE 1"| bidding_round
     wirgarten -->|"inherits 9"| log
     click accounts href "accounts/"
     click associations href "associations/"
@@ -169,6 +170,7 @@ erDiagram
     LogEntry ||--o| MemberExtraEmailSubscriptionsChangedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberExtraEmailUpdatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberUnsubscribedFromMailingListsLogEntry : "logentry_ptr CASCADE"
+    BiddingRound |o--o{ OrderFeedback : "bidding_round CASCADE"
     AssociationDepositTransaction |o--o{ Payment : "association_deposit_transaction SET_NULL"
     LogEntry ||--o| SubscriptionChangeLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| TransferCoopSharesLogEntry : "logentry_ptr CASCADE"
@@ -294,6 +296,7 @@ classDiagram
         class MemberExtraEmailSubscriptionsChangedLogEntry
         class MemberExtraEmailUpdatedLogEntry
         class MemberUnsubscribedFromMailingListsLogEntry
+        class OrderFeedback
         class Payment
         class PickupLocation
         class Product
@@ -387,6 +390,7 @@ classDiagram
     LogEntry <|-- MemberExtraEmailSubscriptionsChangedLogEntry
     LogEntry <|-- MemberExtraEmailUpdatedLogEntry
     LogEntry <|-- MemberUnsubscribedFromMailingListsLogEntry
+    OrderFeedback "*" --> "0..1" BiddingRound : bidding_round CASCADE
     Payment "*" --> "0..1" AssociationDepositTransaction : association_deposit_transaction SET_NULL
     LogEntry <|-- SubscriptionChangeLogEntry
     LogEntry <|-- TransferCoopSharesLogEntry
@@ -445,6 +449,7 @@ classDiagram
     click MemberPaymentRhythmChangeLogEntry href "payments/#memberpaymentrhythmchangelogentry"
     click MemberUnsubscribedFromMailingListsLogEntry href "wirgarten/#memberunsubscribedfrommailinglistslogentry"
     click NoticePeriod href "subscriptions/#noticeperiod"
+    click OrderFeedback href "wirgarten/#orderfeedback"
     click Payment href "wirgarten/#payment"
     click PaymentExportExclusionPeriod href "payments/#paymentexportexclusionperiod"
     click PaymentExportExclusionPeriodCreatedLogEntry href "payments/#paymentexportexclusionperiodcreatedlogentry"

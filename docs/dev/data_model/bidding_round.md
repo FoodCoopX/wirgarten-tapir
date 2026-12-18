@@ -10,7 +10,9 @@ References to:
 
 - [wirgarten](wirgarten.md): CASCADE 6
 
-Not referenced by other apps.
+Referenced by:
+
+- [wirgarten](wirgarten.md): CASCADE 1
 
 ## Entity relationship diagram
 
@@ -189,6 +191,7 @@ Not referenced by other models.
 | [Bid](#bid) | round | CASCADE |
 | [BiddingRoundCreatedSubscription](#biddingroundcreatedsubscription) | round | CASCADE |
 | [BiddingRoundProductPrice](#biddingroundproductprice) | round | CASCADE |
+| [wirgarten.OrderFeedback](wirgarten.md#orderfeedback) | bidding_round | CASCADE |
 
 ### BiddingRoundCreatedSubscription
 
