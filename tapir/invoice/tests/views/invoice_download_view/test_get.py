@@ -33,7 +33,7 @@ class TestInvoiceDownloadViewGet(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_ownInvoice_membersMayNotSeePayments_returns403(self):
         member = MemberFactory.create(is_superuser=False)
