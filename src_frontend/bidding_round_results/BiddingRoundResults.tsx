@@ -11,11 +11,20 @@ import ContractsCard, {
 } from "./components/ContractsCard.tsx";
 import FinancingProjectionCard from "./components/FinancingProjectionCard.tsx";
 import PickupFillCard from "./components/PickupFillCard.tsx";
+import ResetMembersModal from "./components/ResetMembersModal.tsx";
 import { useBiddingRoundResults } from "./hooks/useBiddingRoundResults.ts";
+import { useResetMembers } from "./hooks/useResetMembers.ts";
 import type { BiddingRoundSections } from "./types.ts";
 
 const BiddingRoundResults: React.FC = () => {
   const results = useBiddingRoundResults();
+  const reset = useResetMembers({
+    api: results.api,
+    roundId: results.roundId,
+    reload: results.reload,
+    setResultMessage: results.setResultMessage,
+    setToastDatas: results.setToastDatas,
+  });
   const [openSections, setOpenSections] = useState<BiddingRoundSections>({
     pickupLocations: false,
     bids: false,
@@ -28,6 +37,7 @@ const BiddingRoundResults: React.FC = () => {
         <Container className="d-flex justify-content-center mt-5">
           <Spinner animation="border" />
         </Container>
+
         <TapirToastContainer
           toastDatas={results.toastDatas}
           setToastDatas={results.setToastDatas}
@@ -139,6 +149,8 @@ const BiddingRoundResults: React.FC = () => {
           onCreateBid={results.openCreateBidModal}
           onEditBid={results.openEditBidModal}
           onDeleteBid={results.deleteBid}
+          contractsCreatedAt={results.contractsCreatedAt}
+          onResetAll={() => reset.openResetModal(null, [])}
         />
 
         {results.contracts.length > 0 && (
@@ -152,6 +164,9 @@ const BiddingRoundResults: React.FC = () => {
             }
             contracts={results.contracts}
             growingPeriodId={results.data?.growingPeriodId ?? null}
+            onReset={(memberIds, memberNames) =>
+              reset.openResetModal(memberIds, memberNames)
+            }
           />
         )}
       </Container>
@@ -175,6 +190,20 @@ const BiddingRoundResults: React.FC = () => {
         onCreateContracts={results.createContracts}
         standardPriceSaving={results.standardPriceSaving}
         onAlignStandardPrices={results.alignStandardPrices}
+      />
+
+      <ResetMembersModal
+        show={reset.target !== null}
+        onHide={reset.closeResetModal}
+        target={reset.target}
+        reason={reset.reason}
+        onReasonChange={reset.setReason}
+        error={reset.error}
+        loading={reset.loading}
+        confirmStep={reset.confirmStep}
+        onNext={reset.nextStep}
+        onBack={reset.backStep}
+        onRun={reset.runReset}
       />
 
       <BidEditModal

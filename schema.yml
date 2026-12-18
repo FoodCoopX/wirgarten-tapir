@@ -3396,6 +3396,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Round'
           description: ''
+  /bidding_rounds/api/{round_id}/reset_members:
+    post:
+      operationId: bidding_rounds_api_reset_members_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetMemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResetMemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResetMemberRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetMembersResponse'
+          description: ''
   /bidding_rounds/api/{round_id}/results:
     get:
       operationId: bidding_rounds_api_results_retrieve
@@ -13170,6 +13212,8 @@ components:
           nullable: true
         is_created:
           type: boolean
+        is_handled:
+          type: boolean
       required:
       - amount_per_month
       - amount_per_year
@@ -13177,6 +13221,7 @@ components:
       - contribution_amount_per_month
       - contribution_amount_per_year
       - is_created
+      - is_handled
       - items
       - member_email
       - member_id
@@ -13817,10 +13862,6 @@ components:
           items:
             type: string
             minLength: 1
-        bid_level:
-          type: integer
-          maximum: 3
-          minimum: 1
         create_auto_renewed_contracts:
           type: boolean
           default: false
@@ -20872,6 +20913,124 @@ components:
         * `available` - available
         * `before_notice_period_end` - before_notice_period_end
         * `not_available` - not_available
+    ResetMemberRequest:
+      type: object
+      properties:
+        member_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        all:
+          type: boolean
+          default: false
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
+    ResetMembersResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+          readOnly: true
+        status:
+          type: string
+        bidding_procedure:
+          type: string
+        bid_levels:
+          type: integer
+        include_auto_renewed:
+          type: boolean
+        average_bid_locked_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked_bid_range_position:
+          type: string
+          nullable: true
+        locked_bidder_average_per_share_per_month:
+          type: string
+          nullable: true
+        locked_average_bid_offset:
+          type: string
+        locked_surcharge_percent:
+          type: string
+        locked_surcharge_on_bids:
+          type: boolean
+        locked_surcharge_on_average:
+          type: boolean
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        contracts_created_at:
+          type: string
+          format: date-time
+          nullable: true
+        growing_period_id:
+          type: string
+        comment:
+          type: string
+        has_bids:
+          type: boolean
+          readOnly: true
+        product:
+          $ref: '#/components/schemas/RoundProduct'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResetResult'
+      required:
+      - average_bid_locked_at
+      - bid_levels
+      - bidding_procedure
+      - comment
+      - contracts_created_at
+      - display_name
+      - end_at
+      - growing_period_id
+      - has_bids
+      - id
+      - include_auto_renewed
+      - locked_average_bid_offset
+      - locked_bid_range_position
+      - locked_bidder_average_per_share_per_month
+      - locked_surcharge_on_average
+      - locked_surcharge_on_bids
+      - locked_surcharge_percent
+      - name
+      - product
+      - results
+      - start_at
+      - status
+    ResetResult:
+      type: object
+      properties:
+        member_id:
+          type: string
+        member_name:
+          type: string
+        state:
+          type: string
+        subscriptions_deleted:
+          type: integer
+        contribution_reverted:
+          type: boolean
+      required:
+      - contribution_reverted
+      - member_id
+      - member_name
+      - state
+      - subscriptions_deleted
     ResultsTable:
       type: object
       properties:

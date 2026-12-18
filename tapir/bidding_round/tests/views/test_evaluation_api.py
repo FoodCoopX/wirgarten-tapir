@@ -13,7 +13,10 @@ from tapir.bidding_round.config import (
     BIDDING_ROUND_PROCEDURE_BID_RANGE,
     BIDDING_ROUND_STATUS_CLOSED,
 )
-from tapir.bidding_round.models import BiddingRoundCreatedSubscription
+from tapir.bidding_round.models import (
+    BiddingRoundCreatedSubscription,
+    BiddingRoundMemberResetLogEntry,
+)
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.bidding_round_standard_price_service import (
     BiddingRoundStandardPriceService,
@@ -27,6 +30,7 @@ from tapir.bidding_round.tests.factories import (
 from tapir.subscriptions.services.automatic_subscription_renewal_service import (
     AutomaticSubscriptionRenewalService,
 )
+from tapir.wirgarten.models import Subscription
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -254,7 +258,6 @@ class TestRoundResultsView(EvaluationApiTestBase):
                 bidding_round,
                 cache={},
                 bid_ids=None,
-                bid_level=None,
                 actor=bid.member,
                 create_auto_renewed_contracts=True,
             )
@@ -466,7 +469,7 @@ class TestContractSelectionViews(EvaluationApiTestBase):
 
         with patch.object(
             ContractCreator,
-            "_create_contracts_for_bid",
+            "apply_bid_contracts",
             side_effect=ValidationError("Kein Vertrag möglich."),
         ):
             response = self.client.post(
@@ -479,3 +482,186 @@ class TestContractSelectionViews(EvaluationApiTestBase):
         self.assertEqual(1, len(response.data["errors"]))
         self.assertEqual(product.type.name, response.data["errors"][0]["product_name"])
         self.assertEqual([], response.data["subscriptions"])
+
+    def test_resetMembers_withCreatedContracts_resetsIdempotently(self):
+        bidding_round, bid, product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+        ContractCreator.create_contracts_from_bids(
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            create_auto_renewed_contracts=False,
+            actor=self.admin,
+        )
+        subscription = Subscription.objects.get(member=bid.member, product=product)
+        url = reverse("bidding_rounds:reset_members", args=[bidding_round.id])
+
+        response = self.client.post(
+            url,
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIsNone(response.data["contracts_created_at"])
+        self.assertFalse(Subscription.objects.filter(id=subscription.id).exists())
+        self.assertEqual("resetted", response.data["results"][0]["state"])
+        self.assertTrue(
+            BiddingRoundMemberResetLogEntry.objects.filter(
+                user=bid.member, round_name=bidding_round.name
+            ).exists()
+        )
+
+        second_response = self.client.post(
+            url,
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+        self.assertStatusCode(second_response, status.HTTP_200_OK)
+        self.assertEqual([], second_response.data["results"])
+
+    def test_resetMembers_withoutSelection_returnsBadRequest(self):
+        bidding_round, _bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_resetMembers_withoutReason_returnsBadRequest(self):
+        bidding_round, _bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_resetMembers_withAllAndSelection_returnsBadRequest(self):
+        bidding_round, bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {
+                "all": True,
+                "member_ids": [bid.member_id],
+                "reason": "Neue Verteilung",
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_resetMembers_withoutPermission_returnsForbidden(self):
+        bidding_round, _bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+        self.client.force_login(MemberFactory.create())
+
+        response = self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
+
+    def test_resetMembers_withMemberIds_resetsOnlyTheSelection(self):
+        bidding_round, bid, product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+        other_bid = BidFactory.create(
+            round=bidding_round,
+            product=product,
+            amount_1=Decimal("90.00"),
+            admin_confirmed=get_now(cache={}),
+        )
+        ContractCreator.create_contracts_from_bids(
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            create_auto_renewed_contracts=False,
+            actor=self.admin,
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"member_ids": [bid.member_id], "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(
+            Subscription.objects.filter(member=bid.member, product=product).exists()
+        )
+        self.assertTrue(
+            Subscription.objects.filter(
+                member=other_bid.member, product=product
+            ).exists()
+        )
+        self.assertIsNotNone(response.data["contracts_created_at"])
+
+    def test_resetMembers_afterReset_canRecreateContracts(self):
+        bidding_round, bid, product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+        ContractCreator.create_contracts_from_bids(
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            create_auto_renewed_contracts=False,
+            actor=self.admin,
+        )
+        self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+
+        response = self.client.post(
+            reverse("bidding_rounds:create_contracts", args=[bidding_round.id]),
+            {"bid_ids": [bid.id]},
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual([], response.data["errors"])
+        self.assertTrue(
+            Subscription.objects.filter(member=bid.member, product=product).exists()
+        )
+
+    def test_roundResults_afterReset_hasNoContractsAndClearTimestamp(self):
+        bidding_round, bid, _product, _period, _round_product_type = (
+            self._create_closed_round_with_bid()
+        )
+        ContractCreator.create_contracts_from_bids(
+            bidding_round,
+            cache={},
+            bid_ids=None,
+            create_auto_renewed_contracts=False,
+            actor=self.admin,
+        )
+        self.client.post(
+            reverse("bidding_rounds:reset_members", args=[bidding_round.id]),
+            {"all": True, "reason": "Neue Verteilung"},
+            content_type="application/json",
+        )
+
+        response = self.client.get(
+            reverse("bidding_rounds:round_results", args=[bidding_round.id])
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIsNone(response.data["contracts_created_at"])
+        self.assertEqual([], response.data["contracts"])

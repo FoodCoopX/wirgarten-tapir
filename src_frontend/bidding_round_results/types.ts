@@ -74,3 +74,9 @@ export interface TwelveMonthProjection {
   saldoAfterTwelveMonths: number;
   chartData: ChartData<"bar">;
 }
+
+/** Member selection for a reset (null memberIds = all handled members). */
+export interface ResetTarget {
+  memberIds: string[] | null;
+  memberNames: string[];
+}

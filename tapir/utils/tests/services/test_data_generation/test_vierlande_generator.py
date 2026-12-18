@@ -18,6 +18,7 @@ from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
 from tapir.wirgarten.models import (
+    GrowingPeriod,
     Member,
     MemberPickupLocation,
     PickupLocation,
@@ -33,6 +34,7 @@ from tapir.wirgarten.tests.factories import (
     ProductTypeFactory,
 )
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.utils import get_today
 
 SMALL_VARIANTS = [
     {
@@ -127,7 +129,13 @@ class TestVierlandeGenerator(TapirIntegrationTest):
             ).exists()
         )
 
-        self.assertEqual(SMALL_SHARE_MEMBER_COUNT, Subscription.objects.count())
+        current_period = GrowingPeriod.objects.get(
+            start_date__lte=get_today(cache={}), end_date__gte=get_today(cache={})
+        )
+        self.assertEqual(
+            SMALL_SHARE_MEMBER_COUNT,
+            Subscription.objects.filter(period=current_period).count(),
+        )
         self.assertEqual(SMALL_SHARE_MEMBER_COUNT, MemberPickupLocation.objects.count())
 
     def test_distributeEntriesByCityLand_givenEqualCapacities_splitsByCityShare(

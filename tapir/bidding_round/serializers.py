@@ -118,7 +118,6 @@ class MemberOptionSerializer(serializers.Serializer):
 
 class CreateContractsSerializer(serializers.Serializer):
     bid_ids = serializers.ListField(child=serializers.CharField(), required=False)
-    bid_level = serializers.IntegerField(required=False, min_value=1, max_value=3)
     create_auto_renewed_contracts = serializers.BooleanField(
         required=False, default=False
     )
@@ -140,6 +139,32 @@ class StandardPriceAlignResultSerializer(serializers.Serializer):
 
 class StandardPriceAlignResponseSerializer(serializers.Serializer):
     results = StandardPriceAlignResultSerializer(many=True)
+
+
+class ResetMemberSerializer(serializers.Serializer):
+    member_ids = serializers.ListField(child=serializers.CharField(), required=False)
+    all = serializers.BooleanField(required=False, default=False)
+    reason = serializers.CharField(max_length=500)
+
+    def validate(self, attrs):
+        has_selection = bool(attrs.get("member_ids"))
+        if attrs.get("all") == has_selection:
+            raise serializers.ValidationError(
+                "Genau eines von all oder member_ids angeben."
+            )
+        if not attrs.get("reason", "").strip():
+            raise serializers.ValidationError(
+                "Für eine Zurücksetzung ist eine Begründung erforderlich."
+            )
+        return attrs
+
+
+class ResetResultSerializer(serializers.Serializer):
+    member_id = serializers.CharField()
+    member_name = serializers.CharField()
+    state = serializers.CharField()
+    subscriptions_deleted = serializers.IntegerField()
+    contribution_reverted = serializers.BooleanField()
 
 
 class RoundProductPriceSerializer(serializers.Serializer):
@@ -259,6 +284,13 @@ class RoundSerializer(serializers.ModelSerializer):
         if hasattr(bidding_round, "has_bids"):
             return bidding_round.has_bids
         return bidding_round.bids.exists()
+
+
+class ResetMembersResponseSerializer(RoundSerializer):
+    results = ResetResultSerializer(many=True)
+
+    class Meta(RoundSerializer.Meta):
+        fields = RoundSerializer.Meta.fields + ["results"]
 
 
 class BidSerializer(serializers.ModelSerializer):
@@ -734,6 +766,7 @@ class ContractRowSerializer(serializers.Serializer):
     non_bidder_floor_per_month = serializers.CharField(allow_null=True)
     previous_amount_per_month = serializers.CharField(allow_null=True)
     is_created = serializers.BooleanField()
+    is_handled = serializers.BooleanField()
 
 
 class PickupLocationUtilizationSerializer(serializers.Serializer):

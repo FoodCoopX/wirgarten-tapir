@@ -11,6 +11,8 @@ from tapir.bidding_round.config import (
     OPTIONS_BIDDING_ROUND_STATUS,
 )
 from tapir.core.models import TapirModel
+from tapir.log.models import LogEntry
+from tapir.solidarity_contribution.models import SolidarityContribution
 from tapir.wirgarten.models import (
     GrowingPeriod,
     Member,
@@ -177,9 +179,7 @@ class BiddingRoundCreatedSubscription(TapirModel):
     ``monthly_price_per_share`` freezes the price the round gave the contract, so later
     changes to the round's results or to ``ProductPrice`` cannot move it.
     ``is_bidder_contract`` marks contracts created from a bid, as opposed to
-    auto-renewed contracts. ``was_reused`` marks links to subscriptions that already
-    existed before contract creation; ``original_quantity`` keeps their quantity from
-    before the round.
+    auto-renewed contracts.
     """
 
     round = models.ForeignKey(
@@ -192,8 +192,6 @@ class BiddingRoundCreatedSubscription(TapirModel):
         max_digits=8, decimal_places=4, null=True
     )
     is_bidder_contract = models.BooleanField(default=False)
-    was_reused = models.BooleanField(default=False)
-    original_quantity = models.PositiveSmallIntegerField(null=True)
 
     class Meta:
         constraints = [
@@ -205,3 +203,70 @@ class BiddingRoundCreatedSubscription(TapirModel):
 
     def __str__(self):
         return f"{self.round} - {self.subscription}"
+
+
+class BiddingRoundMemberSoliChange(TapirModel):
+    """Records that a round changed a member's solidarity contribution, so a member
+    reset can revert it.
+
+    A change is recorded only when the round actually wrote a contribution: a bidder
+    whose contribution is created or a non-bidder whose floor raises the contribution.
+    Together with :class:`BiddingRoundCreatedSubscription` it marks the round as
+    having state applied for the member. ``previous_*`` holds what the round's
+    mutation changed on the row before the new contribution, so the reset can restore
+    it; the row may have been deleted in the meantime, in which case
+    ``previous_contribution`` is ``None`` and only the ``previous_*`` values survive.
+    """
+
+    round = models.ForeignKey(
+        BiddingRound, on_delete=models.CASCADE, related_name="soli_changes"
+    )
+    member = models.ForeignKey(Member, on_delete=models.CASCADE)
+    previous_contribution = models.ForeignKey(
+        SolidarityContribution,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+    )
+    previous_end_date = models.DateField(null=True)
+    previous_cancellation_ts = models.DateField(null=True)
+    created_contribution = models.ForeignKey(
+        SolidarityContribution,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["round", "member"],
+                name="uniq_bidding_round_member_soli_change",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.round} - {self.member}"
+
+
+class BiddingRoundMemberResetLogEntry(LogEntry):
+    template_name = "bidding_round/log/member_reset_log_entry.html"
+
+    round_name = models.CharField(max_length=200)
+    subscriptions_deleted = models.PositiveIntegerField(default=0)
+    contribution_reverted = models.BooleanField(default=False)
+    reason = models.TextField(blank=True)
+
+    def populate(
+        self,
+        round_name=None,
+        subscriptions_deleted=0,
+        contribution_reverted=False,
+        reason="",
+        *args,
+        **kwargs,
+    ):
+        self.round_name = round_name
+        self.subscriptions_deleted = subscriptions_deleted
+        self.contribution_reverted = contribution_reverted
+        self.reason = reason
+        return super().populate(*args, **kwargs)

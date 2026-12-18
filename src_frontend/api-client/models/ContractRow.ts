@@ -123,6 +123,12 @@ export interface ContractRow {
    * @memberof ContractRow
    */
   isCreated: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof ContractRow
+   */
+  isHandled: boolean;
 }
 
 /**
@@ -181,6 +187,7 @@ export function instanceOfContractRow(value: object): value is ContractRow {
   )
     return false;
   if (!("isCreated" in value) || value["isCreated"] === undefined) return false;
+  if (!("isHandled" in value) || value["isHandled"] === undefined) return false;
   return true;
 }
 
@@ -213,6 +220,7 @@ export function ContractRowFromJSONTyped(
     nonBidderFloorPerMonth: json["non_bidder_floor_per_month"],
     previousAmountPerMonth: json["previous_amount_per_month"],
     isCreated: json["is_created"],
+    isHandled: json["is_handled"],
   };
 }
 
@@ -246,5 +254,6 @@ export function ContractRowToJSONTyped(
     non_bidder_floor_per_month: value["nonBidderFloorPerMonth"],
     previous_amount_per_month: value["previousAmountPerMonth"],
     is_created: value["isCreated"],
+    is_handled: value["isHandled"],
   };
 }

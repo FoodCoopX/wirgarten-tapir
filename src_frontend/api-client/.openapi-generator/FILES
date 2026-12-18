@@ -365,6 +365,9 @@ models/PublicWaitingListProductWish.ts
 models/PurposeEnum.ts
 models/RecipientRequest.ts
 models/RenewalCancellationStatusEnum.ts
+models/ResetMemberRequest.ts
+models/ResetMembersResponse.ts
+models/ResetResult.ts
 models/ResultsTable.ts
 models/ResultsTableMember.ts
 models/ResultsTablePickupLocation.ts

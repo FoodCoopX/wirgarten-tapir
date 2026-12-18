@@ -2,12 +2,19 @@ import datetime
 import random
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
+
+from tapir.accounts.models import TapirUser
 from tapir.bidding_round.config import (
     BIDDING_ROUND_PROCEDURE_BID_RANGE,
     BIDDING_ROUND_PROCEDURE_SIMPLE,
 )
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
+from tapir.bidding_round.services.contract_creator import ContractCreator
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
@@ -47,6 +54,7 @@ BIDDER_RATIO = 0.6
 BIDDER_RATIO_WITHOUT_RENEWAL = 0.9
 AUTO_RENEW_RATIO = 0.3
 RANDOM_SEED = "bidding_round"
+ADMIN_USERNAME = "roberto.cortes"
 
 
 class BiddingRoundGenerator:
@@ -201,6 +209,8 @@ class BiddingRoundGenerator:
         cls._save_bids(
             bidding_round, assignments, simple_one_level_amounts, cache=cache
         )
+
+        cls._create_demo_contracts(bid_range_round, cache=cache)
 
         return bidding_round
 
@@ -392,3 +402,48 @@ class BiddingRoundGenerator:
                 cache=cache,
                 send_mail=False,
             )
+
+    @classmethod
+    def _create_demo_contracts(cls, bidding_round: BiddingRound, cache: dict) -> None:
+        """Apply the closed bid-range round so the member reset can be tried out.
+
+        Locks and aligns the prices, confirms every bid and creates the
+        contracts. That fills the contract list with created subscriptions and
+        records the solidarity contribution changes the reset would revert, so
+        the round shows both the "Alle zurücksetzen" action and the per-member
+        reset on its contract rows.
+        """
+        if bidding_round.contracts_created_at is not None:
+            return
+        BiddingRoundService.lock_average_bid(
+            bidding_round,
+            position=0,
+            surcharge_percent=0,
+            surcharge_on_bids=False,
+            surcharge_on_average=False,
+            cache=cache,
+        )
+        BiddingRoundStandardPriceService.align_standard_prices(
+            bidding_round, cache=cache
+        )
+        bidding_round.bids.update(admin_confirmed=get_now(cache=cache))
+        actor = TapirUser.objects.filter(username=ADMIN_USERNAME).first()
+        try:
+            result = ContractCreator.create_contracts_from_bids(
+                bidding_round,
+                cache=cache,
+                bid_ids=None,
+                create_auto_renewed_contracts=False,
+                actor=actor,
+            )
+        except ValidationError as error:
+            print(
+                f"  Could not create demo contracts for the bid-range round "
+                f"(member reset not demonstrable): {error}"
+            )
+            return
+        print(
+            f"  Created contracts from the closed bid-range round to demonstrate "
+            f"the member reset: {len(result.subscriptions)} subscriptions, "
+            f"{len(result.errors)} errors."
+        )

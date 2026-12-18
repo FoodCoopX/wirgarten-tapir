@@ -16,6 +16,7 @@ interface ContractsCardProps {
   onToggle: () => void;
   contracts: BiddingRoundContractRow[];
   growingPeriodId: string | null;
+  onReset: (memberIds: string[], memberNames: string[]) => void;
 }
 
 const isSolidarityRound = true;
@@ -25,6 +26,7 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
   onToggle,
   contracts,
   growingPeriodId,
+  onReset,
 }) => {
   return (
     <CollapsibleCard
@@ -54,6 +56,7 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
             <th className="text-end">{"Gesamt / Jahr"}</th>
             <th>{"Verteilstation"}</th>
             <th>{"Vertrag"}</th>
+            <th>{"Aktion"}</th>
           </tr>
         </thead>
         <tbody>
@@ -128,6 +131,19 @@ const ContractsCard: React.FC<ContractsCardProps> = ({
                 >
                   {"Vertrag"}
                 </a>
+              </td>
+              <td>
+                {contract.isHandled && (
+                  <TapirButton
+                    variant="outline-danger"
+                    size="sm"
+                    icon="restart_alt"
+                    text="Zurücksetzen"
+                    onClick={() =>
+                      onReset([contract.memberId], [contract.memberName])
+                    }
+                  />
+                )}
               </td>
             </tr>
           ))}

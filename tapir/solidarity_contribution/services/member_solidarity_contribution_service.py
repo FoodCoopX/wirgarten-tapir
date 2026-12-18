@@ -1,4 +1,5 @@
 import datetime
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
@@ -14,6 +15,23 @@ from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import Member
 from tapir.wirgarten.utils import get_now
+
+
+@dataclass
+class SolidarityContributionChange:
+    """Captures what a solidarity contribution assignment changed for one member.
+
+    ``assign_contribution_to_member`` fills this optional output parameter in
+    addition to performing the mutation. ``previous_*`` holds the row that the
+    assignment rewrites *before* it is changed (the row may be deleted later, in
+    which case only the values survive); ``created_contribution`` is the row the
+    assignment created, or ``None`` when the amount was zero.
+    """
+
+    previous_contribution: "SolidarityContribution | None" = None
+    previous_end_date: datetime.date | None = None
+    previous_cancellation_ts: datetime.date | None = None
+    created_contribution: "SolidarityContribution | None" = None
 
 
 class MemberSolidarityContributionService:
@@ -41,6 +59,7 @@ class MemberSolidarityContributionService:
         admin_confirmed: datetime.datetime | None,
         cache: dict,
         actor: TapirUser | None,
+        change: SolidarityContributionChange | None = None,
     ) -> None:
         member_contributions = SolidarityContribution.objects.filter(
             member_id=member.id
@@ -52,6 +71,16 @@ class MemberSolidarityContributionService:
             .order_by("start_date")
             .last()
         )
+        if change is not None:
+            change.previous_contribution = last_contribution
+            change.previous_end_date = (
+                last_contribution.end_date if last_contribution is not None else None
+            )
+            change.previous_cancellation_ts = (
+                last_contribution.cancellation_ts
+                if last_contribution is not None
+                else None
+            )
 
         if amount == 0:
             end_date = change_date
@@ -101,6 +130,9 @@ class MemberSolidarityContributionService:
             trial_end_date_override=trial_end_date_override,
             admin_confirmed=admin_confirmed,
         )
+
+        if change is not None:
+            change.created_contribution = new_contribution
 
         cls.create_log_entry_if_necessary(
             actor=actor,

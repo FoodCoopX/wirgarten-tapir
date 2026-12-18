@@ -9,7 +9,11 @@ from tapir.associations.services.association_membership_price_type_getter import
     AssociationMembershipTypePriceGetter,
 )
 from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
-from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
+from tapir.bidding_round.models import (
+    Bid,
+    BiddingRound,
+    BiddingRoundProductPrice,
+)
 from tapir.bidding_round.serializers import (
     BiddableProductSerializer,
     BidSerializer,
@@ -173,7 +177,10 @@ class BiddingRoundViewService:
             display_name = cls.get_display_name(cache)
         return RoundSerializer(
             bidding_round,
-            context={"cache": cache, "display_name": display_name},
+            context={
+                "cache": cache,
+                "display_name": display_name,
+            },
         ).data
 
     @classmethod

@@ -1,5 +1,5 @@
 import React from "react";
-import { Form, Table } from "react-bootstrap";
+import { Button, Form, Table } from "react-bootstrap";
 
 import TapirButton from "../../components/TapirButton.tsx";
 import { interpolate } from "../../utils/interpolate.ts";
@@ -18,6 +18,8 @@ interface BidsTableCardProps {
   onToggle: () => void;
   roundId: string;
   members: BiddingRoundMemberRow[];
+  contractsCreatedAt: string | null;
+  onResetAll: () => void;
   autoRenewedEnabled: boolean;
   unconfirmedBidCount: number;
   isBidRange: boolean;
@@ -53,6 +55,8 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
   onToggle,
   roundId,
   members,
+  contractsCreatedAt,
+  onResetAll,
   autoRenewedEnabled,
   unconfirmedBidCount,
   isBidRange,
@@ -403,6 +407,14 @@ const BidsTableCard: React.FC<BidsTableCardProps> = ({
         text="CSV"
         href={`/bidding_rounds/api/${roundId}/export.csv`}
       />
+      {contractsCreatedAt != null && (
+        <TapirButton
+          variant="outline-danger"
+          icon="restart_alt"
+          text="Alle zurücksetzen"
+          onClick={onResetAll}
+        />
+      )}
     </CollapsibleCard>
   );
 };

@@ -109,4 +109,9 @@ urlpatterns = [
         views.StandardPriceView.as_view(),
         name="align_standard_prices",
     ),
+    path(
+        "api/<str:round_id>/reset_members",
+        views.RoundResetMembersView.as_view(),
+        name="reset_members",
+    ),
 ]
