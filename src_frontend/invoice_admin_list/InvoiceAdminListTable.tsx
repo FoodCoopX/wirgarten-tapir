@@ -16,6 +16,28 @@ function formatQuantity(quantity: number): string {
   return quantity.toLocaleString("de-DE", { maximumFractionDigits: 2 });
 }
 
+const STATUS_BADGE_BACKGROUND: Record<string, string> = {
+  cancelled: "danger",
+  sent: "success",
+  created: "primary",
+};
+
+function buildStatusBadge(row: InvoiceAdminListRow) {
+  return (
+    <Badge bg={STATUS_BADGE_BACKGROUND[row.status] ?? "secondary"}>
+      {row.statusLabel}
+    </Badge>
+  );
+}
+
+function buildPeriod(row: InvoiceAdminListRow) {
+  // A coop share is a capital contribution, not a service: no service period.
+  if (row.purpose === "coop_shares") return "–";
+  return `${formatDateNumeric(row.periodStart)} - ${formatDateNumeric(
+    row.periodEnd,
+  )}`;
+}
+
 interface InvoiceAdminListTableProps {
   rows: InvoiceAdminListRow[];
   loading: boolean;
@@ -64,26 +86,6 @@ const InvoiceAdminListTable: React.FC<InvoiceAdminListTableProps> = ({
     );
   }
 
-  function buildStatusBadge(row: InvoiceAdminListRow) {
-    const background =
-      row.status === "cancelled"
-        ? "danger"
-        : row.status === "sent"
-          ? "success"
-          : row.status === "created"
-            ? "primary"
-            : "secondary";
-    return <Badge bg={background}>{row.statusLabel}</Badge>;
-  }
-
-  function buildPeriod(row: InvoiceAdminListRow) {
-    // A coop share is a capital contribution, not a service: no service period.
-    if (row.purpose === "coop_shares") return "–";
-    return `${formatDateNumeric(row.periodStart)} - ${formatDateNumeric(
-      row.periodEnd,
-    )}`;
-  }
-
   function buildAmount(row: InvoiceAdminListRow) {
     if (isCreditNotes) {
       return row.creditNoteAmount === null
@@ -124,7 +126,7 @@ const InvoiceAdminListTable: React.FC<InvoiceAdminListTableProps> = ({
             "status",
             <span
               className={"d-inline-flex align-items-center gap-1"}
-              onClick={(event) => event.stopPropagation()}
+              data-no-sort
             >
               Status{" "}
               <TapirHelpButton
@@ -197,8 +199,8 @@ const InvoiceAdminListTable: React.FC<InvoiceAdminListTableProps> = ({
               <td style={CENTERED}>{buildStatusBadge(row)}</td>
               <td style={CENTERED}>{buildPeriod(row)}</td>
               <td>
-                {row.items.map((item, itemIndex) => (
-                  <div key={itemIndex}>
+                {row.items.map((item) => (
+                  <div key={`${item.paymentsUrl}-${item.description}`}>
                     {formatQuantity(Number(item.quantity))} ×{" "}
                     {formatCurrency(Number(item.unitPriceGross))}{" "}
                     <a

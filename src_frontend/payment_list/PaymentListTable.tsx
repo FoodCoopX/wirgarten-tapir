@@ -11,6 +11,32 @@ import { CONTRACTS_COLUMN_HELP, STATUS_HELP } from "./helpTexts.ts";
 const CENTERED: React.CSSProperties = { textAlign: "center" };
 const RIGHT: React.CSSProperties = { textAlign: "right" };
 
+const STATUS_BADGE_BACKGROUND: Record<string, string> = {
+  PAID: "success",
+  EXPORTED: "primary",
+};
+
+function buildStatusBadge(row: PaymentListRow) {
+  return (
+    <Badge bg={STATUS_BADGE_BACKGROUND[row.status] ?? "secondary"}>
+      {row.statusLabel}
+    </Badge>
+  );
+}
+
+function buildContractLinks(row: PaymentListRow) {
+  if (row.contractLinks.length === 0) {
+    return "–";
+  }
+  return row.contractLinks.map((link) => (
+    <div key={link.url}>
+      <a href={link.url} target="_blank" rel="noreferrer">
+        {link.label ?? "Verträge"}
+      </a>
+    </div>
+  ));
+}
+
 interface PaymentListTableProps {
   rows: PaymentListRow[];
   loading: boolean;
@@ -71,29 +97,6 @@ const PaymentListTable: React.FC<PaymentListTableProps> = ({
     );
   }
 
-  function buildStatusBadge(row: PaymentListRow) {
-    const background =
-      row.status === "PAID"
-        ? "success"
-        : row.status === "EXPORTED"
-          ? "primary"
-          : "secondary";
-    return <Badge bg={background}>{row.statusLabel}</Badge>;
-  }
-
-  function buildContractLinks(row: PaymentListRow) {
-    if (row.contractLinks.length === 0) {
-      return "–";
-    }
-    return row.contractLinks.map((link) => (
-      <div key={link.url}>
-        <a href={link.url} target="_blank" rel="noreferrer">
-          {link.label ?? "Verträge"}
-        </a>
-      </div>
-    ));
-  }
-
   const allSelected =
     rows.length > 0 &&
     rows.every((row) => selectedPaymentIds.has(row.paymentId));
@@ -137,7 +140,7 @@ const PaymentListTable: React.FC<PaymentListTableProps> = ({
             "status",
             <span
               className={"d-inline-flex align-items-center gap-1"}
-              onClick={(event) => event.stopPropagation()}
+              data-no-sort
             >
               Status{" "}
               <TapirHelpButton

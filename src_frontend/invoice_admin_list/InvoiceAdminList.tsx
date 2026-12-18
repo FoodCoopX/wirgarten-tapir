@@ -23,6 +23,28 @@ import { INVOICE_ERROR_MESSAGES, INVOICE_LIST_HELP } from "./helpTexts.ts";
 
 const PAGE_SIZE = 50;
 
+const ACTION_SUCCESS_MESSAGES: Record<InvoiceAction, string> = {
+  delete: "Die Belege wurden gelöscht.",
+  cancel: "Die Belege wurden storniert.",
+  reissue: "Die Belege wurden storniert und neu erzeugt.",
+};
+
+async function readErrorMessage(error: unknown): Promise<string> {
+  if (error instanceof ResponseError) {
+    try {
+      const body = await error.response.json();
+      if (body?.code) {
+        return INVOICE_ERROR_MESSAGES[body.code] ?? body.code;
+      }
+      if (body?.error) return body.error;
+      if (body?.detail) return body.detail;
+    } catch {
+      // The body is not JSON (for example a plain HTML error page).
+    }
+  }
+  return "Unbekannter Fehler";
+}
+
 interface InvoiceAdminListProps {
   preset: string;
 }
@@ -214,22 +236,6 @@ const InvoiceAdminList: React.FC<InvoiceAdminListProps> = ({ preset }) => {
     );
   }
 
-  async function readErrorMessage(error: unknown): Promise<string> {
-    if (error instanceof ResponseError) {
-      try {
-        const body = await error.response.json();
-        if (body?.code) {
-          return INVOICE_ERROR_MESSAGES[body.code] ?? body.code;
-        }
-        if (body?.error) return body.error;
-        if (body?.detail) return body.detail;
-      } catch {
-        // The body is not JSON (for example a plain HTML error page).
-      }
-    }
-    return "Unbekannter Fehler";
-  }
-
   async function runForSelected(
     action: (invoiceId: string) => Promise<unknown>,
   ): Promise<boolean> {
@@ -256,7 +262,7 @@ const InvoiceAdminList: React.FC<InvoiceAdminListProps> = ({ preset }) => {
 
   function sendSelected() {
     setActionLoading(true);
-    runForSelected((invoiceId) =>
+    void runForSelected((invoiceId) =>
       api.invoicesSendCreate({ invoiceId: invoiceId }),
     )
       .then((success) => {
@@ -270,7 +276,7 @@ const InvoiceAdminList: React.FC<InvoiceAdminListProps> = ({ preset }) => {
 
   function recreateSelected() {
     setActionLoading(true);
-    runForSelected((invoiceId) =>
+    void runForSelected((invoiceId) =>
       api.invoicesRecreateCreate({ invoiceId: invoiceId }),
     )
       .then((success) => {
@@ -284,7 +290,7 @@ const InvoiceAdminList: React.FC<InvoiceAdminListProps> = ({ preset }) => {
 
   function runModalAction(action: InvoiceAction, createCreditNote: boolean) {
     setActionLoading(true);
-    runForSelected((invoiceId) => {
+    void runForSelected((invoiceId) => {
       if (action === "delete") {
         return api.invoicesDestroy({ invoiceId: invoiceId });
       }
@@ -306,13 +312,7 @@ const InvoiceAdminList: React.FC<InvoiceAdminListProps> = ({ preset }) => {
       .then((success) => {
         if (success) {
           setActionModalOpen(false);
-          showSuccess(
-            action === "delete"
-              ? "Die Belege wurden gelöscht."
-              : action === "cancel"
-                ? "Die Belege wurden storniert."
-                : "Die Belege wurden storniert und neu erzeugt.",
-          );
+          showSuccess(ACTION_SUCCESS_MESSAGES[action]);
           reloadList();
         }
       })
