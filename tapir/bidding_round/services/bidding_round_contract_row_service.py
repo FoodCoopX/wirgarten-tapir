@@ -141,7 +141,7 @@ class BiddingRoundContractRowService:
         )
 
         reference_date = bidding_round.growing_period.start_date
-        product_type_ids = {bidding_round.product_type_id}
+        product_type_ids = [bidding_round.product_type_id]
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
         linked_subscription_ids = set(
             bidding_round.created_subscriptions.values_list(
@@ -264,7 +264,7 @@ class BiddingRoundContractRowService:
         return pickup_location.name if pickup_location else ""
 
     @classmethod
-    def _finalize_contract_rows(cls, rows: dict) -> list:
+    def _finalize_contract_rows(cls, rows: list[dict]) -> list:
         for row in rows:
             if row["type"] == "auto_renewed":
                 target = max(
