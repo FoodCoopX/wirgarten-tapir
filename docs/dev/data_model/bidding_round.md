@@ -22,6 +22,8 @@ erDiagram
         DateTimeField updated_at "auto_now"
         ForeignKey round FK
         ForeignKey member FK
+        BooleanField entered_by_admin
+        DateTimeField admin_confirmed
         ForeignKey product FK
         PositiveSmallIntegerField quantity
         DecimalField amount_1
@@ -40,6 +42,13 @@ erDiagram
         CharField bidding_procedure
         PositiveSmallIntegerField bid_levels
         BooleanField include_auto_renewed
+        DateTimeField average_bid_locked_at
+        DecimalField locked_bid_range_position
+        DecimalField locked_bidder_average_per_share_per_month
+        DecimalField locked_average_bid_offset
+        DecimalField locked_surcharge_percent
+        BooleanField locked_surcharge_on_bids
+        BooleanField locked_surcharge_on_average
         DateTimeField start_at
         DateTimeField end_at
         DateTimeField contracts_created_at
@@ -84,6 +93,8 @@ classDiagram
         +DateTimeField updated_at auto_now
         +ForeignKey round
         +ForeignKey member
+        +BooleanField entered_by_admin
+        +DateTimeField admin_confirmed
         +ForeignKey product
         +PositiveSmallIntegerField quantity
         +DecimalField amount_1
@@ -102,6 +113,13 @@ classDiagram
         +CharField bidding_procedure
         +PositiveSmallIntegerField bid_levels
         +BooleanField include_auto_renewed
+        +DateTimeField average_bid_locked_at
+        +DecimalField locked_bid_range_position
+        +DecimalField locked_bidder_average_per_share_per_month
+        +DecimalField locked_average_bid_offset
+        +DecimalField locked_surcharge_percent
+        +BooleanField locked_surcharge_on_bids
+        +BooleanField locked_surcharge_on_average
         +DateTimeField start_at
         +DateTimeField end_at
         +DateTimeField contracts_created_at
