@@ -198,7 +198,7 @@ class TestInvoiceReissueService(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="manual",
+            product_name="manual",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("0.00"),
@@ -241,7 +241,7 @@ class TestInvoiceReissueService(TapirIntegrationTest):
         self.create_payment()
         invoice = self.build()[0]
         item = InvoiceItem(
-            description="ambiguous",
+            product_name="ambiguous",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("0.00"),
@@ -291,7 +291,7 @@ class TestInvoiceReissueService(TapirIntegrationTest):
         InvoiceItem.objects.create(
             invoice=coop_invoice,
             payment=coop_payment,
-            description="Genossenschaftsanteile",
+            product_name="Genossenschaftsanteile",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("50.00"),
             tax_rate=Decimal("0.00"),

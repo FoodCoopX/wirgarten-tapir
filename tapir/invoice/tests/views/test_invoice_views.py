@@ -89,7 +89,7 @@ class InvoiceViewsTestBase(TapirIntegrationTest):
         )
         InvoiceItem.objects.create(
             invoice=invoice,
-            description="Ernteanteil",
+            product_name="Ernteanteil",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("100.00"),
             tax_rate=Decimal("7.00"),
@@ -485,7 +485,7 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         two_items = self.build_invoice(number="RE-20260002")
         InvoiceItem.objects.create(
             invoice=two_items,
-            description="Zweite Position",
+            product_name="Zweite Position",
             quantity=Decimal("1.00"),
             unit_price_net=Decimal("10.00"),
             tax_rate=Decimal("0.00"),
@@ -1311,7 +1311,8 @@ class TestInvoicePotentialPreviewView(InvoiceViewsTestBase):
         )
         self.preview_items = [
             InvoiceItem(
-                description="Ernteanteile, 01.02.2026 – 28.02.2026",
+                product_name="Ernteanteile",
+                period_text="01.02.2026 – 28.02.2026",
                 kind="product",
                 quantity=Decimal("1.00"),
                 unit_price_net=Decimal("100.00"),
