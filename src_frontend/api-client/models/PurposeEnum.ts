@@ -16,12 +16,14 @@
  * * `product_contracts` - Produktverträge und laufende Beiträge
  * * `association_membership` - Vereinsbeiträge
  * * `coop_shares` - Genossenschaftsanteile
+ * * `credits` - Rechnungsgutschriften
  * @export
  */
 export const PurposeEnum = {
   ProductContracts: "product_contracts",
   AssociationMembership: "association_membership",
   CoopShares: "coop_shares",
+  Credits: "credits",
 } as const;
 export type PurposeEnum = (typeof PurposeEnum)[keyof typeof PurposeEnum];
 

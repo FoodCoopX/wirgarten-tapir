@@ -22,7 +22,7 @@ Referenced by:
 - [deliveries](deliveries.md): CASCADE 5
 - [generic_exports](generic_exports.md): CASCADE 2
 - [invoice](invoice.md): PROTECT 1, SET_NULL 3
-- [payments](payments.md): CASCADE 3, PROTECT 1
+- [payments](payments.md): CASCADE 3, PROTECT 1, SET_NULL 1
 - [pickup_locations](pickup_locations.md): CASCADE 3
 - [solidarity_contribution](solidarity_contribution.md): CASCADE 1
 - [subscriptions](subscriptions.md): CASCADE 2, SET_NULL 2
@@ -1176,6 +1176,7 @@ Not referenced by other models.
 | Referenced by | Field | Kind |
 |---|---|---|
 | [invoice.InvoiceItem](invoice.md#invoiceitem) | payment | SET_NULL |
+| [payments.MemberCredit](payments.md#membercredit) | payout_payment | SET_NULL |
 
 ### PaymentTransaction
 

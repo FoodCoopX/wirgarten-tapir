@@ -12,8 +12,12 @@ from unittest.mock import patch
 from django.core.management import CommandError, call_command
 
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
+    INVOICE_STATUS_SENT,
 )
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.invoice_builder import InvoiceBuilder, InvoiceBatchResult
@@ -126,6 +130,151 @@ class TestInvoicesCommand(TapirIntegrationTest):
         self.assertTrue(Invoice.objects.filter(id=other_invoice.id).exists())
         self.assertIn("Deleted 1 invoices", output.getvalue())
 
+    def test_delete_withReferencingCreditNote_raisesCommandErrorAndKeepsBoth(self):
+        invoice = self.build_invoice()
+        credit_note = Invoice.objects.create(
+            member=invoice.member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            references_invoice=invoice,
+            period_start=JANUARY_2026,
+            period_end=JANUARY_2026.replace(day=28),
+            invoice_date=JANUARY_2026,
+            number="GU-20260001",
+            status=INVOICE_STATUS_CREATED,
+        )
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "invoices",
+                "delete",
+                "--reference-date",
+                "2026-01-01",
+                "--no-confirm",
+                stdout=io.StringIO(),
+            )
+
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+        self.assertTrue(Invoice.objects.filter(id=credit_note.id).exists())
+
+    def test_delete_sentInvoice_raisesCommandErrorAndKeepsTheInvoice(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_SENT)
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "invoices",
+                "delete",
+                "--reference-date",
+                "2026-01-01",
+                "--no-confirm",
+                stdout=io.StringIO(),
+            )
+
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+
+    def test_delete_cancelledInvoice_raisesCommandErrorAndKeepsTheInvoice(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_CANCELLED)
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "invoices",
+                "delete",
+                "--reference-date",
+                "2026-01-01",
+                "--no-confirm",
+                stdout=io.StringIO(),
+            )
+
+        self.assertTrue(Invoice.objects.filter(id=invoice.id).exists())
+
+    def test_cancel_default_cancelsTheInvoicesOfThatPeriod(self):
+        invoice = self.build_invoice()
+        other_invoice = self.build_invoice(
+            number="RE-20260002",
+            period_start=datetime.date(year=2026, month=3, day=1),
+        )
+        output = io.StringIO()
+
+        call_command(
+            "invoices", "cancel", "--reference-date", "2026-01-01", stdout=output
+        )
+
+        invoice.refresh_from_db()
+        other_invoice.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
+        self.assertFalse(invoice.credit_notes.exists())
+        self.assertEqual(INVOICE_STATUS_CREATED, other_invoice.status)
+        self.assertIn("Cancelled 1 invoices", output.getvalue())
+
+    def test_cancel_withCreateCreditNote_createsTheCreditNote(self):
+        invoice = self.build_invoice()
+        output = io.StringIO()
+
+        call_command(
+            "invoices",
+            "cancel",
+            "--reference-date",
+            "2026-01-01",
+            "--create-credit-note",
+            stdout=output,
+        )
+
+        invoice.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
+        self.assertEqual(1, invoice.credit_notes.count())
+        credit_note = invoice.credit_notes.get()
+        self.assertEqual(INVOICE_DOCUMENT_TYPE_CREDIT_NOTE, credit_note.document_type)
+        self.assertEqual(INVOICE_PURPOSE_CREDITS, credit_note.purpose)
+        self.assertEqual(INVOICE_STATUS_CREATED, credit_note.status)
+
+    def test_cancel_dryRun_changesNothing(self):
+        invoice = self.build_invoice()
+        output = io.StringIO()
+
+        call_command(
+            "invoices",
+            "cancel",
+            "--reference-date",
+            "2026-01-01",
+            "--create-credit-note",
+            "--dry-run",
+            stdout=output,
+        )
+
+        invoice.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CREATED, invoice.status)
+        self.assertFalse(invoice.credit_notes.exists())
+        self.assertIn("Dry run", output.getvalue())
+
+    def test_cancel_withExistingCreditNote_doesNotCancelTheCreditNote(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_SENT)
+        credit_note = Invoice.objects.create(
+            member=invoice.member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            references_invoice=invoice,
+            period_start=JANUARY_2026,
+            period_end=JANUARY_2026.replace(day=28),
+            invoice_date=JANUARY_2026,
+            number="GU-20260001",
+            status=INVOICE_STATUS_CREATED,
+        )
+
+        call_command(
+            "invoices",
+            "cancel",
+            "--reference-date",
+            "2026-01-01",
+            "--create-credit-note",
+            stdout=io.StringIO(),
+        )
+
+        invoice.refresh_from_db()
+        credit_note.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
+        self.assertEqual(INVOICE_STATUS_CREATED, credit_note.status)
+        self.assertEqual(1, invoice.credit_notes.count())
+
     @patch("builtins.input")
     def test_delete_withoutConfirmation_aborts(self, mock_input):
         invoice = self.build_invoice()
@@ -151,6 +300,7 @@ class TestInvoicesCommand(TapirIntegrationTest):
         self,
         period_start: datetime.date = JANUARY_2026,
         number: str = "RE-20260001",
+        status: str = INVOICE_STATUS_CREATED,
     ) -> Invoice:
         invoice = Invoice.objects.create(
             member=MemberFactory.create(),
@@ -159,7 +309,7 @@ class TestInvoicesCommand(TapirIntegrationTest):
             period_end=period_start.replace(day=28),
             invoice_date=period_start,
             number=number,
-            status=INVOICE_STATUS_CREATED,
+            status=status,
         )
         InvoiceItem.objects.create(
             invoice=invoice,

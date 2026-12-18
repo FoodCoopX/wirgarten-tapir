@@ -10,9 +10,11 @@ References to:
 
 - [deliveries](deliveries.md): PROTECT 1
 - [log](log.md): inherits 6
-- [wirgarten](wirgarten.md): CASCADE 3, PROTECT 1
+- [wirgarten](wirgarten.md): CASCADE 3, PROTECT 1, SET_NULL 1
 
-Not referenced by other apps.
+Referenced by:
+
+- [invoice](invoice.md): SET_NULL 1
 
 ## Entity relationship diagram
 
@@ -31,6 +33,7 @@ erDiagram
         CharField source
         ForeignKey pickup_location FK
         OneToOneField joker FK
+        OneToOneField payout_payment FK
     }
     MemberCreditCreatedLogEntry {
         OneToOneField logentry_ptr PK
@@ -79,6 +82,7 @@ erDiagram
     Member ||--o{ MemberCredit : "member CASCADE"
     PickupLocation |o--o{ MemberCredit : "pickup_location PROTECT"
     Joker |o--o| MemberCredit : "joker PROTECT"
+    Payment |o--o| MemberCredit : "payout_payment SET_NULL"
     LogEntry ||--o| MemberCreditCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberCreditSettledLogEntry : "logentry_ptr CASCADE"
     Member ||--o{ MemberPaymentRhythm : "member CASCADE"
@@ -106,6 +110,7 @@ classDiagram
         +CharField source
         +ForeignKey pickup_location
         +OneToOneField joker
+        +OneToOneField payout_payment
     }
     class MemberCreditCreatedLogEntry {
         +HStoreField values
@@ -148,6 +153,7 @@ classDiagram
     MemberCredit "*" --> "1" Member : member CASCADE
     MemberCredit "*" --> "0..1" PickupLocation : pickup_location PROTECT
     MemberCredit "0..1" --> "0..1" Joker : joker PROTECT
+    MemberCredit "0..1" --> "0..1" Payment : payout_payment SET_NULL
     LogEntry <|-- MemberCreditCreatedLogEntry
     LogEntry <|-- MemberCreditSettledLogEntry
     MemberPaymentRhythm "*" --> "1" Member : member CASCADE
@@ -164,6 +170,7 @@ classDiagram
     click MemberCreditSettledLogEntry href "#membercreditsettledlogentry"
     click MemberPaymentRhythm href "#memberpaymentrhythm"
     click MemberPaymentRhythmChangeLogEntry href "#memberpaymentrhythmchangelogentry"
+    click Payment href "../wirgarten/#payment"
     click PaymentExportExclusionPeriod href "#paymentexportexclusionperiod"
     click PaymentExportExclusionPeriodCreatedLogEntry href "#paymentexportexclusionperiodcreatedlogentry"
     click PaymentExportExclusionPeriodDeletedLogEntry href "#paymentexportexclusionperioddeletedlogentry"
@@ -182,8 +189,11 @@ The relations of each model, in both directions. Kind is the on_delete behaviour
 | member | [wirgarten.Member](wirgarten.md#member) | CASCADE |
 | pickup_location | [wirgarten.PickupLocation](wirgarten.md#pickuplocation) | PROTECT |
 | joker | [deliveries.Joker](deliveries.md#joker) | PROTECT |
+| payout_payment | [wirgarten.Payment](wirgarten.md#payment) | SET_NULL |
 
-Not referenced by other models.
+| Referenced by | Field | Kind |
+|---|---|---|
+| [invoice.InvoiceItem](invoice.md#invoiceitem) | member_credit | SET_NULL |
 
 ### MemberCreditCreatedLogEntry
 

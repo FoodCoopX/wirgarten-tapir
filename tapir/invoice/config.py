@@ -6,10 +6,22 @@ INVOICE_PURPOSE_PRODUCT_CONTRACTS = "product_contracts"
 INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP = "association_membership"
 # Coop shares are one-time capital contributions and always get their own invoice.
 INVOICE_PURPOSE_COOP_SHARES = "coop_shares"
+INVOICE_PURPOSE_CREDITS = "credits"
 OPTIONS_INVOICE_PURPOSE = [
     (INVOICE_PURPOSE_PRODUCT_CONTRACTS, "Produktverträge und laufende Beiträge"),
     (INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP, "Vereinsbeiträge"),
     (INVOICE_PURPOSE_COOP_SHARES, "Genossenschaftsanteile"),
+    (INVOICE_PURPOSE_CREDITS, "Rechnungsgutschriften"),
+]
+
+# A document is either a regular invoice or a credit note (Rechnungsgutschrift). A credit note
+# corrects an earlier invoice (references_invoice) and is rendered with its own title, texts and
+# number range.
+INVOICE_DOCUMENT_TYPE_INVOICE = "invoice"
+INVOICE_DOCUMENT_TYPE_CREDIT_NOTE = "credit_note"
+OPTIONS_INVOICE_DOCUMENT_TYPE = [
+    (INVOICE_DOCUMENT_TYPE_INVOICE, "Rechnung"),
+    (INVOICE_DOCUMENT_TYPE_CREDIT_NOTE, "Gutschrift"),
 ]
 
 INVOICE_STATUS_DRAFT = "draft"
@@ -31,6 +43,7 @@ INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION = "solidarity_contribution"
 INVOICE_ITEM_KIND_DELIVERY_CHARGE = "delivery_charge"
 INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP = "association_membership"
 INVOICE_ITEM_KIND_COOP_SHARES = "coop_shares"
+INVOICE_ITEM_KIND_CREDIT = "credit"
 
 # Tax rate in percent that is used when no product type (and therefore no TaxRate) can be
 # determined for a position. 0 % means "no VAT is claimed on the invoice", which is the safe

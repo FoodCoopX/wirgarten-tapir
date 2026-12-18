@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from tapir.configuration.models import TapirParameter
-from tapir.payments.models import MemberPaymentRhythm, MemberCredit
+from tapir.payments.models import MemberCredit, MemberPaymentRhythm
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )

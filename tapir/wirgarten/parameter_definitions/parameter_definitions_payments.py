@@ -359,6 +359,26 @@ class ParameterDefinitionsPayments:
         order_priority -= 1
 
         importer.parameter_definition(
+            key=ParameterKeys.PAYMENT_INTENDED_USE_CREDIT_PAYOUT,
+            label="Verwendungszweck für Gutschrifts-Auszahlungen",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="{betriebsname}\n{nachname} {mitgliedsnummer_lang}\nGutschrift {monat}",
+            description="Wird im Verwendungszweck der Auszahlungsdatei verwendet. "
+            "Das Muster wird direkt bearbeitet; die verfügbaren Variablen stehen über dem Textfeld.",
+            category=ParameterCategory.PAYMENT,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                show_only_when=lambda cache: get_parameter_value(
+                    ParameterKeys.PAYMENT_INTENDED_USE_ENABLE_CUSTOM, cache=cache
+                ),
+                textarea=True,
+                vars_hint=IntendedUseTokens.COMMON_TOKENS
+                + IntendedUseTokens.CREDIT_PAYOUT_TOKENS,
+            ),
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
             key=ParameterKeys.PAYMENT_SEND_CSV_FILE_PER_MAIL,
             label="CSV-Datei zu Lastschriften automatisch beim Export per Mail an dem Admin versenden",
             datatype=TapirParameterDatatype.BOOLEAN,

@@ -40,12 +40,13 @@ flowchart LR
     deliveries -->|"inherits 4"| log
     deliveries -->|"CASCADE 5"| wirgarten
     generic_exports -->|"CASCADE 2"| wirgarten
-    invoice -->|"inherits 2"| log
+    invoice -->|"inherits 3"| log
+    invoice -->|"SET_NULL 1"| payments
     invoice -->|"PROTECT 1, SET_NULL 3"| wirgarten
     log -->|"CASCADE 1, PROTECT 1"| accounts
     payments -->|"PROTECT 1"| deliveries
     payments -->|"inherits 6"| log
-    payments -->|"CASCADE 3, PROTECT 1"| wirgarten
+    payments -->|"CASCADE 3, PROTECT 1, SET_NULL 1"| wirgarten
     pickup_locations -->|"inherits 2"| log
     pickup_locations -->|"CASCADE 3"| wirgarten
     solidarity_contribution -->|"inherits 1"| log
@@ -128,14 +129,17 @@ erDiagram
     Member ||--o{ Invoice : "member PROTECT"
     GrowingPeriod |o--o{ Invoice : "growing_period SET_NULL"
     ExportedFile |o--o{ Invoice : "pdf_file SET_NULL"
+    LogEntry ||--o| InvoiceCancelledLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceDeletedLogEntry : "logentry_ptr CASCADE"
     Payment |o--o{ InvoiceItem : "payment SET_NULL"
+    MemberCredit |o--o{ InvoiceItem : "member_credit SET_NULL"
     TapirUser |o--o{ LogEntry : "actor CASCADE"
     TapirUser |o--o{ LogEntry : "user PROTECT"
     Member ||--o{ MemberCredit : "member CASCADE"
     PickupLocation |o--o{ MemberCredit : "pickup_location PROTECT"
     Joker |o--o| MemberCredit : "joker PROTECT"
+    Payment |o--o| MemberCredit : "payout_payment SET_NULL"
     LogEntry ||--o| MemberCreditCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberCreditSettledLogEntry : "logentry_ptr CASCADE"
     Member ||--o{ MemberPaymentRhythm : "member CASCADE"
@@ -240,6 +244,7 @@ classDiagram
     }
     namespace invoice {
         class Invoice
+        class InvoiceCancelledLogEntry
         class InvoiceCreatedLogEntry
         class InvoiceDeletedLogEntry
         class InvoiceItem
@@ -354,14 +359,17 @@ classDiagram
     Invoice "*" --> "1" Member : member PROTECT
     Invoice "*" --> "0..1" GrowingPeriod : growing_period SET_NULL
     Invoice "*" --> "0..1" ExportedFile : pdf_file SET_NULL
+    LogEntry <|-- InvoiceCancelledLogEntry
     LogEntry <|-- InvoiceCreatedLogEntry
     LogEntry <|-- InvoiceDeletedLogEntry
     InvoiceItem "*" --> "0..1" Payment : payment SET_NULL
+    InvoiceItem "*" --> "0..1" MemberCredit : member_credit SET_NULL
     LogEntry "*" --> "0..1" TapirUser : actor CASCADE
     LogEntry "*" --> "0..1" TapirUser : user PROTECT
     MemberCredit "*" --> "1" Member : member CASCADE
     MemberCredit "*" --> "0..1" PickupLocation : pickup_location PROTECT
     MemberCredit "0..1" --> "0..1" Joker : joker PROTECT
+    MemberCredit "0..1" --> "0..1" Payment : payout_payment SET_NULL
     LogEntry <|-- MemberCreditCreatedLogEntry
     LogEntry <|-- MemberCreditSettledLogEntry
     MemberPaymentRhythm "*" --> "1" Member : member CASCADE
@@ -439,6 +447,7 @@ classDiagram
     click GrowingPeriod href "wirgarten/#growingperiod"
     click InternalRecipientCategoryRegistration href "tapir_mail/#internalrecipientcategoryregistration"
     click Invoice href "invoice/#invoice"
+    click InvoiceCancelledLogEntry href "invoice/#invoicecancelledlogentry"
     click InvoiceCreatedLogEntry href "invoice/#invoicecreatedlogentry"
     click InvoiceDeletedLogEntry href "invoice/#invoicedeletedlogentry"
     click InvoiceItem href "invoice/#invoiceitem"
@@ -524,7 +533,7 @@ All fields of each model; relations to models of other apps are drawn too.
 - [core](core.md): DatabaseWriteTest, MailingListTemplate
 - [deliveries](deliveries.md): CustomCycleScheduledDeliveryWeek, DeliveryDayAdjustment, DeliveryDonation, DeliveryDonationCancelledLogEntry, DeliveryDonationUsedLogEntry, Joker, JokerCancelledLogEntry, JokerUsedLogEntry
 - [generic_exports](generic_exports.md): AutomatedCsvExportResult, AutomatedPdfExportResult, CsvExport, PdfExport
-- [invoice](invoice.md): Invoice, InvoiceCreatedLogEntry, InvoiceDeletedLogEntry, InvoiceItem, InvoiceNumberSequence
+- [invoice](invoice.md): Invoice, InvoiceCancelledLogEntry, InvoiceCreatedLogEntry, InvoiceDeletedLogEntry, InvoiceItem, InvoiceNumberSequence
 - [log](log.md): EmailLogEntry, LogEntry, TextLogEntry
 - [payments](payments.md): MemberCredit, MemberCreditCreatedLogEntry, MemberCreditSettledLogEntry, MemberPaymentRhythm, MemberPaymentRhythmChangeLogEntry, PaymentExportExclusionPeriod, PaymentExportExclusionPeriodCreatedLogEntry, PaymentExportExclusionPeriodDeletedLogEntry, PaymentExportExclusionPeriodUpdatedLogEntry
 - [pickup_locations](pickup_locations.md): MemberDeliveryAddressChangedLogEntry, PickupLocationBasketCapacity, PickupLocationChangedLogEntry, PickupLocationDeliveryCharge, ProductBasketSizeEquivalence

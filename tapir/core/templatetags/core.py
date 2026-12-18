@@ -182,7 +182,11 @@ def _add_payments_links(group, request, cache: dict):
     if not request.user.has_perm(Permission.Payments.VIEW):
         return
     group.add_link(
-        display_name=_("Lastschrift"),
+        display_name=(
+            _("Lastschriften & Überweisungen")
+            if get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=cache)
+            else _("Lastschriften")
+        ),
         material_icon="euro",
         url=reverse_lazy("payments:payment_transaction_list"),
     )

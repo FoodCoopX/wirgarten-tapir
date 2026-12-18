@@ -195,6 +195,13 @@ class MonthPaymentBuilderDeliveryCharges:
         ):
             if delta.amount >= 0:
                 continue
+            if MemberCredit.objects.filter(
+                member=member,
+                pickup_location_id=delta.pickup_location_id,
+                source=cls.PAYMENT_TYPE_DELIVERY_CHARGE,
+                due_date=delta.range_start,
+            ).exists():
+                continue
             pickup_location_name = TapirCache.get_pickup_location_by_id(
                 cache=cache, pickup_location_id=delta.pickup_location_id
             ).name
@@ -203,7 +210,7 @@ class MonthPaymentBuilderDeliveryCharges:
                     due_date=delta.range_start,
                     member=member,
                     amount=-delta.amount,
-                    purpose=MemberCredit.PLACEHOLDER_PURPOSE,
+                    purpose="Gutschrift Lieferzuschlag",
                     comment=f"Gutschrift Lieferzuschlag, Abholort {pickup_location_name}",
                     source=cls.PAYMENT_TYPE_DELIVERY_CHARGE,
                     pickup_location_id=delta.pickup_location_id,
@@ -266,12 +273,6 @@ class MonthPaymentBuilderDeliveryCharges:
                 generated_payments=generated_payments,
             )
         )
-        credits_by_pickup_location_id = cls._group_credits_by_pickup_location_id(
-            member_id=member.id,
-            range_start=first_day_of_rhythm_period,
-            range_end=last_day_of_rhythm_period,
-            cache=cache,
-        )
 
         pickup_location_ids = set(delivery_dates_by_pickup_location_id) | set(
             past_payments_by_pickup_location_id
@@ -288,8 +289,6 @@ class MonthPaymentBuilderDeliveryCharges:
             past_payments = past_payments_by_pickup_location_id.get(
                 pickup_location_id, []
             )
-            location_credits = credits_by_pickup_location_id.get(pickup_location_id, [])
-
             total_to_pay = sum(
                 (
                     PickupLocationDeliveryChargeService.get_delivery_charge_at_date(
@@ -303,7 +302,7 @@ class MonthPaymentBuilderDeliveryCharges:
             )
             already_paid = sum(
                 (payment.amount for payment in past_payments), start=Decimal(0)
-            ) - sum((credit.amount for credit in location_credits), start=Decimal(0))
+            )
             amount = (total_to_pay - already_paid).quantize(Decimal("0.01"))
             if amount == 0:
                 continue
@@ -354,29 +353,6 @@ class MonthPaymentBuilderDeliveryCharges:
                 payment.pickup_location_id, []
             ).append(payment)
         return past_payments_by_pickup_location_id
-
-    @classmethod
-    def _group_credits_by_pickup_location_id(
-        cls,
-        member_id: str,
-        range_start: datetime.date,
-        range_end: datetime.date,
-        cache: dict,
-    ) -> dict[str, list[MemberCredit]]:
-        relevant_credits = MonthPaymentBuilderUtils.get_relevant_credits(
-            range_start=range_start,
-            range_end=range_end,
-            member_id=member_id,
-            payment_type=cls.PAYMENT_TYPE_DELIVERY_CHARGE,
-            cache=cache,
-            generated_credits=set(),
-        )
-        credits_by_pickup_location_id: dict[str, list[MemberCredit]] = {}
-        for credit in relevant_credits:
-            credits_by_pickup_location_id.setdefault(
-                credit.pickup_location_id, []
-            ).append(credit)
-        return credits_by_pickup_location_id
 
     @classmethod
     def _group_subscriptions_by_member(
