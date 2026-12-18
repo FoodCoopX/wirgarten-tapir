@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Zahlungen / Rechnungen" %} - {{ block.super }}{% endblock title %}
+{% block content %}
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">{% translate "Zahlungen / Rechnungen" %}</h4>
+      {% if is_admin %}
+        <a class="btn btn-sm btn-outline-secondary"
+           href="{% url 'invoice:invoice_admin_list' %}">{% translate "Alle Rechnungen" %}</a>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      {% if invoices %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{% translate "Rechnungsnummer" %}</th>
+              <th>{% translate "Rechnungsdatum" %}</th>
+              <th>{% translate "Leistungszeitraum" %}</th>
+              <th class="text-end">{% translate "Betrag" %}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for invoice in invoices %}
+              <tr>
+                <td>{{ invoice.number|default_if_none:"–" }}</td>
+                <td>{{ invoice.invoice_date|date:"d.m.Y" }}</td>
+                <td>{{ invoice.period_start|date:"d.m.Y" }} – {{ invoice.period_end|date:"d.m.Y" }}</td>
+                <td class="text-end">{{ invoice.total_gross|floatformat:2 }} €</td>
+                <td class="text-end">
+                  <a href="{% url 'invoice:invoice_download' invoice.id %}">{% translate "PDF" %}</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock content %}
