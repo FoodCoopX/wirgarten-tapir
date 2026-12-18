@@ -201,6 +201,19 @@ interface CreateContractsModalProps {
   onAlignStandardPrices: () => void;
 }
 
+function getCheckVariant(
+  errorCount: number,
+  selectedCount: number,
+): "success" | "warning" | "danger" {
+  if (errorCount === 0) {
+    return "success";
+  }
+  if (selectedCount > 0 && errorCount >= selectedCount) {
+    return "danger";
+  }
+  return "warning";
+}
+
 export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
   show,
   onHide,
@@ -220,12 +233,7 @@ export const CreateContractsModal: React.FC<CreateContractsModalProps> = ({
   standardPriceSaving,
   onAlignStandardPrices,
 }) => {
-  const checkVariant =
-    checkErrors.length === 0
-      ? "success"
-      : selectedCount > 0 && checkErrors.length >= selectedCount
-        ? "danger"
-        : "warning";
+  const checkVariant = getCheckVariant(checkErrors.length, selectedCount);
   const createDisabled =
     checkLoading ||
     createLoading ||
