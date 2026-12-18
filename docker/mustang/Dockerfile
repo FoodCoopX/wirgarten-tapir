@@ -9,19 +9,30 @@ FROM eclipse-temurin:21-jre-jammy
 
 ARG MUSTANG_CLI_VERSION=2.26.0
 
+# The CLI is fetched with curl rather than ADD: Maven Central's edge nodes answer 429 or 404 when they
+# are busy, and ADD gives up on the first error while curl backs off and retries. The second hostname
+# is the origin behind the CDN, so a temporary edge failure costs one retry round instead of the
+# build. HTTPS is enforced for the request and for redirects. The jar stays owned by root and
+# read-only, so the account that runs it cannot replace it.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 \
+    && apt-get install -y --no-install-recommends curl python3 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system mustang \
     && useradd --system --gid mustang --home-dir /opt/mustang mustang \
     && mkdir -p /opt/mustang \
-    && chown mustang:mustang /opt/mustang
+    && for base in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do \
+        for attempt in 1 2 3; do \
+            curl --fail --silent --show-error --location \
+                --proto '=https' --proto-redir '=https' --tlsv1.2 \
+                --connect-timeout 15 --retry 5 --retry-all-errors --retry-delay 5 \
+                --output /opt/mustang/Mustang-CLI.jar \
+                "${base}/org/mustangproject/Mustang-CLI/${MUSTANG_CLI_VERSION}/Mustang-CLI-${MUSTANG_CLI_VERSION}.jar" \
+                && break 2 || sleep 5; \
+        done; \
+    done \
+    && chmod 0444 /opt/mustang/Mustang-CLI.jar
 
-ADD --chown=mustang:mustang --chmod=0644 \
-    "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/${MUSTANG_CLI_VERSION}/Mustang-CLI-${MUSTANG_CLI_VERSION}.jar" \
-    /opt/mustang/Mustang-CLI.jar
-
-COPY --chown=mustang:mustang api_server.py /opt/mustang/api_server.py
+COPY --chmod=0444 api_server.py /opt/mustang/api_server.py
 
 USER mustang
 

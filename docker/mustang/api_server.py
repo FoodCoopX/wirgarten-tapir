@@ -136,9 +136,14 @@ class ValidationHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = self.path.rstrip("/")
-        route = path if path in ("", "/ping") else "unknown"
-        logger.info("Request: GET %s from %s", route, self.client_address[0])
-        if path in ("", "/ping"):
+        known_route = path in ("", "/ping")
+        # Log a constant instead of the request path: the path is caller controlled.
+        logger.info(
+            "Request: GET %s from %s",
+            "ping" if known_route else "unknown",
+            self.client_address[0],
+        )
+        if known_route:
             self._respond(200, {"status": "ok"})
         else:
             self._respond(
@@ -209,6 +214,4 @@ if __name__ == "__main__":
     )
     logger.info("Mustang validation API on :%s", PORT)
     # Plain HTTP is intended for this local, isolated test container.
-    ThreadingHTTPServer(
-        ("0.0.0.0", PORT), ValidationHandler
-    ).serve_forever()  # NOSONAR: no TLS listener in the local test container.
+    ThreadingHTTPServer(("0.0.0.0", PORT), ValidationHandler).serve_forever()  # NOSONAR
