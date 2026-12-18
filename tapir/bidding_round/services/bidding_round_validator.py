@@ -96,7 +96,9 @@ class BiddingRoundValidator:
             )
         if price.product_id not in valid_product_ids:
             raise ValidationError(
-                _("Das gewählte Produkt gehört nicht zum Produkttyp der Beitragsrunde.")
+                _(
+                    "Das gewählte Produkt gehört nicht zum Produktanteil der Beitragsrunde."
+                )
             )
         cls.validate_non_negative(
             price.reference_value, _("Der Richtwert darf nicht negativ sein.")
@@ -109,12 +111,10 @@ class BiddingRoundValidator:
         if (
             price.reference_value is not None
             and price.min_amount is not None
-            and price.min_amount > price.reference_value * price.size
+            and price.min_amount > price.reference_value
         ):
             raise ValidationError(
-                _(
-                    "Der Mindestbetrag darf nicht größer als der Richtwert der Anteilsgröße sein."
-                )
+                _("Der Mindestbetrag darf nicht größer als der Richtwert sein.")
             )
 
     @classmethod
@@ -132,9 +132,19 @@ class BiddingRoundValidator:
             raise ValidationError(_("Es ist bereits eine andere Beitragsrunde aktiv."))
 
     @classmethod
+    def validate_update_existing_contracts(cls, value: bool) -> None:
+        if not value:
+            raise ValidationError(
+                _(
+                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf den Preis der Beitragsrunde aktualisiert werden."
+                )
+            )
+
+    @classmethod
     def validate_config_change(
         cls, bidding_round: BiddingRound, changes: BiddingRoundConfigChanges
     ) -> None:
+        cls.validate_update_existing_contracts(changes.update_existing_contracts)
         if changes.start_at > changes.end_at:
             raise ValidationError(
                 _("Das Startdatum darf nicht nach dem Enddatum liegen.")
@@ -152,13 +162,12 @@ class BiddingRoundValidator:
             changes.product_type_id != bidding_round.product_type_id
             or changes.bidding_procedure != bidding_round.bidding_procedure
             or changes.bid_levels != bidding_round.bid_levels
-            or changes.include_auto_renewed != bidding_round.include_auto_renewed
             or changes.target_amount_per_year != bidding_round.target_amount_per_year
             or price_signature(changes.prices) != stored_price_signature(bidding_round)
         )
         if sensitive:
             raise ValidationError(
                 _(
-                    "Produkttyp und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden."
+                    "Produktanteil und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden."
                 )
             )

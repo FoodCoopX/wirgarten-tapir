@@ -1,12 +1,59 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
+from django.db.models import QuerySet
+
+from django.utils.translation import gettext_lazy as _
+
+from tapir.associations.models import AssociationMembershipType
+from tapir.associations.services.association_membership_price_type_getter import (
+    AssociationMembershipTypePriceGetter,
+)
 from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
-from tapir.bidding_round.models import Bid, BiddingRound, BiddingRoundProductPrice
+from tapir.bidding_round.models import (
+    Bid,
+    BiddingRound,
+    BiddingRoundCreatedSubscription,
+    BiddingRoundProductPrice,
+)
+from tapir.bidding_round.services.bidding_round_contract_row_service import (
+    BiddingRoundContractRowService,
+)
+from tapir.bidding_round.services.bidding_round_delivery_charge_service import (
+    BiddingRoundDeliveryChargeService,
+)
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
+)
+from tapir.bidding_round.services.bidding_round_view_service import (
+    BiddingRoundViewService,
+)
 from tapir.bidding_round.services.product_size_service import ProductSizeService
-from tapir.wirgarten.models import Product
+from tapir.configuration.parameter import get_parameter_value
+from tapir.pickup_locations.services.member_pickup_location_getter import (
+    MemberPickupLocationGetter,
+)
+from tapir.subscriptions.services.automatic_subscription_renewal_service import (
+    AutomaticSubscriptionRenewalService,
+)
+from tapir.utils.services.tapir_cache import TapirCache
+from tapir.utils.shortcuts import get_from_cache_or_compute
+from tapir.wirgarten.models import (
+    Member,
+    PickupLocation,
+    PickupLocationCapability,
+    Product,
+    Subscription,
+)
+from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.utils import legal_status_is_association
 
 BID_RANGE_POSITION_MIN = Decimal("0")
 BID_RANGE_POSITION_MAX = Decimal("100")
+COVERAGE_STATUS_GREEN_PERCENT = 100.0
+COVERAGE_STATUS_YELLOW_PERCENT = 90.0
+RECOMMENDED_COVERAGE_PERCENT = 90.0
+LEVEL_KEYS = {1: "green", 2: "yellow", 3: "red"}
+BID_RANGE_LEVEL_KEYS = {1: "green", 2: "red"}
 
 
 class BiddingRoundBidAmountService:
@@ -24,13 +71,6 @@ class BiddingRoundBidAmountService:
     @classmethod
     def clamp_position(cls, position: Decimal) -> Decimal:
         return min(max(position, BID_RANGE_POSITION_MIN), BID_RANGE_POSITION_MAX)
-
-    @staticmethod
-    def get_counting_amount(bid: Bid) -> Decimal:
-        """The amount that counts for totals: the mid position of the range."""
-        if bid.round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            return (bid.amount_1 + bid.amount_2) / Decimal("2")
-        return bid.amount_2 if bid.amount_2 is not None else bid.amount_1
 
     @classmethod
     def get_amount_for_position(cls, bid: Bid, position: Decimal) -> Decimal:
@@ -57,12 +97,7 @@ class BiddingRoundBidAmountService:
 
     @classmethod
     def _apply_surcharge_and_cap(
-        cls,
-        amount: Decimal,
-        bid: Bid,
-        bidding_round: BiddingRound,
-        factor: Decimal,
-        surcharge_on_bids: bool,
+        cls, amount, bid: Bid, bidding_round, factor, surcharge_on_bids
     ) -> Decimal:
         if not surcharge_on_bids:
             return amount
@@ -87,20 +122,64 @@ class BiddingRoundBidAmountService:
             ),
         )
 
-    @classmethod
-    def get_bid_monthly_amount(cls, bid: Bid, position: Decimal) -> Decimal:
-        return cls.get_effective_amount(bid, position) * bid.quantity
+    @staticmethod
+    def get_counting_amount(bid: Bid) -> Decimal:
+        """The amount that counts for totals: the mid position of the range."""
+        if bid.round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
+            return (bid.amount_1 + bid.amount_2) / Decimal("2")
+        return bid.amount_2 if bid.amount_2 is not None else bid.amount_1
 
     @classmethod
     def get_product_size(
         cls, product: Product, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
-        price = BiddingRoundProductPrice.objects.filter(
-            round=bidding_round,
-            product=product,
-        ).first()
-        if price is not None and price.size is not None:
-            return Decimal(price.size)
+        cache_key = ("bidding_round_product_sizes", bidding_round.id)
+        if cache_key not in cache:
+            cache[cache_key] = {
+                price.product_id: price.size
+                for price in BiddingRoundProductPrice.objects.filter(
+                    round=bidding_round
+                )
+            }
+        size = cache[cache_key].get(product.id)
+        if size is not None:
+            return Decimal(size)
         return ProductSizeService.get_size(
             product, bidding_round.growing_period, cache=cache
         )
+
+    @staticmethod
+    def get_midpoint_amount(bid: Bid) -> Decimal:
+        amounts = [
+            amount
+            for amount in (bid.amount_1, bid.amount_2, bid.amount_3)
+            if amount is not None
+        ]
+        if not amounts:
+            return Decimal("0")
+        return (min(amounts) + max(amounts)) / Decimal("2")
+
+    @classmethod
+    def get_bid_monthly_amount(cls, bid: Bid, position: Decimal) -> Decimal:
+        return cls.get_effective_amount(bid, position) * bid.quantity
+
+    @classmethod
+    def get_item_monthly_amount(
+        cls,
+        bid: Bid,
+        position: Decimal | float | None = None,
+        bidding_round: BiddingRound | None = None,
+    ) -> Decimal:
+        return cls.get_bid_monthly_amount(bid, position)
+
+    @classmethod
+    def _interpolate(
+        cls, green: Decimal, yellow: Decimal, red: Decimal, position: Decimal
+    ) -> Decimal:
+        if position <= 50:
+            return green + (yellow - green) * (position / Decimal("50"))
+        return yellow + (red - yellow) * ((position - Decimal("50")) / Decimal("50"))
+
+    @classmethod
+    def _get_amount_for_position(cls, bid: Bid, position: Decimal) -> Decimal:
+        return cls.get_amount_for_position(bid, position)

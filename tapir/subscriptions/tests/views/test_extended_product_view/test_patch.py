@@ -223,7 +223,7 @@ class TestExtendedProductViewPatch(TapirIntegrationTest):
         mock_update_product.assert_not_called()
 
     @patch.object(ProductUpdater, "update_product", autospec=True)
-    def test_patch_activeRoundKeepsPriceAndSize_callsProductUpdated(
+    def test_patch_activeRoundKeepsPrice_callsProductUpdated(
         self, mock_update_product: Mock
     ):
         member = MemberFactory.create(is_superuser=True)
@@ -244,7 +244,9 @@ class TestExtendedProductViewPatch(TapirIntegrationTest):
         mock_update_product.assert_called_once()
 
     @patch.object(ProductUpdater, "update_product", autospec=True)
-    def test_patch_activeRoundChangesSize_returns400(self, mock_update_product: Mock):
+    def test_patch_activeRoundChangesSize_callsProductUpdated(
+        self, mock_update_product: Mock
+    ):
         member = MemberFactory.create(is_superuser=True)
         self.client.force_login(member)
         product = ProductFactory.create()
@@ -259,8 +261,8 @@ class TestExtendedProductViewPatch(TapirIntegrationTest):
             content_type="application/json",
         )
 
-        self.assertStatusCode(response, 400)
-        mock_update_product.assert_not_called()
+        self.assertStatusCode(response, 200)
+        mock_update_product.assert_called_once()
 
     @patch.object(ProductUpdater, "update_product", autospec=True)
     def test_patch_activeRoundForOtherProductType_callsProductUpdated(

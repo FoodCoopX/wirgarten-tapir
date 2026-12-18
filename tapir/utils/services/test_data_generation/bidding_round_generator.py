@@ -122,6 +122,9 @@ class BiddingRoundGenerator:
         reference_by_product_id = {
             price.product_id: price.reference_value for price in prices
         }
+        min_amount_by_product_id = {
+            price.product_id: price.min_amount for price in prices
+        }
 
         year = growing_period.start_date.year
         start_at = now - datetime.timedelta(days=1)
@@ -138,12 +141,16 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
             bid_levels=2,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(bid_range_round, cache=cache)
 
         bid_range_amounts = cls._fixed_amounts(
-            assignments, reference_by_product_id, (1, 3)
+            assignments,
+            reference_by_product_id,
+            min_amount_by_product_id,
+            (1, 3),
         )
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
 
@@ -164,14 +171,37 @@ class BiddingRoundGenerator:
         cls._apply_target_amount_per_year(bid_range_round, target_amount_per_year)
 
         simple_three_level_amounts = cls._fixed_amounts(
-            assignments, reference_by_product_id, (1, 2, 3)
+            assignments,
+            reference_by_product_id,
+            min_amount_by_product_id,
+            (1, 2, 3),
         )
         simple_one_level_amounts = cls._fixed_amounts(
-            assignments, reference_by_product_id, (2,)
+            assignments,
+            reference_by_product_id,
+            min_amount_by_product_id,
+            (2,),
         )
 
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
         BiddingRoundService.close_round(bid_range_round, cache=cache)
+
+        empty_bid_range_round = BiddingRoundService.create_round(
+            growing_period=growing_period,
+            name=f"Beitragsrunde {year} - Gebotsspanne (noch ohne Gebote)",
+            start_at=start_at,
+            end_at=end_at,
+            product_type_id=product_type.id,
+            target_amount_per_year=target_amount_per_year,
+            prices=prices,
+            bidding_procedure=BIDDING_ROUND_PROCEDURE_BID_RANGE,
+            bid_levels=2,
+            include_auto_renewed=True,
+            update_existing_contracts=True,
+            cache=cache,
+        )
+        BiddingRoundService.start_round(empty_bid_range_round, cache=cache)
+        BiddingRoundService.close_round(empty_bid_range_round, cache=cache)
 
         levels_round = BiddingRoundService.create_round(
             growing_period=growing_period,
@@ -184,6 +214,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
             bid_levels=3,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(levels_round, cache=cache)
@@ -203,6 +234,7 @@ class BiddingRoundGenerator:
             bidding_procedure=BIDDING_ROUND_PROCEDURE_SIMPLE,
             bid_levels=1,
             include_auto_renewed=True,
+            update_existing_contracts=True,
             cache=cache,
         )
         BiddingRoundService.start_round(bidding_round, cache=cache)
@@ -261,9 +293,6 @@ class BiddingRoundGenerator:
                 {
                     "member": subscription.member,
                     "product": subscription.product,
-                    "size": cls._get_size_or_one(
-                        subscription.product, growing_period, cache
-                    ),
                     "quantity": subscription.quantity,
                 }
             )
@@ -281,24 +310,20 @@ class BiddingRoundGenerator:
     def _build_price(
         cls, product: Product, growing_period: GrowingPeriod, cache: dict
     ) -> RoundPriceInput:
-        size = cls._get_size_or_one(product, growing_period, cache)
-        reference = BiddingRoundReferenceValueService.get_reference_value_per_share(
+        reference = BiddingRoundReferenceValueService.get_catalog_reference_value(
             product, growing_period, cache
         )
         if reference is None:
             reference = REFERENCE_VALUE_PER_SIZE.quantize(Decimal("0.01"))
-        reference_price = (reference * size).quantize(Decimal("0.01"))
         min_amount = max(
             Decimal("0.00"),
-            (reference_price - MIN_AMOUNT_BELOW_REFERENCE_PRICE).quantize(
-                Decimal("0.01")
-            ),
+            (reference - MIN_AMOUNT_BELOW_REFERENCE_PRICE).quantize(Decimal("0.01")),
         )
         return RoundPriceInput(
             product_id=product.id,
             reference_value=reference,
             min_amount=min_amount,
-            size=size,
+            size=cls._get_size_or_one(product, growing_period, cache),
         )
 
     @classmethod
@@ -341,7 +366,6 @@ class BiddingRoundGenerator:
         reference_per_year = sum(
             (
                 reference_by_product_id[assignment["product"].id]
-                * assignment["size"]
                 * assignment["quantity"]
                 * Decimal("12")
                 for assignment in assignments
@@ -357,19 +381,37 @@ class BiddingRoundGenerator:
         cls,
         assignments: list[dict],
         reference_by_product_id: dict[str, Decimal],
+        min_amount_by_product_id: dict[str, Decimal | None],
         levels: tuple[int, ...],
     ) -> list[tuple[Decimal, ...]]:
         return [
             tuple(
-                (
-                    reference_by_product_id[assignment["product"].id]
-                    * assignment["size"]
-                    * LEVEL_MULTIPLIERS[level]
-                ).quantize(Decimal("0.01"))
+                cls._level_amount(
+                    assignment["product"].id,
+                    reference_by_product_id,
+                    min_amount_by_product_id,
+                    level,
+                )
                 for level in levels
             )
             for assignment in assignments
         ]
+
+    @classmethod
+    def _level_amount(
+        cls,
+        product_id: str,
+        reference_by_product_id: dict[str, Decimal],
+        min_amount_by_product_id: dict[str, Decimal | None],
+        level: int,
+    ) -> Decimal:
+        amount = (
+            reference_by_product_id[product_id] * LEVEL_MULTIPLIERS[level]
+        ).quantize(Decimal("0.01"))
+        min_amount = min_amount_by_product_id.get(product_id)
+        if min_amount is None:
+            return amount
+        return max(amount, min_amount)
 
     @classmethod
     def _save_bids(

@@ -18,6 +18,16 @@ interface ResetMembersModalProps {
   onRun: () => void;
 }
 
+function getMemberCountLabel(target: ResetTarget): string {
+  if (target.memberIds === null) {
+    return "alle von dieser Beitragsrunde verarbeiteten";
+  }
+  if (target.memberNames.length === 1) {
+    return "1";
+  }
+  return `${target.memberNames.length}`;
+}
+
 const ResetMembersModal: React.FC<ResetMembersModalProps> = ({
   show,
   onHide,
@@ -43,12 +53,7 @@ const ResetMembersModal: React.FC<ResetMembersModalProps> = ({
     return null;
   }
 
-  const count =
-    target.memberIds === null
-      ? "alle von dieser Beitragsrunde verarbeiteten"
-      : target.memberNames.length === 1
-        ? "1"
-        : `${target.memberNames.length}`;
+  const count = getMemberCountLabel(target);
   const memberLabel =
     target.memberIds === null || target.memberNames.length !== 1
       ? "Mitglieder"
@@ -124,7 +129,8 @@ const ResetMembersModal: React.FC<ResetMembersModalProps> = ({
                 {"Letzte Bestätigung – dieser Schritt ist endgültig"}
               </div>
               <p className="mb-0">
-                <strong>{count}</strong> {memberLabel} {target.memberIds === null ? "werden" : "wird"} zurückgesetzt.
+                <strong>{count}</strong> {memberLabel}{" "}
+                {target.memberIds === null ? "werden" : "wird"} zurückgesetzt.
                 Die folgenden Daten werden unwiderruflich gelöscht:
               </p>
               <ul className="mb-0 mt-2">
@@ -136,10 +142,9 @@ const ResetMembersModal: React.FC<ResetMembersModalProps> = ({
                 <li>
                   {
                     "Solidaritätsbeiträge: Änderungen werden auf den Stand vor der Runde zurückgesetzt."
-                  </li>
-                <li>
-                  {"Nicht mehr benötigte SEPA-Mandate werden entfernt."}
+                  }
                 </li>
+                <li>{"Nicht mehr benötigte SEPA-Mandate werden entfernt."}</li>
               </ul>
             </Alert>
             {target.memberNames.length > 0 && (

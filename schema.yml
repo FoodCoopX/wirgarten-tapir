@@ -11257,16 +11257,14 @@ components:
           type: string
         capacity_shares:
           type: string
-        amount_per_share_per_month:
+        factor:
           type: string
-          nullable: true
-        amount_per_share_per_year:
+        amount_per_month:
           type: string
-          nullable: true
       required:
-      - amount_per_share_per_month
-      - amount_per_share_per_year
+      - amount_per_month
       - capacity_shares
+      - factor
       - target_per_year
     BestellWizardBaseDataResponse:
       type: object
@@ -11941,9 +11939,6 @@ components:
         standard_price:
           type: string
           nullable: true
-        size:
-          type: string
-          nullable: true
         current_quantity:
           type: integer
           nullable: true
@@ -11957,7 +11952,6 @@ components:
       - min_amount
       - name
       - reference_value
-      - size
       - standard_price
     BidSubmitRequest:
       type: object
@@ -12016,15 +12010,17 @@ components:
           type: string
         amount_label:
           type: string
+        reference_value_label:
+          type: string
         reference_value_hint:
           type: string
-        simple_explanation:
+        min_amount_hint:
+          type: string
+        min_amount_error:
           type: string
         bid_range_explanation:
           type: string
         green_label:
-          type: string
-        yellow_label:
           type: string
         red_label:
           type: string
@@ -12052,14 +12048,15 @@ components:
       - level_2_label
       - level_3_label
       - live_yearly_label
+      - min_amount_error
+      - min_amount_hint
       - monthly_hint
       - monthly_unit
       - red_label
       - reference_value_hint
-      - simple_explanation
+      - reference_value_label
       - success_text
       - yearly_unit
-      - yellow_label
     BiddableProduct:
       type: object
       properties:
@@ -13862,9 +13859,6 @@ components:
           items:
             type: string
             minLength: 1
-        create_auto_renewed_contracts:
-          type: boolean
-          default: false
         auto_renewed_member_ids:
           type: array
           items:
@@ -16347,11 +16341,11 @@ components:
         surcharge_on_average:
           type: boolean
           default: false
-        average_bid_offset:
+        average_bid_rounding:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-          default: '0.00'
+          default: '0.50'
       required:
       - position
     MailCategory:
@@ -18641,8 +18635,6 @@ components:
         name:
           type: string
           minLength: 1
-        comment:
-          type: string
         start_at:
           type: string
           format: date-time
@@ -18665,7 +18657,7 @@ components:
           type: integer
           maximum: 3
           minimum: 1
-        include_auto_renewed:
+        update_existing_contracts:
           type: boolean
     PatchedSaveExtendedProductTypeRequest:
       type: object
@@ -20489,6 +20481,8 @@ components:
           type: boolean
         feedback_enabled:
           type: boolean
+        product_intro_enabled:
+          type: boolean
         first_name:
           type: string
           nullable: true
@@ -20547,13 +20541,13 @@ components:
         utilization_percent:
           type: number
           format: double
-        bidder_average_per_share_per_month:
+        bidder_average_factor:
           type: string
       required:
       - bid_levels
       - bid_range_position
+      - bidder_average_factor
       - bidder_average_per_month
-      - bidder_average_per_share_per_month
       - bidding_procedure
       - capacity_shares
       - coverage_percent
@@ -20948,6 +20942,8 @@ components:
           type: integer
         include_auto_renewed:
           type: boolean
+        update_existing_contracts:
+          type: boolean
         average_bid_locked_at:
           type: string
           format: date-time
@@ -20955,10 +20951,10 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
-        locked_bidder_average_per_share_per_month:
+        locked_bidder_average_factor:
           type: string
           nullable: true
-        locked_average_bid_offset:
+        locked_average_bid_rounding:
           type: string
         locked_surcharge_percent:
           type: string
@@ -20978,8 +20974,6 @@ components:
           nullable: true
         growing_period_id:
           type: string
-        comment:
-          type: string
         has_bids:
           type: boolean
           readOnly: true
@@ -20993,7 +20987,6 @@ components:
       - average_bid_locked_at
       - bid_levels
       - bidding_procedure
-      - comment
       - contracts_created_at
       - display_name
       - end_at
@@ -21001,9 +20994,9 @@ components:
       - has_bids
       - id
       - include_auto_renewed
-      - locked_average_bid_offset
+      - locked_average_bid_rounding
       - locked_bid_range_position
-      - locked_bidder_average_per_share_per_month
+      - locked_bidder_average_factor
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
       - locked_surcharge_percent
@@ -21012,6 +21005,7 @@ components:
       - results
       - start_at
       - status
+      - update_existing_contracts
     ResetResult:
       type: object
       properties:
@@ -21152,6 +21146,8 @@ components:
           type: integer
         include_auto_renewed:
           type: boolean
+        update_existing_contracts:
+          type: boolean
         average_bid_locked_at:
           type: string
           format: date-time
@@ -21159,10 +21155,10 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
-        locked_bidder_average_per_share_per_month:
+        locked_bidder_average_factor:
           type: string
           nullable: true
-        locked_average_bid_offset:
+        locked_average_bid_rounding:
           type: string
         locked_surcharge_percent:
           type: string
@@ -21182,8 +21178,6 @@ components:
           nullable: true
         growing_period_id:
           type: string
-        comment:
-          type: string
         has_bids:
           type: boolean
           readOnly: true
@@ -21193,7 +21187,6 @@ components:
       - average_bid_locked_at
       - bid_levels
       - bidding_procedure
-      - comment
       - contracts_created_at
       - display_name
       - end_at
@@ -21201,9 +21194,9 @@ components:
       - has_bids
       - id
       - include_auto_renewed
-      - locked_average_bid_offset
+      - locked_average_bid_rounding
       - locked_bid_range_position
-      - locked_bidder_average_per_share_per_month
+      - locked_bidder_average_factor
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
       - locked_surcharge_percent
@@ -21211,6 +21204,7 @@ components:
       - product
       - start_at
       - status
+      - update_existing_contracts
     RoundCreateRequest:
       type: object
       properties:
@@ -21227,8 +21221,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        comment:
-          type: string
         product_type_id:
           type: string
           minLength: 1
@@ -21245,8 +21237,9 @@ components:
           type: integer
           maximum: 3
           minimum: 1
-        include_auto_renewed:
+        update_existing_contracts:
           type: boolean
+          default: false
       required:
       - end_at
       - growing_period_id
@@ -21374,6 +21367,8 @@ components:
           nullable: true
         include_auto_renewed:
           type: boolean
+        update_existing_contracts:
+          type: boolean
         auto_renewed_per_year:
           type: string
         auto_renewed:
@@ -21382,7 +21377,7 @@ components:
             $ref: '#/components/schemas/AutoRenewedMember'
         extra_positions:
           $ref: '#/components/schemas/ExtraPositions'
-        non_bidder_rate_per_share:
+        non_bidder_factor:
           type: string
         reached_per_year:
           type: string
@@ -21397,7 +21392,7 @@ components:
         locked_bid_range_position:
           type: string
           nullable: true
-        locked_average_bid_offset:
+        locked_average_bid_rounding:
           type: string
         standard_prices_aligned:
           type: boolean
@@ -21435,12 +21430,12 @@ components:
       - growing_period_id
       - include_auto_renewed
       - levels
-      - locked_average_bid_offset
+      - locked_average_bid_rounding
       - locked_bid_range_position
       - locked_surcharge_on_average
       - locked_surcharge_on_bids
       - locked_surcharge_percent
-      - non_bidder_rate_per_share
+      - non_bidder_factor
       - pickup_locations
       - reached_per_year
       - recommended_level
@@ -21451,6 +21446,7 @@ components:
       - target_per_year
       - totals
       - unconfirmed_bid_count
+      - update_existing_contracts
     RoundStatsBid:
       type: object
       properties:
@@ -21635,29 +21631,44 @@ components:
           type: string
         login_text:
           type: string
+        status_title:
+          type: string
         summary_title:
           type: string
         privacy_title:
           type: string
         pickup_location_title:
           type: string
-        submit_label:
+        pickup_location_hint:
+          type: string
+        price_note:
           type: string
         final_submit_label:
+          type: string
+        edit_bid_label:
+          type: string
+        delivery_charge_label:
+          type: string
+        membership_label:
           type: string
         bid:
           $ref: '#/components/schemas/BidTexts'
       required:
       - bid
+      - delivery_charge_label
+      - edit_bid_label
       - ended_text
       - final_submit_label
       - intro_text
       - intro_title
       - login_text
       - login_title
+      - membership_label
+      - pickup_location_hint
       - pickup_location_title
+      - price_note
       - privacy_title
-      - submit_label
+      - status_title
       - summary_title
     SaveExtendedProductTypeRequest:
       type: object

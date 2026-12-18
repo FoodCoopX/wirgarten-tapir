@@ -80,6 +80,8 @@ class TestBestellWizardOrderFulfillerLatecomerFloor(TapirIntegrationTest):
             growing_period=period,
             status=BIDDING_ROUND_STATUS_CLOSED,
             contracts_created_at=get_now(cache={}),
+            average_bid_locked_at=get_now(cache={}),
+            locked_bidder_average_factor=Decimal("1.6000"),
             target_amount_per_year=Decimal("1000.00"),
         )
         product = ProductFactory.create(type=bidding_round.product_type)
@@ -89,7 +91,11 @@ class TestBestellWizardOrderFulfillerLatecomerFloor(TapirIntegrationTest):
             size=1,
             valid_from=period.start_date - datetime.timedelta(days=1),
         )
-        BiddingRoundProductPriceFactory.create(round=bidding_round, product=product)
+        BiddingRoundProductPriceFactory.create(
+            round=bidding_round,
+            product=product,
+            reference_value=Decimal("50.00"),
+        )
         BidFactory.create(
             round=bidding_round,
             product=product,

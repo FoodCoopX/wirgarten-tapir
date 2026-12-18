@@ -26,6 +26,7 @@ from tapir.bidding_round.services.bidding_round_standard_price_service import (
 from tapir.bidding_round.services.bidding_round_subscription_price_service import (
     BiddingRoundSubscriptionPriceService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.bidding_round.services.non_bidder_contribution_service import (
     NonBidderContributionService,
 )
@@ -84,6 +85,18 @@ class ContractCreator:
                     "Für diese Periode wurden bereits Verträge aus einer anderen Beitragsrunde erstellt."
                 )
             )
+        if not bidding_round.update_existing_contracts:
+            raise ValidationError(
+                _(
+                    "Bitte bestätige in der Beitragsrunde, dass existierende Verträge auf den Preis der Beitragsrunde aktualisiert werden."
+                )
+            )
+        if not bidding_round.include_auto_renewed:
+            raise ValidationError(
+                _(
+                    "Automatisch verlängerte Verträge müssen einbezogen werden, bevor Verträge erstellt werden können."
+                )
+            )
         if bidding_round.average_bid_locked_at is None:
             raise ValidationError(
                 _(
@@ -98,7 +111,7 @@ class ContractCreator:
         bidding_round: BiddingRound,
         cache: dict,
         bid_ids: list[str] | None,
-        create_auto_renewed_contracts: bool,
+        create_auto_renewed_contracts: bool = True,
         actor: TapirUser | None = None,
         auto_renewed_member_ids: list[str] | None = None,
     ) -> ContractCreationResult:
@@ -108,7 +121,7 @@ class ContractCreator:
         ):
             raise ValidationError(
                 _(
-                    "Die Preise der Anteilsgrößen müssen an das gesperrte Durchschnittsgebot angeglichen werden, bevor Verträge erstellt werden können."
+                    "Die Preise der Anteilsgrößen müssen an den gesperrten Solidaritätsfaktor angeglichen werden, bevor Verträge erstellt werden können."
                 )
             )
 
@@ -398,27 +411,23 @@ class ContractCreator:
     ) -> Decimal:
         """The round price for a member who did not bid.
 
-        Non-bidders pay at least the round's reference value; if the bidders' rate is
-        higher, it wins. A subscription that keeps its own price (custom or free) is
-        frozen at that price instead. The per-share amount is scaled to the product's
-        share size and frozen on the link, so later round changes cannot move the
-        contract's price.
+        The contract pays the catalog price of its product multiplied with the
+        round's factor, but at least the catalog price (factor 1). A subscription
+        that keeps its own price (custom or free) is frozen at that price instead.
+        The per-share amount is frozen on the link, so later round changes cannot
+        move the contract's price.
         """
         if BiddingRoundSubscriptionPriceService.has_individual_price(subscription):
             return (subscription.price_override / subscription.quantity).quantize(
                 Decimal("0.0001")
             )
-        product = subscription.product
-        reference_value = BiddingRoundReferenceValueService.get_reference_value(
-            bidding_round, product, cache
+        price = PriceRoundingService.round_up(
+            BiddingRoundStatsService.get_non_bidder_price_per_share(
+                bidding_round, subscription.product, cache
+            ),
+            PriceRoundingService.get_step(bidding_round),
         )
-        rate = BiddingRoundStatsService.build_non_bidder_rate_per_share(
-            bidding_round, cache
-        )
-        if reference_value is not None:
-            rate = max(reference_value, rate)
-        size = BiddingRoundStatsService.get_product_size(product, bidding_round, cache)
-        return (rate * size).quantize(Decimal("0.0001"))
+        return price.quantize(Decimal("0.0001"))
 
     @classmethod
     def apply_non_bidder_floor(cls, bidding_round, member, actor, cache) -> bool:
@@ -473,9 +482,7 @@ class ContractCreator:
             round=bidding_round,
             subscription=subscription,
             is_bidder_contract=True,
-            monthly_price_per_share=cls._get_price_per_share(
-                bid, bidding_round, cache, position
-            ),
+            monthly_price_per_share=cls._get_price_per_share(bid, bidding_round, cache),
         )
         return [subscription]
 
@@ -514,22 +521,23 @@ class ContractCreator:
 
     @classmethod
     def _get_price_per_share(
-        cls, bid: Bid, bidding_round: BiddingRound, cache: dict, position
+        cls, bid: Bid, bidding_round: BiddingRound, cache: dict
     ) -> Decimal:
-        """The round's average bid per share, scaled to the bid's share size.
+        """The catalog price of the bid's product times the round's factor.
 
         Freezing it on the link makes the contract's price independent of later
         changes to the round or to ``ProductPrice``.
         """
-        average_per_share = (
-            BiddingRoundStatsService.get_bidder_average_per_share_per_month(
-                bidding_round, position, cache=cache
-            )
+        reference_value = BiddingRoundReferenceValueService.get_reference_value(
+            bidding_round, bid.product, cache
+        ) or Decimal("0")
+        factor = BiddingRoundStatsService.get_bidder_average_factor(
+            bidding_round, cache=cache
         )
-        size = BiddingRoundStatsService.get_product_size(
-            bid.product, bidding_round, cache
+        price = PriceRoundingService.round_up(
+            reference_value * factor, PriceRoundingService.get_step(bidding_round)
         )
-        return (average_per_share * size).quantize(Decimal("0.0001"))
+        return price.quantize(Decimal("0.0001"))
 
     @classmethod
     def _get_existing_subscription(
@@ -601,8 +609,9 @@ class ContractCreator:
             ),
             Decimal("0"),
         )
-        bid_monthly_total = (
-            BiddingRoundStatsService.get_effective_amount(bid, position) * bid.quantity
+        bid_monthly_total = PriceRoundingService.round_up(
+            BiddingRoundStatsService.get_effective_amount(bid, position) * bid.quantity,
+            PriceRoundingService.get_step(bid.round),
         )
         MemberSolidarityContributionService.assign_contribution_to_member(
             member=bid.member,

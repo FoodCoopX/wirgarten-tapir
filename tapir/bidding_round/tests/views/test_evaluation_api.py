@@ -259,7 +259,6 @@ class TestRoundResultsView(EvaluationApiTestBase):
                 cache={},
                 bid_ids=None,
                 actor=bid.member,
-                create_auto_renewed_contracts=True,
             )
         return bidding_round
 
@@ -436,7 +435,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
                 {
                     "bid_ids": [bid.id],
                     "auto_renewed_member_ids": [auto_member.id],
-                    "create_auto_renewed_contracts": True,
                 },
                 content_type="application/json",
             )
@@ -491,7 +489,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             bidding_round,
             cache={},
             bid_ids=None,
-            create_auto_renewed_contracts=False,
             actor=self.admin,
         )
         subscription = Subscription.objects.get(member=bid.member, product=product)
@@ -591,7 +588,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             bidding_round,
             cache={},
             bid_ids=None,
-            create_auto_renewed_contracts=False,
             actor=self.admin,
         )
 
@@ -620,7 +616,6 @@ class TestContractSelectionViews(EvaluationApiTestBase):
             bidding_round,
             cache={},
             bid_ids=None,
-            create_auto_renewed_contracts=False,
             actor=self.admin,
         )
         self.client.post(

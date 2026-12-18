@@ -5,9 +5,10 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from tapir.bidding_round.models import BiddingRound
-from tapir.bidding_round.services.bidding_round_stats_service import (
-    BiddingRoundStatsService,
+from tapir.bidding_round.services.bidding_round_reference_value_service import (
+    BiddingRoundReferenceValueService,
 )
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.wirgarten.models import GrowingPeriod, Product, ProductPrice
 from tapir.wirgarten.service.products import (
     get_next_product_price_change_date,
@@ -19,21 +20,21 @@ from tapir.wirgarten.utils import get_today
 class BiddingRoundStandardPriceService:
     @classmethod
     def align_standard_prices(
-        cls, bidding_round: BiddingRound, cache: dict
+        cls,
+        bidding_round: BiddingRound,
+        cache: dict,
     ) -> list[dict]:
         period = bidding_round.growing_period
         if period.end_date < get_today(cache=cache):
             raise ValidationError(_("Die Vertragsperiode ist bereits beendet."))
         if (
             bidding_round.average_bid_locked_at is None
-            or bidding_round.locked_bidder_average_per_share_per_month is None
+            or bidding_round.locked_bidder_average_factor is None
         ):
-            raise ValidationError(_("Das Durchschnittsgebot muss gesperrt sein."))
+            raise ValidationError(_("Der Solidaritätsfaktor muss gesperrt sein."))
 
-        target = bidding_round.locked_bidder_average_per_share_per_month.quantize(
-            Decimal("0.01")
-        )
-        if target <= 0:
+        factor = bidding_round.locked_bidder_average_factor
+        if factor <= 0:
             raise ValidationError(
                 _("Der gesperrte Durchschnittspreis muss größer als 0 sein.")
             )
@@ -47,10 +48,13 @@ class BiddingRoundStandardPriceService:
         results = []
         with transaction.atomic():
             for product in products:
-                round_size = BiddingRoundStatsService.get_product_size(
-                    product, bidding_round, cache
+                reference_value = BiddingRoundReferenceValueService.get_reference_value(
+                    bidding_round, product, cache
                 )
-                price = (target * round_size).quantize(Decimal("0.01"))
+                price = PriceRoundingService.round_up(
+                    (reference_value or Decimal("0")) * factor,
+                    PriceRoundingService.get_step(bidding_round),
+                )
                 ProductPrice.objects.update_or_create(
                     product=product,
                     valid_from=valid_from,
@@ -75,14 +79,12 @@ class BiddingRoundStandardPriceService:
     ) -> bool:
         if (
             bidding_round.average_bid_locked_at is None
-            or bidding_round.locked_bidder_average_per_share_per_month is None
+            or bidding_round.locked_bidder_average_factor is None
         ):
             return False
 
-        target = bidding_round.locked_bidder_average_per_share_per_month.quantize(
-            Decimal("0.01")
-        )
-        if target <= 0:
+        factor = bidding_round.locked_bidder_average_factor
+        if factor <= 0:
             return False
 
         valid_from = get_next_product_price_change_date(bidding_round.growing_period_id)
@@ -96,10 +98,13 @@ class BiddingRoundStandardPriceService:
             return False
 
         for product in products:
-            round_size = BiddingRoundStatsService.get_product_size(
-                product, bidding_round, cache
+            reference_value = BiddingRoundReferenceValueService.get_reference_value(
+                bidding_round, product, cache
             )
-            expected = (target * round_size).quantize(Decimal("0.01"))
+            expected = PriceRoundingService.round_up(
+                (reference_value or Decimal("0")) * factor,
+                PriceRoundingService.get_step(bidding_round),
+            )
             price = ProductPrice.objects.filter(
                 product=product, valid_from=valid_from
             ).first()

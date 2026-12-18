@@ -46,7 +46,6 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
             bidding_round,
             cache={},
             bid_ids=[bid.id],
-            create_auto_renewed_contracts=False,
             actor=bid.member,
         )
 
@@ -98,7 +97,6 @@ class TestSubscriptionListPrice(TapirIntegrationTest):
                 cache={},
                 bid_ids=None,
                 actor=bid.member,
-                create_auto_renewed_contracts=True,
             )
 
         subscription = self._get_listed_subscription(period, non_bidder)

@@ -9,7 +9,6 @@ from tapir.mail.triggers.transactional_trigger import (
     TransactionalTriggerData,
 )
 
-from tapir.bidding_round.services.amount_parser import AmountParser
 from tapir.bidding_round.config import (
     BIDDING_ROUND_PROCEDURE_SIMPLE,
     BIDDING_ROUND_PROCEDURE_BID_RANGE,
@@ -17,6 +16,8 @@ from tapir.bidding_round.config import (
     BIDDING_ROUND_STATUS_CLOSED,
     BIDDING_ROUND_STATUS_CONFIGURATION,
 )
+from tapir.bidding_round.services.amount_parser import AmountParser
+from tapir.bidding_round.services.price_rounding_service import PriceRoundingService
 from tapir.bidding_round.models import (
     Bid,
     BiddingRound,
@@ -40,6 +41,9 @@ from tapir.bidding_round.services.bidding_round_validator import BiddingRoundVal
 from tapir.bidding_round.services.round_config import RoundPriceInput
 from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.configuration.parameter import get_parameter_value
+from tapir.deliveries.services.subscription_price_type_decider import (
+    SubscriptionPricingStrategyDecider,
+)
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -66,12 +70,12 @@ class BiddingRoundService:
         cache: dict,
         product_type_id: str,
         start_at: datetime.datetime | None = None,
-        comment: str = "",
         target_amount_per_year: Decimal | None = None,
         prices: list[RoundPriceInput] | None = None,
         bidding_procedure: str = BIDDING_ROUND_PROCEDURE_SIMPLE,
         bid_levels: int = 1,
         include_auto_renewed: bool = True,
+        update_existing_contracts: bool = False,
     ) -> BiddingRound:
         BiddingRoundValidator.validate_product_type(product_type_id)
         BiddingRoundValidator.validate_procedure(bidding_procedure, bid_levels)
@@ -86,10 +90,10 @@ class BiddingRoundService:
             product_type_id=product_type_id,
             start_at=start_at or get_now(cache=cache),
             end_at=end_at,
-            comment=comment,
             bidding_procedure=bidding_procedure,
             bid_levels=bid_levels,
             include_auto_renewed=include_auto_renewed,
+            update_existing_contracts=update_existing_contracts,
         )
         cls._apply_target_amount_per_year(bidding_round, target_amount_per_year)
         if prices is not None:
@@ -104,7 +108,7 @@ class BiddingRoundService:
         if value is None:
             return
         BiddingRoundValidator.validate_non_negative(
-            value, _("Der Zielbetrag pro Jahr darf nicht negativ sein.")
+            value, _("Das zu deckende Jahresbudget darf nicht negativ sein.")
         )
         bidding_round.target_amount_per_year = value
         bidding_round.save(update_fields=["target_amount_per_year", "updated_at"])
@@ -142,7 +146,9 @@ class BiddingRoundService:
             )
         if bidding_round.target_amount_per_year is None:
             raise ValidationError(
-                _("Vor dem Start der Runde ist ein Zielbetrag pro Jahr erforderlich.")
+                _(
+                    "Vor dem Start der Runde ist ein zu deckendes Jahresbudget erforderlich."
+                )
             )
         if not bidding_round.prices.filter(size__gt=0).exists():
             raise ValidationError(
@@ -195,7 +201,7 @@ class BiddingRoundService:
         surcharge_percent,
         surcharge_on_bids,
         surcharge_on_average,
-        average_bid_offset=0,
+        average_bid_rounding=0,
         cache: dict = None,
     ) -> BiddingRound:
         if bidding_round.status != BIDDING_ROUND_STATUS_CLOSED:
@@ -210,16 +216,10 @@ class BiddingRoundService:
             raise ValidationError(
                 _("Der Aufschlag muss zwischen 0 und 100 Prozent liegen.")
             )
-        offset = Decimal(str(average_bid_offset or 0))
-        if offset < Decimal("-0.75") or offset > Decimal("1.00"):
+        rounding = Decimal(str(average_bid_rounding or 0))
+        if rounding < 0 or rounding > Decimal("1"):
             raise ValidationError(
-                _("Der Auf- oder Abschlag muss zwischen -0,75 und 1,00 Euro liegen.")
-            )
-        if offset % Decimal("0.25") != 0:
-            raise ValidationError(
-                _(
-                    "Der Auf- oder Abschlag muss in 0,25-Euro-Schritten angegeben werden."
-                )
+                _("Die Rundungsstufe muss zwischen 0 und 1 Euro liegen.")
             )
         position = BiddingRoundStatsService.clamp_position(Decimal(str(position)))
         with transaction.atomic():
@@ -242,13 +242,13 @@ class BiddingRoundService:
             locked.locked_surcharge_percent = surcharge
             locked.locked_surcharge_on_bids = bool(surcharge_on_bids)
             locked.locked_surcharge_on_average = bool(surcharge_on_average)
-            effective_average = (
-                amounts["bidder_amount_per_share_per_month"] + offset
-            ).quantize(Decimal("0.01"))
-            locked.locked_bidder_average_per_share_per_month = max(
-                effective_average, Decimal("0.00")
-            )
-            locked.locked_average_bid_offset = offset
+            if BiddingRoundStatsService.has_bids(locked, cache):
+                factor = amounts["factor"]
+                locked.locked_average_bid_rounding = rounding
+            else:
+                factor = Decimal("1")
+                locked.locked_average_bid_rounding = Decimal("0")
+            locked.locked_bidder_average_factor = max(factor, Decimal("0.0000"))
             locked.save()
         bidding_round.refresh_from_db()
         return bidding_round
@@ -277,8 +277,8 @@ class BiddingRoundService:
             locked.locked_surcharge_percent = Decimal("0")
             locked.locked_surcharge_on_bids = False
             locked.locked_surcharge_on_average = False
-            locked.locked_bidder_average_per_share_per_month = None
-            locked.locked_average_bid_offset = Decimal("0")
+            locked.locked_bidder_average_factor = None
+            locked.locked_average_bid_rounding = Decimal("0")
             locked.save()
         bidding_round.refresh_from_db()
         return bidding_round
@@ -308,7 +308,7 @@ class BiddingRoundService:
             if locked_round.average_bid_locked_at is not None:
                 raise ValidationError(
                     _(
-                        "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr geändert werden."
+                        "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr geändert werden."
                     )
                 )
             if locked_round.contracts_created_at is not None and bid_input is not None:
@@ -391,15 +391,24 @@ class BiddingRoundService:
         ).first()
 
     @classmethod
-    def get_product_types_with_capacity_for_period(
+    def get_product_types_for_period(
         cls, growing_period: GrowingPeriod
     ) -> list[ProductType]:
-        return list(
-            ProductType.objects.filter(
-                productcapacity__period=growing_period,
-                productcapacity__capacity__gt=0,
+        """Product types connected to the period, regardless of their capacity.
+
+        A capacity of 0 still means the type is connected: the product config
+        connects a type to a period by creating the ProductCapacity row, and the
+        value itself may not be planned yet.
+        """
+        return [
+            product_type
+            for product_type in ProductType.objects.filter(
+                productcapacity__period=growing_period
             ).distinct()
-        )
+            if not SubscriptionPricingStrategyDecider.is_price_by_delivery(
+                product_type.delivery_cycle
+            )
+        ]
 
     @classmethod
     def save_bid(
@@ -433,7 +442,7 @@ class BiddingRoundService:
             if bidding_round.average_bid_locked_at is not None:
                 raise ValidationError(
                     _(
-                        "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr geändert werden."
+                        "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr geändert werden."
                     )
                 )
             if consents.enforce_consents:
@@ -576,7 +585,7 @@ class BiddingRoundService:
         if bid.round.average_bid_locked_at is not None:
             raise ValidationError(
                 _(
-                    "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr gelöscht werden."
+                    "Gebote können nach dem Festsetzen des Solidaritätsfaktors nicht mehr gelöscht werden."
                 )
             )
         bid.delete()

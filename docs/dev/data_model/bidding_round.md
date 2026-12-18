@@ -46,17 +46,17 @@ erDiagram
         CharField bidding_procedure
         PositiveSmallIntegerField bid_levels
         BooleanField include_auto_renewed
+        BooleanField update_existing_contracts
         DateTimeField average_bid_locked_at
         DecimalField locked_bid_range_position
-        DecimalField locked_bidder_average_per_share_per_month
-        DecimalField locked_average_bid_offset
+        DecimalField locked_bidder_average_factor
+        DecimalField locked_average_bid_rounding
         DecimalField locked_surcharge_percent
         BooleanField locked_surcharge_on_bids
         BooleanField locked_surcharge_on_average
         DateTimeField start_at
         DateTimeField end_at
         DateTimeField contracts_created_at
-        TextField comment
     }
     BiddingRoundCreatedSubscription {
         CharField id PK
@@ -141,17 +141,17 @@ classDiagram
         +CharField bidding_procedure
         +PositiveSmallIntegerField bid_levels
         +BooleanField include_auto_renewed
+        +BooleanField update_existing_contracts
         +DateTimeField average_bid_locked_at
         +DecimalField locked_bid_range_position
-        +DecimalField locked_bidder_average_per_share_per_month
-        +DecimalField locked_average_bid_offset
+        +DecimalField locked_bidder_average_factor
+        +DecimalField locked_average_bid_rounding
         +DecimalField locked_surcharge_percent
         +BooleanField locked_surcharge_on_bids
         +BooleanField locked_surcharge_on_average
         +DateTimeField start_at
         +DateTimeField end_at
         +DateTimeField contracts_created_at
-        +TextField comment
     }
     class BiddingRoundCreatedSubscription {
         +CharField id

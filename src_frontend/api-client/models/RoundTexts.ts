@@ -56,6 +56,12 @@ export interface RoundTexts {
    * @type {string}
    * @memberof RoundTexts
    */
+  statusTitle: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundTexts
+   */
   summaryTitle: string;
   /**
    *
@@ -74,13 +80,37 @@ export interface RoundTexts {
    * @type {string}
    * @memberof RoundTexts
    */
-  submitLabel: string;
+  pickupLocationHint: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundTexts
+   */
+  priceNote: string;
   /**
    *
    * @type {string}
    * @memberof RoundTexts
    */
   finalSubmitLabel: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundTexts
+   */
+  editBidLabel: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundTexts
+   */
+  deliveryChargeLabel: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundTexts
+   */
+  membershipLabel: string;
   /**
    *
    * @type {BidTexts}
@@ -100,6 +130,8 @@ export function instanceOfRoundTexts(value: object): value is RoundTexts {
   if (!("loginTitle" in value) || value["loginTitle"] === undefined)
     return false;
   if (!("loginText" in value) || value["loginText"] === undefined) return false;
+  if (!("statusTitle" in value) || value["statusTitle"] === undefined)
+    return false;
   if (!("summaryTitle" in value) || value["summaryTitle"] === undefined)
     return false;
   if (!("privacyTitle" in value) || value["privacyTitle"] === undefined)
@@ -109,9 +141,22 @@ export function instanceOfRoundTexts(value: object): value is RoundTexts {
     value["pickupLocationTitle"] === undefined
   )
     return false;
-  if (!("submitLabel" in value) || value["submitLabel"] === undefined)
+  if (
+    !("pickupLocationHint" in value) ||
+    value["pickupLocationHint"] === undefined
+  )
     return false;
+  if (!("priceNote" in value) || value["priceNote"] === undefined) return false;
   if (!("finalSubmitLabel" in value) || value["finalSubmitLabel"] === undefined)
+    return false;
+  if (!("editBidLabel" in value) || value["editBidLabel"] === undefined)
+    return false;
+  if (
+    !("deliveryChargeLabel" in value) ||
+    value["deliveryChargeLabel"] === undefined
+  )
+    return false;
+  if (!("membershipLabel" in value) || value["membershipLabel"] === undefined)
     return false;
   if (!("bid" in value) || value["bid"] === undefined) return false;
   return true;
@@ -134,11 +179,16 @@ export function RoundTextsFromJSONTyped(
     endedText: json["ended_text"],
     loginTitle: json["login_title"],
     loginText: json["login_text"],
+    statusTitle: json["status_title"],
     summaryTitle: json["summary_title"],
     privacyTitle: json["privacy_title"],
     pickupLocationTitle: json["pickup_location_title"],
-    submitLabel: json["submit_label"],
+    pickupLocationHint: json["pickup_location_hint"],
+    priceNote: json["price_note"],
     finalSubmitLabel: json["final_submit_label"],
+    editBidLabel: json["edit_bid_label"],
+    deliveryChargeLabel: json["delivery_charge_label"],
+    membershipLabel: json["membership_label"],
     bid: BidTextsFromJSON(json["bid"]),
   };
 }
@@ -161,11 +211,16 @@ export function RoundTextsToJSONTyped(
     ended_text: value["endedText"],
     login_title: value["loginTitle"],
     login_text: value["loginText"],
+    status_title: value["statusTitle"],
     summary_title: value["summaryTitle"],
     privacy_title: value["privacyTitle"],
     pickup_location_title: value["pickupLocationTitle"],
-    submit_label: value["submitLabel"],
+    pickup_location_hint: value["pickupLocationHint"],
+    price_note: value["priceNote"],
     final_submit_label: value["finalSubmitLabel"],
+    edit_bid_label: value["editBidLabel"],
+    delivery_charge_label: value["deliveryChargeLabel"],
+    membership_label: value["membershipLabel"],
     bid: BidTextsToJSON(value["bid"]),
   };
 }

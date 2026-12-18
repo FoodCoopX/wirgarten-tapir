@@ -61,5 +61,5 @@ class TestPublicResultsView(TapirIntegrationTest):
         self.assertEqual("100.00", response.data["capacity_shares"])
         self.assertEqual(Decimal("1"), Decimal(response.data["current_shares"]))
         self.assertEqual(1.0, response.data["utilization_percent"])
-        self.assertEqual("80.00", response.data["bidder_average_per_share_per_month"])
+        self.assertEqual("0.8889", response.data["bidder_average_factor"])
         self.assertEqual(96.0, response.data["levels"]["yellow"]["coverage_percent"])

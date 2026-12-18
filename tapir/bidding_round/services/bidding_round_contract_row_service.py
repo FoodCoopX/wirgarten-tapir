@@ -141,15 +141,12 @@ class BiddingRoundContractRowService:
         )
 
         reference_date = bidding_round.growing_period.start_date
-        product_type_ids = {bidding_round.product_type_id}
+        product_type_ids = [bidding_round.product_type_id]
         bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
         linked_subscription_ids = set(
             bidding_round.created_subscriptions.values_list(
                 "subscription_id", flat=True
             )
-        )
-        rate = BiddingRoundStatsService.build_non_bidder_rate_per_share(
-            bidding_round, cache
         )
         subscriptions = list(
             Subscription.objects.filter(
@@ -167,9 +164,6 @@ class BiddingRoundContractRowService:
                 link
             )
         for subscription in subscriptions:
-            size = BiddingRoundStatsService.get_product_size(
-                subscription.product, bidding_round, cache
-            )
             keeps_own_price = BiddingRoundSubscriptionPriceService.has_individual_price(
                 subscription
             )
@@ -180,7 +174,12 @@ class BiddingRoundContractRowService:
             except TapirImproperlyConfigured:
                 contract_amount = Decimal("0")
             floor_amount = (
-                Decimal("0") if keeps_own_price else rate * size * subscription.quantity
+                Decimal("0")
+                if keeps_own_price
+                else BiddingRoundStatsService.get_non_bidder_price_per_share(
+                    bidding_round, subscription.product, cache
+                )
+                * subscription.quantity
             )
             previous_amount = BiddingRoundPreviousAmountService.get_previous_amount(
                 subscription.member_id, bidding_round, product_type_ids, cache
@@ -265,7 +264,7 @@ class BiddingRoundContractRowService:
         return pickup_location.name if pickup_location else ""
 
     @classmethod
-    def _finalize_contract_rows(cls, rows: dict) -> list:
+    def _finalize_contract_rows(cls, rows: list[dict]) -> list:
         for row in rows:
             if row["type"] == "auto_renewed":
                 target = max(

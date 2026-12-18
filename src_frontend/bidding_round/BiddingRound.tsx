@@ -20,6 +20,7 @@ import { ToastData } from "../types/ToastData.ts";
 import { addToast } from "../utils/addToast.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import { interpolate } from "../utils/interpolate.ts";
 import BiddingRoundBidStep from "./steps/BiddingRoundBidStep.tsx";
 import BiddingRoundConfirmationStep from "./steps/BiddingRoundConfirmationStep.tsx";
 import BiddingRoundIntroStep from "./steps/BiddingRoundIntroStep.tsx";
@@ -51,21 +52,27 @@ const EMPTY_TEXTS: RoundTexts = {
   endedText: "",
   loginTitle: "",
   loginText: "",
+  statusTitle: "",
   summaryTitle: "",
   privacyTitle: "",
   pickupLocationTitle: "",
-  submitLabel: "",
+  pickupLocationHint: "",
+  priceNote: "",
   finalSubmitLabel: "",
+  editBidLabel: "",
+  deliveryChargeLabel: "",
+  membershipLabel: "",
   bid: {
     amountLabel: "",
+    referenceValueLabel: "",
     referenceValueHint: "",
-    simpleExplanation: "",
+    minAmountHint: "",
+    minAmountError: "",
     bidRangeExplanation: "",
     level1Label: "",
     level2Label: "",
     level3Label: "",
     greenLabel: "",
-    yellowLabel: "",
     redLabel: "",
     liveYearlyLabel: "",
     monthlyHint: "",
@@ -219,6 +226,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
       isAuthenticated,
       productTypeId,
       hasProductIntro,
+      productIntroEnabled: data?.productIntroEnabled ?? true,
       sepaEnabled: Boolean(data?.sepaEnabled),
       feedbackEnabled: Boolean(data?.feedbackEnabled),
     });
@@ -252,6 +260,16 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     );
   }
 
+  function getIntroReferenceValue(): number | null {
+    const variants = data?.biddableProduct?.products ?? [];
+    const variant =
+      variants.find((candidate) => candidate.id === selectedVariantId) ??
+      variants.find((candidate) => candidate.currentQuantity !== null) ??
+      variants[0];
+    const referenceValue = Number(variant?.referenceValue ?? 0);
+    return referenceValue > 0 ? referenceValue : null;
+  }
+
   function selectVariant(variantId: string) {
     if (variantId === selectedVariantId) {
       return;
@@ -260,11 +278,8 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     const nextVariant = data?.biddableProduct?.products.find(
       (variant) => variant.id === variantId,
     );
-    const previousReference =
-      Number(previousVariant?.referenceValue ?? 0) *
-      Number(previousVariant?.size ?? 1);
-    const nextReference =
-      Number(nextVariant?.referenceValue ?? 0) * Number(nextVariant?.size ?? 1);
+    const previousReference = Number(previousVariant?.referenceValue ?? 0);
+    const nextReference = Number(nextVariant?.referenceValue ?? 0);
     setAmounts((current) =>
       scaleAmountsForVariant(current, previousReference, nextReference),
     );
@@ -339,12 +354,16 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     }
 
     const providedAmounts = getProvidedAmounts(requiredAmountLevels);
-    const minAmount = Number(variant.minAmount ?? 0);
-    if (providedAmounts.some((amount) => amount < minAmount)) {
+    const minAmountPerShare = Number(variant.minAmount ?? 0);
+    if (providedAmounts.some((amount) => amount < minAmountPerShare)) {
       addToast(
         {
           title: "Bitte prüfe dein Gebot.",
-          message: `Der Mindestbetrag liegt bei ${formatCurrency(minAmount)}.`,
+          message: interpolate(
+            texts.bid.minAmountError ||
+              "Der Mindestbeitrag liegt bei {min_amount} pro Anteil und Monat. Bitte erhöhe dein Gebot.",
+            { min_amount: formatCurrency(minAmountPerShare) },
+          ),
           variant: "danger",
           id: crypto.randomUUID(),
         },
@@ -419,8 +438,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
     }
     setSelectedVariantId(variant.id);
     setQuantity(variant.currentQuantity ?? 1);
-    const reference =
-      Number(variant.referenceValue ?? 0) * Number(variant.size ?? 1);
+    const reference = Number(variant.referenceValue ?? 0);
     if (reference > 0) {
       const next = ["", "", ""];
       for (let index = 0; index < requiredAmountLevels; index++) {
@@ -459,6 +477,8 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
           isAuthenticated={isAuthenticated}
           hasActiveRound={hasActiveRound}
           liveEvaluation={liveEvaluation}
+          referenceValue={getIntroReferenceValue()}
+          quantity={quantity}
           goToNextStep={goToNextStep}
           stepActive={step === currentStep}
         />
@@ -546,6 +566,7 @@ const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
       return (
         <BiddingRoundConfirmationStep
           contentHtml={confirmationHtml}
+          editLabel={texts.editBidLabel}
           onEdit={() => setCurrentStep(steps[Math.max(steps.length - 2, 0)])}
         />
       );

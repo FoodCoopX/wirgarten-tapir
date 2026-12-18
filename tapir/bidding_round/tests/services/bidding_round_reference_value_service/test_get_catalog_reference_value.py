@@ -12,12 +12,12 @@ from tapir.wirgarten.tests.factories import (
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
-class TestGetReferenceValuePerShare(TapirIntegrationTest):
+class TestGetCatalogReferenceValue(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
 
-    def test_getReferenceValuePerShare_default_dividesPriceBySize(self):
+    def test_getCatalogReferenceValue_default_takesTheProductPriceAsIs(self):
         growing_period = GrowingPeriodFactory.create()
         product = ProductFactory.create()
         ProductPriceFactory.create(
@@ -28,23 +28,23 @@ class TestGetReferenceValuePerShare(TapirIntegrationTest):
         )
 
         self.assertEqual(
-            Decimal("80.00"),
-            BiddingRoundReferenceValueService.get_reference_value_per_share(
+            Decimal("120.00"),
+            BiddingRoundReferenceValueService.get_catalog_reference_value(
                 product, growing_period, cache={}
             ),
         )
 
-    def test_getReferenceValuePerShare_withoutProductPrice_returnsNone(self):
+    def test_getCatalogReferenceValue_withoutProductPrice_returnsNone(self):
         growing_period = GrowingPeriodFactory.create()
         product = ProductFactory.create()
 
         self.assertIsNone(
-            BiddingRoundReferenceValueService.get_reference_value_per_share(
+            BiddingRoundReferenceValueService.get_catalog_reference_value(
                 product, growing_period, cache={}
             )
         )
 
-    def test_getReferenceValuePerShare_sizeZero_returnsNone(self):
+    def test_getCatalogReferenceValue_sizeZero_doesNotDivideThePrice(self):
         growing_period = GrowingPeriodFactory.create()
         product = ProductFactory.create()
         ProductPriceFactory.create(
@@ -54,8 +54,9 @@ class TestGetReferenceValuePerShare(TapirIntegrationTest):
             valid_from=growing_period.start_date,
         )
 
-        self.assertIsNone(
-            BiddingRoundReferenceValueService.get_reference_value_per_share(
+        self.assertEqual(
+            Decimal("120.00"),
+            BiddingRoundReferenceValueService.get_catalog_reference_value(
                 product, growing_period, cache={}
-            )
+            ),
         )

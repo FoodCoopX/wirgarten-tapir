@@ -39,7 +39,7 @@ export interface ProjectionOptions {
   surchargeOnBids?: boolean;
   surchargeOnAverage?: boolean;
   surchargeFactor?: number;
-  averageBidOffset?: number;
+  averageBidRounding?: number;
   members?: MemberWithBid[];
   isBidRange?: boolean;
   bidReached?: number;
@@ -75,6 +75,12 @@ export interface ExampleBid {
   green: number;
   yellow: number;
   red: number;
+}
+export function roundUpToStep(value: number, step?: number): number {
+  if (!step || step <= 0 || value <= 0) {
+    return Math.round(value * 100) / 100;
+  }
+  return Math.round(Math.ceil(value / step - 1e-9) * step * 100) / 100;
 }
 
 function interpolateTwoLevels(
@@ -153,20 +159,24 @@ export function computeUpliftedBidReached(
   factor: number,
   applyToBids: boolean,
   isBidRange: boolean,
+  step = 0,
 ): number {
   let total = 0;
   for (const entry of members) {
     const item = entry.bid ?? entry;
     if (item.quantity == null) continue;
     const levels = itemLevels(item as BidAmounts, isBidRange);
-    const value = effectiveAmount(
-      levels.green,
-      levels.yellow,
-      levels.red,
-      position,
-      applyToBids,
-      factor,
-      isBidRange,
+    const value = roundUpToStep(
+      effectiveAmount(
+        levels.green,
+        levels.yellow,
+        levels.red,
+        position,
+        applyToBids,
+        factor,
+        isBidRange,
+      ),
+      step,
     );
     total += value * item.quantity * 12;
   }
@@ -178,6 +188,7 @@ export function buildUpliftedReachedByPosition(
   factor: number,
   applyToBids: boolean,
   isBidRange: boolean,
+  step = 0,
 ): number[] {
   return Array.from({ length: 101 }, (_, position) =>
     computeUpliftedBidReached(
@@ -186,6 +197,7 @@ export function buildUpliftedReachedByPosition(
       factor,
       applyToBids,
       isBidRange,
+      step,
     ),
   );
 }
@@ -193,13 +205,14 @@ export function buildUpliftedReachedByPosition(
 /**
  * Fair model: bidders pay their bid at the chosen solidarity level; everyone who
  * did not bid (auto-renewed members and members joining after the round) pays the
- * same dynamic average bid, derived so the target is covered at full capacity.
- * An optional surcharge can be applied to the bids and/or to the average to also
- * cover the gap of unallocated shares. For the bid range the surcharge is capped
- * at the pain threshold (red); the simple procedure has no cap.
+ * same dynamic contribution per capacity share, derived so the target is covered
+ * at full capacity. An optional surcharge can be applied to the bids and/or to the
+ * average to also cover the gap of unallocated shares. For the bid range the
+ * surcharge is capped at the pain threshold (red); the simple procedure has no cap.
  *
  * This is a what-if projection for the solidarity slider. Contract prices use
- * `max(reference_value, locked bidder average)`; see docs/dev/bidding_round.md.
+ * `reference_value × factor` for bidders and `reference_value × max(1, factor)`
+ * for non-bidders; see docs/dev/bidding_round.md.
  */
 export function computeFinancingProjection(
   projection: FinancingProjectionData,
@@ -221,9 +234,24 @@ export function computeFinancingProjection(
       );
 
   const bidShares = Number(projection.bidShares);
-  const averageBidOffset = options.averageBidOffset ?? 0;
-  const offsetTotal = averageBidOffset * bidShares * 12;
-  const baseBidReached = Math.max(baseBidReachedRaw + offsetTotal, 0);
+  const step = options.averageBidRounding ?? 0;
+  const hasBids = bidShares > 0;
+  const fallbackAverage = Number(levels.green.averagePerSharePerMonth ?? 0);
+  const baseBidReachedFromMembers =
+    options.members && options.members.length > 0
+      ? computeUpliftedBidReached(
+          options.members,
+          position,
+          1,
+          false,
+          isBidRange,
+          step,
+        )
+      : null;
+  const baseBidReached = Math.max(
+    baseBidReachedFromMembers ?? baseBidReachedRaw,
+    0,
+  );
 
   const factor = options.surchargeFactor ?? 1;
   const bidReachedRaw =
@@ -236,12 +264,14 @@ export function computeFinancingProjection(
             factor,
             true,
             isBidRange,
+            step,
           )
-        : baseBidReachedRaw;
-  const bidReached = Math.max(bidReachedRaw + offsetTotal, 0);
+        : baseBidReached;
+  const bidReached = Math.max(bidReachedRaw, 0);
 
-  const bidderAveragePerMonth =
-    bidShares > 0 ? bidReached / (bidShares * 12) : 0;
+  const bidderAveragePerMonth = hasBids
+    ? roundUpToStep(bidReached / (bidShares * 12), step)
+    : fallbackAverage;
 
   const target = Number(projection.targetPerYear);
   const otherFixed =
@@ -254,27 +284,35 @@ export function computeFinancingProjection(
     : remainingShares;
 
   // Base average derived so the target is covered at full capacity (no surcharge).
-  // With the non-bidder floor, non-bidders pay at least the bidders' average.
+  // With the non-bidder floor, non-bidders pay at least the reference value.
   let baseAverage =
     payerShares > 0
       ? (target - otherFixed - baseBidReached) / (payerShares * 12)
       : 0;
-  baseAverage = Math.max(baseAverage, bidderAveragePerMonth);
+  baseAverage = hasBids
+    ? roundUpToStep(Math.max(baseAverage, bidderAveragePerMonth), step)
+    : fallbackAverage;
+
   const redAverage = Math.max(
-    Number(levels.red.averagePerSharePerMonth ?? baseAverage) +
-      averageBidOffset,
+    Number(levels.red.averagePerSharePerMonth ?? baseAverage),
     0,
   );
-  let averagePerSharePerMonth = options.surchargeOnAverage
-    ? isBidRange
+  let averagePerSharePerMonth = baseAverage;
+  if (hasBids && options.surchargeOnAverage) {
+    const surcharged = isBidRange
       ? Math.min(baseAverage * factor, redAverage)
-      : baseAverage * factor
-    : baseAverage;
-  // The floor always holds, even after the surcharge cap.
-  averagePerSharePerMonth = Math.max(
-    averagePerSharePerMonth,
-    bidderAveragePerMonth,
-  );
+      : baseAverage * factor;
+    averagePerSharePerMonth = roundUpToStep(
+      Math.max(surcharged, bidderAveragePerMonth),
+      step,
+    );
+  }
+  if (hasBids) {
+    averagePerSharePerMonth = Math.max(
+      averagePerSharePerMonth,
+      bidderAveragePerMonth,
+    );
+  }
 
   const autoTotal = includeAutoRenewed
     ? autoShares * averagePerSharePerMonth * 12

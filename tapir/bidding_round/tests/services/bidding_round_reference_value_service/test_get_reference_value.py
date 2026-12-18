@@ -33,7 +33,7 @@ class TestGetReferenceValue(TapirIntegrationTest):
         )
 
         self.assertEqual(
-            Decimal("80.00"),
+            Decimal("120.00"),
             BiddingRoundReferenceValueService.get_reference_value(
                 bidding_round, product, cache={}
             ),

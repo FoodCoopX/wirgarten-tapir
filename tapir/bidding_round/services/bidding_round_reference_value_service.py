@@ -7,16 +7,17 @@ from tapir.wirgarten.service.products import get_product_price
 
 
 class BiddingRoundReferenceValueService:
-    """Reference value per base share, derived from the product price of the period.
+    """Reference value of one share, taken from the product price of the period.
 
-    ``BiddingRoundProductPrice.reference_value`` is the amount per base share and
-    month. The contract price multiplies it (or the bidder average) with the round's
-    product size. The catalog price belongs to the concrete share size, so it is
-    normalized with ``ProductPrice.price / ProductPrice.size``.
+    ``BiddingRoundProductPrice.reference_value`` is the monthly amount of one share
+    and month, so it is ``ProductPrice.price`` as-is. The round derives every
+    contract price from it by multiplying with the round's solidarity factor
+    (:class:`BiddingRoundFinancingService`); ``ProductPrice.size`` only counts
+    capacity.
     """
 
     @classmethod
-    def get_reference_value_per_share(
+    def get_catalog_reference_value(
         cls, product: Product, growing_period: GrowingPeriod, cache: dict
     ) -> Decimal | None:
         product_price = get_product_price(
@@ -24,15 +25,9 @@ class BiddingRoundReferenceValueService:
             reference_date=growing_period.start_date,
             cache=cache,
         )
-        if (
-            product_price is None
-            or product_price.size is None
-            or product_price.size <= 0
-        ):
+        if product_price is None:
             return None
-        return (Decimal(product_price.price) / Decimal(product_price.size)).quantize(
-            Decimal("0.01")
-        )
+        return Decimal(product_price.price).quantize(Decimal("0.01"))
 
     @classmethod
     def get_reference_value(
@@ -40,7 +35,7 @@ class BiddingRoundReferenceValueService:
     ) -> Decimal | None:
         stored = cls._get_stored_value(bidding_round, product, cache)
         if getattr(bidding_round, "average_bid_locked_at", None) is None:
-            live = cls.get_reference_value_per_share(
+            live = cls.get_catalog_reference_value(
                 product, bidding_round.growing_period, cache
             )
             if live is not None:
@@ -64,7 +59,7 @@ class BiddingRoundReferenceValueService:
     @classmethod
     def freeze_reference_values(cls, bidding_round: BiddingRound, cache: dict) -> None:
         for price in bidding_round.prices.select_related("product").all():
-            live = cls.get_reference_value_per_share(
+            live = cls.get_catalog_reference_value(
                 price.product, bidding_round.growing_period, cache
             )
             if live is not None and live != price.reference_value:
@@ -96,7 +91,7 @@ class BiddingRoundReferenceValueService:
         for price in prices:
             product = products.get(price.product_id)
             live = (
-                cls.get_reference_value_per_share(product, growing_period, cache)
+                cls.get_catalog_reference_value(product, growing_period, cache)
                 if product is not None
                 else None
             )

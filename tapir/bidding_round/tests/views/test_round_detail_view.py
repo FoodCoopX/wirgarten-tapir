@@ -37,13 +37,12 @@ class TestRoundDetailView(TapirIntegrationTest):
             reverse("bidding_rounds:round_detail", args=[bidding_round.id]),
             data={
                 "name": "Neuer Name",
-                "comment": "",
                 "start_at": bidding_round.start_at.isoformat(),
                 "end_at": bidding_round.end_at.isoformat(),
                 "product_type_id": bidding_round.product_type_id,
                 "bidding_procedure": "simple",
                 "bid_levels": 1,
-                "include_auto_renewed": True,
+                "update_existing_contracts": True,
                 "target_amount_per_year": "1200.00",
                 "prices": [
                     {

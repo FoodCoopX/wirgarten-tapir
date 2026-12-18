@@ -85,6 +85,6 @@ class TestCreateRound(TapirIntegrationTest):
         )
 
         self.assertEqual(
-            Decimal("80.00"),
+            Decimal("120.00"),
             bidding_round.prices.get(product=product).reference_value,
         )

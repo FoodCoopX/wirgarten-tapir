@@ -14,6 +14,7 @@ import {
   computeFinancingProjection,
   findTargetCoveragePosition,
 } from "../utils/financingProjection.ts";
+import { matchesMemberSearch } from "../utils/memberSearch.ts";
 import { computeTwelveMonthProjection } from "../utils/twelveMonthProjection.ts";
 import { useBidEditor } from "./useBidEditor.ts";
 import { useContractCreation } from "./useContractCreation.ts";
@@ -33,7 +34,7 @@ export function useBiddingRoundResults() {
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const skipSliderLoadRef = useRef(false);
   const [includeAutoRenewed, setIncludeAutoRenewed] = useState(true);
-  const [averageBidOffset, setAverageBidOffset] = useState(1);
+  const [averageBidRounding, setAverageBidRounding] = useState(0.5);
   const [bidRangePosition, setBidRangePosition] = useState(50);
   const [newMembersPerMonth, setNewMembersPerMonth] = useState(2);
   const [surchargePercent, setSurchargePercent] = useState(0);
@@ -46,6 +47,8 @@ export function useBiddingRoundResults() {
   const [positionInitialized, setPositionInitialized] = useState(false);
   const [filter, setFilter] = useState("active_in_contract_period");
   const [sort, setSort] = useState("name");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [contractSearch, setContractSearch] = useState("");
   const [selectedBidIds, setSelectedBidIds] = useState<string[]>([]);
   const [selectedAutoRenewedMemberIds, setSelectedAutoRenewedMemberIds] =
     useState<string[]>([]);
@@ -56,7 +59,6 @@ export function useBiddingRoundResults() {
     null,
   );
   const [contracts, setContracts] = useState<ContractRow[]>([]);
-  const [createAutoRenewed, setCreateAutoRenewed] = useState(false);
   const [showProjection, setShowProjection] = useState(false);
 
   const displayName: string = data?.displayName ?? "Beitragsrunde";
@@ -97,7 +99,9 @@ export function useBiddingRoundResults() {
           setSurchargePercent(Number(response.lockedSurchargePercent ?? 0));
           setSurchargeOnBids(response.lockedSurchargeOnBids === true);
           setSurchargeOnAverage(response.lockedSurchargeOnAverage === true);
-          setAverageBidOffset(Number(response.lockedAverageBidOffset ?? 1));
+          setAverageBidRounding(
+            Number(response.lockedAverageBidRounding ?? 0.5),
+          );
           const lockedPosition = Number(
             response.lockedBidRangePosition ?? response.bidRangePosition ?? 50,
           );
@@ -117,6 +121,7 @@ export function useBiddingRoundResults() {
                 1 + surchargePercent / 100,
                 true,
                 responseIsBidRange,
+                averageBidRounding,
               )
             : undefined;
           const target = findTargetCoveragePosition(
@@ -126,7 +131,7 @@ export function useBiddingRoundResults() {
               surchargeOnBids,
               surchargeOnAverage,
               surchargeFactor: 1 + surchargePercent / 100,
-              averageBidOffset,
+              averageBidRounding,
               members: responseBids,
               isBidRange: responseIsBidRange,
               bidLevels: response.bidLevels,
@@ -178,8 +183,6 @@ export function useBiddingRoundResults() {
     roundId,
     selectedBidIds,
     selectedAutoRenewedMemberIds,
-    createAutoRenewed,
-    setCreateAutoRenewed,
     setResultMessage,
     setErrorReport,
     setToastDatas,
@@ -204,19 +207,34 @@ export function useBiddingRoundResults() {
   };
 
   const toggleAutoRenewedMember = (memberId: string) => {
-    setSelectedAutoRenewedMemberIds((prev) => {
-      const selected = prev.includes(memberId);
-      if (!selected) {
-        setCreateAutoRenewed(true);
-      }
-      return selected
+    setSelectedAutoRenewedMemberIds((prev) =>
+      prev.includes(memberId)
         ? prev.filter((id) => id !== memberId)
-        : [...prev, memberId];
-    });
+        : [...prev, memberId],
+    );
   };
 
+  const members = useMemo(
+    () => data?.resultsTable.members ?? [],
+    [data?.resultsTable.members],
+  );
+  const visibleMembers = useMemo(
+    () =>
+      members.filter((entry) =>
+        matchesMemberSearch(entry.memberName, memberSearch),
+      ),
+    [members, memberSearch],
+  );
+  const visibleContracts = useMemo(
+    () =>
+      contracts.filter((contract) =>
+        matchesMemberSearch(contract.memberName, contractSearch),
+      ),
+    [contracts, contractSearch],
+  );
+
   const toggleAllBids = () => {
-    const roundMembers = data?.resultsTable.members ?? [];
+    const roundMembers = visibleMembers;
     const displayedBidIds = roundMembers
       .map((entry) => entry.bid?.id)
       .filter((id): id is string => Boolean(id));
@@ -231,9 +249,6 @@ export function useBiddingRoundResults() {
       );
     setSelectedBidIds(allSelected ? [] : displayedBidIds);
     setSelectedAutoRenewedMemberIds(allSelected ? [] : displayedAutoRenewedIds);
-    if (!allSelected && displayedAutoRenewedIds.length > 0) {
-      setCreateAutoRenewed(true);
-    }
   };
 
   const confirmBids = async () => {
@@ -279,7 +294,7 @@ export function useBiddingRoundResults() {
           surchargePercent,
           surchargeOnBids,
           surchargeOnAverage,
-          averageBidOffset: String(averageBidOffset),
+          averageBidRounding: String(averageBidRounding),
         },
       });
       setResultMessage("Durchschnittsgebot gesperrt.");
@@ -314,10 +329,6 @@ export function useBiddingRoundResults() {
     }
   };
 
-  const members = useMemo(
-    () => data?.resultsTable.members ?? [],
-    [data?.resultsTable.members],
-  );
   const allBids = useMemo<MemberWithBid[]>(
     () => data?.bids ?? members,
     [data?.bids, members],
@@ -327,15 +338,15 @@ export function useBiddingRoundResults() {
     [data?.resultsTable.pickupLocations],
   );
   const displayedBidIds = useMemo(
-    () => members.flatMap((entry) => (entry.bid ? [entry.bid.id] : [])),
-    [members],
+    () => visibleMembers.flatMap((entry) => (entry.bid ? [entry.bid.id] : [])),
+    [visibleMembers],
   );
   const displayedAutoRenewedMemberIds = useMemo(
     () =>
-      members
+      visibleMembers
         .filter((entry) => !entry.hasBid && entry.isAutoRenewed)
         .map((entry) => entry.memberId),
-    [members],
+    [visibleMembers],
   );
   const allDisplayedSelected = useMemo(
     () =>
@@ -362,7 +373,8 @@ export function useBiddingRoundResults() {
   );
   const hasContractSelection =
     selectedBidIds.length > 0 || selectedAutoRenewedMemberIds.length > 0;
-  const canOpenContractsModal = averageBidLocked && hasContractSelection;
+  const canOpenContractsModal =
+    averageBidLocked && hasContractSelection && includeAutoRenewed;
 
   const financingProjection = data?.financingProjection;
   const isBidRange = data?.biddingProcedure === "bid_range";
@@ -379,9 +391,10 @@ export function useBiddingRoundResults() {
             surchargeFactor,
             true,
             isBidRange,
+            averageBidRounding,
           )
         : [],
-    [allBids, surchargeFactor, surchargeOnBids, isBidRange],
+    [allBids, averageBidRounding, surchargeFactor, surchargeOnBids, isBidRange],
   );
 
   const dynamicProjection = useMemo(
@@ -395,7 +408,7 @@ export function useBiddingRoundResults() {
               surchargeOnBids,
               surchargeOnAverage,
               surchargeFactor,
-              averageBidOffset,
+              averageBidRounding,
               members: allBids,
               isBidRange,
               bidReached: surchargeOnBids
@@ -411,7 +424,7 @@ export function useBiddingRoundResults() {
       surchargeOnBids,
       surchargeOnAverage,
       surchargeFactor,
-      averageBidOffset,
+      averageBidRounding,
       allBids,
       isBidRange,
       upliftedReachedByPosition,
@@ -425,7 +438,7 @@ export function useBiddingRoundResults() {
             surchargeOnBids,
             surchargeOnAverage,
             surchargeFactor,
-            averageBidOffset,
+            averageBidRounding,
             members: allBids,
             isBidRange,
             bidLevels,
@@ -440,7 +453,7 @@ export function useBiddingRoundResults() {
       surchargeOnBids,
       surchargeOnAverage,
       surchargeFactor,
-      averageBidOffset,
+      averageBidRounding,
       allBids,
       isBidRange,
       bidLevels,
@@ -463,7 +476,7 @@ export function useBiddingRoundResults() {
             surchargeOnBids,
             surchargeOnAverage,
             surchargeFactor,
-            averageBidOffset,
+            averageBidRounding,
             members: allBids,
             isBidRange,
             bidLevels,
@@ -481,7 +494,7 @@ export function useBiddingRoundResults() {
       surchargeOnBids,
       surchargeOnAverage,
       surchargeFactor,
-      averageBidOffset,
+      averageBidRounding,
       allBids,
       isBidRange,
       bidLevels,
@@ -507,6 +520,12 @@ export function useBiddingRoundResults() {
     sort,
     setSort,
     members,
+    memberSearch,
+    setMemberSearch,
+    visibleMembers,
+    contractSearch,
+    setContractSearch,
+    visibleContracts,
     pickupFill,
     biddableProduct: data?.biddableProduct ?? null,
     bidOptions: data?.bidOptions ?? {
@@ -517,8 +536,8 @@ export function useBiddingRoundResults() {
     recommendedLevel,
     includeAutoRenewed,
     setIncludeAutoRenewed,
-    averageBidOffset,
-    setAverageBidOffset,
+    averageBidRounding,
+    setAverageBidRounding,
     isBidRange,
     bidRangePosition,
     setBidRangePosition,
@@ -555,8 +574,6 @@ export function useBiddingRoundResults() {
     selectedBidsConfirmed,
     hasContractSelection,
     canOpenContractsModal,
-    createAutoRenewed,
-    setCreateAutoRenewed,
     lockAverageBid,
     unlockAverageBid,
     ...contractCreation,
