@@ -9,6 +9,7 @@ from tapir.bidding_round.tests.helpers import create_active_round
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.utils import get_now
 
 
 class TestSaveBid(TapirIntegrationTest):
@@ -63,5 +64,27 @@ class TestSaveBid(TapirIntegrationTest):
                 member,
                 bidding_round,
                 BidInput(product_id=product.id, quantity=1, amount_1=Decimal("60.00")),
+                cache={},
+            )
+
+    def test_saveBid_afterAverageLocked_raisesValidationError(self):
+        bidding_round, product = create_active_round()
+        member = MemberFactory.create()
+        bidding_round.average_bid_locked_at = get_now(cache={})
+        bidding_round.locked_bidder_average_per_share_per_month = Decimal("80.00")
+        bidding_round.save()
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Gebote können nach dem Fixieren des Durchschnittsgebots nicht mehr geändert werden.",
+        ):
+            BiddingRoundService.save_bid(
+                member,
+                bidding_round,
+                BidInput(
+                    product_id=product.id,
+                    quantity=1,
+                    amount_1=Decimal("85.00"),
+                ),
                 cache={},
             )
