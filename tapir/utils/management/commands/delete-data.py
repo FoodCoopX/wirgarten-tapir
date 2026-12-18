@@ -1,6 +1,9 @@
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management import BaseCommand
 
+from tapir.invoice.models import Invoice
+from tapir.invoice.services.invoice_deletion_service import InvoiceDeletionService
+
 from tapir.wirgarten.models import (
     Member,
     Subscription,
@@ -103,6 +106,21 @@ class Command(BaseCommand):
                         print("Deleted payment.", p)
                     res = ref_list.delete()
                     print(DELETED_PREFIX, res)
+            except Exception as e:
+                print(e)
+                return
+            # invoices protect the member record, so they have to be gone before the member
+            try:
+                invoices = list(Invoice.objects.filter(member_id=m_id))
+                if dry:
+                    print("DRY-RUN: Would delete invoices: ", invoices)
+                else:
+                    for invoice in invoices:
+                        if Invoice.objects.filter(id=invoice.id).exists():
+                            InvoiceDeletionService.hard_delete_for_data_reset(
+                                invoice=invoice
+                            )
+                    print(f"Deleted: {len(invoices)} invoices")
             except Exception as e:
                 print(e)
                 return
