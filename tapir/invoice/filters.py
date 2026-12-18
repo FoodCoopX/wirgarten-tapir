@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter, NumberFilter
 
 from tapir.coop.services.german_name_sort_service import GermanNameSortService
+from tapir.core.filters.secondary_ordering_filter import SecondaryOrderingFilter
 from tapir.invoice.config import (
     INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
@@ -21,7 +22,6 @@ from tapir.invoice.config import (
 )
 from tapir.invoice.models import Invoice
 from tapir.wirgarten.models import GrowingPeriod, Member
-from tapir.wirgarten.views.filters import SecondaryOrderingFilter
 
 MONTH_CHOICES = [
     (month, date_format(datetime.date(year=2000, month=month, day=1), "F"))
@@ -64,6 +64,8 @@ class InvoiceFilter(FilterSet):
     o = SecondaryOrderingFilter(
         label=_("Sortierung"),
         initial=None,
+        default_ordering=("-created_at", "-id"),
+        secondary_ordering=("id",),
         choices=(
             ("-period_start", "⮟ Leistungszeitraum"),
             ("period_start", "⮝ Leistungszeitraum"),
