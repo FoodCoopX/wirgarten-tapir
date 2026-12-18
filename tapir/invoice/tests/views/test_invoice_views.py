@@ -568,7 +568,7 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         self.assertRegex(
             content,
             r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*'
-            r'<span[^>]*>Rechnungen</span>\s*</a>',
+            r"<span[^>]*>Rechnungen</span>\s*</a>",
         )
         self.assertIn("02.01.2026", content)
         self.assertNotIn("{%", content)
@@ -634,9 +634,7 @@ class TestInvoiceAdminListView(InvoiceViewsTestBase):
         )
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(
-            reverse("invoice:invoice_credit_note_admin_list")
-        )
+        response = self.client.get(reverse("invoice:invoice_credit_note_admin_list"))
 
         self.assertStatusCode(response, 200)
         # The invoice lives on its own tab: the credit notes page lists only the credit note.

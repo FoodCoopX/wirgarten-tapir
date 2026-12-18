@@ -12,7 +12,9 @@ class TestRender(SimpleTestCase):
     the templates use ``values.items``. These tests render every template that runs such a loop.
     """
 
-    def test_render_memberCreditCreatedLogEntry_valuesProvided_rendersAmountAndComment(self):
+    def test_render_memberCreditCreatedLogEntry_valuesProvided_rendersAmountAndComment(
+        self,
+    ):
         log_entry = MemberCreditCreatedLogEntry(
             values={"amount": "12.70", "comment": "Test-Grund"}
         )
@@ -30,7 +32,9 @@ class TestRender(SimpleTestCase):
         self.assertIn("number: 123", rendered)
         self.assertIn("name: Erika", rendered)
 
-    def test_render_associationMembershipCreatedLogEntry_valuesProvided_rendersDates(self):
+    def test_render_associationMembershipCreatedLogEntry_valuesProvided_rendersDates(
+        self,
+    ):
         log_entry = AssociationMembershipCreatedLogEntry(
             values={"start_date": "2026-01-01", "end_date": "2026-12-31"}
         )

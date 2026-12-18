@@ -339,6 +339,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
                 key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT, cache=cache
             ),
         }
+
     def add_invoice_period_context(
         self, context: dict, today: datetime.date, cache: dict
     ):
@@ -402,9 +403,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
                 "title": period_title(growing_period),
                 "is_current": growing_period == current_period,
             }
-            for growing_period in (
-                [current_period, *following_periods, *past_periods]
-            )
+            for growing_period in ([current_period, *following_periods, *past_periods])
         ]
         context["selected_invoice_period_id"] = selected_period.id
         context["selected_invoice_period_rows"] = (

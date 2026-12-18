@@ -106,7 +106,7 @@ class TestPaymentListView(TapirIntegrationTest):
         self.assertRegex(
             content,
             r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*'
-            r'<span[^>]*>Zahlungen</span>\s*</a>',
+            r"<span[^>]*>Zahlungen</span>\s*</a>",
         )
 
     def test_get_asAdmin_payoutsPage_showsOnlyThePayoutsAndTheirSum(self):
@@ -157,7 +157,7 @@ class TestPaymentListView(TapirIntegrationTest):
         self.assertRegex(
             content,
             r'aria-current="page"\s+href="[^"]+">\s*<span[^>]*>[^<]*</span>\s*'
-            r'<span[^>]*>Auszahlungen</span>\s*</a>',
+            r"<span[^>]*>Auszahlungen</span>\s*</a>",
         )
 
     def test_get_asAdmin_offersAllPaymentStatusesInTheFilter(self):

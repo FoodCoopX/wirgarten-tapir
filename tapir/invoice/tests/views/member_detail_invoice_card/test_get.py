@@ -122,9 +122,7 @@ class TestMemberDetailInvoiceCard(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(
-            past_newer.id, response.context["selected_invoice_period_id"]
-        )
+        self.assertEqual(past_newer.id, response.context["selected_invoice_period_id"])
         content = response.content.decode()
         selected = re.findall(
             rf'<option value="{re.escape(str(past_newer.id))}"[^>]*selected[^>]*>',

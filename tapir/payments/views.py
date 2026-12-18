@@ -1316,8 +1316,7 @@ class PaymentListView(PermissionRequiredMixin, FilterView):
                 # The invoice number of the payment, for the "#" sort. A payment is billed by at
                 # most one invoice, so the minimum is the number or NULL.
                 invoice_number=Min("invoice_items__invoice__number"),
-            )
-            .select_related("mandate_ref__member", "transaction", "pickup_location")
+            ).select_related("mandate_ref__member", "transaction", "pickup_location")
             # The invoice of a payment, if it has one: a payment is billed by at most one invoice.
             .prefetch_related(
                 "invoice_items__invoice", "member_credit__invoice_items__invoice"
@@ -1588,8 +1587,8 @@ class PaymentTransactionViewSet(ReadOnlyModelViewSet):
                 type=str,
                 required=False,
                 description=(
-                    "Filter the transactions of one export type: \"direct_debit\" for the "
-                    "SEPA direct debits, \"payout\" for the credit payouts (transfers)."
+                    'Filter the transactions of one export type: "direct_debit" for the '
+                    'SEPA direct debits, "payout" for the credit payouts (transfers).'
                 ),
             )
         ]

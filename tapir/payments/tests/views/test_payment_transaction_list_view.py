@@ -24,9 +24,7 @@ class TestPaymentTransactionListView(TapirIntegrationTest):
         member = MemberFactory.create(is_superuser=False)
         self.client.force_login(member)
 
-        response = self.client.get(
-            reverse("payments:payment_transaction_list_payouts")
-        )
+        response = self.client.get(reverse("payments:payment_transaction_list_payouts"))
 
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
 
@@ -57,9 +55,7 @@ class TestPaymentTransactionListView(TapirIntegrationTest):
         member = MemberFactory.create(is_superuser=True)
         self.client.force_login(member)
 
-        response = self.client.get(
-            reverse("payments:payment_transaction_list_payouts")
-        )
+        response = self.client.get(reverse("payments:payment_transaction_list_payouts"))
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         content = response.content.decode()
@@ -73,9 +69,7 @@ class TestPaymentTransactionListView(TapirIntegrationTest):
         self.client.force_login(member)
         self._set_parameter(ParameterKeys.INVOICE_ENABLED, False)
 
-        response = self.client.get(
-            reverse("payments:payment_transaction_list_payouts")
-        )
+        response = self.client.get(reverse("payments:payment_transaction_list_payouts"))
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertIn("Überweisungen - ", response.content.decode())
