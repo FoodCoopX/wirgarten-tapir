@@ -36,7 +36,7 @@ from lxml import etree
 
 from tapir.invoice.config import INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
 from tapir.invoice.models import Invoice
-from tapir.invoice.services.invoice_item_quantity import MONTH_BASED_ITEM_KINDS
+from tapir.invoice.services.invoice_item_quantity import InvoiceItemQuantityService
 
 logger = logging.getLogger(__name__)
 
@@ -605,7 +605,11 @@ class ZugferdMetadataBuilder:
     @classmethod
     def _get_unit_code(cls, kind: str) -> str:
         """MON for the positions whose quantity is a number of months, C62 for everything else."""
-        return UNIT_CODE_MONTH if kind in MONTH_BASED_ITEM_KINDS else UNIT_CODE_PIECE
+        return (
+            UNIT_CODE_MONTH
+            if kind in InvoiceItemQuantityService.MONTH_BASED_ITEM_KINDS
+            else UNIT_CODE_PIECE
+        )
 
     @classmethod
     def _add_address(cls, party, data: dict) -> None:
