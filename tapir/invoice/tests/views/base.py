@@ -2,6 +2,7 @@ import datetime
 from decimal import Decimal
 
 from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
     INVOICE_STATUS_DRAFT,
 )
@@ -29,6 +30,7 @@ class InvoiceViewsTestBase(TapirIntegrationTest):
         member=None,
         number="RE-20260001",
         period_start=datetime.date(year=2026, month=1, day=1),
+        document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
         with_pdf=True,
         status=INVOICE_STATUS_DRAFT,
         sent_at=None,
@@ -36,6 +38,7 @@ class InvoiceViewsTestBase(TapirIntegrationTest):
         invoice = Invoice.objects.create(
             member=member or MemberFactory.create(),
             purpose=INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            document_type=document_type,
             period_start=period_start,
             period_end=period_start.replace(day=28),
             invoice_date=period_start,

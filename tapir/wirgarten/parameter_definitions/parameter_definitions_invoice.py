@@ -42,6 +42,16 @@ class ParameterDefinitionsInvoice:
             order_priority=order_priority,
         )
         order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED,
+            label="Zahlungskontrolle aktivieren",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=False,
+            description="Wenn aktiv, erscheint die Zahlungskontrolle in der Verwaltung: eine Zeile pro Mitglied mit Rechnungen, Gutschriften, Lastschriften und Auszahlungen.",
+            category=ParameterCategory.INVOICE,
+            order_priority=order_priority,
+        )
+        order_priority -= 1
 
         importer.parameter_definition(
             key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,

@@ -104,3 +104,23 @@ class TestInvoiceCancelViewPost(InvoiceViewsTestBase):
         self.assertStatusCode(response, 403)
         invoice.refresh_from_db()
         self.assertEqual(INVOICE_STATUS_CREATED, invoice.status)
+
+    def test_post_fromTheAdminPage_cancelsTheInvoice(self):
+        invoice = self.build_invoice(status=INVOICE_STATUS_SENT, sent_at=timezone.now())
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        cancel_url_template = reverse("invoice:invoice_cancel", args=["INVOICE_ID"])
+        self.assertIn(cancel_url_template, response.content.decode())
+
+        response = self.client.post(
+            cancel_url_template.replace("INVOICE_ID", invoice.id),
+            {"create_credit_note": "true"},
+        )
+
+        self.assertStatusCode(response, 200)
+        invoice.refresh_from_db()
+        self.assertEqual(INVOICE_STATUS_CANCELLED, invoice.status)
+        self.assertEqual(1, invoice.credit_notes.count())
