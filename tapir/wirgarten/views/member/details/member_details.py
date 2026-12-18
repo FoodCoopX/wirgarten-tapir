@@ -3,7 +3,7 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db.models import F, Sum
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy as _
 from django.views import generic
 from tapir.mail.models import MailCategory
 
@@ -260,10 +260,10 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             is_invoice_admin or members_can_see_own_payments
         )
         if context["show_invoice_card"]:
-            self.add_invoice_period_context(context=context, today=today, cache=cache)
-        # With invoicing on, an admin still gets the invoice card. The payments card would only
-        # duplicate it for members (it lists the payments of the older periods itself).
-        context["show_payments_card"] = not invoice_enabled and (
+            self.add_invoice_card_context(context=context, today=today, cache=cache)
+        # The invoice card sits below the next-payment card: the member sees both at once. The
+        # payments card shows the payment series, the invoice card the documents built from it.
+        context["show_payments_card"] = (
             self.request.user.has_perm(Permission.Coop.MANAGE)
             or members_can_see_own_payments
         )
@@ -340,80 +340,55 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             ),
         }
 
-    def add_invoice_period_context(
+    def add_invoice_card_context(
         self, context: dict, today: datetime.date, cache: dict
     ):
-        """The "Rechnungen" card shows one growing period at a time, chosen via a dropdown.
+        """The "Rechnungen" card shows the current invoice and the next two.
 
-        ``?invoice_period=<growing period id>`` selects the period; without the parameter the
-        card shows the current one. The rows are built with ``MemberInvoiceOverviewService``, so a
-        missing current or next invoice appears as a preview exactly like before.
+        The "Alle Rechnungen" modal lists all upcoming invoices of the current and the next
+        growing period; "Vergangene Rechnungen anzeigen" adds the earlier ones. A row whose
+        period is not over yet counts as upcoming, so the current invoice of the running month
+        stays in the card.
         """
-        growing_periods = TapirCache.get_all_growing_periods_ascending(cache=cache)
-        current_period = TapirCache.get_growing_period_at_date(
-            reference_date=today, cache=cache
+        overview = MemberInvoiceOverviewService.get_overview(
+            member=self.object, cache=cache
         )
-        if not growing_periods or current_period is None:
-            context["invoice_period_options"] = []
-            context["selected_invoice_period_id"] = None
-            context["selected_invoice_period_rows"] = []
-            return
+        current_period = overview["current_period"]
+        future_blocks = []
+        past_blocks = []
+        card_rows = []
 
-        try:
-            current_index = growing_periods.index(current_period)
-        except ValueError:
-            context["invoice_period_options"] = []
-            context["selected_invoice_period_id"] = None
-            context["selected_invoice_period_rows"] = []
-            return
+        if current_period is not None:
+            upcoming = [
+                row for row in current_period["rows"] if row["period_end"] >= today
+            ]
+            if upcoming:
+                future_blocks.append(
+                    {"title": current_period["title"], "rows": upcoming}
+                )
+                card_rows.extend(upcoming)
+            past = [row for row in current_period["rows"] if row["period_end"] < today]
+            if past:
+                past_blocks.append({"title": current_period["title"], "rows": past})
 
-        # The dropdown lists the current period first, then the next one (if any), then the past
-        # ones, newest first. The value is normalized per growing period id; an unknown id falls
-        # back to the current period.
-        following_periods = growing_periods[current_index + 1 : current_index + 2]
-        past_periods = list(reversed(growing_periods[:current_index]))
-        invoice_period_id = self.request.GET.get("invoice_period")
-        selected_period = next(
-            (
-                growing_period
-                for growing_period in growing_periods
-                if str(growing_period.id) == invoice_period_id
-            ),
-            current_period,
-        )
+        next_period = overview["next_period"]
+        if next_period is not None and next_period["rows"]:
+            future_blocks.append(next_period)
+            card_rows.extend(next_period["rows"])
 
-        def period_title(growing_period: GrowingPeriod) -> str:
-            # Only the date range: the "Vertragsperiode" label sits above the dropdown, and a
-            # long prefix would make the options too wide for the card.
-            return (
-                f"{format_date(growing_period.start_date)}"
-                f" – {format_date(growing_period.end_date)}"
-            )
+        past_blocks.extend(block for block in overview["past_periods"] if block["rows"])
 
-        # Previews need the payments the builder estimates for the coming months; the overview
-        # computes the same set for the current and the next period.
-        estimated_payments = MemberInvoiceOverviewService.get_estimated_payments(
-            member=self.object,
-            growing_periods=[current_period, *following_periods],
-            cache=cache,
-        )
-        context["invoice_period_options"] = [
-            {
-                "id": growing_period.id,
-                "title": period_title(growing_period),
-                "is_current": growing_period == current_period,
-            }
-            for growing_period in ([current_period, *following_periods, *past_periods])
-        ]
-        context["selected_invoice_period_id"] = selected_period.id
-        context["selected_invoice_period_rows"] = (
-            MemberInvoiceOverviewService.build_rows(
-                member=self.object,
-                growing_period=selected_period,
-                estimated_payments=estimated_payments,
-                today=today,
-                cache=cache,
-            )
+        context["member_invoice_card_rows"] = sorted(
+            card_rows, key=lambda row: (row["period_start"], row["purpose"])
+        )[:3]
+        context["member_invoice_future_blocks"] = future_blocks
+        context["member_invoice_past_blocks"] = past_blocks
+        context["member_invoice_help"] = _(
+            "Deine aktuelle Rechnung und die nächsten zwei. Vorschau-Rechnungen werden aus "
+            "deinen erwarteten Zahlungen berechnet und können sich bis zur echten Rechnung "
+            "noch ändern. Über „Alle Rechnungen“ siehst du alle kommenden Rechnungen der "
+            "aktuellen und der nächsten Vertragsperiode, mit „Vergangene Rechnungen anzeigen“ "
+            "auch die früheren."
         )
 
     def add_delivery_address_context(

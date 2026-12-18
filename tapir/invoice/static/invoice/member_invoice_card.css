@@ -1,37 +1,9 @@
-/* The invoice card's fold-outs look like the "Alle anzeigen" control of the deliveries card:
-   centred, small, with a chevron that flips when the section is open. */
-.member-invoice-toggle > summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  list-style: none;
-  cursor: pointer;
-  font-size: 0.875rem;
-  color: var(--bs-secondary-color, #6c757d);
-}
-
-.member-invoice-toggle > summary::-webkit-details-marker {
-  display: none;
-}
-
-.member-invoice-toggle > summary .material-icons {
-  font-size: 1.25rem;
-  transition: transform 0.2s ease;
-}
-
-.member-invoice-toggle[open] > summary {
-  margin-bottom: 0.5rem;
-}
-
-.member-invoice-toggle[open] > summary .material-icons {
-  transform: rotate(180deg);
-}
-
-/* The card is one column of the member detail grid, about 420px wide on a desktop. Five columns
-   do not fit there, so the table becomes a compact block per invoice once the card is narrow.
-   The table stays a table for wide layouts and for screen readers. */
-#member-invoices {
+/* The invoice card and its modal share one table. The card is one column of the member detail
+   grid (about 420px wide on a desktop), so the table becomes a compact block per invoice once
+   the container is narrow. The modal is wider and keeps the table. Both stay tables for screen
+   readers. */
+#member-invoices,
+.member-invoice-modal-body {
   container-type: inline-size;
 }
 
@@ -41,9 +13,11 @@
 }
 
 #member-invoices .member-invoice-table th,
-#member-invoices .member-invoice-table td {
+#member-invoices .member-invoice-table td,
+#member-invoices-modal .member-invoice-table th,
+#member-invoices-modal .member-invoice-table td {
   /* The theme's custom.css sets `white-space: nowrap` on `.table td/tr` and loads after the
-     page styles; the id keeps the invoice table wrap-enabled regardless of stylesheet order. */
+     page styles; the ids keep the invoice table wrap-enabled regardless of stylesheet order. */
   white-space: normal;
   overflow-wrap: anywhere;
   vertical-align: top;
@@ -51,12 +25,12 @@
 
 .member-invoice-table th:nth-child(1),
 .member-invoice-table td:nth-child(1) {
-  width: 18%;
+  width: 16%;
 }
 
 .member-invoice-table th:nth-child(2),
 .member-invoice-table td:nth-child(2) {
-  width: 14%;
+  width: 12%;
 }
 
 .member-invoice-table th:nth-child(3),
@@ -66,12 +40,17 @@
 
 .member-invoice-table th:nth-child(4),
 .member-invoice-table td:nth-child(4) {
-  width: 30%;
+  width: 28%;
 }
 
 .member-invoice-table th:nth-child(5),
 .member-invoice-table td:nth-child(5) {
-  width: 14%;
+  width: 10%;
+}
+
+.member-invoice-table th:nth-child(6),
+.member-invoice-table td:nth-child(6) {
+  width: 10%;
 }
 
 @container (max-width: 640px) {
@@ -102,14 +81,16 @@
       "number amount"
       "date date"
       "period period"
-      "purpose purpose";
+      "purpose purpose"
+      "status status";
     column-gap: 0.75rem;
     padding: 0.5rem 0;
     border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.175));
     white-space: normal;
   }
 
-  #member-invoices .member-invoice-table td {
+  #member-invoices .member-invoice-table td,
+  #member-invoices-modal .member-invoice-table td {
     border: 0;
     padding: 0.0625rem 0;
     /* The percentage widths above belong to the table layout; reset them so the grid areas
@@ -147,7 +128,12 @@
     grid-area: purpose;
   }
 
-  #member-invoices .member-invoice-table td:nth-child(5) {
+  .member-invoice-table td:nth-child(5) {
+    grid-area: status;
+  }
+
+  #member-invoices .member-invoice-table td:nth-child(6),
+  #member-invoices-modal .member-invoice-table td:nth-child(6) {
     grid-area: amount;
     align-self: start;
     text-align: right;
@@ -173,10 +159,12 @@
       "amount"
       "date"
       "period"
-      "purpose";
+      "purpose"
+      "status";
   }
 
-  #member-invoices .member-invoice-table td:nth-child(5) {
+  #member-invoices .member-invoice-table td:nth-child(6),
+  #member-invoices-modal .member-invoice-table td:nth-child(6) {
     grid-area: amount;
   }
 }
