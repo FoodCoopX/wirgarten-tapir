@@ -18,7 +18,7 @@ interface RoundConfigModalProps {
   hasInvalidSize: boolean;
   onHide: () => void;
   onSave: () => void;
-  onFormChange: (field: keyof RoundFormState, value: string) => void;
+  onFormChange: (field: keyof RoundFormState, value: string | boolean) => void;
   onPriceChange: (
     productId: string,
     field: keyof PriceDraft,
@@ -166,6 +166,19 @@ const RoundConfigModal: React.FC<RoundConfigModalProps> = ({
                 <option value="2">2</option>
                 <option value="3">3</option>
               </Form.Select>
+            </Form.Group>
+          </Col>
+          <Col md={3}>
+            <Form.Group>
+              <Form.Check
+                type={"checkbox"}
+                label={"Auto-Verlängerte einbeziehen"}
+                checked={form.includeAutoRenewed}
+                disabled={!canEditProductType}
+                onChange={(event) =>
+                  onFormChange("includeAutoRenewed", event.target.checked)
+                }
+              />
             </Form.Group>
           </Col>
           <Col md={12}>

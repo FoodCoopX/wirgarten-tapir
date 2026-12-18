@@ -39,6 +39,7 @@ erDiagram
         DecimalField target_amount_per_year
         CharField bidding_procedure
         PositiveSmallIntegerField bid_levels
+        BooleanField include_auto_renewed
         DateTimeField start_at
         DateTimeField end_at
         DateTimeField contracts_created_at
@@ -100,6 +101,7 @@ classDiagram
         +DecimalField target_amount_per_year
         +CharField bidding_procedure
         +PositiveSmallIntegerField bid_levels
+        +BooleanField include_auto_renewed
         +DateTimeField start_at
         +DateTimeField end_at
         +DateTimeField contracts_created_at

@@ -76,6 +76,7 @@ def build_config_changes(
         "prices": prices,
         "bidding_procedure": bidding_round.bidding_procedure,
         "bid_levels": bidding_round.bid_levels,
+        "include_auto_renewed": bidding_round.include_auto_renewed,
     }
     values.update(overrides)
     return BiddingRoundConfigChanges(**values)

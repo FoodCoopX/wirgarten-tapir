@@ -74,9 +74,9 @@ const BiddingRoundConfig: React.FC = () => {
     }
   }
 
-  function updateForm(field: keyof RoundFormState, value: string) {
+  function updateForm(field: keyof RoundFormState, value: string | boolean) {
     setForm((current) => {
-      const next = { ...current, [field]: value };
+      const next: RoundFormState = { ...current, [field]: value };
       if (field === "biddingProcedure" && value === "bid_range") {
         next.bidLevels = "2";
       }
@@ -95,7 +95,7 @@ const BiddingRoundConfig: React.FC = () => {
       return next;
     });
     if (field === "growingPeriodId") {
-      void loadProductTypes(value);
+      void loadProductTypes(String(value));
     }
   }
 
@@ -242,7 +242,7 @@ const BiddingRoundConfig: React.FC = () => {
   const hasInvalidSize = selectedPrices.some(
     (price) => !price.size || Number.parseFloat(price.size) <= 0,
   );
-  const canEditProductType = !editingRoundId
+  const canEditSensitive = !editingRoundId
     ? true
     : !(rounds.find((round) => round.id === editingRoundId)?.hasBids ?? false);
 
@@ -269,7 +269,7 @@ const BiddingRoundConfig: React.FC = () => {
         periods={periods}
         productTypes={productTypes}
         selectedProductType={selectedProductType}
-        canEditProductType={canEditProductType}
+        canEditProductType={canEditSensitive}
         hasInvalidSize={hasInvalidSize}
         onHide={closeModal}
         onSave={saveRound}

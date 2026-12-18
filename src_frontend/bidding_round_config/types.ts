@@ -14,6 +14,7 @@ export interface RoundFormState {
   targetAmountPerYear: string;
   biddingProcedure: string;
   bidLevels: string;
+  includeAutoRenewed: boolean;
   prices: Record<string, PriceDraft>;
 }
 
@@ -27,5 +28,6 @@ export const EMPTY_FORM: RoundFormState = {
   targetAmountPerYear: "",
   biddingProcedure: "simple",
   bidLevels: "1",
+  includeAutoRenewed: true,
   prices: {},
 };
