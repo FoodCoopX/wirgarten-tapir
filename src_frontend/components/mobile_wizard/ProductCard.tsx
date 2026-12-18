@@ -6,6 +6,7 @@ import { formatCurrency } from "../../utils/formatCurrency.ts";
 interface ProductCardProps {
   name: string;
   referenceValue?: string | null;
+  size?: string | null;
   imageUrl?: string | null;
   imageFilter?: string;
   selected?: boolean;
@@ -16,6 +17,7 @@ interface ProductCardProps {
 const ProductCard: React.FC<ProductCardProps> = ({
   name,
   referenceValue,
+  size,
   imageUrl,
   imageFilter,
   selected = false,
@@ -47,7 +49,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
       <Card.Title>{name}</Card.Title>
       {referenceValue && (
         <Card.Text className={"text-muted mb-0"}>
-          Richtwert {formatCurrency(Number(referenceValue))}
+          Richtwert{" "}
+          {formatCurrency(Number(referenceValue) * Number(size ?? 1))}
         </Card.Text>
       )}
       {children}

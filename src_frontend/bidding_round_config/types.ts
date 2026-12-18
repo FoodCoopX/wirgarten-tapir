@@ -12,6 +12,8 @@ export interface RoundFormState {
   comment: string;
   productTypeId: string;
   targetAmountPerYear: string;
+  biddingProcedure: string;
+  bidLevels: string;
   prices: Record<string, PriceDraft>;
 }
 
@@ -23,5 +25,7 @@ export const EMPTY_FORM: RoundFormState = {
   comment: "",
   productTypeId: "",
   targetAmountPerYear: "",
+  biddingProcedure: "simple",
+  bidLevels: "1",
   prices: {},
 };

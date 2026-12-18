@@ -35,6 +35,8 @@ class BiddingRoundConfigChanges:
     product_type_id: str
     target_amount_per_year: Decimal | None
     prices: list[RoundPriceInput]
+    bidding_procedure: str
+    bid_levels: int
 
 
 def price_signature(prices: Iterable[RoundPriceInput]) -> PriceSignature:

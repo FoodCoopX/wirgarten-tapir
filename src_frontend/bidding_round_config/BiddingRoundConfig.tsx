@@ -77,6 +77,9 @@ const BiddingRoundConfig: React.FC = () => {
   function updateForm(field: keyof RoundFormState, value: string) {
     setForm((current) => {
       const next = { ...current, [field]: value };
+      if (field === "biddingProcedure" && value === "bid_range") {
+        next.bidLevels = "2";
+      }
       if (field === "productTypeId") {
         const productType = productTypes.find((type) => type.id === value);
         const prices: Record<string, PriceDraft> = {};

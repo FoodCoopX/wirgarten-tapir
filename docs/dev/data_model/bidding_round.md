@@ -25,6 +25,8 @@ erDiagram
         ForeignKey product FK
         PositiveSmallIntegerField quantity
         DecimalField amount_1
+        DecimalField amount_2
+        DecimalField amount_3
     }
     BiddingRound {
         CharField id PK
@@ -35,6 +37,8 @@ erDiagram
         CharField status
         ForeignKey product_type FK
         DecimalField target_amount_per_year
+        CharField bidding_procedure
+        PositiveSmallIntegerField bid_levels
         DateTimeField start_at
         DateTimeField end_at
         DateTimeField contracts_created_at
@@ -82,6 +86,8 @@ classDiagram
         +ForeignKey product
         +PositiveSmallIntegerField quantity
         +DecimalField amount_1
+        +DecimalField amount_2
+        +DecimalField amount_3
     }
     class BiddingRound {
         +CharField id
@@ -92,6 +98,8 @@ classDiagram
         +CharField status
         +ForeignKey product_type
         +DecimalField target_amount_per_year
+        +CharField bidding_procedure
+        +PositiveSmallIntegerField bid_levels
         +DateTimeField start_at
         +DateTimeField end_at
         +DateTimeField contracts_created_at
