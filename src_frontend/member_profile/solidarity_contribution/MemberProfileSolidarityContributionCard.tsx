@@ -1,6 +1,6 @@
 import "dayjs/locale/de";
 import React, { useEffect, useState } from "react";
-import { Card, Form, Modal, Spinner } from "react-bootstrap";
+import { Card, Form, InputGroup, Modal, Spinner } from "react-bootstrap";
 import {
   SolidarityContribution,
   SolidarityContributionApi,
@@ -143,7 +143,7 @@ const MemberProfileSolidarityContributionCard: React.FC<
   function buildCurrentContribution() {
     const contribution = getCurrentContribution();
     const amount = contribution
-      ? formatCurrency(Number.parseFloat(contribution.amount))
+      ? formatCurrency(Number.parseFloat(contribution.amount)) + " pro Monat"
       : "Kein Beitrag";
 
     return "Aktueller Beitrag: " + amount;
@@ -163,7 +163,7 @@ const MemberProfileSolidarityContributionCard: React.FC<
             <br />
             <span>
               Ab dem {formatDateNumeric(currentContribution.endDate)}:{" "}
-              {formatCurrency(0)}
+              {formatCurrency(0)} pro Monat
             </span>
           </>
         );
@@ -176,7 +176,7 @@ const MemberProfileSolidarityContributionCard: React.FC<
         <br />
         <span>
           Ab dem {formatDateNumeric(contribution.startDate)}:{" "}
-          {formatCurrency(Number.parseFloat(contribution.amount))}
+          {formatCurrency(Number.parseFloat(contribution.amount))} pro Monat
         </span>
       </span>
     ));
@@ -204,6 +204,15 @@ const MemberProfileSolidarityContributionCard: React.FC<
   }
 
   function buildHelpText() {
+    return (
+      <>
+        <p>Der Solidarbeitrag ist ein Monatsbetrag, kein Jahresbetrag.</p>
+        {buildRulesHelpText()}
+      </>
+    );
+  }
+
+  function buildRulesHelpText() {
     const contactEmailLink = (
       <a href={"mailto:" + contactEmail}>{contactEmail}</a>
     );
@@ -334,17 +343,30 @@ const MemberProfileSolidarityContributionCard: React.FC<
               </Form.Group>
             )}
             <Form.Group>
-              <Form.Label>Neuer Beitrag (€)</Form.Label>
-              <Form.Control
-                type={"number"}
-                step={0.01}
-                value={newContributionAsString}
-                onChange={(event) =>
-                  setNewContributionAsString(event.target.value)
-                }
-                isInvalid={showValidation && !newValueIsValid()}
-                isValid={showValidation && newValueIsValid()}
-              />
+              <Form.Label>Neuer Beitrag pro Monat</Form.Label>
+              <InputGroup>
+                <Form.Control
+                  type={"number"}
+                  step={0.01}
+                  value={newContributionAsString}
+                  onChange={(event) =>
+                    setNewContributionAsString(event.target.value)
+                  }
+                  isInvalid={showValidation && !newValueIsValid()}
+                  isValid={showValidation && newValueIsValid()}
+                />
+                <InputGroup.Text>€ pro Monat</InputGroup.Text>
+              </InputGroup>
+              {!Number.isNaN(Number.parseFloat(newContributionAsString)) && (
+                <Form.Text className={"d-block"}>
+                  Das sind{" "}
+                  {formatCurrency(
+                    Number.parseFloat(newContributionAsString) * 12,
+                  )}{" "}
+                  im Jahr. Bitte trage den Monatsbetrag ein, nicht den
+                  Jahresbetrag.
+                </Form.Text>
+              )}
               {showValidation &&
                 Number.isNaN(Number.parseFloat(newContributionAsString)) && (
                   <>
