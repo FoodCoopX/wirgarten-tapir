@@ -2,10 +2,8 @@ import io
 
 from pypdf import PdfReader
 
-from tapir.invoice.tests.services.pdf_layout import (
-    create_invoice_with_item,
-    render_invoice_document,
-)
+from tapir.invoice.tests.factories import create_invoice_with_item
+from tapir.invoice.tests.services.pdf_layout import render_invoice_document
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
