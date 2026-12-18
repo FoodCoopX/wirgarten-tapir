@@ -141,19 +141,32 @@ class BidValidator:
         cls, bidding_round: BiddingRound, amounts: dict[int, Decimal | None]
     ) -> None:
         if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-            if amounts[1] is None or amounts[2] is None:
-                raise ValidationError(_("Bitte den Grün- und den Rot-Betrag angeben."))
-            if amounts[3] is not None:
-                raise ValidationError(_("Es wurden zu viele Gebote angegeben."))
+            cls._validate_bid_range_levels(amounts)
         else:
-            required_levels = max(1, min(3, bidding_round.bid_levels))
-            for level in range(1, required_levels + 1):
-                if amounts[level] is None:
-                    raise ValidationError(_("Bitte alle Gebote angeben."))
-            for level in range(required_levels + 1, 4):
-                if amounts[level] is not None:
-                    raise ValidationError(_("Es wurden zu viele Gebote angegeben."))
+            cls._validate_simple_levels(bidding_round, amounts)
+        cls._validate_ascending_amounts(amounts)
 
+    @classmethod
+    def _validate_bid_range_levels(cls, amounts: dict[int, Decimal | None]) -> None:
+        if amounts[1] is None or amounts[2] is None:
+            raise ValidationError(_("Bitte den Grün- und den Rot-Betrag angeben."))
+        if amounts[3] is not None:
+            raise ValidationError(_("Es wurden zu viele Gebote angegeben."))
+
+    @classmethod
+    def _validate_simple_levels(
+        cls, bidding_round: BiddingRound, amounts: dict[int, Decimal | None]
+    ) -> None:
+        required_levels = max(1, min(3, bidding_round.bid_levels))
+        for level in range(1, required_levels + 1):
+            if amounts[level] is None:
+                raise ValidationError(_("Bitte alle Gebote angeben."))
+        for level in range(required_levels + 1, 4):
+            if amounts[level] is not None:
+                raise ValidationError(_("Es wurden zu viele Gebote angegeben."))
+
+    @classmethod
+    def _validate_ascending_amounts(cls, amounts: dict[int, Decimal | None]) -> None:
         provided = [
             amounts[level] for level in cls.AMOUNT_LEVELS if amounts[level] is not None
         ]
