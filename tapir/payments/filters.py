@@ -9,10 +9,10 @@ from django.utils.translation import gettext_lazy as _
 from django_filters import CharFilter, ChoiceFilter, FilterSet, ModelChoiceFilter
 
 from tapir.coop.services.german_name_sort_service import GermanNameSortService
+from tapir.core.filters.secondary_ordering_filter import SecondaryOrderingFilter
 from tapir.invoice.filters import MONTH_CHOICES
 from tapir.payments.config import PAYMENT_TYPE_CREDIT_PAYOUT
 from tapir.wirgarten.models import GrowingPeriod, Member, Payment
-from tapir.wirgarten.views.filters import SecondaryOrderingFilter
 
 PAYMENT_STATUS_FILTER_CHOICES = [
     (Payment.PaymentStatus.OPEN, _("Offen")),
@@ -106,6 +106,8 @@ class MemberPaymentFilter(FilterSet):
     o = PaymentOrderingFilter(
         label=_("Sortierung"),
         initial=None,
+        default_ordering=("-created_at", "-id"),
+        secondary_ordering=("id",),
         choices=(
             ("-invoice_number", "⮟ Rechnungsnr."),
             ("invoice_number", "⮝ Rechnungsnr."),
@@ -136,7 +138,6 @@ class MemberPaymentFilter(FilterSet):
             ("-mandate_ref__ref", "⮟ Mandatsreferenz"),
             ("mandate_ref__ref", "⮝ Mandatsreferenz"),
         ),
-        secondary_ordering="id",
     )
 
     class Meta:
