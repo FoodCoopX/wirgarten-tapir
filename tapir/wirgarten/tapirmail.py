@@ -219,6 +219,7 @@ def _register_triggers():
             "Vertragsliste": "contract_list",
             "Vertragsstart": "contract_start_date",
             "Vertragsende": "contract_end_date",
+            "Änderung gültig ab": "change_valid_from",
             TOKEN_FIRST_PICKUP_DATE: "first_pickup_date",
         },
         required=True,
