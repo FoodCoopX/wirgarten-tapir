@@ -1,6 +1,6 @@
 import datetime
 import random
-from decimal import Decimal, ROUND_CEILING
+from decimal import Decimal
 
 from tapir.bidding_round.config import BIDDING_ROUND_PROCEDURE_BID_RANGE
 from tapir.bidding_round.models import BiddingRound
@@ -45,7 +45,8 @@ class BiddingRoundGenerator:
     evaluation shows about 91 % coverage. A closed
     BIDDING_ROUND_PROCEDURE_BID_RANGE round reuses the same bidders with two amounts
     calibrated to 81 % (green) and 101 % (red), so the middle position stays at
-    91 %.
+    91 %. Every generated amount is clamped to the product's minimum amount, so the
+    demo data passes the bid validation of the rounds.
     """
 
     @classmethod
@@ -99,6 +100,7 @@ class BiddingRoundGenerator:
         ]
 
         reference_by_product_id = {}
+        min_amount_by_product_id = {}
         prices = []
         for product in products:
             size = cls._get_size_or_one(product, growing_period, cache)
@@ -108,17 +110,19 @@ class BiddingRoundGenerator:
             if reference is None:
                 reference = (REFERENCE_VALUE_PER_SIZE * size).quantize(Decimal("0.01"))
             reference_by_product_id[product.id] = reference
+            min_amount = max(
+                Decimal("0.00"),
+                (
+                    (reference * size).quantize(Decimal("0.01"))
+                    - MIN_AMOUNT_BELOW_REFERENCE_PRICE
+                ).quantize(Decimal("0.01")),
+            )
+            min_amount_by_product_id[product.id] = min_amount
             prices.append(
                 RoundPriceInput(
                     product_id=product.id,
                     reference_value=reference,
-                    min_amount=max(
-                        Decimal("0.00"),
-                        (
-                            (reference * size).quantize(Decimal("0.01"))
-                            - MIN_AMOUNT_BELOW_REFERENCE_PRICE
-                        ).quantize(Decimal("0.01")),
-                    ),
+                    min_amount=min_amount,
                     size=size,
                 )
             )
@@ -129,8 +133,11 @@ class BiddingRoundGenerator:
             product = subscription.product
             size = cls._get_size_or_one(product, growing_period, cache)
             factor = Decimal(str(round(random.uniform(*BID_FACTOR_RANGE), 3)))
-            amount = (reference_by_product_id[product.id] * size * factor).quantize(
-                Decimal("0.01")
+            amount = cls._bid_amount(
+                reference_by_product_id[product.id],
+                size,
+                factor,
+                min_amount_by_product_id[product.id],
             )
             assignments.append((member, product, subscription.quantity, amount))
 
@@ -181,6 +188,19 @@ class BiddingRoundGenerator:
         return bidding_round
 
     @classmethod
+    def _bid_amount(
+        cls,
+        reference: Decimal,
+        size: Decimal,
+        factor: Decimal,
+        min_amount: Decimal | None,
+    ) -> Decimal:
+        amount = (reference * size * factor).quantize(Decimal("0.01"))
+        if min_amount is None:
+            return amount
+        return max(amount, min_amount)
+
+    @classmethod
     def _get_size_or_one(
         cls, product: Product, growing_period: GrowingPeriod, cache: dict
     ) -> Decimal:
@@ -215,30 +235,24 @@ class BiddingRoundGenerator:
         )
         BiddingRoundService.start_round(bidding_round, cache=cache)
 
-        prices_by_product_id = {
-            price.product_id: price for price in bidding_round.prices.all()
+        min_amount_by_product_id = {
+            price.product_id: price.min_amount or Decimal("0")
+            for price in bidding_round.prices.all()
         }
         middle_ratio = TARGET_COVERAGE_RATIO
         for member, product, quantity, amount in assignments:
-            price = prices_by_product_id[product.id]
-            min_amount_per_share = (
-                (price.min_amount / price.size).quantize(
-                    Decimal("0.01"), rounding=ROUND_CEILING
-                )
-                if price.min_amount is not None and price.size
-                else Decimal("0")
-            )
+            min_amount = min_amount_by_product_id[product.id]
             green = max(
                 (amount * BID_RANGE_TARGET_RATIOS[1] / middle_ratio).quantize(
                     Decimal("0.01")
                 ),
-                min_amount_per_share,
+                min_amount,
             )
             red = max(
                 (amount * BID_RANGE_TARGET_RATIOS[2] / middle_ratio).quantize(
                     Decimal("0.01")
                 ),
-                min_amount_per_share,
+                min_amount,
             )
             BiddingRoundService.save_bid(
                 member,
