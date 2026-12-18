@@ -1059,3 +1059,37 @@ class TestInvoiceBuilder(TapirIntegrationTest):
             INVOICE_STATUS_CANCELLED,
             Invoice.objects.get(member=member).status,
         )
+
+    def test_buildItemsForCredits_creditDocumentedByInvoice_isSkipped(self):
+        member = MemberFactory.create()
+        documented = create_credit(member, due_date=day(1, 31), amount=Decimal("10.00"))
+        invoice = Invoice.objects.create(
+            member=member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            period_start=day(1),
+            period_end=day(1, 31),
+            invoice_date=day(1),
+            number="GU-DOCUMENTED",
+        )
+        InvoiceItem.objects.create(
+            invoice=invoice,
+            member_credit=documented,
+            product_name="Storno",
+            quantity=Decimal("1.00"),
+            unit_price_net=Decimal("-10.00"),
+            tax_rate=Decimal("0.00"),
+            amount_net=Decimal("-10.00"),
+            amount_gross=Decimal("-10.00"),
+        )
+        undocumented = create_credit(
+            member, due_date=day(1, 31), amount=Decimal("5.00")
+        )
+
+        items = InvoiceBuilder._build_items_for_credits(
+            member=member,
+            period=InvoicePeriod(start=day(1), end=day(1, 31)),
+            cache={},
+        )
+
+        self.assertEqual([undocumented.id], [item.member_credit_id for item in items])

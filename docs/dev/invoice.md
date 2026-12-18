@@ -63,6 +63,7 @@ flowchart LR
         sepa_xml["pain.008.001.08 direct debits<br/>pain.001.001.09 credit transfers"]
     end
 
+    module_flag["INVOICE_MODULE_ENABLED (env)"]
     flag["INVOICE_ENABLED"]
     reconciliation_flag["INVOICE_RECONCILIATION_ENABLED"]
     settings["E-invoice settings<br/>VAT id, bank details, addresses"]
@@ -70,6 +71,7 @@ flowchart LR
     payments --> builder
     payouts --> builder
     credits --> builder
+    module_flag -.-> flag
     flag -.-> builder
     flag -.-> mail
     flag -.-> member
@@ -501,9 +503,16 @@ document stays visible in the admin list, the member card, the API and every dow
 never mailed. Cancelling optionally creates a cancellation credit note that reverses every position
 of the original invoice (`unit_price_net`, `amount_net` and `amount_gross` negated; quantity, kind,
 tax rate, `tax_category` and the exemption reason and code copied unchanged), references the
-original invoice, gets its own number and is dated the day of the cancellation. In this layer it
-creates neither a `MemberCredit` nor a payout, so it does not enter the SEPA export; the payment
-settlement follows in the next layer.
+original invoice, gets its own number and is dated the day of the cancellation.
+
+Cancelling settles the payment side: unexported payments are deleted or reduced by the cancelled
+share; exported/paid payments stay and get a `MemberCredit` (source "Storno") with a negative
+"Auszahlung". The refund credit is linked through `InvoiceItem.member_credit` to the cancellation
+credit note, and `InvoiceBuilder._build_items_for_credits` skips credits that already have invoice
+items, so no second credit note is created. A refund requires the credit note; without it the
+endpoint answers 409 `invoice_refund_requires_credit_note`. Reissue never calls the settlement, so
+the replacement keeps the same payment flow. Payments shared with another active invoice abort with
+`invoice_payment_shared`; delete refuses exported payments with `invoice_payment_exported`.
 
 **Stornieren und neu erzeugen** rebuilds only the selected document from its payment links with the
 current tax configuration. The old document is deleted when it was never sent; otherwise it stays
@@ -534,6 +543,11 @@ Cancelled invoices and cancellation credit notes are void for the payment contro
 payout explain the money flow. A cancelled invoice without a correction and with a debit shows as a
 mismatch.
 
+The settlement plan is computed before any mutation and locks the payment rows. Unexported payments
+are deleted when the payment equals the cancelled share, otherwise reduced; exported/paid payments
+are refunded for the invoice's gross share. The member credit source is "Storno", its purpose names
+the invoice and its payout is the negative "Auszahlung".
+
 ## Credits and payouts
 
 A member credit is a tax correction and a refund at the same time. The credit note (GU) is an
@@ -543,7 +557,10 @@ dated to the credit's month, and `MemberCredit.payout_payment` links the two. Th
 tax document: its intended use is configurable and names the payout, not the corrected invoice.
 
 Every credit creates its payout once: joker credits when they can no longer be cancelled,
-overpayment and pickup-location credits when they are created, admin credits immediately. A credit
+overpayment and pickup-location credits when they are created, admin credits immediately, and
+cancellation refunds when the invoice is cancelled. A cancellation refund credit uses
+`source="Storno"` and the cancellation credit note as its document; it is created by
+`InvoicePaymentSettlementService.create_refund_credit`. A credit
 that was already settled keeps `payout_payment=NULL` and is not
 paid out a second time. A credit that is neither paid out nor settled (an interrupted run, an
 import) is repaired by `repair_credit_payouts` and by the nightly
@@ -639,8 +656,9 @@ The demo data sets the tax category per product type: the Vierlande profile bill
 (`O`), the other profiles from `TaxRate`; every membership type, coop shares and the solidarity
 contribution without a contract are `O` in every profile.
 
-The test suite runs with `INVOICE_ENABLED` on (`TapirIntegrationTest.setUp`), so the feature is
-exercised by default; a test that needs it off sets the parameter itself.
+The suite enables `INVOICE_MODULE_ENABLED` and `INVOICE_ENABLED` in `TapirIntegrationTest.setUp`, so
+the feature is exercised by default; a test that needs it off sets the parameter itself. The env
+setting is the temporary outer kill switch and can hide the whole feature before it is ready.
 
 ## Test data profiles
 

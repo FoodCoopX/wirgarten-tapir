@@ -56,7 +56,11 @@ class InvoiceReissueService:
     @classmethod
     @transaction.atomic
     def reissue(
-        cls, invoice: Invoice, create_credit_note: bool, cache: dict
+        cls,
+        invoice: Invoice,
+        create_credit_note: bool,
+        cache: dict,
+        actor=None,
     ) -> tuple[Invoice | None, Invoice]:
         block_reason = cls.get_block_reason(invoice)
         if block_reason is not None:
@@ -78,7 +82,10 @@ class InvoiceReissueService:
             cache=cache,
         )
         cancelled = cls._cancel_or_delete(
-            invoice=invoice, create_credit_note=create_credit_note, cache=cache
+            invoice=invoice,
+            create_credit_note=create_credit_note,
+            cache=cache,
+            actor=actor,
         )
 
         replacement = InvoiceBuilder.build_invoice(
@@ -159,7 +166,7 @@ class InvoiceReissueService:
 
     @classmethod
     def _cancel_or_delete(
-        cls, invoice: Invoice, create_credit_note: bool, cache: dict
+        cls, invoice: Invoice, create_credit_note: bool, cache: dict, actor=None
     ) -> Invoice | None:
         if InvoiceCancellationService.can_delete(invoice):
             invoice.delete()
@@ -168,6 +175,8 @@ class InvoiceReissueService:
             invoice=invoice,
             create_credit_note=create_credit_note,
             cache=cache,
+            actor=actor,
+            handle_payments=False,
         )
 
     @classmethod
