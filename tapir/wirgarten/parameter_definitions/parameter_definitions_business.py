@@ -181,10 +181,7 @@ class ParameterDefinitionsBusiness:
             label="Vereinsbeiträge mit Produkten verrechnen",
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=False,
-            description=(
-                "Wenn aktiv, zahlen Mitglieder mit Produkten keine Vereinsbeiträge. "
-                "Es werden keine Zahlungen erzeugt."
-            ),
+            description="Wenn aktiv, zahlen Mitglieder mit Produkten keine Vereinsbeiträge. Es werden keine Zahlungen und Rechnungen für den Vereinsbeitrag erzeugt.",
             category=ParameterCategory.BUSINESS,
             meta=ParameterMeta(show_only_when=legal_status_is_association),
             order_priority=order_priority,
