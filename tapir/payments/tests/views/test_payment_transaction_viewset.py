@@ -75,4 +75,6 @@ class TestPaymentTransactionViewSet(TapirIntegrationTest):
         self.assertNotIn(PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT, transaction_types)
 
     def _transaction_types(self, response):
-        return {transaction["type"] for transaction in response.json()["results"]}
+        # The viewset sets LimitOffsetPagination but the project configures no page size, so
+        # without a ?limit the endpoint answers with the plain list.
+        return {transaction["type"] for transaction in response.json()}
