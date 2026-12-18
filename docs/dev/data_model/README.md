@@ -42,7 +42,7 @@ flowchart LR
     generic_exports -->|"CASCADE 2"| wirgarten
     invoice -->|"inherits 3"| log
     invoice -->|"SET_NULL 1"| payments
-    invoice -->|"PROTECT 1, SET_NULL 3"| wirgarten
+    invoice -->|"PROTECT 1, SET_NULL 4"| wirgarten
     log -->|"CASCADE 1, PROTECT 1"| accounts
     payments -->|"PROTECT 1"| deliveries
     payments -->|"inherits 6"| log
@@ -129,6 +129,7 @@ erDiagram
     Member ||--o{ Invoice : "member PROTECT"
     GrowingPeriod |o--o{ Invoice : "growing_period SET_NULL"
     ExportedFile |o--o{ Invoice : "pdf_file SET_NULL"
+    ExportedFile |o--o{ Invoice : "zugferd_file SET_NULL"
     LogEntry ||--o| InvoiceCancelledLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceDeletedLogEntry : "logentry_ptr CASCADE"
@@ -359,6 +360,7 @@ classDiagram
     Invoice "*" --> "1" Member : member PROTECT
     Invoice "*" --> "0..1" GrowingPeriod : growing_period SET_NULL
     Invoice "*" --> "0..1" ExportedFile : pdf_file SET_NULL
+    Invoice "*" --> "0..1" ExportedFile : zugferd_file SET_NULL
     LogEntry <|-- InvoiceCancelledLogEntry
     LogEntry <|-- InvoiceCreatedLogEntry
     LogEntry <|-- InvoiceDeletedLogEntry
