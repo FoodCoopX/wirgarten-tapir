@@ -44,11 +44,14 @@ def create_field(param: TapirParameter, cache: dict):
         options = param_meta.options_callable(cache=cache)
 
     if options is not None and len(options) > 0:
+        # A choice list that offers an empty value (for example "Kein fester Produkttyp") must
+        # accept it: ``required=True`` would reject the empty value before the choices are checked.
+        has_empty_option = any(str(value) == "" for value, _label in options)
         return forms.ChoiceField(
             label=_(param.label),
             help_text=help_text,
             choices=options,
-            required=True,
+            required=not has_empty_option,
             initial=param_value,
             validators=param_meta.validators,
             disabled=not param.enabled,
