@@ -53,6 +53,9 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.member_needs_banking_data_checker import (
     MemberNeedsBankingDataChecker,
 )
+from tapir.core.services.organisation_exit_date_calculator import (
+    OrganisationExitDateCalculator,
+)
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.log.util import freeze_for_log
 from tapir.mail.triggers.transactional_trigger import (
@@ -239,6 +242,9 @@ class MemberAssociationMembershipDetails(APIView):
                     "deposits_enabled": association_deposits_enabled(cache),
                     "contact_email": get_parameter_value(
                         ParameterKeys.SITE_EMAIL, cache=cache
+                    ),
+                    "exit_date_if_cancelled_today": OrganisationExitDateCalculator.get_exit_date(
+                        cancellation_date=get_today(cache=cache), cache=cache
                     ),
                 },
                 context={"cache": cache},

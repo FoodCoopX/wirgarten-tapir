@@ -38,6 +38,7 @@ const AssociationMembershipCancelModal: React.FC<
   const [selectedMembership, setSelectedMembership] =
     useState<AssociationMembership>();
   const [member, setMember] = useState<Member>();
+  const [exitDateIfCancelledToday, setExitDateIfCancelledToday] = useState("");
 
   useEffect(() => {
     if (!show) {
@@ -54,6 +55,7 @@ const AssociationMembershipCancelModal: React.FC<
     ])
       .then(([membershipData, member]) => {
         setMemberships(membershipData.memberships);
+        setExitDateIfCancelledToday(membershipData.exitDateIfCancelledToday);
         if (membershipData.memberships.length > 0) {
           setSelectedMembership(membershipData.memberships[0]);
         }
@@ -72,9 +74,9 @@ const AssociationMembershipCancelModal: React.FC<
     if (selectedMembership.endDate) {
       setEndDateAsString(selectedMembership.endDate);
     } else {
-      setEndDateAsString("");
+      setEndDateAsString(exitDateIfCancelledToday);
     }
-  }, [selectedMembership]);
+  }, [selectedMembership, exitDateIfCancelledToday]);
 
   function onSave() {
     if (selectedMembership === undefined) {
@@ -214,6 +216,12 @@ const AssociationMembershipCancelModal: React.FC<
                             setEndDateAsString(event.target.value)
                           }
                         />
+                        {!selectedMembership?.endDate && (
+                          <Form.Text>
+                            Vorausgefüllt mit dem Austrittsdatum bei Kündigung
+                            heute, laut Kündigungsfrist in der Konfiguration.
+                          </Form.Text>
+                        )}
                       </Form.Group>
                     </div>
                   </>

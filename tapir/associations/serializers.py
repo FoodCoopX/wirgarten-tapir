@@ -82,6 +82,7 @@ class MemberAssociationMembershipDetailsSerializer(Serializer):
     order_wizard_url = CharField(allow_null=True)
     contact_email = serializers.EmailField()
     deposits_enabled = serializers.BooleanField()
+    exit_date_if_cancelled_today = serializers.DateField()
 
 
 class ExistingMemberUpdatesAssociationMembershipRequest(Serializer):
