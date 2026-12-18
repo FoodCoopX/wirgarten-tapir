@@ -46,7 +46,11 @@ const PaymentListFilterCard: React.FC<PaymentListFilterCardProps> = ({
   ) {
     return (
       <Form.Group className={"mb-3"} controlId={`filter_${name}`}>
-        <Form.Label>{label}</Form.Label>
+        <Form.Label>
+          <span className={"d-inline-flex align-items-center gap-1"}>
+            {label}
+          </span>
+        </Form.Label>
         <Form.Select
           value={params.get(name) ?? ""}
           onChange={(event) => updateFilters({ [name]: event.target.value })}
@@ -85,7 +89,12 @@ const PaymentListFilterCard: React.FC<PaymentListFilterCardProps> = ({
       {buildSelect(
         "status",
         <>
-          Status <TapirHelpButton text={STATUS_HELP} buttonSize={"sm"} />
+          Status{" "}
+          <TapirHelpButton
+            text={STATUS_HELP}
+            buttonSize={"sm"}
+            icon={"help_outline"}
+          />
         </>,
         config.statuses,
       )}

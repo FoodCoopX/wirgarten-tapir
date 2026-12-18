@@ -15,6 +15,8 @@ export function mountHelpButtons() {
     root.render(
       <TapirHelpButton
         title={element.dataset.title}
+        buttonSize={"sm"}
+        icon={"help_outline"}
         text={
           <span style={{ whiteSpace: "pre-line" }}>
             {element.dataset.helpText}

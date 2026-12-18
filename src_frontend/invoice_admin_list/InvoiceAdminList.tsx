@@ -352,7 +352,11 @@ const InvoiceAdminList: React.FC<InvoiceAdminListProps> = ({ preset }) => {
             >
               <h4 className={"mb-0 d-flex align-items-center gap-2"}>
                 {listPage ? `${listPage.count} ${countLabel}` : countLabel}
-                <TapirHelpButton text={helpText} />
+                <TapirHelpButton
+                  text={helpText}
+                  buttonSize={"sm"}
+                  icon={"help_outline"}
+                />
               </h4>
               <small className={"text-muted"}>
                 {sumLabel}:{" "}

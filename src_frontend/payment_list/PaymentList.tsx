@@ -16,6 +16,7 @@ import { useApi } from "../hooks/useApi.ts";
 import { useUrlQueryParams } from "../hooks/useUrlQueryParams.ts";
 import { ToastData } from "../types/ToastData.ts";
 import { addToast } from "../utils/addToast.ts";
+import { formatCurrency } from "../utils/formatCurrency.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import CreditFormModal, { CreditFormValues } from "./CreditFormModal.tsx";
 import PaymentListFilterCard from "./PaymentListFilterCard.tsx";
@@ -327,16 +328,15 @@ const PaymentList: React.FC<PaymentListProps> = ({ kind }) => {
             >
               <h4 className={"mb-0 d-flex align-items-center gap-2"}>
                 {listPage ? `${listPage.count} ${countLabel}` : countLabel}
-                <TapirHelpButton text={helpText} />
+                <TapirHelpButton
+                  text={helpText}
+                  buttonSize={"sm"}
+                  icon={"help_outline"}
+                />
               </h4>
               <small className={"text-muted"}>
                 {sumLabel}:{" "}
-                {sum === undefined
-                  ? ""
-                  : `${Number(sum).toLocaleString("de-DE", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })} €`}
+                {sum === undefined ? "" : formatCurrency(Number(sum))}
               </small>
             </span>
             <div

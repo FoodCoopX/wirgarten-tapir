@@ -122,9 +122,17 @@ const InvoiceAdminListTable: React.FC<InvoiceAdminListTableProps> = ({
           {buildSortableHeader("sent_at", "Versendet am", CENTERED)}
           {buildSortableHeader(
             "status",
-            <>
-              Status <TapirHelpButton text={STATUS_HELP} buttonSize={"sm"} />
-            </>,
+            <span
+              className={"d-inline-flex align-items-center gap-1"}
+              onClick={(event) => event.stopPropagation()}
+            >
+              Status{" "}
+              <TapirHelpButton
+                text={STATUS_HELP}
+                buttonSize={"sm"}
+                icon={"help_outline"}
+              />
+            </span>,
             CENTERED,
           )}
           {buildSortableHeader("period_start", "Leistungszeitraum", CENTERED)}
@@ -135,8 +143,14 @@ const InvoiceAdminListTable: React.FC<InvoiceAdminListTableProps> = ({
             RIGHT,
           )}
           <th>
-            Verträge{" "}
-            <TapirHelpButton text={CONTRACTS_COLUMN_HELP} buttonSize={"sm"} />
+            <span className={"d-inline-flex align-items-center gap-1"}>
+              Verträge
+              <TapirHelpButton
+                text={CONTRACTS_COLUMN_HELP}
+                buttonSize={"sm"}
+                icon={"help_outline"}
+              />
+            </span>
           </th>
         </tr>
       </thead>

@@ -465,12 +465,13 @@ shows the regular invoices (RE) and the tab **Gutschriften** the credit notes (G
 own page and only their own document type. Every page shows the document status and send date next
 to the invoice date (Erstellt/Versendet/Storniert) as colored status badges. A "?" next to the
 heading, the status column, the status filter and the "Verträge" column opens the explanation as a
-click popover (`TapirHelpButton`), because the texts are too long for a hover tooltip. The
-status filter offers created, sent and cancelled; draft is an internal intermediate state and not
-offered. "Stornieren" opens one modal with **Löschen**, **Stornieren** and **Stornieren und neu
-erzeugen**; it replaces the former separate delete button. The endpoint answers 409 with
-`invoice_sent`, `invoice_has_credit_note`, `invoice_cancellation_credit_note`,
-`invoice_cancelled` or `invoice_is_credit_note`.
+click popover (`TapirHelpButton`), because the texts are too long for a hover tooltip. Every "?" is
+the small `help_outline` variant and sits inline with its label, so a heading, a column header or a
+filter label keeps its "?" on the same line. The status filter offers created, sent and cancelled;
+draft is an internal intermediate state and not offered. "Stornieren" opens one modal with
+**Löschen**, **Stornieren** and **Stornieren und neu erzeugen**; it replaces the former separate
+delete button. The endpoint answers 409 with `invoice_sent`, `invoice_has_credit_note`,
+`invoice_cancellation_credit_note`, `invoice_cancelled` or `invoice_is_credit_note`.
 
 The number of a document links to its inline preview and the member name to the member detail page;
 a coop-share row shows "–" in the period column, because a capital contribution has no service

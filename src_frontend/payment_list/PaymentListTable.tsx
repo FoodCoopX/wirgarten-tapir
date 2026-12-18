@@ -135,15 +135,29 @@ const PaymentListTable: React.FC<PaymentListTableProps> = ({
             buildSortableHeader("credit_total", "Auszahlungsbetrag", RIGHT)}
           {buildSortableHeader(
             "status",
-            <>
-              Status <TapirHelpButton text={STATUS_HELP} buttonSize={"sm"} />
-            </>,
+            <span
+              className={"d-inline-flex align-items-center gap-1"}
+              onClick={(event) => event.stopPropagation()}
+            >
+              Status{" "}
+              <TapirHelpButton
+                text={STATUS_HELP}
+                buttonSize={"sm"}
+                icon={"help_outline"}
+              />
+            </span>,
             CENTERED,
           )}
           {buildSortableHeader("mandate_ref__ref", "Mandatsreferenz")}
           <th>
-            Verträge{" "}
-            <TapirHelpButton text={CONTRACTS_COLUMN_HELP} buttonSize={"sm"} />
+            <span className={"d-inline-flex align-items-center gap-1"}>
+              Verträge
+              <TapirHelpButton
+                text={CONTRACTS_COLUMN_HELP}
+                buttonSize={"sm"}
+                icon={"help_outline"}
+              />
+            </span>
           </th>
         </tr>
       </thead>
