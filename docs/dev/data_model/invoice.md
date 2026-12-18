@@ -34,6 +34,8 @@ erDiagram
         CharField status
         ForeignKey pdf_file FK
         ForeignKey zugferd_file FK
+        CharField tax_regime
+        CharField tax_note
         DateTimeField sent_at
         ForeignKey references_invoice FK
     }
@@ -62,6 +64,9 @@ erDiagram
         DecimalField quantity
         DecimalField unit_price_net
         DecimalField tax_rate
+        CharField tax_category
+        CharField tax_exemption_reason
+        CharField tax_exemption_reason_code
         DecimalField amount_net
         DecimalField amount_gross
     }
@@ -106,6 +111,8 @@ classDiagram
         +CharField status
         +ForeignKey pdf_file
         +ForeignKey zugferd_file
+        +CharField tax_regime
+        +CharField tax_note
         +DateTimeField sent_at
         +ForeignKey references_invoice
     }
@@ -131,6 +138,9 @@ classDiagram
         +DecimalField quantity
         +DecimalField unit_price_net
         +DecimalField tax_rate
+        +CharField tax_category
+        +CharField tax_exemption_reason
+        +CharField tax_exemption_reason_code
         +DecimalField amount_net
         +DecimalField amount_gross
     }
