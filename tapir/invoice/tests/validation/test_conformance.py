@@ -108,7 +108,7 @@ class TestInvoiceConformance(TapirIntegrationTest):
         invoice = build_invoice(member=build_member(), number="RE-20260003")
         add_item(
             invoice=invoice,
-            description="Ernteanteil",
+            product_name="Ernteanteil",
             net=Decimal("100.00"),
             gross=Decimal("100.00"),
             tax_rate=Decimal("0.00"),
@@ -117,7 +117,8 @@ class TestInvoiceConformance(TapirIntegrationTest):
         )
         add_item(
             invoice=invoice,
-            description="Solidarbeitrag, 01.01.2026 – 31.01.2026",
+            product_name="Solidarbeitrag",
+            period_text="01.01.2026 – 31.01.2026",
             net=Decimal("-10.00"),
             gross=Decimal("-10.00"),
             tax_rate=Decimal("0.00"),
