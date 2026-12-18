@@ -209,6 +209,31 @@ class InvoiceAdminListView(
             "verschickt. Storniert – der Beleg ist storniert; die Storno-Gutschrift dokumentiert "
             "die Korrektur."
         )
+        # The contracts column links to the contract list behind the invoice positions.
+        context["contracts_column_help"] = _(
+            "Zeigt die Verträge hinter den Positionen dieses Belegs: Der Link öffnet die "
+            "Vertragsliste gefiltert nach Mitglied, Vertragsperiode und Produkttyp. Positionen "
+            "ohne Produktvertrag (z. B. Genossenschaftsanteile, Vereinsbeiträge oder "
+            "Gutschriften) haben keinen Link."
+        )
+        # The heading carries the list explanation instead of the former help modal.
+        if self.preset == "credit_notes":
+            context["list_help"] = _(
+                "Die Liste zeigt die Gutschriften (GU) mit Nummer, Mitglied, Rechnungsdatum, "
+                "Versanddatum, Status, Leistungszeitraum, Positionen und Gutschriftsbetrag. Eine "
+                "Gutschrift korrigiert eine Rechnung und verweist auf sie; Gutschriften lassen "
+                "sich nicht stornieren oder neu erzeugen."
+            )
+        else:
+            context["list_help"] = _(
+                "Die Liste zeigt die Rechnungen (RE) mit Nummer, Mitglied, Rechnungsdatum, "
+                "Versanddatum, Status, Leistungszeitraum, Positionen und Rechnungsbetrag. Jede "
+                "Position verlinkt auf die Zahlungen, aus denen sie entstanden ist. Hier werden "
+                "Rechnungen versendet, neu erstellt und storniert. Status: Entwurf = angelegt, "
+                "aber nicht abgeschlossen; Erstellt = PDF erzeugt, noch nicht versendet; "
+                "Versendet = Mail an das Mitglied ist raus; Storniert = Beleg ist storniert, die "
+                "Storno-Gutschrift dokumentiert die Korrektur."
+            )
         queryset = self.filterset.qs
         context["invoice_count"] = queryset.count()
         context["invoice_total_sum"] = (

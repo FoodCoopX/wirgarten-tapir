@@ -288,11 +288,26 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
         response = self.client.get(reverse("invoice:invoice_admin_list"))
 
         self.assertStatusCode(response, 200)
-        self.assertTrue(response.context["status_filter_help"])
         content = response.content.decode()
         # The status column header and the status filter field each carry the help tooltip.
-        self.assertEqual(2, content.count("info-tooltip"))
+        self.assertEqual(
+            2, content.count(f'title="{response.context["status_filter_help"]}"')
+        )
         self.assertIn('data-sort="status"', content)
+
+    def test_get_asAdmin_headingAndContractsColumn_explainThemselves(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        content = response.content.decode()
+        # The heading no longer needs a help button and modal: the explanation sits next to it.
+        self.assertIn(f'title="{response.context["list_help"]}"', content)
+        self.assertNotContains(response, "Was zeigt diese Liste?")
+        self.assertIn(f'title="{response.context["contracts_column_help"]}"', content)
+        # The filters apply on every change, so there is no explicit search button.
+        self.assertNotContains(response, ">Suchen<")
 
     def test_get_asAdmin_filtersByCancelledStatus(self):
         cancelled_invoice = self.build_invoice(number="RE-CANCELLED")

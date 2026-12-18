@@ -115,7 +115,9 @@
                             {% endif %}
                             {% endif %}
                         {% endfor %}
-                        <button style="float:right" class="btn tapir-btn btn-primary" type="submit">{% translate 'Suchen' %}</button>
+                        {% block filter_submit %}
+                            <button style="float:right" class="btn tapir-btn btn-primary" type="submit">{% translate 'Suchen' %}</button>
+                        {% endblock filter_submit %}
                     </form>
                 </div>
             </div>

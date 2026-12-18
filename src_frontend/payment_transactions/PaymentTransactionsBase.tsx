@@ -4,6 +4,7 @@ import { PaymentsApi, PaymentTransaction } from "../api-client";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import PlaceholderTableRows from "../components/PlaceholderTableRows.tsx";
 import TapirButton from "../components/TapirButton.tsx";
+import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
@@ -62,6 +63,9 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
   }
 
   const isDirectDebit = kind === "direct_debit";
+  const helpText = isDirectDebit
+    ? "Die Liste zeigt die erstellten SEPA-Lastschrift-Exporte (PAIN 008), einen Eintrag pro Monat und Typ, mit Anzahl und Betrag der Zahlungen sowie den ausgeschlossenen Zahlungen. Pro Export lassen sich die Details sowie die CSV- und XML-Datei herunterladen. Das ist die Export-Ebene hinter den Zahlungen."
+    : "Die Liste zeigt die erstellten SEPA-Überweisungs-Exporte (PAIN 001) für die Auszahlungen von Gutschriften, einen Eintrag pro Monat und Typ, mit Anzahl und Betrag sowie den ausgeschlossenen Zahlungen. Pro Export lassen sich die Details sowie die CSV- und XML-Datei herunterladen. Das ist die Export-Ebene hinter den Auszahlungen.";
 
   return (
     <>
@@ -71,8 +75,13 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
             className={"d-flex justify-content-between align-items-center mb-0"}
           >
             <div className={"d-flex flex-column align-items-start"}>
-              <h5 className={"mb-0"}>
+              <h5 className={"mb-0 d-flex align-items-center gap-2 flex-wrap"}>
                 {isDirectDebit ? "Lastschriften" : "Überweisungen"}
+                <TapirHelpButton
+                  text={helpText}
+                  icon={"help_outline"}
+                  buttonSize={"sm"}
+                />
               </h5>
               <small className={"text-muted"}>
                 {totalNumberOfTransactions} Transaktionen

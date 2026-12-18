@@ -7,14 +7,17 @@
 {% block card_tabs %}
   {% finance_tabs %}
 {% endblock %}
+{# The filters apply on every change, so the list needs no explicit search button. #}
+{% block filter_submit %}{% endblock filter_submit %}
 {% block card_header %}
   <span style="display: flex; flex-direction: column; align-items: flex-start;">
-    <h4 class="mb-0">
+    <h4 class="mb-0 d-flex align-items-center gap-2">
       {% if preset == 'credit_notes' %}
         {{ invoice_count }} {% translate "Gutschriften" %}
       {% else %}
         {{ invoice_count }} {% translate "Rechnungen" %}
       {% endif %}
+      {% include 'wirgarten/generic/info-tooltip.html' with title=list_help %}
     </h4>
     <small class="text-muted">
       {% if preset == 'credit_notes' %}
@@ -37,8 +40,6 @@
        href="{% url 'invoice:invoice_export_csv' %}?{{ filter_query }}"
        data-bs-toggle="tooltip"
        title="{% translate 'Gefilterte Liste als CSV exportieren' %}"><span class="material-icons">download</span></a>
-    <div style="width: 1em"></div>
-    {% include 'wirgarten/generic/action-button.html' with id='invoice_help_button' onclick='showInvoiceHelp()' title='Was zeigt diese Liste?' icon='help_outline' type='secondary' %}
   </span>
 {% endblock %}
 {% block table_head %}
@@ -67,7 +68,10 @@
     {% if preset == 'credit_notes' %}
       <th scope="col" class="sort-header" data-sort="credit_note_total" style="text-align: right">{% translate "Gutschriftsbetrag" %}</th>
     {% endif %}
-    <th scope="col" class="sort-header" data-sort="member__last_name">{% translate "Verträge" %}</th>
+    <th scope="col" class="sort-header" data-sort="member__last_name">
+      {% translate "Verträge" %}
+      {% include 'wirgarten/generic/info-tooltip.html' with title=contracts_column_help %}
+    </th>
   </tr>
 {% endblock %}
 {% block table_body %}
@@ -143,33 +147,6 @@
   {% endfor %}
 {% endblock %}
 {% block script %}
-  <div class="modal fade" id="invoice-help-modal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{% translate "Was zeigt diese Liste?" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"
-                  aria-label="{% translate 'Schließen' %}"></button>
-        </div>
-        <div class="modal-body">
-          <h6>{% translate "Belege und Status" %}</h6>
-          <ul>
-            <li><span class="badge bg-secondary">Entwurf</span> – {% translate "der Beleg ist angelegt, aber noch nicht abgeschlossen." %}</li>
-            <li><span class="badge bg-primary">Erstellt</span> – {% translate "das PDF ist erzeugt, aber noch nicht versendet." %}</li>
-            <li><span class="badge bg-success">Versendet</span> – {% translate "die E-Mail an das Mitglied ist verschickt." %}</li>
-            <li><span class="badge bg-danger">Storniert</span> – {% translate "der Beleg ist storniert; die Storno-Gutschrift dokumentiert die Korrektur." %}</li>
-          </ul>
-          <h6>{% translate "Stornieren, löschen oder neu erzeugen" %}</h6>
-          <p>
-            {% translate "„Neu erstellen“ rendert nur das PDF neu, z.&nbsp;B. nach einer Layout-Änderung für noch nicht versendete Belege — Zahlungen werden nicht verändert. Für geänderte Steuerparameter: „Stornieren“ → „Stornieren und neu erzeugen“, das baut den Beleg mit den aktuellen Parametern neu auf, ohne Zahlung oder Auszahlung zu verändern." %}
-          </p>
-          <p class="mb-0">
-            {% translate "„Stornieren“ behält den Beleg und setzt ihn auf „Storniert“; noch nicht exportierte Zahlungen werden gelöscht oder reduziert, bereits exportierte werden als Auszahlung erstattet. Dabei wird die Storno-Gutschrift automatisch an das Mitglied gemalt. „Löschen“ entfernt nur unversendete Belege ohne Gutschrift." %}
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
   <div class="modal fade"
        id="invoice-action-modal"
        tabindex="-1"
@@ -339,12 +316,6 @@
       );
       clearInvoiceModalError();
       bootstrap.Modal.getOrCreateInstance(invoiceModalElement).show();
-    };
-
-    const showInvoiceHelp = () => {
-      bootstrap.Modal.getOrCreateInstance(
-        document.getElementById("invoice-help-modal"),
-      ).show();
     };
 
     const readErrorCode = async (response) => {
