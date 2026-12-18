@@ -134,14 +134,14 @@ Spalte steht und wohin die Links führen.
 
 ## Zeilen auswählen und Aktionen
 
-Eine Zeile wird durch **Klick auf die Zeile** ausgewählt (nicht über ein Kästchen). Ein Klick auf
-einen Link oder Button in der Zeile wählt sie nicht aus. Mehrere Zeilen:
+Eine Zeile wird über das Kästchen in der ersten Spalte oder durch **Klick auf die Zeile**
+ausgewählt. Ein Klick auf einen Link oder Button in der Zeile wählt sie nicht aus. Mehrere Zeilen:
 
 - **Strg/Cmd-Klick** – einzelne Zeilen hinzufügen oder entfernen.
 - **Shift-Klick** – alle Zeilen vom zuletzt gewählten bis zur geklickten Zeile auswählen.
 
-Oben in der Tabelle wählt das alles-auswählen-Kästchen die ganze gefilterte Seite aus. Die
-Aktions-Buttons (z. B. „Stornieren…“, „Als bezahlt markieren“) wirken auf die ausgewählten Zeilen.
+Das Kästchen in der Kopfzeile wählt alle Zeilen der aktuellen Seite aus. Die Aktions-Buttons
+(z. B. „Stornieren…“, „Als bezahlt markieren“) wirken auf die ausgewählten Zeilen.
 
 ## Was Mitglieder sehen
 

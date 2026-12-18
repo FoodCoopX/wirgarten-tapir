@@ -92,7 +92,7 @@
           <div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <h5 class="mb-0 d-flex align-items-center gap-2">
               {% translate "Rechnungen" %}
-              {% include 'wirgarten/generic/info-tooltip.html' with title=member_invoice_help %}
+              <span class="tapir-help-button" data-help-text="{{ member_invoice_help }}"></span>
             </h5>
             <button type="button"
                     class="btn btn-outline-secondary d-flex align-items-center gap-2"
@@ -112,7 +112,7 @@
               <div class="modal-header">
                 <h5 class="modal-title mb-0 d-flex align-items-center gap-2">
                   {% translate "Rechnungen" %}
-                  {% include 'wirgarten/generic/info-tooltip.html' with title=member_invoice_help %}
+                  <span class="tapir-help-button" data-help-text="{{ member_invoice_help }}"></span>
                 </h5>
                 <button type="button"
                         class="btn-close"

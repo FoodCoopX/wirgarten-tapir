@@ -49,7 +49,7 @@
                                 <h5>
                                     {% tokenize_parameter category form.cache %}
                                     {% if category == invoice_parameter_category %}
-                                        {% include 'wirgarten/generic/info-tooltip.html' with title=invoice_parameter_help %}
+                                        <span class="tapir-help-button" data-help-text="{{ invoice_parameter_help }}"></span>
                                     {% endif %}
                                 </h5>
                                 {% for field in form.visible_fields %}

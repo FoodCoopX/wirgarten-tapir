@@ -1,21 +1,17 @@
 import datetime
 import random
-from decimal import Decimal
-from urllib.parse import parse_qs, urlencode
 
 from django.conf import settings
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Min, Q, Sum
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
-from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
-from django_filters.views import FilterView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
-from rest_framework import serializers, permissions
+from rest_framework import permissions, serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.request import Request
@@ -26,12 +22,10 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from tapir.associations.models import AssociationMembership
 from tapir.configuration.parameter import get_parameter_value
+from tapir.core.types import SelectOption
 from tapir.deliveries.models import Joker
 from tapir.generic_exports.permissions import HasCoopManagePermission
-from tapir.invoice.config import (
-    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
-    INVOICE_DOCUMENT_TYPE_INVOICE,
-)
+from tapir.invoice.filters import MONTH_CHOICES
 from tapir.log.util import freeze_for_log
 from tapir.payments import config as payments_config
 from tapir.payments.config import (
@@ -42,10 +36,13 @@ from tapir.payments.config import (
 )
 from tapir.payments.filters import (
     PAYMENT_COMPUTED_ORDERINGS,
+    PAYMENT_STATUS_FILTER_CHOICES,
     MemberPaymentFilter,
-    get_payment_type_label,
 )
-from tapir.payments.permissions import IsPaymentExportExclusionEnabled
+from tapir.payments.permissions import (
+    HasPaymentsViewPermission,
+    IsPaymentExportExclusionEnabled,
+)
 from tapir.payments.models import (
     MemberPaymentRhythm,
     MemberCredit,
@@ -57,6 +54,8 @@ from tapir.payments.models import (
     PaymentExportExclusionPeriodDeletedLogEntry,
 )
 from tapir.payments.serializers import (
+    PaymentListConfigSerializer,
+    PaymentListPageSerializer,
     MemberPaymentRhythmDataSerializer,
     FuturePaymentsResponseSerializer,
     PastPaymentsResponseSerializer,
@@ -74,6 +73,10 @@ from tapir.payments.serializers import (
     PaymentExportExclusionPeriodOverviewSerializer,
     PaymentExportExclusionPeriodCreateRequestSerializer,
     PaymentExportExclusionPeriodUpdateRequestSerializer,
+)
+from tapir.payments.services.payment_list_row_builder import (
+    PaymentListRowBuilder,
+    build_payment_list_queryset,
 )
 from tapir.payments.services.payment_export_exclusion_period_service import (
     PaymentExportExclusionPeriodService,
@@ -137,7 +140,6 @@ from tapir.wirgarten.models import (
     Member,
     PickupLocation,
     Subscription,
-    ProductType,
     PaymentTransaction,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -1287,298 +1289,160 @@ class PaymentIntendedUsePreviewCoopSharesApiView(BaseIntendedUsePreviewApiView):
             )
 
 
-class PaymentListView(PermissionRequiredMixin, FilterView):
-    """
-    The list "Zahlungen" or "Auszahlungen", set by the ``kind`` of the URL.
+class PaymentListView(PermissionRequiredMixin, TemplateView):
+    """Shell of the "Zahlungen" / "Auszahlungen" page.
 
-    A transaction groups the payments of one export, this list shows the individual payments and
-    credit payouts, so that an administrator coming from an invoice can see what stands behind a
-    position: the invoice is only a snapshot, the payments are the source. A credit appears as its
-    payout Payment, enriched with the credit's purpose and comment; the credit actions operate on
-    that MemberCredit. The two finance tabs split this list: "Zahlungen" shows the direct debits,
-    "Auszahlungen" only the credit payouts, each with its own columns and sums.
+    The table is a React island: it renders the filters, the sortable list, the row selection and
+    the credit modals, and loads its rows from ``PaymentListApiView``. The page itself only knows
+    which tab it shows.
     """
 
     permission_required = Permission.Payments.VIEW
     template_name = "payments/payment_list.html"
-    filterset_class = MemberPaymentFilter
-    paginate_by = 50
-    model = Payment
     # "payments" (direct debits) or "payouts" (credit payouts); set by the tab URL.
+    kind = "payments"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["kind"] = self.kind
+        return context
+
+
+class PaymentListApiView(APIView):
+    """One page of the payments list, with the sums over the whole filtered list."""
+
+    permission_classes = [permissions.IsAuthenticated, HasPaymentsViewPermission]
     kind = "payments"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.cache = {}
 
-    def get_queryset(self):
-        queryset = (
-            Payment.objects.annotate(
-                # The invoice number of the payment, for the "#" sort. A payment is billed by at
-                # most one invoice, so the minimum is the number or NULL.
-                invoice_number=Min("invoice_items__invoice__number"),
-            ).select_related("mandate_ref__member", "transaction", "pickup_location")
-            # The invoice of a payment, if it has one: a payment is billed by at most one invoice.
-            .prefetch_related(
-                "invoice_items__invoice", "member_credit__invoice_items__invoice"
-            )
-        )
-        if self.kind == "payouts":
-            queryset = queryset.filter(type=PAYMENT_TYPE_CREDIT_PAYOUT)
-        else:
-            queryset = queryset.exclude(type=PAYMENT_TYPE_CREDIT_PAYOUT)
-        return queryset.order_by("-due_date", "type")
-
-    def get(self, request, *args, **kwargs):
-        self.filterset = self.filterset_class(
-            request.GET,
-            queryset=self.get_queryset(),
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="limit", type=int, required=True),
+            OpenApiParameter(name="offset", type=int, required=True),
+            OpenApiParameter(name="search", type=str),
+            OpenApiParameter(name="member", type=str),
+            OpenApiParameter(name="period", type=str),
+            OpenApiParameter(name="month", type=int),
+            OpenApiParameter(name="year", type=int),
+            OpenApiParameter(
+                name="status",
+                type=str,
+                enum=[str(value) for value, _label in PAYMENT_STATUS_FILTER_CHOICES],
+            ),
+            OpenApiParameter(name="type", type=str),
+            OpenApiParameter(
+                name="o",
+                type=str,
+                description="A column of the list, prefixed with '-' for descending order.",
+            ),
+        ],
+        responses={200: PaymentListPageSerializer},
+    )
+    def get(self, request: Request):
+        filterset = MemberPaymentFilter(
+            request.query_params,
+            queryset=build_payment_list_queryset(kind=self.kind),
             request=request,
             kind=self.kind,
         )
-        if (
-            not self.filterset.is_bound
-            or self.filterset.is_valid()
-            or not self.get_strict()
-        ):
-            self.object_list = self.filterset.qs
-        else:
-            self.object_list = self.filterset.queryset.none()
-        ordering = request.GET.get("o", "")
+        if not filterset.is_valid():
+            return Response(filterset.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        payments = list(filterset.qs)
+        ordering = request.query_params.get("o", "")
         if ordering.lstrip("-") in PAYMENT_COMPUTED_ORDERINGS:
-            self.object_list = self._sort_by_computed_ordering(
-                payments=list(self.object_list), ordering=ordering
+            payments = PaymentListRowBuilder.sort_payments(
+                payments=payments, ordering=ordering
             )
-        # The filter form needs ``filter`` in the context: ``BaseFilterView.get`` passes it as a
-        # keyword, and the generic template renders the form (including the ``o`` sort field) from
-        # it. Without it the sorting script has no ``id_o`` to write to.
-        return self.render_to_response(
-            self.get_context_data(filter=self.filterset, object_list=self.object_list)
-        )
 
-    def _sort_by_computed_ordering(self, payments: list[Payment], ordering: str):
-        """Sort the amount columns that exist only in the view, before pagination.
+        pagination = LimitOffsetPagination()
+        page = pagination.paginate_queryset(payments, request)
+        rows = PaymentListRowBuilder(kind=self.kind, cache=self.cache).build_rows(page)
 
-        ``invoice_total``, ``credit_total`` and the first credit note number are computed from the
-        invoice items; SQL cannot order by them without duplicating the document rules. The
-        filtered list is therefore materialized once for these sorts only.
-        """
-        descending = ordering.startswith("-")
-        field = ordering.lstrip("-")
-
-        def sort_key(payment: Payment):
-            values = self._get_amount_values(payment=payment)
-            value = values[field]
-            return value.casefold() if isinstance(value, str) else value
-
-        return sorted(payments, key=sort_key, reverse=descending)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        queryset = self.filterset.qs
-        context["kind"] = self.kind
-        context["payment_count"] = queryset.count()
-        context["payment_sum"] = (
-            queryset.exclude(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
+        payment_sum = (
+            filterset.qs.exclude(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
                 total=Sum("amount")
             )["total"]
             or 0
         )
-        context["payout_sum"] = abs(
-            queryset.filter(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
+        payout_sum = abs(
+            filterset.qs.filter(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
                 total=Sum("amount")
             )["total"]
             or 0
         )
+        return Response(
+            PaymentListPageSerializer(
+                {
+                    "count": pagination.count,
+                    "results": rows,
+                    "payment_sum": payment_sum,
+                    "payout_sum": payout_sum,
+                    "invoices_enabled": self._invoices_enabled(),
+                }
+            ).data
+        )
 
-        query_dict = parse_qs(self.request.GET.urlencode())
-        query_dict.pop("page", None)
-        context["filter_query"] = urlencode(query_dict, doseq=True)
-        # The generic filter template hides fields via ``hide_filter_fields``; an undefined variable
-        # would be falsy there and drop every field from the form, so the payment list defines it
-        # as an empty list (it shows all filters).
-        context["hide_filter_fields"] = []
-        # The generic filter template renders the status help next to the status filter field; the
-        # status column header carries the same explanation as a tooltip.
-        context["status_filter_help"] = _(
-            "Offen – noch nicht an die Bank gemeldet. An Bank gemeldet – die Zahlung ist Teil "
-            "eines bereits erstellten Exports (Lastschrift oder Überweisung). Bezahlt – der "
-            "Einzug ist erfolgt bzw. die Auszahlung wurde als bezahlt markiert."
-        )
-        # The contracts column links to the contract list filtered by member, period and type.
-        context["contracts_column_help"] = _(
-            "Zeigt die Verträge, aus denen diese Zahlung entsteht: Der Link öffnet die "
-            "Vertragsliste gefiltert nach Mitglied, Vertragsperiode und Produkttyp. Bei "
-            "Auszahlungen von Gutschriften und bei Positionen ohne Produktvertrag steht „–“."
-        )
-        # The heading carries the list explanation instead of the former help modal.
-        if self.kind == "payouts":
-            context["list_help"] = _(
-                "Die Liste zeigt die Auszahlungen von Gutschriften: Mitglied, Fälligkeit, "
-                "Export-Monat, Zeitraum, Verwendungszweck, Auszahlungsbetrag und Status. Eine "
-                "Gutschrift wird dem Mitglied als Auszahlung ausgezahlt. Hier lassen sich "
-                "Gutschriften erstellen, bearbeiten, löschen und als bezahlt markieren. Status: "
-                "Offen = noch nicht an die Bank gemeldet; An Bank gemeldet = Teil eines "
-                "erstellten Exports; Bezahlt = Auszahlung als bezahlt markiert."
-            )
-        else:
-            context["list_help"] = _(
-                "Die Liste zeigt die einzelnen Zahlungen, aus denen die Rechnungen gebaut "
-                "werden: Mitglied, Fälligkeit, Export-Monat, Zeitraum, Zahlungstyp, "
-                "Verwendungszweck, Rechnungs-/Gutschriftsnummer, Betrag und Status. Die Zahlung "
-                "ist die Quelle, die Rechnung nur ein Schnappschuss der Positionen zum "
-                "Erstellungszeitpunkt. Status: Offen = noch nicht an die Bank gemeldet; An Bank "
-                "gemeldet = Teil eines erstellten Exports; Bezahlt = Einzug erfolgt."
-            )
-        # While invoicing is off there are no invoices: the document columns are not shown then.
-        context["invoices_enabled"] = bool(
+    def _invoices_enabled(self) -> bool:
+        return bool(
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache)
         )
-        context["members"] = self.filterset.filters["member"].queryset
-        context["today"] = get_today(cache=self.cache).isoformat()
 
-        payments = list(context["object_list"])
-        product_type_ids_by_name = self._get_product_type_ids_by_name(payments=payments)
-        context["payment_rows"] = [
-            self._build_payment_row(
-                payment=payment,
-                product_type_ids_by_name=product_type_ids_by_name,
-                cache=self.cache,
-            )
-            for payment in payments
-        ]
 
-        return context
+class PaymentListConfigApiView(APIView):
+    """The filter options, the member list of the credit modal and today's date."""
 
-    @staticmethod
-    def _get_invoices(payment: Payment):
-        """All normal invoices that bill this payment (a split can produce two)."""
-        invoices = {
-            item.invoice
-            for item in payment.invoice_items.all()
-            if item.invoice.document_type == INVOICE_DOCUMENT_TYPE_INVOICE
-        }
-        return sorted(invoices, key=lambda invoice: invoice.number or "")
+    permission_classes = [permissions.IsAuthenticated, HasPaymentsViewPermission]
+    kind = "payments"
 
-    @classmethod
-    def _get_invoice(cls, payment: Payment):
-        """The first invoice that bills this payment; a payout only has its credit note."""
-        invoices = cls._get_invoices(payment=payment)
-        return invoices[0] if invoices else None
-
-    @classmethod
-    def _get_amount_values(cls, payment: Payment) -> dict:
-        """The invoice and credit note amounts the payment list shows and sorts by."""
-        invoice_items = list(payment.invoice_items.all())
-        normal_items = [
-            item
-            for item in invoice_items
-            if item.invoice.document_type == INVOICE_DOCUMENT_TYPE_INVOICE
-        ]
-        credit_note_items = [
-            item
-            for item in invoice_items
-            if item.invoice.document_type == INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
-        ]
-        invoice_total = sum(
-            (item.amount_gross for item in normal_items), start=Decimal(0)
+    @extend_schema(responses={200: PaymentListConfigSerializer})
+    def get(self, request):
+        cache = {}
+        filterset = MemberPaymentFilter(
+            queryset=build_payment_list_queryset(kind=self.kind), kind=self.kind
         )
-        if payment.type == PAYMENT_TYPE_CREDIT_PAYOUT and not credit_note_items:
-            credit_total = abs(payment.amount)
-        else:
-            # The credit note positions are negative; the list shows the refund as a positive
-            # amount.
-            credit_total = abs(
-                sum((item.amount_gross for item in credit_note_items), start=Decimal(0))
-            )
-        credit_notes = sorted(
-            {item.invoice for item in credit_note_items},
-            key=lambda credit_note: credit_note.number or "",
+        return Response(
+            PaymentListConfigSerializer(
+                {
+                    "invoices_enabled": bool(
+                        get_parameter_value(
+                            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+                        )
+                    ),
+                    "today": get_today(cache=cache),
+                    "members": [
+                        SelectOption(
+                            id=member.id,
+                            label=f"{member.member_no or '–'} {member.get_display_name()}",
+                        )
+                        for member in filterset.filters["member"].queryset
+                    ],
+                    "periods": [
+                        SelectOption(id=period.id, label=str(period))
+                        for period in filterset.filters["period"].queryset
+                    ],
+                    "months": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in MONTH_CHOICES
+                    ],
+                    "years": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in filterset.filters["year"].extra["choices"]
+                    ],
+                    "types": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in filterset.filters["type"].extra["choices"]
+                    ],
+                    "statuses": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in PAYMENT_STATUS_FILTER_CHOICES
+                    ],
+                }
+            ).data
         )
-        return {
-            "invoice_total": invoice_total,
-            "credit_total": credit_total,
-            "credit_note_number": (
-                credit_notes[0].number or "" if credit_notes else ""
-            ),
-            "credit_notes": credit_notes,
-        }
-
-    @classmethod
-    def _build_payment_row(
-        cls, payment: Payment, product_type_ids_by_name: dict, cache: dict
-    ) -> dict:
-        amounts = cls._get_amount_values(payment=payment)
-        is_payout = payment.type == PAYMENT_TYPE_CREDIT_PAYOUT
-        credit = getattr(payment, "member_credit", None) if is_payout else None
-        contract_link = (
-            None
-            if is_payout
-            else cls._build_contract_link(
-                payment=payment,
-                product_type_ids_by_name=product_type_ids_by_name,
-                cache=cache,
-            )
-        )
-        return {
-            "payment": payment,
-            "type_label": get_payment_type_label(payment.type),
-            "invoice": cls._get_invoice(payment=payment),
-            "invoices": cls._get_invoices(payment=payment),
-            "invoice_total": amounts["invoice_total"],
-            "credit_total": amounts["credit_total"],
-            # The GU documents of the credits that reduced this payment: the deduction is visible
-            # next to the invoice, which bills the full price.
-            "credit_notes": amounts["credit_notes"],
-            "credit": credit,
-            "is_payout": is_payout,
-            "purpose": (
-                ""
-                if credit is None or credit.purpose == MemberCredit.PLACEHOLDER_PURPOSE
-                else credit.purpose
-            ),
-            "comment": credit.comment if credit else "",
-            "contract_links": [contract_link] if contract_link else [],
-        }
-
-    @staticmethod
-    def _get_product_type_ids_by_name(payments: list[Payment]) -> dict:
-        """
-        A product contract carries the product type name as its payment type.
-
-        Resolved once per page instead of once per row, and only for the types that occur.
-        """
-        payment_types = {payment.type for payment in payments if payment.type}
-        if not payment_types:
-            return {}
-        return {
-            product_type.name: product_type.id
-            for product_type in ProductType.objects.filter(name__in=payment_types)
-        }
-
-    @classmethod
-    def _build_contract_link(
-        cls, payment: Payment, product_type_ids_by_name: dict, cache: dict
-    ) -> dict | None:
-        """The contracts behind this payment, filtered by member, growing period and product type."""
-        if payment.type == PAYMENT_TYPE_CREDIT_PAYOUT:
-            return None
-
-        product_type_id = product_type_ids_by_name.get(payment.type, "")
-        growing_period = TapirCache.get_growing_period_at_date(
-            reference_date=payment.subscription_payment_range_start or payment.due_date,
-            cache=cache,
-        )
-        parameters = {
-            "member": payment.mandate_ref.member_id,
-            "period": growing_period.id if growing_period else "",
-            "product__type": product_type_id,
-            "o": "",
-        }
-        return {
-            "label": payment.type if product_type_id else None,
-            "url": f"{reverse('wirgarten:subscription_list')}?{urlencode(parameters)}",
-        }
 
 
 class PaymentTransactionsListView(PermissionRequiredMixin, TemplateView):

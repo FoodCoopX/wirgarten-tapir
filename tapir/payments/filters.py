@@ -45,6 +45,7 @@ PAYMENT_COMPUTED_ORDERINGS = {
     "invoice_total",
     "credit_total",
     "credit_note_number",
+    "credit_purpose",
 }
 
 

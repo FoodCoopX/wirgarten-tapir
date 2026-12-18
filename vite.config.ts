@@ -90,6 +90,14 @@ export default defineConfig(() => {
             INPUT_DIR,
             "payment_transactions/payment_transactions_list_view_entry.tsx",
           ),
+          payment_list: resolve(
+            INPUT_DIR,
+            "payment_list/payment_list_entry.tsx",
+          ),
+          invoice_admin_list: resolve(
+            INPUT_DIR,
+            "invoice_admin_list/invoice_admin_list_entry.tsx",
+          ),
           association_memberships_config: resolve(
             INPUT_DIR,
             "association_memberships_config/association_memberships_config_entry.tsx",

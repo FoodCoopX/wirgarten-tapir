@@ -99,16 +99,8 @@ body {
   font-size: 16px;
 }
 
-.tapir-tooltip-icon {
-  font-size: 16px;
-}
-
 .tooltip-inner {
   max-width: 350px;
-}
-
-.info-tooltip {
-  cursor: help;
 }
 
 #about-link {

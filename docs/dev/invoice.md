@@ -114,12 +114,12 @@ that references the cancelled invoice.
 | Mail                                     | `tapir/invoice/services/invoice_mail_sender.py`, `invoice_mail_token_builder.py`                                                     |
 | Download token                           | `tapir/invoice/services/invoice_download_token_service.py`                                                                           |
 | Cron                                     | `tapir/invoice/tasks.py` + `CELERY_BEAT_SCHEDULE` in `tapir/settings/deployment.py`                                                  |
-| Pages, API, actions                      | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**`                                                                       |
+| Pages, API, actions                      | `tapir/invoice/views.py`, `urls.py`, `src_frontend/invoice/**`, `src_frontend/invoice_admin_list/**`                                 |
 | Batch command                            | `tapir/invoice/management/commands/invoices.py`                                                                                      |
 | Cancelling and cancellation credit notes | `tapir/invoice/services/invoice_cancellation_service.py`                                                                             |
 | Payout repair                            | `tapir/payments/services/credit_payout_repair_service.py`, `management/commands/repair_credit_payouts.py`, `tapir/payments/tasks.py` |
 | SEPA payment export                      | `tapir/payments/services/pain_008_xml_string_generator.py`, `pain_001_xml_string_generator.py`                                       |
-| The combined payment list                | `tapir/payments/views.py`, `filters.py`, `templates/payments/payment_list.html`                                                      |
+| The combined payment list                | `tapir/payments/views.py`, `filters.py`, `services/payment_list_row_builder.py`, `src_frontend/payment_list/**`                      |
 | Validation against a real validator      | `docker/mustang/**`, `tapir/invoice/tests/validation/**`                                                                             |
 
 ## Data model
@@ -445,6 +445,16 @@ The member area `/invoices/` is a React island: it loads the invoice list endpoi
 server rendered fallback, so it needs JavaScript like the other React islands. The invoice card on
 the member detail page is server rendered and stays available without JavaScript.
 
+The admin list is a React island as well. The page (`InvoiceAdminListView`) is only a shell that
+renders the finance tabs and mounts `src_frontend/invoice_admin_list`; the rows, the filters, the
+selection, the sums and the action modal come from `InvoiceAdminListApiView` (one page of rows plus
+the sums over the whole filtered list) and `InvoiceAdminListConfigApiView` (filter options). The
+row builder (`tapir/invoice/services/invoice_admin_list_row_builder.py`) decides what a row offers:
+it sets `deletable`, `cancellable`, `reissuable` and `mailable`, so the page never has to repeat
+the cancellation rules. The table, the filter card and the action modal follow the pattern of the
+member and payments lists: `TapirHelpButton` for every "?", `FilterCard`, `SortableTableHeader`,
+`BootstrapPagination` and the filters in the URL query, so a filtered list can be linked.
+
 The admin actions (send, re-render, delete, cancel and reissue) need `payments.manage`. An expired or
 manipulated token does not deliver a PDF but a page that points to the member area.
 `invoice_preview` renders inline (so a click opens the PDF), `invoice_download` as an attachment;
@@ -454,8 +464,8 @@ The admin list is called "Rechnungen & Gutschriften". It is a tab group: the tab
 shows the regular invoices (RE) and the tab **Gutschriften** the credit notes (GU), each with their
 own page and only their own document type. Every page shows the document status and send date next
 to the invoice date (Erstellt/Versendet/Storniert) as colored status badges. A "?" next to the
-heading explains the list and its actions, another one next to the "Verträge" column explains the
-contract links; both replace the former help modal and blue alert. The
+heading, the status column, the status filter and the "Verträge" column opens the explanation as a
+click popover (`TapirHelpButton`), because the texts are too long for a hover tooltip. The
 status filter offers created, sent and cancelled; draft is an internal intermediate state and not
 offered. "Stornieren" opens one modal with **Löschen**, **Stornieren** and **Stornieren und neu
 erzeugen**; it replaces the former separate delete button. The endpoint answers 409 with

@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from tapir.associations.serializers import AssociationMembershipSerializer
 from tapir.core.config import LEGAL_STATUS_OPTIONS
+from tapir.core.serializers import SelectOptionSerializer
 from tapir.deliveries.serializers import SubscriptionSerializer
 from tapir.payments.models import (
     MemberPaymentRhythm,
@@ -323,3 +324,69 @@ class PaymentExportExclusionPeriodOverviewSerializer(serializers.ModelSerializer
         return PaymentExportExclusionPeriodService.is_date_within_period(
             period=period, reference_date=self.context["today"]
         )
+
+
+class PaymentListDocumentReferenceSerializer(serializers.Serializer):
+    """A document that bills (invoice) or corrects (credit note) the listed payment."""
+
+    id = serializers.CharField()
+    number = serializers.CharField(allow_null=True)
+    url = serializers.CharField()
+
+
+class PaymentListContractLinkSerializer(serializers.Serializer):
+    label = serializers.CharField(allow_null=True)
+    url = serializers.CharField()
+
+
+class PaymentListCreditSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    due_date = serializers.DateField()
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    purpose = serializers.CharField(allow_blank=True)
+    comment = serializers.CharField(allow_blank=True)
+
+
+class PaymentListRowSerializer(serializers.Serializer):
+    payment_id = serializers.CharField()
+    member_display_name = serializers.CharField()
+    member_url = serializers.CharField()
+    due_date = serializers.DateField()
+    export_month = serializers.CharField(allow_null=True)
+    range_start = serializers.DateField(allow_null=True)
+    range_end = serializers.DateField(allow_null=True)
+    type_label = serializers.CharField()
+    purpose = serializers.CharField(allow_blank=True)
+    comment = serializers.CharField(allow_blank=True)
+    invoices = PaymentListDocumentReferenceSerializer(many=True)
+    credit_notes = PaymentListDocumentReferenceSerializer(many=True)
+    invoice_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    credit_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    mandate_reference = serializers.CharField(allow_null=True)
+    contract_links = PaymentListContractLinkSerializer(many=True)
+    # A payment is part of an export once it belongs to a transaction; the credit actions of the
+    # payouts tab only work while that is not the case.
+    exported = serializers.BooleanField()
+    has_credit_note = serializers.BooleanField()
+    credit = PaymentListCreditSerializer(allow_null=True)
+
+
+class PaymentListPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    results = PaymentListRowSerializer(many=True)
+    payment_sum = serializers.DecimalField(max_digits=12, decimal_places=2)
+    payout_sum = serializers.DecimalField(max_digits=12, decimal_places=2)
+    invoices_enabled = serializers.BooleanField()
+
+
+class PaymentListConfigSerializer(serializers.Serializer):
+    invoices_enabled = serializers.BooleanField()
+    today = serializers.DateField()
+    members = SelectOptionSerializer(many=True)
+    periods = SelectOptionSerializer(many=True)
+    months = SelectOptionSerializer(many=True)
+    years = SelectOptionSerializer(many=True)
+    types = SelectOptionSerializer(many=True)
+    statuses = SelectOptionSerializer(many=True)

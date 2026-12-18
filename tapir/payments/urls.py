@@ -97,6 +97,26 @@ urlpatterns = [
         name="payment_list_payouts",
     ),
     path(
+        "api/payment_list",
+        views.PaymentListApiView.as_view(kind="payments"),
+        name="payment_list_api",
+    ),
+    path(
+        "api/payment_list/payouts",
+        views.PaymentListApiView.as_view(kind="payouts"),
+        name="payment_list_payouts_api",
+    ),
+    path(
+        "api/payment_list_config",
+        views.PaymentListConfigApiView.as_view(kind="payments"),
+        name="payment_list_config_api",
+    ),
+    path(
+        "api/payment_list_config/payouts",
+        views.PaymentListConfigApiView.as_view(kind="payouts"),
+        name="payment_list_payouts_config_api",
+    ),
+    path(
         "api/payment_transaction_details",
         views.PaymentTransactionDetailsView.as_view(),
         name="payment_transaction_details",

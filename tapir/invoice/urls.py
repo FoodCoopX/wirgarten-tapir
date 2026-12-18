@@ -17,6 +17,26 @@ urlpatterns = [
         name="invoice_credit_note_admin_list",
     ),
     path(
+        "admin/api/list",
+        views.InvoiceAdminListApiView.as_view(preset="invoices"),
+        name="invoice_admin_list_api",
+    ),
+    path(
+        "admin/credit_notes/api/list",
+        views.InvoiceAdminListApiView.as_view(preset="credit_notes"),
+        name="invoice_credit_note_admin_list_api",
+    ),
+    path(
+        "admin/api/config",
+        views.InvoiceAdminListConfigApiView.as_view(preset="invoices"),
+        name="invoice_admin_list_config_api",
+    ),
+    path(
+        "admin/credit_notes/api/config",
+        views.InvoiceAdminListConfigApiView.as_view(preset="credit_notes"),
+        name="invoice_credit_note_admin_list_config_api",
+    ),
+    path(
         "admin/month.zip",
         views.InvoiceMonthZipView.as_view(),
         name="invoice_month_zip",
