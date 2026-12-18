@@ -91,6 +91,9 @@ class ParameterKeys:
     PAYMENT_SEND_XML_FILE_PER_MAIL = f"{PREFIX}.payment.send_xml_file_per_mail"
     PAYMENT_EXPORT_EXCLUSION_ENABLED = f"{PREFIX}.payment.export_exclusion_enabled"
     INVOICE_ENABLED = f"{PREFIX}.invoice.enabled"
+    INVOICE_MAIL_SEND_ENABLED = f"{PREFIX}.invoice.mail.send_enabled"
+    INVOICE_MAIL_SEND_DAY = f"{PREFIX}.invoice.mail.send_day"
+    INVOICE_MAIL_SEND_TIME = f"{PREFIX}.invoice.mail.send_time"
     INVOICE_RECONCILIATION_ENABLED = f"{PREFIX}.invoice.reconciliation.enabled"
     INVOICE_TAX_REGIME = f"{PREFIX}.invoice.tax_regime"
     INVOICE_SECTION_19_EXEMPTION_REASON = (

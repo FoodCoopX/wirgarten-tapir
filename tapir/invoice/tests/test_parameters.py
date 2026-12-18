@@ -14,6 +14,9 @@ class TestInvoiceParameters(TapirIntegrationTest):
     def test_importDefinitions_createsAllInvoiceParametersInTheInvoiceCategory(self):
         expected_keys = [
             ParameterKeys.INVOICE_ENABLED,
+            ParameterKeys.INVOICE_MAIL_SEND_ENABLED,
+            ParameterKeys.INVOICE_MAIL_SEND_DAY,
+            ParameterKeys.INVOICE_MAIL_SEND_TIME,
             ParameterKeys.INVOICE_RECONCILIATION_ENABLED,
             ParameterKeys.INVOICE_TAX_REGIME,
             ParameterKeys.INVOICE_SECTION_19_EXEMPTION_REASON,
@@ -61,6 +64,22 @@ class TestInvoiceParameters(TapirIntegrationTest):
 
         self.assertFalse(
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
+        )
+
+    def test_invoiceMailSendEnabled_defaultIsTrue(self):
+        self.assertTrue(
+            get_parameter_value(key=ParameterKeys.INVOICE_MAIL_SEND_ENABLED, cache={})
+        )
+
+    def test_invoiceMailSendDay_defaultIsFirstOfMonth(self):
+        self.assertEqual(
+            0, get_parameter_value(key=ParameterKeys.INVOICE_MAIL_SEND_DAY, cache={})
+        )
+
+    def test_invoiceMailSendTime_defaultIsSevenOClock(self):
+        self.assertEqual(
+            "07:00",
+            get_parameter_value(key=ParameterKeys.INVOICE_MAIL_SEND_TIME, cache={}),
         )
 
     def test_reconciliationEnabled_isOnInTests_andCanBeTurnedOff(self):
