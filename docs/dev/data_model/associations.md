@@ -65,6 +65,7 @@ erDiagram
         IntegerField order_in_bestell_wizard
         BooleanField hidden_in_bestell_wizard
         BooleanField is_supporting_membership
+        CharField tax_category
     }
     AssociationMembershipTypePrice {
         CharField id PK
@@ -136,6 +137,7 @@ classDiagram
         +IntegerField order_in_bestell_wizard
         +BooleanField hidden_in_bestell_wizard
         +BooleanField is_supporting_membership
+        +CharField tax_category
     }
     class AssociationMembershipTypePrice {
         +CharField id

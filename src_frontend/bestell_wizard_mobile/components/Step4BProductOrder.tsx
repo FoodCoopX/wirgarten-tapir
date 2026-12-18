@@ -199,8 +199,8 @@ const Step4BProductOrder: React.FC<NextButtonProps> = ({
           {settings.strings.step4bBasePriceLabel}:{" "}
           {formatCurrency(product.price)} pro{" "}
           {productType.pricePerDelivery ? "Lieferung" : "Monat"}
-          {productType.taxRate > 0 &&
-            " inkl. " + formatPercentage(productType.taxRate) + " MwSt"}
+          {productType.pricesIncludeVat &&
+            " inkl. MwSt " + formatPercentage(productType.taxRate)}
           .
           {product.descriptionInBestellwizard && (
             <>

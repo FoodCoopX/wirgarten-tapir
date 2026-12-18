@@ -1,7 +1,7 @@
 # ADR 0002: Rechnungsstellung in Tapir
 
 - **Status:** angenommen, umgesetzt
-- **Datum:** 2026-11-12
+- **Datum:** 2026-11-25
 - **Kontext:** Tapir (`FoodCoopX/wirgarten-tapir`), Rechnungsstellung für Mitglieder und
   Leistungszeiträume
 - **Quellen:** [Issue #1327](https://github.com/FoodCoopX/wirgarten-tapir/issues/1327),
@@ -14,6 +14,11 @@ Rechnungsstellung läuft außerhalb des Systems; die Buchhaltung bekommt PDFs pe
 zweiten Werkzeug. Das Issue #1327 verlangt Rechnungen für jedes Mitglied und jeden
 Leistungszeitraum, ZUGFeRD für den Import in die Buchhaltung, Gutschriften, den Zugriff für
 Mitglieder und Verwaltung, konfigurierbare Nummernkreise und einen belastbaren Mailversand.
+Die Umsatzsteuer ist der zweite, eigenständige Teil des Features. Reale Solawis rechnen mit sehr
+unterschiedlichen Sätzen (7 %, 7,8 %, 10 %, 19 %) und mit `O`; eine feste Liste im Code würde
+gültige Konfigurationen ablehnen. Tapir prüft deshalb nur, dass eine Eingabe eine gültige
+Prozentzahl ist, und überlässt die fachliche Auswahl der Organisation. Der Lieferzuschlag ist
+global pro Organisation konfigurierbar, weil er nicht an einen einzelnen Produkttyp gebunden ist.
 
 Nicht trivial sind vor allem vier Punkte:
 
@@ -40,7 +45,7 @@ Eine Periode wird abgerechnet, sobald ihre Zahlungen existieren. Ein Payment geh
 Periode (Range-Start, sonst Fälligkeit). Zahlungen, die nach der Rechnung entstehen, werden nicht
 nachträglich eingefügt; „Neu erstellen“ ist eine eigene Admin-Aktion.
 
-*Begründung:* Eine Rechnung ist ein Buchhaltungsbeleg und darf sich nicht mit einem Payment-Rebuild
+_Begründung:_ Eine Rechnung ist ein Buchhaltungsbeleg und darf sich nicht mit einem Payment-Rebuild
 ändern. Der Verzicht auf einen Vorlauf hält die Erzeugung einfach und vermeidet Rechnungen aus
 geschätzten Zahlungen.
 
@@ -53,7 +58,7 @@ gedreht. `Invoice.member` ist `PROTECT`. Versendete Rechnungen und Rechnungen mi
 nicht gelöscht, sondern storniert (E18); nur der Datenreset löscht hart und entfernt die
 Gutschriften zuerst, damit die Referenz nicht ins Leere läuft.
 
-*Begründung:* Ein zweites Modell hätte Builder, Renderer, Nummernkreis und Mail dupliziert. Die
+_Begründung:_ Ein zweites Modell hätte Builder, Renderer, Nummernkreis und Mail dupliziert. Die
 Gutschrift bleibt so ein normales Dokument mit eigener Nummer und eigenem PDF, ohne die
 Rechnungslogik zu gabeln.
 
@@ -63,10 +68,11 @@ Rechnungen folgen dem Zahlungsrhythmus des Mitglieds: monatlich, vierteljährlic
 jährlich, jeweils auf die Vertragsperiode begrenzt. Eine erste, mitten in der Periode beginnende
 Rhythm wird an ihrem Start abgeschnitten, damit die Perioden lückenlos bleiben. Gutschriften sind
 immer monatlich, unabhängig vom Zahlungsrhythmus. Die Anlässe sind Produktverträge und laufende
-Beiträge, Vereinsbeiträge (nur mit `INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE` als eigenes
-Dokument), Genossenschaftsanteile und Rechnungsgutschriften.
+Beiträge, Vereinsbeiträge (immer ein eigenes Dokument), Genossenschaftsanteile, der Solidarbeitrag
+ohne Produktvertrag (eigene O-Rechnung, wenn die Produktverträge nicht O sind) und
+Rechnungsgutschriften.
 
-*Begründung:* Die Periode muss zur Zahlung passen, die sie abbildet. Gutschriften sind monatliche
+_Begründung:_ Die Periode muss zur Zahlung passen, die sie abbildet. Gutschriften sind monatliche
 Korrekturen; sie dürfen nicht an einen längeren Zahlungsrhythmus gebunden werden.
 
 ### E4 — Nummernkreis pro Jahr und Dokumenttyp
@@ -82,7 +88,7 @@ Rücksetzung bleiben eigene Parameter. Das Muster wird bei jeder Vergabe gelesen
 auf die nächste Nummer, bereits vergebene Nummern bleiben am Dokument unverändert. Ein Backfill
 erhält dadurch Jahr und Monat des abgerechneten Zeitraums.
 
-*Begründung:* Die Buchhaltung braucht eine lückenlose, eindeutige Reihenfolge. Ein gemeinsamer
+_Begründung:_ Die Buchhaltung braucht eine lückenlose, eindeutige Reihenfolge. Ein gemeinsamer
 Nummernkreis für Rechnungen und Gutschriften wäre steuerlich und operativ unübersichtlich.
 
 ### E5 — Immer ein PDF, ZUGFeRD nur mit vollständigen Einstellungen
@@ -95,13 +101,11 @@ Mitgliedsadresse, E-Mail, SEPA-Mandatsreferenz), entsteht kein ZUGFeRD-File, das
 schon. Downloads bevorzugen die ZUGFeRD-Datei; der Monats-ZIP enthält nur Dokumente, die bereits
 eine Datei haben.
 
-Der 05:10-Cron rendert die Dokumente der neu erzeugten Rechnungen; der Download rendert nur als
-Fallback, wenn die Datei fehlt (Tests, Demo-Daten, manuelle Erzeugung).
-
 Die Bytes liegen in `ExportedFile.file` (`BinaryField`), verknüpft über `Invoice.pdf_file` und
-`Invoice.zugferd_file`; der Cron schreibt sie für neue Dokumente, der Download nur als Fallback.
+`Invoice.zugferd_file`; der 05:10-Cron schreibt sie für neue Dokumente, der Download nur als
+Fallback (Tests, Demo-Daten, manuelle Erzeugung).
 
-*Begründung:* Die Buchhaltung kann die maschinenlesbare Rechnung direkt importieren, ohne dass eine
+_Begründung:_ Die Buchhaltung kann die maschinenlesbare Rechnung direkt importieren, ohne dass eine
 halb konfigurierte Instanz ein formal ungültiges E-Rechnungsdokument ausliefert. Das normale PDF
 bleibt als Fallback verfügbar.
 
@@ -116,7 +120,7 @@ dort abgelehnt werden. `INVOICE_VALIDATION=1` aktiviert den Test, mit gesetztem 
 nicht erreichbarer Validator fehl statt zu skippen. `INVOICE_VALIDATE_RENDERED_PDF` prüft auch die
 Laufzeit-Ausgabe.
 
-*Begründung:* Die Details stammen aus den Validator-Funden. Ein selbstgebautes XML ohne echte
+_Begründung:_ Die Details stammen aus den Validator-Funden. Ein selbstgebautes XML ohne echte
 Validierung wäre für die Buchhaltung wertlos.
 
 ### E7 — Mitgliederzugriff, signierte Links und Vorschauen
@@ -130,7 +134,7 @@ lädt über den Invoice-List-Endpunkt; die Admin-Liste bleibt serverseitig geren
 
 Der Cron rendert die Dokumente; der Download ist der Fallback.
 
-*Begründung:* Mitglieder sollen ihre Belege ohne Umweg sehen. Vorschauen dürfen keine
+_Begründung:_ Mitglieder sollen ihre Belege ohne Umweg sehen. Vorschauen dürfen keine
 Rechnungsdatensätze erzeugen, sonst würden Schätzungen zu Buchhaltungsbelegen. Der signierte Link
 deckt den Mailzugriff ab, ohne ein zweites Login einzuführen.
 
@@ -144,7 +148,7 @@ dem Storno-Datum (E20). Stornierte Dokumente werden nie verschickt. `sent_at` un
 verhindern Doppelversand. Ein fehlgeschlagener Dispatch wird derzeit nicht automatisch wiederholt;
 das bleibt ein offener Punkt.
 
-*Begründung:* Eine Regel für Cron und Admin-Aktion verhindert, dass beide auseinanderlaufen. Das
+_Begründung:_ Eine Regel für Cron und Admin-Aktion verhindert, dass beide auseinanderlaufen. Das
 Periodenende ist für eine spät erzeugte Gutschrift der richtige Bezug; würden wir ihr
 Rechnungsdatum verwenden, wäre sie nach dem 7. des Monats nicht mehr mailbar. Eine Storno-Gutschrift
 wird dagegen erst am Storno-Tag erzeugt und trägt deshalb dessen Datum.
@@ -156,7 +160,7 @@ Die Reihenfolge ist: 23:59 Zahlungen erzeugen, 02:00/02:10 Verträge und Solidar
 erzeugen und exportieren, 05:10 Rechnungen erzeugen und ihre PDFs rendern, 07:00 Mails senden. Am
 Monatsersten verarbeitet der Rechnungslauf zusätzlich den Vortag.
 
-*Begründung:* Verlängerungen und Zahlungserzeugung passieren nach Mitternacht; der Export erzeugt
+_Begründung:_ Verlängerungen und Zahlungserzeugung passieren nach Mitternacht; der Export erzeugt
 fehlende Zahlungen vor dem Rechnungslauf, die Joker-Gutschriften liegen vor dem Export. Die
 Auszahlungsreparatur um 04:45 liegt ebenfalls vor dem Export, damit eine nachgeholte Auszahlung
 noch im selben Lauf mitgeht. Der Rechnungslauf um 05:10 sieht damit sowohl die Zahlungen als auch
@@ -175,22 +179,20 @@ Zahlungsexport enthält die Auszahlungen. Er schreibt ISO 20022 XML: Lastschrift
 separates Format. Die Gutschrift hängt an der Auszahlung, nicht an `settled_on`; die Auszahlung
 selbst ist kein Steuerdokument.
 
-*Begründung:* Die Gutschrift ist die Steuerkorrektur, die Auszahlung der Geldfluss. Beide müssen
+_Begründung:_ Die Gutschrift ist die Steuerkorrektur, die Auszahlung der Geldfluss. Beide müssen
 getrennt bleiben, aber lückenlos verknüpft sein. Die SEPA-Formate sind die von der Bank
 unterstützten ISO-20022-Versionen; ein separater Auszahlungsexport wäre ein zweiter Pfad. Die alte
 `settled_on`-Logik hätte Gutschriften ohne Auszahlung und Auszahlungen ohne Beleg erlaubt.
 
 ### E11 — Zahlungsstatus und eine gemeinsame Zahlungsliste
 
-`PaymentStatus` lautet `OPEN`, `EXPORTED`, `PAID`. Die Migration mappt altes `DUE` auf `OPEN` und
-altes `PAID` auf `EXPORTED`; `PAID` bleibt als neuer, tatsächlich bezahlter Zustand reserviert. Der
-Export setzt `EXPORTED`, „Als bezahlt markieren“ setzt `PAID` und `paid_on`. Die frühere
-Gutschriftliste entfällt; `/payments/payment_list` heißt „Zahlungen & Auszahlungen“ und zeigt
-Zahlungen und Gutschrift-Auszahlungen zusammen. Die Credit-Aktionen (erstellen, bearbeiten,
+`PaymentStatus` lautet `OPEN`, `EXPORTED`, `PAID`. Der Export setzt `EXPORTED`, „Als bezahlt
+markieren“ setzt `PAID` und `paid_on`. `/payments/payment_list` heißt „Zahlungen & Auszahlungen“ und
+zeigt Zahlungen und Gutschrift-Auszahlungen zusammen. Die Credit-Aktionen (erstellen, bearbeiten,
 löschen, als bezahlt markieren) arbeiten auf der `MemberCredit`; `/payments/credit_list` leitet auf
 die gemeinsame Liste um.
 
-*Begründung:* Ein exportierter Lastschrifteinzug ist nicht „bezahlt“. Die gemeinsame Liste zeigt
+_Begründung:_ Ein exportierter Lastschrifteinzug ist nicht „bezahlt“. Die gemeinsame Liste zeigt
 den tatsächlichen Geldfluss und vermeidet eine zweite, parallele Gutschriftansicht.
 
 ### E12 — Admin-Liste und Aktionen
@@ -201,12 +203,13 @@ Zeitraum, Positionen sowie Rechnungs- und Gutschriftsbetrag und trennt Rechnungs
 Gutschriftsbeträge.
 Sie bietet Auswahl und Sammelaktionen (senden, neu erstellen, stornieren, löschen) sowie CSV- und
 ZIP-Export. Die Liste braucht `payments.view`, die Aktionen `payments.manage`. Der Statusfilter
-bietet Erstellt, Versendet und Storniert. „Neu erstellen“ rendert das Dokument mit aktuellen Daten
-und derselben Nummer neu. „Löschen“ entfernt nur Dokumente im Status Entwurf oder Erstellt, solange
-keine Gutschrift verweist; versendete oder bereits stornierte Dokumente werden storniert (E18). Der Datenreset löscht hart und entfernt
+bietet Erstellt, Versendet und Storniert. „Neu erstellen“ rendert das PDF aus den gespeicherten
+Positionen mit derselben Nummer neu; es berechnet die Positionen nicht neu. „Löschen“ entfernt nur
+Dokumente im Status Entwurf oder Erstellt, solange keine Gutschrift verweist; versendete oder
+bereits stornierte Dokumente werden storniert (E18). Der Datenreset löscht hart und entfernt
 zugehörige Gutschriften zuerst.
 
-*Begründung:* Die Verwaltung arbeitet serienweise; einzelne Zeilenaktionen ohne Sammelaktion wären
+_Begründung:_ Die Verwaltung arbeitet serienweise; einzelne Zeilenaktionen ohne Sammelaktion wären
 zu langsam. Die Trennung von Ansehen und Ändern hält die Berechtigungen sauber.
 
 ### E13 — Zahlungskontrolle als optionale Diagnose
@@ -218,7 +221,7 @@ filterbar nach Vertragsperiode und „nur Abweichungen“. Bekannte Ausnahmen (G
 Rechnung, Alt-Gutschrift ohne Auszahlung) sind dokumentiert. Die Seite ist eine Diagnosehilfe, kein
 gesetzlicher Abschluss.
 
-*Begründung:* Die Rechnung ist ein Snapshot; ändern sich Zahlungen später, soll das sichtbar werden,
+_Begründung:_ Die Rechnung ist ein Snapshot; ändern sich Zahlungen später, soll das sichtbar werden,
 ohne die Buchhaltung mit einer stillen Differenz zu überraschen.
 
 ### E14 — Vereinsbeiträge entfallen bei Produkten
@@ -227,10 +230,10 @@ Der Parameter `ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS` lässt die Zahl
 Vereinsbeitrag überspringen, wenn das Mitglied im abgerechneten Zahlungszeitraum einen
 Produktvertrag hat; Probe-Abos zählen mit. Weil Rechnungen aus den gespeicherten Zahlungen entstehen,
 folgt daraus weder eine Mitgliedschaftsrechnung noch eine Mitgliedschaftsposition auf der
-Produktrechnung. Bestehende Zahlungen und Rechnungen bleiben unverändert; für Altdaten hilft ein
-Payment-Rebuild oder frisches Demo-Datenmaterial. Der Bestell-Wizard zeigt den Preis weiterhin an.
+Produktrechnung. Bestehende Zahlungen und Rechnungen bleiben unverändert; ein Payment-Rebuild oder
+frisches Demo-Datenmaterial hilft. Der Bestell-Wizard zeigt den Preis weiterhin an.
 
-*Begründung:* Wo die Produktbeiträge den Verein finanzieren, wäre ein zusätzlicher Beitrag für
+_Begründung:_ Wo die Produktbeiträge den Verein finanzieren, wäre ein zusätzlicher Beitrag für
 Produkthalter eine Doppelbelastung. Es ist eine Zahlungsregel, keine Preisänderung.
 
 ### E15 — Harte Feature-Flags und getrennte Rechte
@@ -241,29 +244,28 @@ E-Invoice-Pflichtfelder sind ein eigenes Gate für die ZUGFeRD-Ausgabe. Die Test
 Rechnungen und Zahlungskontrolle standardmäßig; ein Test, der sie aus braucht, setzt die Parameter
 selbst.
 
-*Begründung:* Die Schichten sind einzeln deploybar, und eine unvollständig konfigurierte Instanz
+_Begründung:_ Die Schichten sind einzeln deploybar, und eine unvollständig konfigurierte Instanz
 zeigt keine halbe Rechnungsfunktion.
 
 ### E16 — Demo, Dokumentation und Konformität
 
 `populate` erzeugt Demo-Rechnungen für alle wachsenden Perioden, markiert vergangene Dokumente als
 um 07:00 versendet und richtet für den `invoice_created`-Trigger eine freigegebene Mailvorlage ein.
-Das Vierlande-Profil bringt eigene Mitglieder, Verträge, Abholorte und Rechnungen mit. Die
+Ein Demo-Profil bringt eigene Mitglieder, Verträge, Abholorte und Rechnungen mit. Die
 Dokumentation [`docs/dev/invoice.md`](../dev/invoice.md) beschreibt Ablauf, Datenmodell,
 Berechtigungen und offene Punkte und enthält eine Gesamtübersicht des Flusses. Die Mustang-Suite
 prüft echte Rechnungen, negative Positionen, Gutschriften und die Ablehnung eines PDFs ohne XML;
-Migrationstests decken die Status-Migration ab.
+Tests decken die Statuswerte ab.
 
-*Begründung:* Demo und Doku sind Teil der Abnahme: ohne realistische Rechnungen und ohne geprüfte
+_Begründung:_ Demo und Doku sind Teil der Abnahme: ohne realistische Rechnungen und ohne geprüfte
 E-Rechnung ist das Feature im Betrieb nicht beurteilbar.
 
 ### E17 — Menge je Position in Monaten
 
 Die Menge einer Position ist bei Produktverträgen und beim Solidarbeitrag die Anzahl der Monate,
 die der Zahlungszeitraum abdeckt; ein angebrochener Monat zählt mit seinen Tagen (halber Februar =
-"Löschen" only works for a draft or created document without a credit note - a sent or already
-cancelled document is cancelled instead (the endpoint answers 409 with `invoice_sent`,
-`invoice_cancelled` or `invoice_has_credit_note`).
+0,5). Einmalige Positionen (Genossenschaftsanteile, Vereinsbeitrag, Lieferzuschlag, Gutschriften)
+bleiben bei 1. Die Anteile stehen nicht in der Menge, sondern im abgeleiteten Einzelpreis: bei zwei
 Anteilen zeigt die Zeile „6 Monate“ mit dem Monatspreis für beide Anteile. Der Einzelpreis wird aus
 dem Betrag abgeleitet (Betrag ÷ Menge) und auf zwei Nachkommastellen gerundet; das Produkt aus
 Menge und Einzelpreis kann daher um Cents vom Betrag abweichen. `amount_net` und `amount_gross`
@@ -276,7 +278,7 @@ BR-CL-23 zulässig. Die Menge an „monatsbasierten“ Kinds lebt in
 `invoice_item_quantity.MONTH_BASED_ITEM_KINDS` und wird von der Mengenregel und dem ZUGFeRD-Builder
 gemeinsam genutzt, damit Menge und Einheit nicht auseinanderlaufen.
 
-*Begründung:* Eine halbjährliche Rechnung mit einem monatlichen Anteil liest sich sonst als
+_Begründung:_ Eine halbjährliche Rechnung mit einem monatlichen Anteil liest sich sonst als
 „1 × 107,00 €“ statt „6 × 17,84 €“. Der abgeleitete Einzelpreis verhindert, dass die Menge einen
 anderen Betrag erzeugt als die abgebuchte Zahlung. Die Zahl in der Spalte zählt Monate, weil das
 die Zeiteinheit ist, die die Position tatsächlich abdeckt; die Anteile gehören in den Preis.
@@ -291,10 +293,10 @@ sichtbar (Admin-Liste, Mitgliederseite, API, Downloads); es wird nicht mehr gema
 beim Stornieren eine Storno-Gutschrift erzeugen lassen und muss sie bestätigen; eine bereits
 vorhandene Gutschrift verhindert eine zweite. Die Storno-Gutschrift ist eine Gutschrift mit
 `references_invoice`, invertierten Positionen, eigener Nummer und dem Storno-Datum als
-Rechnungsdatum; sie erzeugt weder `MemberCredit` noch Auszahlung. Ein Audit-Log gibt es im ersten
-Wurf nicht. Hart gelöscht wird nur im Datenreset.
+Rechnungsdatum; sie erzeugt weder `MemberCredit` noch Auszahlung. Ein Audit-Log gibt es nicht. Hart
+gelöscht wird nur im Datenreset.
 
-*Begründung:* Eine versendete Rechnung ist ein Beleg, der nicht verschwinden darf; der
+_Begründung:_ Eine versendete Rechnung ist ein Beleg, der nicht verschwinden darf; der
 Storno-Status und die Gutschrift dokumentieren die Korrektur. Die Bestätigung verhindert, dass eine
 Datenbereinigung versehentlich Steuerdokumente erzeugt.
 
@@ -306,7 +308,7 @@ Gutschriften ohne `payout_payment`, die kein `settled_on` haben, die fehlende Au
 weil sie vor dem Auszahlungsfeature verrechnet wurden. Der Task liegt vor dem Export um 05:00,
 damit eine nachgeholte Auszahlung noch im selben Lauf mitgeht.
 
-*Begründung:* Ein abgebrochener Lauf oder ein Import kann eine Gutschrift ohne Geldfluss
+_Begründung:_ Ein abgebrochener Lauf oder ein Import kann eine Gutschrift ohne Geldfluss
 hinterlassen. Ohne Reparatur bliebe sie für immer offen, ohne dass ein erneuter Lauf sie findet.
 
 ### E20 — Stornierte Dokumente und Storno-Gutschriften im Mailfenster
@@ -317,9 +319,102 @@ Storno-Gutschrift trägt das Storno-Datum als Rechnungsdatum, ihre Periode ist a
 stornierten Rechnung und kann Monate zurückliegen; deshalb zählt für sie das Rechnungsdatum. Sie
 wird nicht automatisch gemailt, sondern über die reguläre Sendeaktion innerhalb des Fensters.
 
-*Begründung:* Ein Storno darf dem Mitglied nicht als offener Betrag erscheinen. Das Storno-Datum
+_Begründung:_ Ein Storno darf dem Mitglied nicht als offener Betrag erscheinen. Das Storno-Datum
 ist der Zeitpunkt, an dem die Korrektur entstanden ist; das Periodenende der stornierten Rechnung
 wäre dagegen bereits vorbei und würde die Gutschrift fälschlich blockieren.
+
+### E21 — Umsatzsteuer: Kategorien, O-Dokumente und Steuerkennung
+
+Die Umsatzsteuer ist pro Positionsart konfiguriert, nicht als globaler Schalter:
+
+| Position                 | Werte                                       | Rechtsgrundlage                                                         |
+| ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------- |
+| Produktverträge          | `TAX_RATE`, `O` je `ProductType`            | O: § 1 Abs. 1 Nr. 1 UStG (kein Leistungsaustausch); TAX_RATE: § 12 UStG |
+| Lieferzuschlag           | `FOLLOW_PRODUCTS`, `TAX_RATE`, `O` (global) | § 1 Abs. 1 Nr. 1 UStG / § 12 UStG                                       |
+| Genossenschaftsanteile   | `O`                                         | § 1 Abs. 1 Nr. 1 UStG (Einlage)                                         |
+| Vereinsbeiträge          | `O` je `AssociationMembershipType`          | § 1 Abs. 1 Nr. 1 UStG, UStAE 1.4 Abs. 1                                 |
+| Soli ohne Produktvertrag | `O`, `E`, `S` + Prozent                     | § 1 Abs. 1 Nr. 1 / § 4 / § 12                                           |
+| Soli mit Produktvertrag  | folgt den aktiven Produkten                 | § 1 Abs. 1 Nr. 1 / § 12                                                 |
+
+`INVOICE_TAX_REGIME` wählt die Bewertung steuerbarer Leistungen: `STANDARD` (§ 12, 7 %/19 %),
+`SECTION_24` (§ 24, übliche Sätze 7,8 %/5,5 %/19 %) oder `SECTION_19`
+(§ 19, `E / 0 %` mit eigenem Freistellungsgrund, ohne USt-IdNr. auf dem Beleg). `Invoice.tax_regime` und `Invoice.tax_note`
+halten Regime und Hinweis am Dokument fest; eine spätere Parameteränderung schreibt bestehende
+Belege nicht um. O bleibt in jedem Regime O.
+
+Steuerkategorien tragen keinen Satz im Namen: `S` (steuerpflichtig), `O` (nicht steuerbar), `E`
+(steuerfrei) und `Z` (Nullsatz). Wo `S` gilt, ist der Satz ein eigener Prozentwert. Das Admin-API
+führt ihn als Prozentzahl (`tax_rate_percent`); die Datenbank speichert den Bruch in
+`TaxRate.tax_rate`. Der Server prüft ausschließlich, dass die Eingabe eine endliche Prozentzahl
+zwischen 0 und 100 ist, und meldet sonst einen deutschen Fehler. Es gibt keine steuerrechtliche
+Plausibilitätsprüfung; die Oberfläche nennt übliche Sätze (7 %, 19 %, 7,8 %, 5,5 %) als
+Orientierung.
+
+Der Lieferzuschlag hat zwei globale Parameter: `INVOICE_DELIVERY_CHARGE_TAX_CATEGORY`
+(`FOLLOW_PRODUCTS`, `TAX_RATE`, `O`) und `INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT`. `FOLLOW_PRODUCTS`
+folgt den aktiven Produkten (O bei reinen O-Verträgen, § 19 → E, sonst der höchste Satz der
+Verträge). `TAX_RATE` und `O` machen den Zuschlag unabhängig von den Produkten. Der Solidarbeitrag
+ohne Produktvertrag nutzt `INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY` (`O`, `E`,
+`S`) und `..._TAX_RATE_PERCENT`.
+
+Die Kategorie ist eine Auswahlhilfe, kein Automatismus aus „gemeinnützig“: echte Beiträge und
+Spenden sind O, eine individuelle Leistung ist S, E braucht einen konkreten § 4 UStG-Tatbestand.
+Eine Anerkennung des Finanzamts kann KSt/GewSt/Satzung betreffen, nicht USt; die O-Einordnung
+der Gemüseproduktion ist die konfigurierte Rechtsauffassung, `TAX_RATE` bleibt die Alternative.
+
+**O ist exklusiv** (EN 16931 BR-O-11/12): Geno- und Vereinsrechnungen sind bei O immer eigene
+Dokumente; die Vereinsrechnung existiert, sobald das Feature an
+ist. Produktverträge mit O laufen als `product_contracts_out_of_scope` getrennt von den steuerbaren
+`product_contracts`; ein Mitglied mit beiden Arten bekommt beide Belege, ein Mitglied mit nur
+O-Produkten einen O-Beleg. Der Lieferzuschlag folgt den aktiven Produkten, solange er auf
+`FOLLOW_PRODUCTS` steht; der Solidarbeitrag folgt den Produkten. Nur
+wenn ein steuerbarer Produktvertrag existiert und Soli-ohne-Vertrag O ist, wird der O-Anteil auf
+eine eigene Rechnung (`solidarity_without_product`) ausgelagert. Ein gemischter O/S- oder
+O/E-Beleg ist ein Konfigurationsfehler und wird nicht erzeugt; die Validierung prüft zusätzlich
+den § 19-Freistellungsgrund.
+
+O-Dokumente führen keine USt-IdNr. (BR-O-02), sondern die Steuernummer als BT-32 und – für
+BR-CO-26 – als BT-29; das PDF blendet die USt-IdNr. aus. S/E/Z akzeptieren USt-IdNr. oder
+Steuernummer (§ 14 Abs. 4 Nr. 2 UStG); im § 19-Regime entfällt die USt-IdNr. und der § 19-Hinweis
+steht am Dokument. O hat keinen Satz (BR-O-05) und `VATEX-EU-O` (BR-O-10); E hat 0 % und einen
+Freistellungsgrund (BR-E-05/BR-E-10); Z hat 0 % ohne Grund (BR-Z-05/BR-Z-10). Negative
+O-Positionen werden im ZUGFeRD zu O-Allowances ohne Satz.
+
+Ein reines O-Dokument druckt im PDF weder die Spalte „MwSt." noch eine Netto- oder Steuerzeile: die
+Summen-Tabelle zeigt nur den Gesamtbetrag (`Gesamtkosten` bzw. `Gutschriftsbetrag`). O trägt keinen
+Satz (BR-O-05) und Netto und Brutto sind dort identisch; eine Aufteilung würde einen Steuerausweis
+suggerieren, den es nicht gibt. Die Kennzeichnung `VATEX-EU-O` bleibt im ZUGFeRD-XML
+(`ram:ApplicableTradeTax`) erhalten; geändert wird nur das PDF. S-, E- und Z-Belege zeigen Spalte,
+Netto- und Steuerzeile unverändert.
+
+`PublicProductTypeSerializer.prices_include_vat` steuert die „inkl. MwSt“-Anzeige im
+BestellWizard über die Kategorie des Produkttyps; bei O ist sie aus. Der Solidarbeitrag bleibt dort
+und im Mitgliederbereich ein Bruttobetrag ohne Netto-/Brutto-Aufteilung.
+
+Umgesetzt wird das je Position in `InvoiceTaxService`, das eine Zahlung an Intervallgrenzen statt
+tageweise aufteilt: Vertragsbeginn und -ende, Beitragswechsel, Steuersatzwechsel und Monatsanfänge
+bilden homogene Intervalle, deren Tagesgewichte weiterhin als Dezimalsumme aufsummiert werden -
+Segmente, Gewichte und Cent-Anteile bleiben damit unverändert. `InvoiceItem`
+speichert `tax_category`, `tax_exemption_reason` und `tax_exemption_reason_code` als Snapshot;
+Positionen ohne Kategorie leiten `Z`/`S` aus dem Satz ab. Eine Storno-Gutschrift kopiert die
+Klassifikation der korrigierten Positionen. Die Demo-Daten setzen die Produktkategorie je
+Produkttyp: Vierlande
+rechnet `O`, die übrigen Profile `TAX_RATE`; Vereinsbeiträge und Genossenschaftsanteile sind überall
+O.
+
+Zwei Festlegungen sind vorläufig und bleiben unverändert, bis das Steuerbüro entscheidet:
+
+- **Payment Means 59** (`SEPA direct debit`) steht in jedem Dokument als BT-81, auch bei
+  Gutschriften und Auszahlungen, die nicht per Lastschrift fließen. Die Alternative wäre eine
+  Zahlungsart pro Dokument oder Code 30 (credit transfer) für Auszahlungen.
+- **Der höchste Credit-Satz**: Eine Gutschrift ohne zuordenbaren Produktvertrag (Admin-, Joker-
+  und Lieferzuschlags-Gutschrift) trägt den höchsten aktuell aktiven Steuersatz des Mitglieds
+  (`InvoiceTaxService.get_credit_segment`). Eine eigene Steuerzuordnung pro Gutschrift gibt es
+  nicht.
+
+Beides ist dokumentiert, aber nicht entschieden: Zahlungsart und Steuerzuordnung einer Gutschrift
+sind offene Punkte für das Steuerbüro. Bis dahin bleiben Code und Tests unverändert; eine Änderung
+wäre eine eigene Anpassung von `zugferd_metadata_builder.py` und `invoice_tax_service.py`.
 
 ## Konsequenzen
 
@@ -340,7 +435,21 @@ wäre dagegen bereits vorbei und würde die Gutschrift fälschlich blockieren.
 - Stornierte Rechnungen bleiben sichtbar und können mit einer Storno-Gutschrift korrigiert werden;
   hart gelöscht wird nur im Datenreset.
 - Fehlende Auszahlungen werden täglich um 04:45 repariert.
-- Offene Punkte: CSV-Spalten und Umsatzsteuer sind mit dem Steuerbüro abzustimmen; XRechnung ist
-  nicht Ziel; elektronische Adressen und Buyer Reference sind konfigurierbar; die Zahlungskontrolle
-  gleicht noch keine Bankauszüge ab; ein fehlgeschlagener Mail-Dispatch wird nicht automatisch
-  wiederholt; Mahnwesen ist nur als Status reserviert.
+- Offene Punkte: Die USt-Kategorien sind pro Position umsetzbar; Produkttypen tragen
+  `TAX_RATE`/`O`, Vereinsbeiträge und Genossenschaftsanteile sind O, das Regime wählt § 12, § 24
+  oder § 19. Die O-Einordnung der Gemüseproduktion ist die konfigurierte Rechtsauffassung; eine
+  KSt/GewSt-Anerkennung ersetzt keinen USt-Freistellungsbescheid. Payment Means 59 und der
+  höchste Credit-Satz sind vorläufig und mit dem Steuerbüro abzustimmen; die CSV-Spalten sind
+  ebenfalls mit dem Steuerbüro abzustimmen; XRechnung ist nicht Ziel; elektronische Adressen und
+  Buyer Reference sind konfigurierbar; die Zahlungskontrolle gleicht noch keine Bankauszüge ab; ein
+  fehlgeschlagener Mail-Dispatch wird nicht automatisch wiederholt; Mahnwesen ist nur als Status
+  reserviert.
+- Die Umsatzsteuer ist pro Position konfiguriert; Kategorien tragen keinen Satz, `S` nimmt einen
+  Prozentwert. Der Server prüft nur eine gültige Prozentzahl (0–100), keine steuerrechtliche
+  Plausibilität; die Auswahl der Sätze liegt bei der Organisation.
+- Ein reines O-Dokument zeigt im PDF keine MwSt-Spalte und keine Netto-/Steuerzeile, sondern nur
+  den Gesamtbetrag. Das ZUGFeRD-XML bleibt unverändert.
+- Der Lieferzuschlag ist global pro Organisation konfigurierbar (`FOLLOW_PRODUCTS`, `TAX_RATE`,
+  `O`); unterschiedliche Sätze je Abholort sind nicht möglich.
+- Tannberg (10 %, Österreich) und Schinkeler (7 % + 7,8 % unter einem globalen Regime) bleiben
+  Testdaten-Näherungen, keine steuerliche Empfehlung.

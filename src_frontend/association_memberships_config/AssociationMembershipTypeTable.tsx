@@ -140,6 +140,7 @@ const AssociationMembershipTypeTable: React.FC<
         <thead>
           <tr>
             <th>Name</th>
+            <th>Steuer</th>
             <th>Preis pro Monat</th>
             <th>Reihenfolge</th>
             <th></th>
@@ -155,6 +156,7 @@ const AssociationMembershipTypeTable: React.FC<
                   {type.name}
                 </span>
               </td>
+              <td>{type.taxCategory ?? "O"}</td>
               <td>{buildPrice(type)}</td>
               <td>{type.orderInBestellWizard}</td>
               <td>

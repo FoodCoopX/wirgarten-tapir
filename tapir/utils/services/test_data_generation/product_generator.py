@@ -8,6 +8,7 @@ from tapir.utils.config import Organization
 from tapir.utils.services.test_data_generation.constants import (
     HARVEST_SHARE_PRODUCT_TYPE_NAME,
 )
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -539,8 +540,10 @@ class ProductGenerator:
 
     @classmethod
     def generate_product_data(cls, organization: Organization):
-        cls.generate_products(organization)
-        cls.generate_product_capacities(organization)
+        profile = SurveyProfile.get(organization)
+        base = profile.base_organization if profile is not None else organization
+        cls.generate_products(base)
+        cls.generate_product_capacities(base)
 
     @classmethod
     def update_harvest_share_capacities(cls, organization: Organization):

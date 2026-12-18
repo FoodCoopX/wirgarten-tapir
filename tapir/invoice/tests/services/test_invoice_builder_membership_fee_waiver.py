@@ -45,9 +45,6 @@ class TestInvoiceBuilderMembershipFeeWaiver(TapirIntegrationTest):
         self._set_parameter(
             ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS, True
         )
-        self._set_parameter(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE, True
-        )
         self.growing_period = GrowingPeriodFactory.create(
             start_date=PERIOD_START, end_date=GROWING_PERIOD_END
         )
@@ -138,9 +135,6 @@ class TestInvoiceBuilderMembershipFeeWaiver(TapirIntegrationTest):
         )
 
     def test_memberWithProduct_membershipOnProductInvoiceIsAbsent(self):
-        self._set_parameter(
-            ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE, False
-        )
         member = self.create_member_with_membership()
         self.add_product_contract(member)
         self.add_product_payment(member)

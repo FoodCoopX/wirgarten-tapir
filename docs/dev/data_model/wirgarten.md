@@ -299,6 +299,7 @@ erDiagram
         CharField title_bestellwizard_intro
         CharField title_bestellwizard_product_choice
         CharField background_image_in_bestellwizard
+        CharField tax_category
     }
     QuestionaireCancellationReasonResponse {
         CharField id PK
@@ -744,6 +745,7 @@ classDiagram
         +CharField title_bestellwizard_intro
         +CharField title_bestellwizard_product_choice
         +CharField background_image_in_bestellwizard
+        +CharField tax_category
     }
     class QuestionaireCancellationReasonResponse {
         +CharField id

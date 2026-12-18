@@ -82,3 +82,51 @@ class TestParameterForm(TapirIntegrationTest):
             with self.subTest(key=key):
                 self.assertIn("alert alert-warning", form.fields[key].help_text)
                 self.assertIn("Kapazitätsprüfung", form.fields[key].help_text)
+
+    def test_init_deliveryChargeCategoryFollowProducts_rateIsHidden(self):
+        self._set_parameter(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "FOLLOW_PRODUCTS"
+        )
+
+        form = ParameterForm()
+
+        self.assertNotIn(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT, form.fields
+        )
+
+    def test_init_deliveryChargeCategoryTaxRate_rateIsShown(self):
+        self._set_parameter(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "TAX_RATE"
+        )
+
+        form = ParameterForm()
+
+        self.assertIn(
+            ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT, form.fields
+        )
+
+    def test_init_solidarityCategoryOutOfScope_rateIsHidden(self):
+        self._set_parameter(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+            "O",
+        )
+
+        form = ParameterForm()
+
+        self.assertNotIn(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+            form.fields,
+        )
+
+    def test_init_solidarityCategoryTaxRate_rateIsShown(self):
+        self._set_parameter(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
+            "S",
+        )
+
+        form = ParameterForm()
+
+        self.assertIn(
+            ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT,
+            form.fields,
+        )

@@ -1,6 +1,6 @@
 """Template helpers for the member dashboard card.
 
-The member detail page is rendered by the legacy ``wirgarten`` view, so the invoice card pulls its
+The member detail page is rendered by the ``wirgarten`` view, so the invoice card pulls its
 data itself instead of requiring new context there.
 """
 
