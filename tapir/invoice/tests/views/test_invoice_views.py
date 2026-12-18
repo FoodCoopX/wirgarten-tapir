@@ -306,7 +306,7 @@ class TestInvoiceDownloadView(InvoiceViewsTestBase):
 
         self.assertStatusCode(response, 200)
         self.assertEqual("application/pdf", response["Content-Type"])
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_cancelledInvoice_returnsPdf(self):
         member = MemberFactory.create(is_superuser=False)
@@ -318,7 +318,7 @@ class TestInvoiceDownloadView(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_ownInvoice_membersMayNotSeePayments_returns403(self):
         member = MemberFactory.create(is_superuser=False)
@@ -382,7 +382,7 @@ class TestInvoiceTokenDownloadView(InvoiceViewsTestBase):
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_expiredToken_returnsHintInsteadOfPdf(self):
         invoice = self.build_invoice()
@@ -1226,7 +1226,7 @@ class TestInvoiceExportViews(InvoiceViewsTestBase):
         # Not assertStatusCode: the ZIP body is binary and that helper decodes it as UTF-8.
         self.assertEqual(200, response.status_code)
         self.assertEqual("application/zip", response["Content-Type"])
-        self.assertIn(b"PK", response.content)
+        self.assertIn(b"PK", b"".join(response.streaming_content))
 
     def test_csv_asAdmin_containsTheInvoiceNumber(self):
         self.build_invoice()
@@ -1260,7 +1260,7 @@ class TestInvoicePreviewView(InvoiceViewsTestBase):
         self.assertStatusCode(response, 200)
         self.assertEqual("application/pdf", response["Content-Type"])
         self.assertIn("inline", response["Content-Disposition"])
-        self.assertEqual(PDF_BYTES, response.content)
+        self.assertEqual(PDF_BYTES, b"".join(response.streaming_content))
 
     def test_get_ownInvoice_membersMayNotSeePayments_returns403(self):
         member = MemberFactory.create(is_superuser=False)

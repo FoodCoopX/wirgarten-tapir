@@ -13,6 +13,7 @@ from tapir.invoice.models import (
     Invoice,
     InvoiceCancelledLogEntry,
     InvoiceCreatedLogEntry,
+    InvoiceDeletedLogEntry,
     InvoiceItem,
 )
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
@@ -82,7 +83,9 @@ class InvoiceCancellationService:
         block_reason = cls.get_deletion_block_reason(invoice)
         if block_reason is not None:
             raise InvoiceCannotBeDeleted(block_reason)
-        InvoiceLogService.log_deleted(invoice=invoice)
+        InvoiceDeletedLogEntry().populate(
+            model=invoice, user=invoice.member, actor=None
+        ).save()
         invoice.delete()
 
     @classmethod

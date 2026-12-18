@@ -301,7 +301,10 @@ class TestInvoiceReissueService(TapirIntegrationTest):
         coop_snapshot = (
             coop_invoice.number,
             coop_invoice.status,
-            list(coop_invoice.items.values_list("description", "amount_gross")),
+            [
+                (item.description, item.amount_gross)
+                for item in coop_invoice.items.all()
+            ],
         )
 
         self._set_parameter(
@@ -318,6 +321,9 @@ class TestInvoiceReissueService(TapirIntegrationTest):
             (
                 coop_invoice.number,
                 coop_invoice.status,
-                list(coop_invoice.items.values_list("description", "amount_gross")),
+                [
+                    (item.description, item.amount_gross)
+                    for item in coop_invoice.items.all()
+                ],
             ),
         )
