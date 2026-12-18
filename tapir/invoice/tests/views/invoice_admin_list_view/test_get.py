@@ -18,11 +18,16 @@ from tapir.invoice.config import (
 from tapir.invoice.filters import InvoiceFilter
 from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.tests.views.base import InvoiceViewsTestBase
-from tapir.wirgarten.tests.factories import MemberFactory
+from tapir.wirgarten.tests.factories import (
+    MandateReferenceFactory,
+    MemberFactory,
+    PaymentFactory,
+    ProductTypeFactory,
+)
 
 
 class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
-    def test_get_asAdmin_filtersByMonthAndYear(self):
+    def test_get_asAdmin_filtersByMonthOfAnyYear(self):
         self.build_invoice(period_start=datetime.date(year=2026, month=1, day=1))
         self.build_invoice(
             number="RE-20260002", period_start=datetime.date(year=2026, month=2, day=1)
@@ -34,12 +39,12 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
 
         response = self.client.get(
             reverse("invoice:invoice_admin_list"),
-            {"month": "1", "year": "2026"},
+            {"month": "1"},
         )
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(
-            ["RE-20260001"],
+        self.assertCountEqual(
+            ["RE-20260001", "RE-20250003"],
             [row["invoice"].number for row in response.context["invoice_rows"]],
         )
 
@@ -298,6 +303,54 @@ class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
         )
         self.assertIsNotNone(match)
         return match.group(0)
+
+    def test_get_asAdmin_everyHeaderIsSortable(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        content = response.content.decode()
+        head = content.split("<thead", 1)[1].split("</thead>", 1)[0]
+        headers = re.findall(r"<th([^>]*)>(.*?)</th>", head, re.S)
+        unsortable = [
+            re.sub(r"<[^>]+>", "", cell).strip()
+            for attributes, cell in headers
+            if re.sub(r"<[^>]+>", "", cell).strip() and "data-sort=" not in attributes
+        ]
+        self.assertEqual([], unsortable)
+
+    def test_get_asAdmin_linksThePositionsToThePaymentsAndTheContractsToTheirOwnColumn(
+        self,
+    ):
+        member = MemberFactory.create()
+        product_type = ProductTypeFactory.create(name="Ernteanteile")
+        mandate_reference = MandateReferenceFactory.create(member=member)
+        payment = PaymentFactory.create(
+            mandate_ref=mandate_reference,
+            type=product_type.name,
+            amount=Decimal("12.50"),
+        )
+        invoice = self.build_invoice(member=member)
+        invoice.items.update(payment=payment)
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        row = response.context["invoice_rows"][0]
+        # The position links to the payments behind it, filtered by member, period and type.
+        payments_url = row["items"][0]["payments_url"]
+        self.assertIn(reverse("payments:payment_list"), payments_url)
+        self.assertIn(f"member={member.id}", payments_url)
+        self.assertIn(f"type={product_type.name}", payments_url)
+        self.assertIn(f"month={invoice.period_start.month}", payments_url)
+        # The contract list has its own column, filtered by member and product type.
+        contract_url = row["contract_links"][0]["url"]
+        self.assertIn(reverse("wirgarten:subscription_list"), contract_url)
+        self.assertIn(f"product__type={product_type.id}", contract_url)
+        # The list pages like the payments list.
+        self.assertEqual(50, response.context["paginator"].per_page)
 
     def test_get_asMember_returns403(self):
         self.client.force_login(MemberFactory.create(is_superuser=False))

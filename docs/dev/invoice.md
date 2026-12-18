@@ -114,6 +114,7 @@ that references the cancelled invoice.
 | Cancelling and cancellation credit notes | `tapir/invoice/services/invoice_cancellation_service.py` |
 | Payout repair | `tapir/payments/services/credit_payout_repair_service.py`, `management/commands/repair_credit_payouts.py`, `tapir/payments/tasks.py` |
 | SEPA payment export | `tapir/payments/services/pain_008_xml_string_generator.py`, `pain_001_xml_string_generator.py` |
+| The combined payment list | `tapir/payments/views.py`, `filters.py`, `templates/payments/payment_list.html` |
 | Validation against a real validator | `docker/mustang/**`, `tapir/invoice/tests/validation/**` |
 
 ## Data model
@@ -124,7 +125,6 @@ erDiagram
     Invoice ||--o{ InvoiceItem : "contains"
     Invoice ||--o| ExportedFile : "pdf_file"
     Invoice ||--o| ExportedFile : "zugferd_file"
-    Invoice }|..|| InvoiceNumberSequence : "counter and pattern via InvoiceNumberService"
     Payment }o--|| Member : "read-only source"
 ```
 
@@ -140,6 +140,9 @@ applies to the next number; numbers already stored on a document never change.
 `ExportedFile.file` is a `BinaryField`: the PDF bytes are stored as a blob in the database, not as
 a filesystem path. An invoice that has not been rendered yet has both foreign keys `NULL`; the
 first render writes the blob and links it through `pdf_file`/`zugferd_file`.
+
+`InvoiceNumberSequence` is not a foreign key of `Invoice`: `InvoiceNumberService` allocates
+`Invoice.number` from one sequence row per year and document type.
 
 An invoice freezes what it was built from: description, quantity, unit price, tax rate and amounts
 live in `InvoiceItem`, so a later payment rebuild cannot change an issued invoice. `Invoice.member`
@@ -269,6 +272,23 @@ offered. "Stornieren" sets the status and optionally creates the cancellation cr
 cancelled document is cancelled instead (the endpoint answers 409 with `invoice_sent`,
 `invoice_cancelled` or `invoice_has_credit_note`).
 
+The number of a document links to its inline preview and the member name to the member detail page;
+a coop-share row shows "–" in the period column, because a capital contribution has no service
+period. Each item description links to the payment list filtered by that member, growing period,
+month and payment type, so an administrator can see which payments the snapshot was built from.
+
+The member level list `/payments/payment_list` is called "Zahlungen & Auszahlungen". It shows the
+individual payments and the credit payouts together: a payout is its own row, enriched with the
+credit's purpose and comment, and the credit actions (create, edit, delete, mark paid) operate on
+the `MemberCredit` behind it. The list filters by search, member, growing period, month, status and
+payment type, sorts by due date, export month, period, status, name, e-mail, IBAN, mandate
+reference, invoice and credit-note number and the two amount columns "Zahlungsbetrag" and
+"Auszahlungsbetrag"; the IBAN column is hidden until it is switched on. The former
+`/payments/credit_list` redirects here permanently. "Als bezahlt markieren" sets the payout status
+to `PAID` and its `paid_on`; the payment control will eventually derive that from the bank
+statement. Editing or deleting a credit needs its payout in status `OPEN`, outside an export
+transaction and without a credit note; marking paid only requires a payout that is not `PAID` yet.
+
 The member detail page shows one card "Rechnungen" while the feature is on (the payments card of
 the member profile is hidden then). This also holds for an invoice admin: with invoicing active the
 admin gets the invoice card, not the payments card; the two cards are mutually exclusive. The card
@@ -346,12 +366,13 @@ regular payment export, not as a separate file.
 ## Payment status
 
 A payment carries a `status`. The values are `OPEN` ("Offen"), `EXPORTED` ("An Bank gemeldet") and
-`PAID` ("Bezahlt"). The export marks every payment it puts into a transaction as `EXPORTED`; `PAID`
-is reserved for money that has actually been paid and nothing sets it yet, so the vocabulary can
-arrive before the payment control does. The data migration maps the old `DUE` to `OPEN` and the old
-`PAID` to `EXPORTED`, and the reverse direction maps back: an exported direct debit is no longer
-displayed as paid. The future payments of the member page are selected by due date and `OPEN`
-status, for the same reason.
+`PAID` ("Bezahlt"). The export marks every payment it puts into a transaction as `EXPORTED`. `PAID`
+is reserved for money that has actually been paid: "Als bezahlt markieren" in the payment list sets
+it together with `paid_on`, the day the money was received or paid out; the payment control will
+eventually derive it from the bank statement. The data migration maps the old `DUE` to `OPEN` and
+the old `PAID` to `EXPORTED`, and the reverse direction maps back: an exported direct debit is no
+longer displayed as paid. The future payments of the member page are selected by due date and
+`OPEN` status, for the same reason.
 
 ## E-invoice
 
@@ -410,16 +431,16 @@ The `invoices create` command and the demo data generator do not render; the cro
 documents of new invoices. A missing file is rendered on first access or with "Neu erstellen".
 
 `populate` also releases a default mail for every **required** transactional trigger
-`EmailConfigurationGenerator`): without a released
+(`EmailConfigurationGenerator`, same as the bidding round stack): without a released
 `EmailConfigurationVersion` a trigger is registered in code but has nothing to render, so the
 invoice mail (`invoice_created`) would never leave the instance. With it, the admin send action and
 the 07:00 cron really send the mail.
 
 `populate --reset_all --org=vierlande` generates the Vierlande profile instead: 226 members, three
-harvest share sizes, eleven regular pickup locations (city and Vierlande, half of them with a
+harvest share sizes, eleven regular pickup locations (city and Vierlande, six of them with a
 per-delivery surcharge) plus the generated home delivery location, and the two membership types of
-the association. Every share member gets **one
-subscription per growing period** — the three generated seasons — and each season is
+the association. Every share member gets **one subscription per growing period** - the previous,
+current and next season - and each season is
 filled up to just below the harvest share capacity (223 of 230 share units). Together with the
 backdated invoice dates that is what makes the demo show invoices for every season and not only for
 the current one.

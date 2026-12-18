@@ -25,6 +25,7 @@ from tapir.invoice.models import Invoice, InvoiceItem
 from tapir.invoice.services.member_invoice_overview_service import (
     MemberInvoiceOverviewService,
 )
+from tapir.payments.config import PAYMENT_TYPE_CREDIT_PAYOUT
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.tests.factories import MemberCreditFactory
 from tapir.wirgarten.parameters import ParameterDefinitions
