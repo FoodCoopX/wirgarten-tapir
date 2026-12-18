@@ -10,6 +10,7 @@ if (domNode) {
         domNode.dataset.paymentExportExclusionEnabled === "True"
       }
       kind={domNode.dataset.kind ?? "direct_debit"}
+      debug={domNode.dataset.debug === "True"}
     />,
   );
 } else {

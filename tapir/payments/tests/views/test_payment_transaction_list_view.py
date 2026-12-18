@@ -1,5 +1,8 @@
+from django.test import RequestFactory, override_settings
 from django.urls import reverse
 from rest_framework import status
+
+from tapir.payments.views import PaymentTransactionsListView
 
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -50,6 +53,26 @@ class TestPaymentTransactionListView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertIn("Lastschriften - ", response.content.decode())
+
+    @override_settings(DEBUG=False)
+    def test_get_loggedInAsAdmin_production_hidesTheRebuildButton(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("payments:payment_transaction_list"))
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertIn('data-debug="False"', response.content.decode())
+
+    @override_settings(DEBUG=True)
+    def test_get_debugInstance_passesTheDebugFlagToTheList(self):
+        # The template's debug banner needs parameters that only a debug instance imports, so the
+        # flag is checked on the context instead of rendering the page.
+        view = PaymentTransactionsListView()
+        view.request = RequestFactory().get(
+            reverse("payments:payment_transaction_list")
+        )
+
+        self.assertTrue(view.get_context_data()["debug"])
 
     def test_get_loggedInAsAdmin_payoutsPage_hasTitleAndKind(self):
         member = MemberFactory.create(is_superuser=True)

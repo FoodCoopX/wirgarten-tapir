@@ -3,6 +3,7 @@ import random
 from decimal import Decimal
 from urllib.parse import parse_qs, urlencode
 
+from django.conf import settings
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -1596,6 +1597,8 @@ class PaymentTransactionsListView(PermissionRequiredMixin, TemplateView):
         context["invoices_enabled"] = bool(
             get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
         )
+        # "Zahlungen neu erzeugen" is a development tool; only the debug instance offers it.
+        context["debug"] = settings.DEBUG
         return context
 
 

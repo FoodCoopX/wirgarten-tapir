@@ -13,6 +13,7 @@
     {% csrf_token %}
     <span id="payment_transactions"
           data-kind="{{ kind }}"
+          data-debug="{{ debug }}"
           data-payment-export-exclusion-enabled="{{ payment_export_exclusion_enabled }}"></span>
   </div>
 {% endblock content %}

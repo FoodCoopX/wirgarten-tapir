@@ -20,11 +20,14 @@ interface PaymentTransactionsBaseProps {
   paymentExportExclusionEnabled: boolean;
   /** "direct_debit" (Lastschriften, PAIN 008) or "payout" (Überweisungen, PAIN 001). */
   kind: string;
+  /** DEBUG mode: the rebuild action is a development tool and stays hidden in production. */
+  debug: boolean;
 }
 
 const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
   paymentExportExclusionEnabled,
   kind,
+  debug,
 }) => {
   const api = useApi(PaymentsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -94,12 +97,14 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
                   setToastDatas={setToastDatas}
                 />
               )}
-              <TapirButton
-                variant={"outline-primary"}
-                text={"Zahlungen neu erzeugen"}
-                icon={"redo"}
-                onClick={() => setShowRebuildModal(true)}
-              />
+              {debug && (
+                <TapirButton
+                  variant={"outline-primary"}
+                  text={"Zahlungen neu erzeugen"}
+                  icon={"redo"}
+                  onClick={() => setShowRebuildModal(true)}
+                />
+              )}
             </div>
           </div>
         </Card.Header>
@@ -138,12 +143,14 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
           setToastDatas={setToastDatas}
         />
       )}
-      <RebuildSubscriptionPaymentsModal
-        show={showRebuildModal}
-        onHide={() => setShowRebuildModal(false)}
-        setToastDatas={setToastDatas}
-        afterRebuild={loadData}
-      />
+      {debug && (
+        <RebuildSubscriptionPaymentsModal
+          show={showRebuildModal}
+          onHide={() => setShowRebuildModal(false)}
+          setToastDatas={setToastDatas}
+          afterRebuild={loadData}
+        />
+      )}
       <TapirToastContainer
         toastDatas={toastDatas}
         setToastDatas={setToastDatas}
