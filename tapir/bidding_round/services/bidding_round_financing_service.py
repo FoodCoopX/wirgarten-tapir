@@ -172,7 +172,7 @@ class BiddingRoundFinancingService:
         prices = list(bidding_round.prices.select_related("product").all())
         price = next((entry for entry in prices if entry.product.base), None)
         if price is None and prices:
-            price = sorted(prices, key=lambda entry: entry.product.name)[0]
+            price = min(prices, key=lambda entry: entry.product.name)
         if price is None or not price.size or price.size <= 0:
             return Decimal("0")
         reference_value = BiddingRoundReferenceValueService.get_reference_value(
@@ -598,19 +598,19 @@ class BiddingRoundFinancingService:
         return float(current / capacity * 100)
 
     @classmethod
-    def _get_percent(cls, part: Decimal, whole: Decimal) -> float:
+    def _get_percent(cls, part: Decimal, whole: Decimal) -> float | None:
         if not whole or whole <= 0:
             return None
         return float(part / whole * 100)
 
     @classmethod
-    def _get_deficit(cls, target: Decimal, reached: Decimal) -> Decimal:
+    def _get_deficit(cls, target: Decimal | None, reached: Decimal) -> Decimal | None:
         if target is not None and reached < target:
             return target - reached
         return None
 
     @classmethod
-    def _get_coverage_status(cls, percent: float) -> str:
+    def _get_coverage_status(cls, percent: float | None) -> str | None:
         if percent is None:
             return None
         if percent >= 100:
@@ -826,23 +826,9 @@ class BiddingRoundFinancingService:
         position = BiddingRoundBidAmountService.clamp_position(position)
 
         target = cls.get_target_per_year(bidding_round)
-        if (
-            bid_reached_override is not None
-            and bidding_round.average_bid_locked_at is None
-        ):
-            base_bid_reached = bid_reached_override
-            bid_reached = bid_reached_override
-        else:
-            base_bid_reached = cls._interpolate_reached(
-                bidding_round, projection, position
-            )
-            if (
-                bidding_round.average_bid_locked_at is not None
-                and bidding_round.locked_surcharge_on_bids
-            ):
-                bid_reached = cls._get_reached_per_year(bidding_round, position, cache)
-            else:
-                bid_reached = base_bid_reached
+        base_bid_reached, bid_reached = cls._resolve_reached_amounts(
+            bidding_round, projection, position, cache, bid_reached_override
+        )
         bid_shares = projection["bid_shares"]
         no_bids = not cls.has_bids(bidding_round, cache)
         reference_average = (
@@ -850,10 +836,8 @@ class BiddingRoundFinancingService:
             if no_bids
             else None
         )
-        bidder_average = (
-            reference_average
-            if no_bids
-            else (bid_reached / (bid_shares * 12) if bid_shares > 0 else Decimal("0"))
+        bidder_average = cls._resolve_bidder_average(
+            no_bids, reference_average, bid_reached, bid_shares
         )
         other_fixed = (
             projection["membership_per_year"] + projection["delivery_charge_per_year"]
@@ -868,23 +852,14 @@ class BiddingRoundFinancingService:
             if payer_shares > 0
             else Decimal("0")
         )
-        base_average = max(base_average, bidder_average)
-        red_average = projection["levels"]["red"]["average_per_share_per_month"]
-        average = base_average
-        if (
-            not no_bids
-            and bidding_round.average_bid_locked_at is not None
-            and bidding_round.locked_surcharge_on_average
-        ):
-            factor = BiddingRoundBidAmountService.get_surcharge_factor(bidding_round)
-            if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
-                average = min(base_average * factor, red_average)
-            else:
-                average = base_average * factor
-        if no_bids:
-            base_average = reference_average
-            average = reference_average
-        average = max(average, bidder_average)
+        average = cls._resolve_average_per_share(
+            bidding_round,
+            projection,
+            base_average,
+            bidder_average,
+            no_bids,
+            reference_average,
+        )
         auto_total = (
             auto_shares * average * 12 if include_auto_renewed else Decimal("0")
         )
@@ -898,6 +873,68 @@ class BiddingRoundFinancingService:
             "current_total": current_total,
             "coverage_percent": coverage_percent,
         }
+
+    @classmethod
+    def _resolve_reached_amounts(
+        cls, bidding_round, projection, position, cache, bid_reached_override
+    ) -> tuple[Decimal, Decimal]:
+        if (
+            bid_reached_override is not None
+            and bidding_round.average_bid_locked_at is None
+        ):
+            return bid_reached_override, bid_reached_override
+        base_bid_reached = cls._interpolate_reached(bidding_round, projection, position)
+        if (
+            bidding_round.average_bid_locked_at is not None
+            and bidding_round.locked_surcharge_on_bids
+        ):
+            return base_bid_reached, cls._get_reached_per_year(
+                bidding_round, position, cache
+            )
+        return base_bid_reached, base_bid_reached
+
+    @classmethod
+    def _resolve_bidder_average(
+        cls, no_bids: bool, reference_average, bid_reached: Decimal, bid_shares
+    ):
+        if no_bids:
+            return reference_average
+        if bid_shares <= 0:
+            return Decimal("0")
+        return bid_reached / (bid_shares * 12)
+
+    @classmethod
+    def _resolve_average_per_share(
+        cls,
+        bidding_round,
+        projection,
+        base_average: Decimal,
+        bidder_average,
+        no_bids: bool,
+        reference_average,
+    ) -> Decimal:
+        if no_bids:
+            return max(reference_average, bidder_average)
+        average = cls._apply_locked_average_surcharge(
+            bidding_round,
+            max(base_average, bidder_average),
+            projection["levels"]["red"]["average_per_share_per_month"],
+        )
+        return max(average, bidder_average)
+
+    @classmethod
+    def _apply_locked_average_surcharge(
+        cls, bidding_round, average: Decimal, red_average: Decimal
+    ) -> Decimal:
+        if (
+            bidding_round.average_bid_locked_at is None
+            or not bidding_round.locked_surcharge_on_average
+        ):
+            return average
+        factor = BiddingRoundBidAmountService.get_surcharge_factor(bidding_round)
+        if bidding_round.bidding_procedure == BIDDING_ROUND_PROCEDURE_BID_RANGE:
+            return min(average * factor, red_average)
+        return average * factor
 
     @classmethod
     def get_public_evaluation_position(cls, bidding_round, cache) -> Decimal:
