@@ -210,7 +210,7 @@ class TestPaymentListView(TapirIntegrationTest):
         InvoiceItem.objects.create(
             invoice=invoice,
             payment=payment,
-            description="Ernteanteile",
+            product_name="Ernteanteile",
             quantity=Decimal("1.00"),
             unit_price_net=amount,
             tax_rate=Decimal("0.00"),
@@ -234,7 +234,7 @@ class TestPaymentListView(TapirIntegrationTest):
             invoice=invoice,
             payment=payment,
             member_credit=credit,
-            description="Gutschrift",
+            product_name="Gutschrift",
             kind=INVOICE_ITEM_KIND_CREDIT,
             quantity=Decimal("1.00"),
             unit_price_net=-credit.amount,
@@ -379,7 +379,7 @@ class TestPaymentListView(TapirIntegrationTest):
             InvoiceItem.objects.create(
                 invoice=invoice,
                 payment=payment,
-                description="Ernteanteile",
+                product_name="Ernteanteile",
                 quantity=Decimal("1.00"),
                 unit_price_net=amount,
                 tax_rate=Decimal("0.00"),
