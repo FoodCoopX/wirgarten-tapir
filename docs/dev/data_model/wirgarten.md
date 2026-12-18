@@ -186,6 +186,7 @@ erDiagram
         ForeignKey mandate_ref FK
         DecimalField amount
         CharField status
+        DateField paid_on
         ForeignKey transaction FK
         BooleanField excluded_from_export
         CharField type
@@ -630,6 +631,7 @@ classDiagram
         +ForeignKey mandate_ref
         +DecimalField amount
         +CharField status
+        +DateField paid_on
         +ForeignKey transaction
         +BooleanField excluded_from_export
         +CharField type
