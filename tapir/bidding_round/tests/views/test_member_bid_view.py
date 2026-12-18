@@ -13,6 +13,7 @@ from tapir.bidding_round.tests.helpers import (
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
+from tapir.wirgarten.models import OrderFeedback
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory, SubscriptionFactory
@@ -274,3 +275,58 @@ class TestMemberBidView(TapirIntegrationTest):
         self.assertEqual(
             "Für die SEPA-Zustimmung wird eine IBAN benötigt.", response.data["error"]
         )
+
+    def test_post_withFeedback_createsOrderFeedback(self):
+        bidding_round = create_open_round()
+        member = MemberFactory.create()
+        self.client.force_login(member)
+        payload = bid_payload(bidding_round, amount="80.00")
+        payload["feedback"] = "Tolles Angebot!"
+
+        response = self.client.post(
+            reverse("bidding_rounds:member_bid", args=[bidding_round.id]),
+            data=payload,
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        feedback_entries = OrderFeedback.objects.filter(member=member)
+        self.assertEqual(1, feedback_entries.count())
+        self.assertEqual("Tolles Angebot!", feedback_entries.first().feedback_text)
+
+    def test_post_withFeedbackTwice_updatesTheSameFeedback(self):
+        bidding_round = create_open_round()
+        member = MemberFactory.create()
+        self.client.force_login(member)
+        payload = bid_payload(bidding_round, amount="80.00")
+
+        for feedback in ("Erstes Feedback", "Zweites Feedback"):
+            payload["feedback"] = feedback
+            response = self.client.post(
+                reverse("bidding_rounds:member_bid", args=[bidding_round.id]),
+                data=payload,
+                content_type="application/json",
+            )
+            self.assertStatusCode(response, status.HTTP_200_OK)
+
+        feedback_entries = OrderFeedback.objects.filter(
+            member=member, bidding_round=bidding_round
+        )
+        self.assertEqual(1, feedback_entries.count())
+        self.assertEqual("Zweites Feedback", feedback_entries.get().feedback_text)
+
+    def test_post_withoutFeedback_createsNoOrderFeedback(self):
+        bidding_round = create_open_round()
+        member = MemberFactory.create()
+        self.client.force_login(member)
+        payload = bid_payload(bidding_round, amount="80.00")
+        payload["feedback"] = ""
+
+        response = self.client.post(
+            reverse("bidding_rounds:member_bid", args=[bidding_round.id]),
+            data=payload,
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertFalse(OrderFeedback.objects.filter(member=member).exists())

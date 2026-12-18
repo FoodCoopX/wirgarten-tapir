@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 
 from tapir.bidding_round.models import Bid
-from tapir.bidding_round.services.bid_input import BidInput
+from tapir.bidding_round.services.bid_input import BidConsents, BidInput
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.tests.helpers import create_active_round
 from tapir.wirgarten.parameters import ParameterDefinitions
@@ -105,6 +105,8 @@ class TestSaveBid(TapirIntegrationTest):
                     amount_1=Decimal("80.00"),
                 ),
                 cache={},
-                enforce_consents=True,
-                privacy_policy_read=False,
+                consents=BidConsents(
+                    enforce_consents=True,
+                    privacy_policy_read=False,
+                ),
             )

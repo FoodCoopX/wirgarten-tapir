@@ -10,6 +10,7 @@ References to:
 
 - [accounts](accounts.md): inherits 1
 - [associations](associations.md): SET_NULL 1
+- [bidding_round](bidding_round.md): CASCADE 1
 - [log](log.md): inherits 9
 
 Referenced by:
@@ -174,6 +175,7 @@ erDiagram
         DateTimeField updated_at "auto_now"
         ForeignKey member FK
         ForeignKey waiting_list_entry FK
+        ForeignKey bidding_round FK
         TextField feedback_text
     }
     Payment {
@@ -443,6 +445,7 @@ erDiagram
     LogEntry ||--o| MemberUnsubscribedFromMailingListsLogEntry : "logentry_ptr CASCADE"
     Member |o--o{ OrderFeedback : "member CASCADE"
     WaitingListEntry |o--o{ OrderFeedback : "waiting_list_entry CASCADE"
+    BiddingRound |o--o{ OrderFeedback : "bidding_round CASCADE"
     MandateReference ||--o{ Payment : "mandate_ref DO_NOTHING"
     PaymentTransaction |o--o{ Payment : "transaction DO_NOTHING"
     PickupLocation |o--o{ Payment : "pickup_location DO_NOTHING"
@@ -616,6 +619,7 @@ classDiagram
         +DateTimeField updated_at auto_now
         +ForeignKey member
         +ForeignKey waiting_list_entry
+        +ForeignKey bidding_round
         +TextField feedback_text
     }
     class Payment {
@@ -883,6 +887,7 @@ classDiagram
     LogEntry <|-- MemberUnsubscribedFromMailingListsLogEntry
     OrderFeedback "*" --> "0..1" Member : member CASCADE
     OrderFeedback "*" --> "0..1" WaitingListEntry : waiting_list_entry CASCADE
+    OrderFeedback "*" --> "0..1" BiddingRound : bidding_round CASCADE
     Payment "*" --> "1" MandateReference : mandate_ref DO_NOTHING
     Payment "*" --> "0..1" PaymentTransaction : transaction DO_NOTHING
     Payment "*" --> "0..1" PickupLocation : pickup_location DO_NOTHING
@@ -916,6 +921,7 @@ classDiagram
     WaitingListProductWish "*" --> "1" WaitingListEntry : waiting_list_entry CASCADE
     WaitingListProductWish "*" --> "1" Product : product DO_NOTHING
     click AssociationDepositTransaction href "../associations/#associationdeposittransaction"
+    click BiddingRound href "../bidding_round/#biddinground"
     click CoopShareTransaction href "#coopsharetransaction"
     click Deliveries href "#deliveries"
     click DeliveryExceptionPeriod href "#deliveryexceptionperiod"
@@ -1152,6 +1158,7 @@ Not referenced by other models.
 |---|---|---|
 | member | [Member](#member) | CASCADE |
 | waiting_list_entry | [WaitingListEntry](#waitinglistentry) | CASCADE |
+| bidding_round | [bidding_round.BiddingRound](bidding_round.md#biddinground) | CASCADE |
 
 Not referenced by other models.
 
