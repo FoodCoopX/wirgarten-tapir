@@ -26,8 +26,10 @@ gelesen, danach ist er festgeschrieben.
 
 Der **Solidaritätsfaktor** fasst alle abgegebenen Gebote zu einer Zahl zusammen: die
 Summe der Gebote geteilt durch die Summe der Richtwerte der gebotenen Anteile. Er
-ist die Grundlage für die Vertragspreise der Bietenden (Richtwert × Faktor) und für
-den Beitrag der Nicht-Bietenden (Richtwert × Faktor, mindestens der Richtwert).
+bestimmt die Preisbasis der Verträge (Richtwert × Faktor). Bietende zahlen ihr Gebot an
+der gesperrten Position, die Differenz zur Preisbasis wird als Solidaritätsbeitrag
+gebucht; Nicht-Bietende zahlen Richtwert × Faktor, mindestens den Richtwert. Details und
+die beiden Verfahren stehen in [begriffe.md](begriffe.md).
 
 ### Rundung der Preise
 
