@@ -22,6 +22,9 @@ from django.utils.translation import gettext_lazy as _
 
 from tapir.accounts.services.keycloak_user_manager import KeycloakUserManager
 from tapir.configuration.parameter import get_parameter_value
+from tapir.core.services.organisation_exit_date_calculator import (
+    OrganisationExitDateCalculator,
+)
 from tapir.utils.forms import TapirPhoneNumberField
 from tapir.utils.services.tapir_cache_manager import TapirCacheManager
 from tapir.wirgarten.constants import Permission
@@ -353,8 +356,11 @@ class CoopShareCancelForm(Form):
         self.original_share_quantity = member.coopsharetransaction_set.aggregate(
             quantity=Sum(F("quantity"))
         )["quantity"]
-        today = get_today()
-        valid_at = today + relativedelta(years=1, month=12, day=31)
+        cache = {}
+        today = get_today(cache=cache)
+        valid_at = OrganisationExitDateCalculator.get_exit_date(
+            cancellation_date=today, cache=cache
+        )
 
         self.fields["cancellation_date"] = DateField(
             label=_("Kündigungsdatum"),
@@ -365,6 +371,9 @@ class CoopShareCancelForm(Form):
         self.fields["valid_at"] = DateField(
             label=_("Kündigung gültig zum"),
             initial=valid_at,
+            help_text=_(
+                "Vorausgefüllt mit dem Austrittsdatum bei Kündigung heute, laut Kündigungsfrist in der Konfiguration."
+            ),
             required=True,
             widget=DateInput,
         )

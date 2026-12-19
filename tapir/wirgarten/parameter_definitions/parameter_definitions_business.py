@@ -5,6 +5,7 @@ from django.core.validators import URLValidator, MinValueValidator
 
 from tapir.configuration.models import TapirParameterDatatype
 from tapir.configuration.parameter import ParameterMeta, get_parameter_value
+from tapir.core.config import NOTICE_PERIOD_END_OF_OPTIONS, NOTICE_PERIOD_END_OF_YEAR
 from tapir.coop.services.coop_share_instalment_config_validator import (
     CoopShareInstalmentConfigValidator,
 )
@@ -162,6 +163,42 @@ class ParameterDefinitionsBusiness:
                 show_only_when=lambda cache: get_parameter_value(
                     ParameterKeys.COOP_SHARES_INSTALMENTS_ENABLED, cache=cache
                 ),
+            ),
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.ORGANISATION_NOTICE_PERIOD_MONTHS,
+            label="Kündigungsfrist der Mitgliedschaft (Monate)",
+            datatype=TapirParameterDatatype.INTEGER,
+            initial_value=12,
+            description="Kündigungsfrist laut Satzung, in Monaten. Damit wird das vorausgefüllte "
+            "Austrittsdatum berechnet, wenn Admins Genossenschaftsanteile oder eine "
+            "Vereinsmitgliedschaft kündigen. Das Datum kann im Dialog geändert werden.",
+            category=ParameterCategory.BUSINESS,
+            meta=ParameterMeta(
+                validators=[MinValueValidator(limit_value=0)],
+                show_only_when=lambda cache: legal_status_is_cooperative(cache)
+                or legal_status_is_association(cache),
+            ),
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.ORGANISATION_NOTICE_PERIOD_END_OF,
+            label="Kündigung der Mitgliedschaft zum",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value=NOTICE_PERIOD_END_OF_YEAR,
+            description="Das Austrittsdatum ist das erste Monats-, Quartals- oder Jahresende "
+            "nach Ablauf der Kündigungsfrist. Beispiel: 3 Monate zum Jahresende, "
+            "Kündigung am 15.10.2026 ergibt Austritt zum 31.12.2027.",
+            category=ParameterCategory.BUSINESS,
+            meta=ParameterMeta(
+                options=NOTICE_PERIOD_END_OF_OPTIONS,
+                show_only_when=lambda cache: legal_status_is_cooperative(cache)
+                or legal_status_is_association(cache),
             ),
             order_priority=order_priority,
         )

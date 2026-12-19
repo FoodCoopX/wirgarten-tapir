@@ -48,6 +48,12 @@ export interface MemberAssociationMembershipDetails {
    * @memberof MemberAssociationMembershipDetails
    */
   depositsEnabled: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof MemberAssociationMembershipDetails
+   */
+  exitDateIfCancelledToday: string;
 }
 
 /**
@@ -63,6 +69,11 @@ export function instanceOfMemberAssociationMembershipDetails(
   if (!("contactEmail" in value) || value["contactEmail"] === undefined)
     return false;
   if (!("depositsEnabled" in value) || value["depositsEnabled"] === undefined)
+    return false;
+  if (
+    !("exitDateIfCancelledToday" in value) ||
+    value["exitDateIfCancelledToday"] === undefined
+  )
     return false;
   return true;
 }
@@ -87,6 +98,7 @@ export function MemberAssociationMembershipDetailsFromJSONTyped(
     orderWizardUrl: json["order_wizard_url"],
     contactEmail: json["contact_email"],
     depositsEnabled: json["deposits_enabled"],
+    exitDateIfCancelledToday: json["exit_date_if_cancelled_today"],
   };
 }
 
@@ -111,5 +123,6 @@ export function MemberAssociationMembershipDetailsToJSONTyped(
     order_wizard_url: value["orderWizardUrl"],
     contact_email: value["contactEmail"],
     deposits_enabled: value["depositsEnabled"],
+    exit_date_if_cancelled_today: value["exitDateIfCancelledToday"],
   };
 }
