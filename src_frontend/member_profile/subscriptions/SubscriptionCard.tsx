@@ -87,8 +87,10 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
           <p>
             Du bist Fördermitglied. Produktverträge kannst du erst abschließen,
             nachdem die Verwaltung deinen Mitgliedschaftstyp geändert hat. Bitte
-            wende dich an die Verwaltung (
-            <a href={"mailto:" + contactEmail}>{contactEmail}</a>).
+            wende dich an die Verwaltung{" "}
+            <span>
+              (<a href={"mailto:" + contactEmail}>{contactEmail}</a>).
+            </span>
             {earliestPossibleStart && (
               <>
                 {" "}

@@ -154,8 +154,10 @@ const MailingListsModal: React.FC<MailingListsModalProps> = ({
     return (
       <div className={"d-flex gap-1 align-items-center small"}>
         <span className={"material-icons text-warning"}>warning</span>
-        E-Mails an diese Liste werden erst nach Freigabe durch Admins
-        weitergeleitet.
+        <span>
+          E-Mails an diese Liste werden erst nach Freigabe durch Admins
+          weitergeleitet.
+        </span>
       </div>
     );
   }

@@ -12,11 +12,10 @@ const LabelHelp: React.FC<LabelHelpProps> = ({ label, text }) => {
 
   return (
     <TapirTooltip id={`label-help-${id}`} text={text} placement="right">
-      <span
-        role="img"
+      <button
+        type="button"
         aria-label={`Hilfe zu ${label}`}
-        tabIndex={0}
-        className="text-muted"
+        className="btn btn-link p-0 border-0 text-muted"
         style={{
           display: "inline-flex",
           alignItems: "center",
@@ -31,7 +30,7 @@ const LabelHelp: React.FC<LabelHelpProps> = ({ label, text }) => {
         onKeyDown={(event) => event.stopPropagation()}
       >
         <QuestionMarkCircleIcon width={16} height={16} />
-      </span>
+      </button>
     </TapirTooltip>
   );
 };

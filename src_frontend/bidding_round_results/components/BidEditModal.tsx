@@ -175,7 +175,9 @@ const BidEditModal: React.FC<BidEditModalProps> = ({
                       min={1}
                       value={draft.quantity}
                       onChange={(event) =>
-                        updateDraft({ quantity: parseInt(event.target.value) })
+                        updateDraft({
+                          quantity: Number.parseInt(event.target.value),
+                        })
                       }
                     />
                   </Form.Group>

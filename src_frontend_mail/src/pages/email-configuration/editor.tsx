@@ -604,9 +604,8 @@ const EmailConfigurationEditor = () => {
           <Modal.Title>Veröffentlichen</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          Möchtest du die Email&nbsp;<strong>{mailingName}</strong>
-          &nbsp;veröffentlichen? Sie wird zum festgelegten Zeitpunkt an die
-          Empfänger versendet.
+          Möchtest du die Email <strong>{mailingName}</strong> veröffentlichen?
+          Sie wird zum festgelegten Zeitpunkt an die Empfänger versendet.
         </Modal.Body>
         <Modal.Footer
           style={{ display: "flex", justifyContent: "space-between" }}
