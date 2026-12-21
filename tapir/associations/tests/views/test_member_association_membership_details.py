@@ -1,3 +1,5 @@
+import datetime
+
 from django.urls import reverse
 from rest_framework import status
 
@@ -6,10 +8,11 @@ from tapir.associations.tests.factories import (
     AssociationMembershipTypeFactory,
 )
 from tapir.configuration.models import TapirParameter
+from tapir.core.config import NOTICE_PERIOD_END_OF_QUARTER
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import MemberFactory
-from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
 class TestMemberAssociationMembershipDetails(TapirIntegrationTest):
@@ -110,3 +113,21 @@ class TestMemberAssociationMembershipDetails(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertEqual("verwaltung@example.com", response.json()["contact_email"])
+
+    def test_get_default_returnsExitDateIfCancelledToday(self):
+        mock_timezone(test=self, now=datetime.datetime(year=2026, month=2, day=10))
+        TapirParameter.objects.filter(
+            key=ParameterKeys.ORGANISATION_NOTICE_PERIOD_MONTHS
+        ).update(value="3")
+        TapirParameter.objects.filter(
+            key=ParameterKeys.ORGANISATION_NOTICE_PERIOD_END_OF
+        ).update(value=NOTICE_PERIOD_END_OF_QUARTER)
+        member = MemberFactory.create(is_superuser=False)
+        self.client.force_login(member)
+
+        url = reverse("associations:member_association_memberships")
+        url = f"{url}?member_id={member.id}"
+        response = self.client.get(url)
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual("2026-06-30", response.json()["exit_date_if_cancelled_today"])

@@ -300,6 +300,8 @@ class ParameterKeys:
     )
 
     ORGANISATION_LEGAL_STATUS = f"{PREFIX}.organisation.legal_status"
+    ORGANISATION_NOTICE_PERIOD_MONTHS = f"{PREFIX}.organisation.notice_period_months"
+    ORGANISATION_NOTICE_PERIOD_END_OF = f"{PREFIX}.organisation.notice_period_end_of"
     ORGANISATION_THEME = "organisation.theme"
     ORGANISATION_QUESTIONAIRE_SOURCES = f"{PREFIX}.organisation.questionaire_sources"
 

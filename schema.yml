@@ -17523,9 +17523,13 @@ components:
           format: email
         deposits_enabled:
           type: boolean
+        exit_date_if_cancelled_today:
+          type: string
+          format: date
       required:
       - contact_email
       - deposits_enabled
+      - exit_date_if_cancelled_today
       - memberships
       - order_wizard_url
     MemberBankDataResponse:
