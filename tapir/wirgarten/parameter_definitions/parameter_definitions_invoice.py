@@ -1,5 +1,6 @@
 import typing
 
+from django.conf import settings
 from django.core.validators import (
     MaxLengthValidator,
     MaxValueValidator,
@@ -49,6 +50,16 @@ def _product_type_options(cache):
 
 
 class ParameterDefinitionsInvoice:
+    @staticmethod
+    def show_only_when_module_enabled(cache: dict) -> bool:
+        return settings.INVOICE_MODULE_ENABLED
+
+    @staticmethod
+    def show_only_when_invoices_enabled(cache: dict) -> bool:
+        return settings.INVOICE_MODULE_ENABLED and get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+        )
+
     @classmethod
     def define_all_parameters_invoice(cls, importer: ParameterDefinitions):
         order_priority = 100

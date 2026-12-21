@@ -46,6 +46,8 @@ class TestParameterForm(TapirIntegrationTest):
 
         self.assertNotIn(ParameterCategory.INVOICE, form.categories)
         self.assertNotIn(ParameterKeys.INVOICE_ENABLED, form.fields)
+        self.assertNotIn(ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY, form.fields)
+        self.assertNotIn(ParameterKeys.PAYMENT_ORGANISATION_BANK_NAME, form.fields)
 
     @override_settings(INVOICE_MODULE_ENABLED=True)
     def test_init_invoiceModuleEnabled_invoiceCategoryIsShown(self):
@@ -53,6 +55,36 @@ class TestParameterForm(TapirIntegrationTest):
 
         self.assertIn(ParameterCategory.INVOICE, form.categories)
         self.assertIn(ParameterKeys.INVOICE_ENABLED, form.fields)
+
+    @override_settings(INVOICE_MODULE_ENABLED=True)
+    def test_init_invoicingDisabled_onlyTheInvoicingSwitchIsShown(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, False)
+
+        form = ParameterForm()
+
+        self.assertIn(ParameterKeys.INVOICE_ENABLED, form.fields)
+        for key in [
+            ParameterKeys.INVOICE_MAIL_SEND_ENABLED,
+            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            ParameterKeys.PAYMENT_ORGANISATION_BANK_NAME,
+        ]:
+            with self.subTest(key=key):
+                self.assertNotIn(key, form.fields)
+
+    @override_settings(INVOICE_MODULE_ENABLED=True)
+    def test_init_invoicingEnabled_invoiceParametersAreShown(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
+
+        form = ParameterForm()
+
+        for key in [
+            ParameterKeys.INVOICE_ENABLED,
+            ParameterKeys.INVOICE_MAIL_SEND_ENABLED,
+            ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            ParameterKeys.PAYMENT_ORGANISATION_BANK_NAME,
+        ]:
+            with self.subTest(key=key):
+                self.assertIn(key, form.fields)
 
     def test_isValid_stringValueLongerThanDatabaseColumn_fieldHasError(self):
         form = ParameterForm(data={ParameterKeys.SITE_NAME: "a" * 4097})
@@ -63,6 +95,7 @@ class TestParameterForm(TapirIntegrationTest):
     def test_isValid_solidarityTaxProductTypeEmpty_theEmptyOptionIsAccepted(self):
         # "Kein fester Produkttyp" is the empty option of the product type dropdown. Without the
         # empty option being allowed, saving the form failed even though the option was offered.
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
         form = ParameterForm(
             data={ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE: ""}
         )
@@ -95,6 +128,7 @@ class TestParameterForm(TapirIntegrationTest):
                 self.assertIn("Kapazitätsprüfung", form.fields[key].help_text)
 
     def test_init_deliveryChargeCategoryFollowProducts_rateIsHidden(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
         self._set_parameter(
             ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "FOLLOW_PRODUCTS"
         )
@@ -106,6 +140,7 @@ class TestParameterForm(TapirIntegrationTest):
         )
 
     def test_init_deliveryChargeCategoryTaxRate_rateIsShown(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
         self._set_parameter(
             ParameterKeys.INVOICE_DELIVERY_CHARGE_TAX_CATEGORY, "TAX_RATE"
         )
@@ -117,6 +152,7 @@ class TestParameterForm(TapirIntegrationTest):
         )
 
     def test_init_solidarityCategoryOutOfScope_rateIsHidden(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
         self._set_parameter(
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
             "O",
@@ -130,6 +166,7 @@ class TestParameterForm(TapirIntegrationTest):
         )
 
     def test_init_solidarityCategoryTaxRate_rateIsShown(self):
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
         self._set_parameter(
             ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
             "S",

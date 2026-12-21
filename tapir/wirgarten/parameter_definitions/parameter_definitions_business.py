@@ -10,6 +10,9 @@ from tapir.coop.services.coop_share_instalment_config_validator import (
 )
 from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.is_debug_instance import is_debug_instance
+from tapir.wirgarten.parameter_definitions.parameter_definitions_invoice import (
+    ParameterDefinitionsInvoice,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import (
     legal_status_is_cooperative,
@@ -72,7 +75,8 @@ class ParameterDefinitionsBusiness:
             order_priority=order_priority,
             meta=ParameterMeta(
                 options=OPTIONS_COOP_SHARE_TAX_CATEGORY,
-                show_only_when=legal_status_is_cooperative,
+                show_only_when=lambda cache: legal_status_is_cooperative(cache)
+                and ParameterDefinitionsInvoice.show_only_when_invoices_enabled(cache),
             ),
         )
         order_priority -= 1

@@ -13,6 +13,9 @@ from tapir.payments.services.payment_parameter_validator import (
     PaymentParameterValidator,
 )
 from tapir.wirgarten.constants import ParameterCategory
+from tapir.wirgarten.parameter_definitions.parameter_definitions_invoice import (
+    ParameterDefinitionsInvoice,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import legal_status_is_cooperative
 
@@ -144,6 +147,9 @@ class ParameterDefinitionsPayments:
             description="Erscheint auf der Rechnung in der Fußzeile über IBAN und BIC; darf leer bleiben.",
             category=ParameterCategory.PAYMENT,
             order_priority=order_priority,
+            meta=ParameterMeta(
+                show_only_when=ParameterDefinitionsInvoice.show_only_when_invoices_enabled
+            ),
         )
         order_priority -= 1
 
