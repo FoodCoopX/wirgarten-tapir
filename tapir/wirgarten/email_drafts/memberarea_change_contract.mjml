@@ -11,7 +11,7 @@ ___________________ <br /><br />
 
 "Moin {{Empfänger.Vorname}} <br /><br />
 
-wir bestätigen dir hiermit deine Vertragsänderung. <br /><br />
+wir bestätigen dir hiermit deine Vertragsänderung. Sie gilt ab {{Vertragsänderungen im Mitgliederbereich.Änderung gültig ab}}. <br /><br />
 
 Deine neuen Daten sind: <br /><br />
 
@@ -20,7 +20,7 @@ Deine neuen Daten sind: <br /><br />
 {{Vertragsänderungen im Mitgliederbereich.Vertragsende}} <br />
 {{Vertragsänderungen im Mitgliederbereich.Erste Abholung am}} <br /><br />
 
-Im Mitgliederbereich findest du eine Zahlungs-und Lieferübersicht, da kannst du nochmal genau sehen, wann und wie die Änderung in Kraft tritt. <br /><br />
+Im Mitgliederbereich findest du eine Zahlungs-und Lieferübersicht, da kannst du nochmal genau sehen, wie sich die Änderung auf Zahlungen und Lieferungen auswirkt. <br /><br />
 
 Wenn Du noch eine Frage oder Rückmeldung hast, melde Dich gerne bei uns! <br /><br />
 
@@ -35,6 +35,7 @@ Folgende Token sind hier relevant: <br />
 {{Vertragsänderungen im Mitgliederbereich.Vertragsliste}} <br />
 {{Vertragsänderungen im Mitgliederbereich.Vertragsstart}} <br />
 {{Vertragsänderungen im Mitgliederbereich.Vertragsende}} <br />
+{{Vertragsänderungen im Mitgliederbereich.Änderung gültig ab}} <br />
 {{Vertragsänderungen im Mitgliederbereich.Erste Abholung am}} <br />
             </mj-text>
         </mj-column>

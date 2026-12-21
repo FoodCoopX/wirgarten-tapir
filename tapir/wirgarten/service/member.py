@@ -29,6 +29,9 @@ from tapir.coop.models import CoopSharesCancelledLogEntry
 from tapir.coop.services.token_builder_coop_entry import TokenBuilderCoopEntry
 from tapir.deliveries.services.get_deliveries_service import GetDeliveriesService
 from tapir.solidarity_contribution.models import SolidarityContribution
+from tapir.subscriptions.services.contract_change_mail_token_builder import (
+    ContractChangeMailTokenBuilder,
+)
 from tapir.subscriptions.services.order_confirmation_mail_token_builder import (
     OrderConfirmationMailTokenBuilder,
 )
@@ -175,7 +178,7 @@ def send_contract_change_confirmation(
             member,
         )
 
-    contract_start_date = subs[0].start_date
+    contract_start_date = min(subscription.start_date for subscription in subs)
 
     end_date = GrowingPeriod.objects.order_by("end_date").last().end_date
     for subscription in subs:
@@ -192,6 +195,9 @@ def send_contract_change_confirmation(
             token_data={
                 "contract_start_date": format_date(contract_start_date),
                 "contract_end_date": format_date(subs[0].end_date),
+                "change_valid_from": ContractChangeMailTokenBuilder.format_change_valid_from(
+                    contract_start_date
+                ),
                 "first_pickup_date": format_date(
                     get_next_delivery_date(contract_start_date, cache=cache)
                 ),
