@@ -5,7 +5,11 @@ from django.urls import reverse
 from tapir.deliveries.models import DeliveryDayAdjustment
 from tapir.wirgarten.models import GrowingPeriod
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.factories import MemberFactory, GrowingPeriodFactory
+from tapir.wirgarten.tests.factories import (
+    GrowingPeriodFactory,
+    MemberFactory,
+    SubscriptionFactory,
+)
 from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
 
 
@@ -55,6 +59,7 @@ class TestGrowingPeriodWithDeliveryDayAdjustmentsView(TapirIntegrationTest):
         DeliveryDayAdjustment.objects.create(
             growing_period=growing_period, calendar_week=4, adjusted_weekday=1
         )
+        SubscriptionFactory.create(period=growing_period)
 
         url = reverse("deliveries:growing_period_with_adjustments")
         response = self.client.get(
@@ -77,6 +82,9 @@ class TestGrowingPeriodWithDeliveryDayAdjustmentsView(TapirIntegrationTest):
                 "joker_restrictions": "15.02.-20.03.[3]",
                 "jokers_enabled": True,
                 "max_jokers_per_member": 3,
+                "number_of_solidarity_contributions": 0,
+                "number_of_subscribed_members": 1,
+                "number_of_subscriptions": 1,
             },
             response_content,
         )

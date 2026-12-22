@@ -16404,6 +16404,15 @@ components:
           readOnly: true
         is_available_in_bestell_wizard:
           type: boolean
+        number_of_subscriptions:
+          type: integer
+          readOnly: true
+        number_of_subscribed_members:
+          type: integer
+          readOnly: true
+        number_of_solidarity_contributions:
+          type: integer
+          readOnly: true
       required:
       - adjustments
       - growing_period_end_date
@@ -16414,6 +16423,9 @@ components:
       - joker_restrictions
       - jokers_enabled
       - max_jokers_per_member
+      - number_of_solidarity_contributions
+      - number_of_subscribed_members
+      - number_of_subscriptions
     IncreaseAssociationDepositRequestRequest:
       type: object
       properties:
