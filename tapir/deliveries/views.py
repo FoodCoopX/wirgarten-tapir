@@ -39,6 +39,9 @@ from tapir.deliveries.services.custom_cycle_delivery_date_calculator import (
 )
 from tapir.deliveries.services.delivery_donation_manager import DeliveryDonationManager
 from tapir.deliveries.services.get_deliveries_service import GetDeliveriesService
+from tapir.deliveries.services.growing_period_contract_counter import (
+    GrowingPeriodContractCounter,
+)
 from tapir.deliveries.services.joker_management_service import (
     JokerManagementService,
 )
@@ -422,6 +425,8 @@ class GrowingPeriodWithDeliveryDayAdjustmentsView(APIView):
 
         growing_period.weeks_without_delivery.sort()
 
+        contract_counts = GrowingPeriodContractCounter.count_contracts(growing_period)
+
         return Response(
             GrowingPeriodWithDeliveryDayAdjustmentsSerializer(
                 {
@@ -442,6 +447,9 @@ class GrowingPeriodWithDeliveryDayAdjustmentsView(APIView):
                         ParameterKeys.JOKERS_ENABLED, cache=self.cache
                     ),
                     "is_available_in_bestell_wizard": growing_period.is_available_in_bestell_wizard,
+                    "number_of_subscriptions": contract_counts.subscriptions,
+                    "number_of_subscribed_members": contract_counts.subscribed_members,
+                    "number_of_solidarity_contributions": contract_counts.solidarity_contributions,
                 }
             ).data,
             status=status.HTTP_200_OK,

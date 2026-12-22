@@ -1,7 +1,11 @@
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import { Col, Form, ListGroup, Modal, Row, Spinner } from "react-bootstrap";
-import { DeliveriesApi, DeliveryDayAdjustment } from "../api-client";
+import {
+  DeliveriesApi,
+  DeliveryDayAdjustment,
+  GrowingPeriodWithDeliveryDayAdjustments,
+} from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
@@ -10,6 +14,7 @@ import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
 import { getIsoWeekInPeriod } from "../utils/getIsoWeekInPeriod.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
 import { getPeriodIdFromUrl } from "./get_parameter_from_url.ts";
+import GrowingPeriodDatesConfirmModal from "./GrowingPeriodDatesConfirmModal.tsx";
 
 interface GrowingPeriodModalProps {
   show: boolean;
@@ -23,6 +28,8 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
   setToastDatas,
 }) => {
   const api = useApi(DeliveriesApi);
+  const [savedGrowingPeriod, setSavedGrowingPeriod] =
+    useState<GrowingPeriodWithDeliveryDayAdjustments>();
   const [startDate, setStartDate] = useState<Date>(new Date());
   const [endDate, setEndDate] = useState<Date>(new Date());
   const [weeksWithoutDelivery, setWeeksWithoutDelivery] = useState<number[]>(
@@ -36,6 +43,7 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
     useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showDatesConfirmModal, setShowDatesConfirmModal] = useState(false);
 
   useEffect(() => {
     if (!show) return;
@@ -49,6 +57,7 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
         growingPeriodId: getPeriodIdFromUrl(),
       })
       .then((response) => {
+        setSavedGrowingPeriod(response);
         setStartDate(fromApiDate(response.growingPeriodStartDate));
         setEndDate(fromApiDate(response.growingPeriodEndDate));
         setWeeksWithoutDelivery(response.growingPeriodWeeksWithoutDelivery);
@@ -68,12 +77,34 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
       .finally(() => setDataLoading(false));
   }, [show]);
 
+  function mustConfirmDateChange() {
+    if (!savedGrowingPeriod) return false;
+
+    const datesChanged =
+      toApiDate(startDate) !== savedGrowingPeriod.growingPeriodStartDate ||
+      toApiDate(endDate) !== savedGrowingPeriod.growingPeriodEndDate;
+    const contractsExist =
+      savedGrowingPeriod.numberOfSubscriptions > 0 ||
+      savedGrowingPeriod.numberOfSolidarityContributions > 0;
+
+    return datesChanged && contractsExist;
+  }
+
   function onSave() {
     const form = document.getElementById(
       "growingPeriodForm",
     ) as HTMLFormElement;
     if (!form.reportValidity()) return;
 
+    if (mustConfirmDateChange()) {
+      setShowDatesConfirmModal(true);
+      return;
+    }
+
+    save();
+  }
+
+  function save() {
     setSaving(true);
 
     api
@@ -93,7 +124,10 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
       .catch((error) =>
         handleRequestError(error, "Fehler beim Speichern", setToastDatas),
       )
-      .finally(() => setSaving(false));
+      .finally(() => {
+        setSaving(false);
+        setShowDatesConfirmModal(false);
+      });
   }
 
   function onWeekWithoutDeliveryChanged(index: number, newWeek: number) {
@@ -411,21 +445,38 @@ const GrowingPeriodModal: React.FC<GrowingPeriodModalProps> = ({
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered={true} size={"xl"}>
-      <Modal.Header closeButton>
-        <h5 className={"mb-0"}>Vertragsperiode verwalten</h5>
-      </Modal.Header>
-      {getModalBody()}
-      <Modal.Footer>
-        <TapirButton
-          text={"Speichern"}
-          icon={"save"}
-          variant={"primary"}
+    <>
+      <Modal show={show} onHide={onHide} centered={true} size={"xl"}>
+        <Modal.Header closeButton>
+          <h5 className={"mb-0"}>Vertragsperiode verwalten</h5>
+        </Modal.Header>
+        {getModalBody()}
+        <Modal.Footer>
+          <TapirButton
+            text={"Speichern"}
+            icon={"save"}
+            variant={"primary"}
+            loading={saving}
+            onClick={onSave}
+          />
+        </Modal.Footer>
+      </Modal>
+      {savedGrowingPeriod && (
+        <GrowingPeriodDatesConfirmModal
+          open={showDatesConfirmModal}
+          numberOfSubscriptions={savedGrowingPeriod.numberOfSubscriptions}
+          numberOfSubscribedMembers={
+            savedGrowingPeriod.numberOfSubscribedMembers
+          }
+          numberOfSolidarityContributions={
+            savedGrowingPeriod.numberOfSolidarityContributions
+          }
+          onConfirm={save}
+          onCancel={() => setShowDatesConfirmModal(false)}
           loading={saving}
-          onClick={onSave}
         />
-      </Modal.Footer>
-    </Modal>
+      )}
+    </>
   );
 };
 

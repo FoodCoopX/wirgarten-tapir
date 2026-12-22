@@ -107,6 +107,9 @@ class GrowingPeriodWithDeliveryDayAdjustmentsSerializer(serializers.Serializer):
     )
     jokers_enabled = serializers.BooleanField(read_only=True)
     is_available_in_bestell_wizard = serializers.BooleanField()
+    number_of_subscriptions = serializers.IntegerField(read_only=True)
+    number_of_subscribed_members = serializers.IntegerField(read_only=True)
+    number_of_solidarity_contributions = serializers.IntegerField(read_only=True)
 
 
 class CustomCycleDeliveryWeeksSerializer(serializers.Serializer):

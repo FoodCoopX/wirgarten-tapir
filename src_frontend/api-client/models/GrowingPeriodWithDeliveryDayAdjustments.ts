@@ -78,6 +78,24 @@ export interface GrowingPeriodWithDeliveryDayAdjustments {
    * @memberof GrowingPeriodWithDeliveryDayAdjustments
    */
   isAvailableInBestellWizard: boolean;
+  /**
+   *
+   * @type {number}
+   * @memberof GrowingPeriodWithDeliveryDayAdjustments
+   */
+  readonly numberOfSubscriptions: number;
+  /**
+   *
+   * @type {number}
+   * @memberof GrowingPeriodWithDeliveryDayAdjustments
+   */
+  readonly numberOfSubscribedMembers: number;
+  /**
+   *
+   * @type {number}
+   * @memberof GrowingPeriodWithDeliveryDayAdjustments
+   */
+  readonly numberOfSolidarityContributions: number;
 }
 
 /**
@@ -122,6 +140,21 @@ export function instanceOfGrowingPeriodWithDeliveryDayAdjustments(
     value["isAvailableInBestellWizard"] === undefined
   )
     return false;
+  if (
+    !("numberOfSubscriptions" in value) ||
+    value["numberOfSubscriptions"] === undefined
+  )
+    return false;
+  if (
+    !("numberOfSubscribedMembers" in value) ||
+    value["numberOfSubscribedMembers"] === undefined
+  )
+    return false;
+  if (
+    !("numberOfSolidarityContributions" in value) ||
+    value["numberOfSolidarityContributions"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -151,6 +184,9 @@ export function GrowingPeriodWithDeliveryDayAdjustmentsFromJSONTyped(
     jokerRestrictions: json["joker_restrictions"],
     jokersEnabled: json["jokers_enabled"],
     isAvailableInBestellWizard: json["is_available_in_bestell_wizard"],
+    numberOfSubscriptions: json["number_of_subscriptions"],
+    numberOfSubscribedMembers: json["number_of_subscribed_members"],
+    numberOfSolidarityContributions: json["number_of_solidarity_contributions"],
   };
 }
 
@@ -163,7 +199,10 @@ export function GrowingPeriodWithDeliveryDayAdjustmentsToJSON(
 export function GrowingPeriodWithDeliveryDayAdjustmentsToJSONTyped(
   value?: Omit<
     GrowingPeriodWithDeliveryDayAdjustments,
-    "jokers_enabled"
+    | "jokers_enabled"
+    | "number_of_subscriptions"
+    | "number_of_subscribed_members"
+    | "number_of_solidarity_contributions"
   > | null,
   ignoreDiscriminator: boolean = false,
 ): any {
