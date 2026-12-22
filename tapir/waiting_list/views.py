@@ -58,6 +58,9 @@ from tapir.waiting_list.serializers import (
     WaitingListLegalStatusSerializer,
 )
 from tapir.waiting_list.services.can_be_fulfilled_checker import CanBeFulFilledChecker
+from tapir.waiting_list.services.hidden_pickup_location_wishes_provider import (
+    HiddenPickupLocationWishesProvider,
+)
 from tapir.waiting_list.services.waiting_list_categories_service import (
     WaitingListCategoriesService,
 )
@@ -855,6 +858,9 @@ class PublicGetWaitingListEntryDetailsApiView(APIView):
                 id__in=entry.pickup_location_wishes.values_list(
                     "pickup_location", flat=True
                 )
+            ),
+            "hidden_pickup_location_wishes": HiddenPickupLocationWishesProvider.get_hidden_pickup_location_wishes(
+                waiting_list_entry=entry, cache=cache
             ),
             "product_wishes": entry.product_wishes.all(),
             "desired_start_date": entry.desired_start_date,

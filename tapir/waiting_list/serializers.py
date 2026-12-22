@@ -102,6 +102,7 @@ class PublicWaitingListEntryDetailsSerializer(serializers.Serializer):
     account_owner = serializers.CharField(required=False)
     iban = serializers.CharField(required=False)
     pickup_location_wishes = PublicPickupLocationSerializer(required=False, many=True)
+    hidden_pickup_location_wishes = PublicPickupLocationSerializer(many=True)
     product_wishes = PublicWaitingListProductWishSerializer(required=False, many=True)
     number_of_coop_shares = serializers.IntegerField()
     payment_rhythm = serializers.CharField(required=False)

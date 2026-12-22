@@ -365,7 +365,12 @@ class PickupLocationCapacityCheckApiView(APIView):
 
         pickup_location_ids_with_enough_capacity_for_order = (
             PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
-                order=order, subscription_start=subscription_start, cache=self.cache
+                order=order,
+                subscription_start=subscription_start,
+                include_hidden_in_bestell_wizard=request.user.has_perm(
+                    Permission.Accounts.MANAGE
+                ),
+                cache=self.cache,
             )
         )
 

@@ -64,6 +64,7 @@ import { DeliveryMode } from "./types/DeliveryMode.ts";
 import { Phase } from "./types/Phase.ts";
 import { PickupLocationTab } from "./types/PickupLocationTab.ts";
 import { Step } from "./types/Step.ts";
+import { addHiddenPickupLocationWishes } from "./utils/addHiddenPickupLocationWishes.ts";
 import { buildSteps } from "./utils/buildSteps.ts";
 import { getDisplayedAssociationMembershipTypes } from "./utils/getDisplayedAssociationMembershipTypes.ts";
 import { getGrowingPeriodForWaitingListEntry } from "./utils/getGrowingPeriodForWaitingListEntry.ts";
@@ -194,8 +195,11 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       .bestellWizardApiBestellWizardBaseDataRetrieve()
       .then((baseData) => {
         const initialGrowingPeriod = waitingListEntryDetails
-          ? getGrowingPeriodForWaitingListEntry(
-              baseData.growingPeriodChoices,
+          ? addHiddenPickupLocationWishes(
+              getGrowingPeriodForWaitingListEntry(
+                baseData.growingPeriodChoices,
+                waitingListEntryDetails,
+              ),
               waitingListEntryDetails,
             )
           : baseData.growingPeriodChoices[0];
@@ -385,7 +389,13 @@ const BestellWizardMobile: React.FC<BestellWizardMobileProps> = ({
       bestellWizardApi,
       shoppingCart,
       selectedGrowingPeriod,
-      settings.pickupLocations,
+      // The evaluation never lists hidden locations, they would be shown as full.
+      settings.pickupLocations.filter(
+        (pickupLocation) =>
+          !waitingListEntryDetails?.hiddenPickupLocationWishes.includes(
+            pickupLocation,
+          ),
+      ),
       waitingListEntryDetails !== undefined,
       setOrderEvaluationLoading,
       setProductIdsOverCapacity,
