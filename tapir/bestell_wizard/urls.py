@@ -44,4 +44,9 @@ urlpatterns = [
         views.PublicBestellWizardIsEmailAddressValidApiView.as_view(),
         name="is_email_address_valid",
     ),
+    path(
+        "api/order_feedbacks",
+        views.OrderFeedbackListApiView.as_view(),
+        name="order_feedbacks",
+    ),
 ]

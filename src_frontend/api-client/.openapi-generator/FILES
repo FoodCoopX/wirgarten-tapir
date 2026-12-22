@@ -257,6 +257,7 @@ models/NullEnum.ts
 models/NumberOfAssociationMembersPerMonthResponse.ts
 models/OptionalWaitingListEntryDetails.ts
 models/OrderConfirmationResponse.ts
+models/OrderFeedback.ts
 models/PaginatedEmailConfigurationDispatchList.ts
 models/PaginatedEmailConfigurationList.ts
 models/PaginatedEmailConfigurationVersionList.ts
@@ -264,6 +265,7 @@ models/PaginatedEmailDispatchList.ts
 models/PaginatedEmailDispatchWithRetriesList.ts
 models/PaginatedEmailTemplateList.ts
 models/PaginatedGroupedEmailDispatchList.ts
+models/PaginatedOrderFeedbackList.ts
 models/PaginatedPaymentExportExclusionPeriodOverviewList.ts
 models/PaginatedPaymentTransactionList.ts
 models/PaginatedStoredUploadList.ts

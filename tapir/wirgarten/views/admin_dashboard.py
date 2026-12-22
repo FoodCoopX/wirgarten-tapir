@@ -12,6 +12,9 @@ from django.views import generic
 from django.views.decorators.http import require_GET
 
 from tapir.associations.models import AssociationMembership
+from tapir.bidding_round.services.bidding_round_view_service import (
+    BiddingRoundViewService,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.payments.services.month_payment_builder import MonthPaymentBuilder
 from tapir.solidarity_contribution.services.solidarity_validator import (
@@ -106,24 +109,6 @@ def get_cashflow_chart_data(request):
     )
 
 
-def get_recent_feedbacks(limit: int = 10):
-    return list(
-        OrderFeedback.objects.order_by("-created_at")[:limit].values(
-            "feedback_text",
-            "created_at",
-            "member__first_name",
-            "member__last_name",
-            "member__email",
-            "member__phone_number",
-            "member__pk",
-            "waiting_list_entry__first_name",
-            "waiting_list_entry__last_name",
-            "waiting_list_entry__email",
-            "waiting_list_entry__pk",
-        )
-    )
-
-
 class AdminDashboardView(PermissionRequiredMixin, generic.TemplateView):
     template_name = "wirgarten/admin_dashboard.html"
     permission_required = "coop.view"
@@ -140,7 +125,10 @@ class AdminDashboardView(PermissionRequiredMixin, generic.TemplateView):
         current_growing_period = TapirCache.get_growing_period_at_date(
             reference_date=today, cache=self.cache
         )
-        context["recent_feedbacks"] = get_recent_feedbacks()
+        context["has_order_feedback"] = OrderFeedback.objects.exists()
+        context["bidding_round_enabled"] = (
+            BiddingRoundViewService.is_feature_flag_enabled(self.cache)
+        )
         if not current_growing_period:
             context["no_growing_period"] = True
             return context

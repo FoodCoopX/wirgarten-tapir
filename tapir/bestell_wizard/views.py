@@ -6,6 +6,9 @@ from django.contrib.staticfiles.storage import staticfiles_storage
 from django.templatetags.static import static
 from django.views.generic import TemplateView
 from drf_spectacular.utils import extend_schema, OpenApiParameter
+from rest_framework import permissions
+from rest_framework.generics import ListAPIView
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from tapir.mail.triggers.transactional_trigger import TransactionalTriggerData
@@ -20,6 +23,7 @@ from tapir.bestell_wizard.serializers import (
     BestellWizardBaseDataResponseSerializer,
     BestellWizardOrderEvaluationRequestSerializer,
     BestellWizardOrderEvaluationResponseSerializer,
+    OrderFeedbackSerializer,
 )
 from tapir.bestell_wizard.services.first_delivery_dates_provider import (
     FirstDeliveryDatesProvider,
@@ -40,6 +44,7 @@ from tapir.bestell_wizard.services.questionnaire_source_service import (
     QuestionnaireSourceService,
 )
 from tapir.configuration.parameter import get_parameter_value
+from tapir.generic_exports.permissions import HasCoopViewPermission
 from tapir.pickup_locations.services.pickup_locations_with_enough_capacity_provider import (
     PickupLocationsWithEnoughCapacityProvider,
 )
@@ -737,3 +742,35 @@ class PublicBestellWizardIsEmailAddressValidApiView(APIView):
             return Response(False)
 
         return Response(True)
+
+
+class OrderFeedbackListApiView(ListAPIView):
+    permission_classes = [permissions.IsAuthenticated, HasCoopViewPermission]
+    serializer_class = OrderFeedbackSerializer
+    pagination_class = LimitOffsetPagination
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="limit", type=int, required=True),
+            OpenApiParameter(
+                name="source",
+                type=str,
+                enum=["all", "bestell_wizard", "bidding_round"],
+                required=True,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        feedbacks = OrderFeedback.objects.select_related(
+            "member", "waiting_list_entry"
+        ).order_by("-created_at", "id")
+
+        source = self.request.query_params.get("source")
+        if source == "bestell_wizard":
+            return feedbacks.filter(bidding_round__isnull=True)
+        if source == "bidding_round":
+            return feedbacks.filter(bidding_round__isnull=False)
+        return feedbacks
