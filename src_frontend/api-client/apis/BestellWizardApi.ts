@@ -18,6 +18,7 @@ import type {
   BestellWizardOrderEvaluationRequestRequest,
   BestellWizardOrderEvaluationResponse,
   OrderConfirmationResponse,
+  PaginatedOrderFeedbackList,
 } from "../models/index";
 import {
   BestellWizardBaseDataResponseFromJSON,
@@ -25,6 +26,7 @@ import {
   BestellWizardOrderEvaluationRequestRequestToJSON,
   BestellWizardOrderEvaluationResponseFromJSON,
   OrderConfirmationResponseFromJSON,
+  PaginatedOrderFeedbackListFromJSON,
 } from "../models/index";
 import * as runtime from "../runtime";
 
@@ -34,6 +36,12 @@ export interface BestellWizardApiIsEmailAddressValidRetrieveRequest {
 
 export interface BestellWizardApiOrderEvaluationCreateRequest {
   bestellWizardOrderEvaluationRequestRequest: BestellWizardOrderEvaluationRequestRequest;
+}
+
+export interface BestellWizardApiOrderFeedbacksListRequest {
+  limit: number;
+  offset?: number;
+  source: BestellWizardApiOrderFeedbacksListSourceEnum;
 }
 
 export interface BestellWizardBestellWizardConfirmOrderCreateRequest {
@@ -220,6 +228,84 @@ export class BestellWizardApi extends runtime.BaseAPI {
 
   /**
    */
+  async bestellWizardApiOrderFeedbacksListRaw(
+    requestParameters: BestellWizardApiOrderFeedbacksListRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PaginatedOrderFeedbackList>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling bestellWizardApiOrderFeedbacksList().',
+      );
+    }
+
+    if (requestParameters["source"] == null) {
+      throw new runtime.RequiredError(
+        "source",
+        'Required parameter "source" was null or undefined when calling bestellWizardApiOrderFeedbacksList().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["source"] != null) {
+      queryParameters["source"] = requestParameters["source"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bestell_wizard/api/order_feedbacks`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PaginatedOrderFeedbackListFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   */
+  async bestellWizardApiOrderFeedbacksList(
+    requestParameters: BestellWizardApiOrderFeedbacksListRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PaginatedOrderFeedbackList> {
+    const response = await this.bestellWizardApiOrderFeedbacksListRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
   async bestellWizardBestellWizardConfirmOrderCreateRaw(
     requestParameters: BestellWizardBestellWizardConfirmOrderCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
@@ -282,3 +368,14 @@ export class BestellWizardApi extends runtime.BaseAPI {
     return await response.value();
   }
 }
+
+/**
+ * @export
+ */
+export const BestellWizardApiOrderFeedbacksListSourceEnum = {
+  All: "all",
+  BestellWizard: "bestell_wizard",
+  BiddingRound: "bidding_round",
+} as const;
+export type BestellWizardApiOrderFeedbacksListSourceEnum =
+  (typeof BestellWizardApiOrderFeedbacksListSourceEnum)[keyof typeof BestellWizardApiOrderFeedbacksListSourceEnum];

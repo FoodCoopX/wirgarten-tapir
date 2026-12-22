@@ -21,6 +21,7 @@ from tapir.products.serializers import PublicProductTypeSerializer
 from tapir.solidarity_contribution.config import (
     OPTIONS_BESTELL_WIZARD_SOLIDARITY_STEP_POSITION,
 )
+from tapir.wirgarten.models import OrderFeedback
 
 
 class PersonalDataSerializer(serializers.Serializer):
@@ -253,3 +254,46 @@ class BestellWizardOrderEvaluationResponseSerializer(serializers.Serializer):
     delivery_date_by_pickup_location_id_and_product_type_id = serializers.DictField(
         child=serializers.DictField(child=serializers.DateField())
     )
+
+
+class OrderFeedbackSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderFeedback
+        fields = [
+            "id",
+            "created_at",
+            "feedback_text",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "member_url",
+        ]
+
+    first_name = serializers.SerializerMethodField()
+    last_name = serializers.SerializerMethodField()
+    email = serializers.SerializerMethodField()
+    phone_number = serializers.SerializerMethodField()
+    member_url = serializers.SerializerMethodField()
+
+    @staticmethod
+    def get_first_name(feedback: OrderFeedback) -> str:
+        return (feedback.member or feedback.waiting_list_entry).first_name
+
+    @staticmethod
+    def get_last_name(feedback: OrderFeedback) -> str:
+        return (feedback.member or feedback.waiting_list_entry).last_name
+
+    @staticmethod
+    def get_email(feedback: OrderFeedback) -> str:
+        return (feedback.member or feedback.waiting_list_entry).email
+
+    @staticmethod
+    def get_phone_number(feedback: OrderFeedback) -> str:
+        if not feedback.member:
+            return ""
+        return str(feedback.member.phone_number or "")
+
+    @staticmethod
+    def get_member_url(feedback: OrderFeedback) -> str | None:
+        return feedback.member.get_absolute_url() if feedback.member else None

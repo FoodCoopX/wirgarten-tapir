@@ -2679,6 +2679,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/BestellWizardOrderEvaluationResponse'
           description: ''
+  /bestell_wizard/api/order_feedbacks:
+    get:
+      operationId: bestell_wizard_api_order_feedbacks_list
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - name: offset
+        required: false
+        in: query
+        description: Der initiale Index, von dem die Ergebnisse zurückgegeben werden
+          sollen.
+        schema:
+          type: integer
+      - in: query
+        name: source
+        schema:
+          type: string
+          enum:
+          - all
+          - bestell_wizard
+          - bidding_round
+        required: true
+      tags:
+      - bestell_wizard
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrderFeedbackList'
+          description: ''
   /bestell_wizard/bestell_wizard_confirm_order:
     post:
       operationId: bestell_wizard_bestell_wizard_confirm_order_create
@@ -18459,6 +18497,42 @@ components:
       required:
       - error
       - order_confirmed
+    OrderFeedback:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 10
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        feedback_text:
+          type: string
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+        member_url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - feedback_text
+      - first_name
+      - last_name
+      - member_url
+      - phone_number
     PaginatedEmailConfigurationDispatchList:
       type: object
       required:
@@ -18620,6 +18694,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GroupedEmailDispatch'
+    PaginatedOrderFeedbackList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderFeedback'
     PaginatedPaymentExportExclusionPeriodOverviewList:
       type: object
       required:
