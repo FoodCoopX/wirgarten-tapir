@@ -1,5 +1,6 @@
 import datetime
 import random
+from collections import Counter
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -45,11 +46,18 @@ REFERENCE_VALUE_PER_SIZE = Decimal("80.00")
 MIN_AMOUNT_BELOW_REFERENCE_PRICE = Decimal("20.00")
 TARGET_AMOUNT_PER_YEAR = VierlandeGenerator.BIDDING_ROUND_TARGET_AMOUNT_PER_YEAR
 TARGET_COVERAGE_RATIO = Decimal("0.91")
-LEVEL_MULTIPLIERS = {
-    1: Decimal("0.9"),
-    2: Decimal("1.0"),
-    3: Decimal("1.1"),
-}
+# The amounts of a bid fan out around a central value that sits slightly above
+# the reference value: the middle level (yellow) or the midpoint of the bid
+# range averages ~3 % above the catalog price, the lower level (green) reaches
+# down towards the minimum amount and the upper level (red) goes above the
+# reference value. Drawn per product from a triangular distribution, so that
+# most bids cluster near the reference while a few reach the edges.
+BID_CENTRAL_FACTOR_MIN = Decimal("0.80")
+BID_CENTRAL_FACTOR_MAX = Decimal("1.25")
+BID_CENTRAL_FACTOR_MODE = Decimal("1.04")
+BID_SPREAD_FACTOR_MIN = Decimal("0.03")
+BID_SPREAD_FACTOR_MAX = Decimal("0.18")
+BID_AMOUNT_RANDOM_SEED = "bidding_round_bid_amounts"
 BIDDER_RATIO = 0.6
 BIDDER_RATIO_WITHOUT_RENEWAL = 0.9
 AUTO_RENEW_RATIO = 0.3
@@ -61,7 +69,11 @@ class BiddingRoundGenerator:
     """Creates the demo rounds for the next growing period.
 
     One active simple round, one closed bid-range round and one closed
-    three-level round, with level amounts as fixed multiples of the reference.
+    three-level round. Every bid is drawn per member and product: the middle
+    amount sits slightly above the catalog price, the lower amount reaches down
+    towards the minimum amount and the upper amount goes above the reference.
+    The bidders are chosen deterministically and every share size gets at
+    least one bid.
     """
 
     @classmethod
@@ -105,15 +117,16 @@ class BiddingRoundGenerator:
                 product__type=product_type,
                 product__deleted=False,
                 cancellation_ts__isnull=True,
-            )
-            .select_related("product", "member")
-            .order_by("member_id", "id")
+            ).select_related("product", "member")
+            # A stable order, so one bid per member always uses the same product
+            # when a member has several harvest share subscriptions.
+            .order_by("member__email", "product__name", "quantity")
         )
         if not subscriptions:
             return None
 
         assignments = cls._build_bidder_assignments(
-            subscriptions, growing_period, current_period, product_type, now, cache
+            subscriptions, current_period, product_type, now, cache
         )
         if not assignments:
             return None
@@ -125,6 +138,7 @@ class BiddingRoundGenerator:
         min_amount_by_product_id = {
             price.product_id: price.min_amount for price in prices
         }
+        bid_amount_random = random.Random(BID_AMOUNT_RANDOM_SEED)
 
         year = growing_period.start_date.year
         start_at = now - datetime.timedelta(days=1)
@@ -146,11 +160,12 @@ class BiddingRoundGenerator:
         )
         BiddingRoundService.start_round(bid_range_round, cache=cache)
 
-        bid_range_amounts = cls._fixed_amounts(
+        bid_range_amounts = cls._random_amounts(
             assignments,
             reference_by_product_id,
             min_amount_by_product_id,
             (1, 3),
+            bid_amount_random,
         )
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
 
@@ -170,17 +185,19 @@ class BiddingRoundGenerator:
         )
         cls._apply_target_amount_per_year(bid_range_round, target_amount_per_year)
 
-        simple_three_level_amounts = cls._fixed_amounts(
+        simple_three_level_amounts = cls._random_amounts(
             assignments,
             reference_by_product_id,
             min_amount_by_product_id,
             (1, 2, 3),
+            bid_amount_random,
         )
-        simple_one_level_amounts = cls._fixed_amounts(
+        simple_one_level_amounts = cls._random_amounts(
             assignments,
             reference_by_product_id,
             min_amount_by_product_id,
             (2,),
+            bid_amount_random,
         )
 
         cls._save_bids(bid_range_round, assignments, bid_range_amounts, cache=cache)
@@ -250,7 +267,6 @@ class BiddingRoundGenerator:
     def _build_bidder_assignments(
         cls,
         subscriptions,
-        growing_period: GrowingPeriod,
         current_period,
         product_type: ProductType,
         now,
@@ -260,7 +276,13 @@ class BiddingRoundGenerator:
         for subscription in subscriptions:
             subscriptions_by_member_id.setdefault(subscription.member_id, subscription)
 
-        member_ids = sorted(subscriptions_by_member_id)
+        # Sort by a stable key (the generated users keep their email across rebuilds),
+        # not by the random nanoid id, so the seeded shuffle picks the same members
+        # every time the demo data is generated.
+        member_ids = sorted(
+            subscriptions_by_member_id,
+            key=lambda member_id: subscriptions_by_member_id[member_id].member.email,
+        )
         random_generator = random.Random(RANDOM_SEED)
         random_generator.shuffle(member_ids)
 
@@ -274,12 +296,19 @@ class BiddingRoundGenerator:
         bidder_count = int(len(member_ids) * bidder_ratio)
         auto_renew_count = int(len(member_ids) * auto_renew_ratio)
         bidder_ids = set(member_ids[:bidder_count])
-        free_ids = set(member_ids[bidder_count + auto_renew_count :])
+        cls._ensure_bid_per_product(bidder_ids, member_ids, subscriptions_by_member_id)
+        remaining_ids = [
+            member_id for member_id in member_ids if member_id not in bidder_ids
+        ]
+        free_ids = set(remaining_ids[auto_renew_count:])
 
         if free_ids:
+            # Cancel not only the current subscription but also the ones the member
+            # already has for the next periods, so the "does not renew" members really
+            # disappear from the round's period instead of counting as auto-renewed.
             Subscription.objects.filter(
                 member_id__in=free_ids,
-                period=current_period,
+                period__start_date__gte=current_period.start_date,
                 product__type=product_type,
                 cancellation_ts__isnull=True,
             ).update(cancellation_ts=now)
@@ -297,6 +326,59 @@ class BiddingRoundGenerator:
                 }
             )
         return assignments
+
+    @classmethod
+    def _ensure_bid_per_product(
+        cls,
+        bidder_ids: set[str],
+        member_ids: list[str],
+        subscriptions_by_member_id: dict,
+    ) -> None:
+        """Make sure every product with subscribers also has at least one bid.
+
+        The bidder selection is random, so a product with a single subscription
+        (Vierlande's "sehr groß") would otherwise often have no bid at all. The
+        member taken in replaces a bidder whose product keeps at least one bid.
+        """
+        product_by_member_id = {
+            member_id: subscription.product.name
+            for member_id, subscription in subscriptions_by_member_id.items()
+        }
+        bidders_by_product = Counter(
+            product_by_member_id[member_id] for member_id in bidder_ids
+        )
+        for product_name in sorted(set(product_by_member_id.values())):
+            if bidders_by_product[product_name] > 0:
+                continue
+            candidate = next(
+                member_id
+                for member_id in member_ids
+                if member_id not in bidder_ids
+                and product_by_member_id[member_id] == product_name
+            )
+            donor = cls._find_bid_donor(
+                bidder_ids, member_ids, product_by_member_id, bidders_by_product
+            )
+            if donor is not None:
+                bidder_ids.remove(donor)
+                bidders_by_product[product_by_member_id[donor]] -= 1
+            bidder_ids.add(candidate)
+            bidders_by_product[product_name] += 1
+
+    @staticmethod
+    def _find_bid_donor(
+        bidder_ids: set[str],
+        member_ids: list[str],
+        product_by_member_id: dict[str, str],
+        bidders_by_product: Counter,
+    ) -> str | None:
+        for member_id in reversed(member_ids):
+            if (
+                member_id in bidder_ids
+                and bidders_by_product[product_by_member_id[member_id]] > 1
+            ):
+                return member_id
+        return None
 
     @classmethod
     def _build_prices(
@@ -377,41 +459,67 @@ class BiddingRoundGenerator:
         )
 
     @classmethod
-    def _fixed_amounts(
+    def _random_amounts(
         cls,
         assignments: list[dict],
         reference_by_product_id: dict[str, Decimal],
         min_amount_by_product_id: dict[str, Decimal | None],
         levels: tuple[int, ...],
+        random_generator: random.Random,
     ) -> list[tuple[Decimal, ...]]:
         return [
-            tuple(
-                cls._level_amount(
-                    assignment["product"].id,
-                    reference_by_product_id,
-                    min_amount_by_product_id,
-                    level,
-                )
-                for level in levels
+            cls._bid_amounts(
+                reference_by_product_id[assignment["product"].id],
+                min_amount_by_product_id.get(assignment["product"].id),
+                levels,
+                random_generator,
             )
             for assignment in assignments
         ]
 
     @classmethod
-    def _level_amount(
+    def _bid_amounts(
         cls,
-        product_id: str,
-        reference_by_product_id: dict[str, Decimal],
-        min_amount_by_product_id: dict[str, Decimal | None],
-        level: int,
-    ) -> Decimal:
-        amount = (
-            reference_by_product_id[product_id] * LEVEL_MULTIPLIERS[level]
-        ).quantize(Decimal("0.01"))
-        min_amount = min_amount_by_product_id.get(product_id)
-        if min_amount is None:
-            return amount
-        return max(amount, min_amount)
+        reference: Decimal,
+        min_amount: Decimal | None,
+        levels: tuple[int, ...],
+        random_generator: random.Random,
+    ) -> tuple[Decimal, ...]:
+        """The amounts of one bid: a central value slightly above the reference
+        and a spread below and above it, clamped to the minimum amount."""
+        minimum = min_amount if min_amount is not None else Decimal("0.00")
+        central_factor = max(
+            cls._draw_central_factor(random_generator),
+            minimum / reference if reference > 0 else Decimal("0"),
+        )
+        spread_factor = Decimal(
+            str(
+                random_generator.uniform(
+                    float(BID_SPREAD_FACTOR_MIN), float(BID_SPREAD_FACTOR_MAX)
+                )
+            )
+        )
+        central = cls._clamp_amount(reference * central_factor, minimum)
+        lower = cls._clamp_amount(reference * (central_factor - spread_factor), minimum)
+        upper = cls._clamp_amount(reference * (central_factor + spread_factor), minimum)
+        amounts = {1: lower, 2: central, 3: upper}
+        return tuple(amounts[level] for level in levels)
+
+    @classmethod
+    def _draw_central_factor(cls, random_generator: random.Random) -> Decimal:
+        return Decimal(
+            str(
+                random_generator.triangular(
+                    float(BID_CENTRAL_FACTOR_MIN),
+                    float(BID_CENTRAL_FACTOR_MAX),
+                    float(BID_CENTRAL_FACTOR_MODE),
+                )
+            )
+        )
+
+    @classmethod
+    def _clamp_amount(cls, amount: Decimal, minimum: Decimal) -> Decimal:
+        return max(amount, minimum).quantize(Decimal("0.01"))
 
     @classmethod
     def _save_bids(
