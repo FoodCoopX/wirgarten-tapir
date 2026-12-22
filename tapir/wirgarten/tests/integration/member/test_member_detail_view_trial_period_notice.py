@@ -1,0 +1,88 @@
+import datetime
+
+from django.urls import reverse
+
+from tapir.wirgarten.parameter_keys import ParameterKeys
+from tapir.wirgarten.parameters import ParameterDefinitions
+from tapir.wirgarten.tests.factories import (
+    GrowingPeriodFactory,
+    MemberFactory,
+    ProductPriceFactory,
+    SubscriptionFactory,
+)
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
+
+
+class TestMemberDetailViewTrialPeriodNotice(TapirIntegrationTest):
+    NOTICE_PERIOD_TEXT = "danach gilt die reguläre Kündigungsfrist"
+
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
+    def setUp(self):
+        super().setUp()
+        mock_timezone(self, datetime.datetime(year=2026, month=12, day=22))
+        self._set_parameter(ParameterKeys.TRIAL_PERIOD_ENABLED, True)
+        self._set_parameter(ParameterKeys.TRIAL_PERIOD_DURATION, 4)
+        self._set_parameter(ParameterKeys.INVOICE_ENABLED, False)
+
+    def _get_page_of_member_with_contract(self, contract_start_date: datetime.date):
+        member = MemberFactory.create()
+        growing_period = GrowingPeriodFactory.create(
+            start_date=datetime.date(year=2026, month=6, day=29),
+            end_date=datetime.date(year=2027, month=6, day=27),
+        )
+        price = ProductPriceFactory.create(
+            product__name="M-Anteil", valid_from=growing_period.start_date
+        )
+        SubscriptionFactory.create(
+            member=member,
+            period=growing_period,
+            product=price.product,
+            start_date=contract_start_date,
+            quantity=1,
+        )
+        self.client.force_login(member)
+        response = self.client.get(reverse("wirgarten:member_detail", args=[member.id]))
+        self.assertStatusCode(response, 200)
+        return response
+
+    def test_get_contractInTrialWithAutomaticRenewal_showsNoticeWithNoticePeriod(self):
+        self._set_parameter(ParameterKeys.SUBSCRIPTION_AUTOMATIC_RENEWAL, True)
+
+        response = self._get_page_of_member_with_contract(
+            datetime.date(year=2026, month=12, day=14)
+        )
+
+        self.assertContains(
+            response,
+            "<li>1 × M-Anteil: bis zum <strong>10.01.2027</strong></li>",
+            html=True,
+        )
+        self.assertContains(response, self.NOTICE_PERIOD_TEXT)
+
+    def test_get_contractInTrialWithoutAutomaticRenewal_showsNoticeWithoutNoticePeriod(
+        self,
+    ):
+        self._set_parameter(ParameterKeys.SUBSCRIPTION_AUTOMATIC_RENEWAL, False)
+
+        response = self._get_page_of_member_with_contract(
+            datetime.date(year=2026, month=12, day=14)
+        )
+
+        self.assertContains(
+            response,
+            "<li>1 × M-Anteil: bis zum <strong>10.01.2027</strong></li>",
+            html=True,
+        )
+        self.assertNotContains(response, self.NOTICE_PERIOD_TEXT)
+
+    def test_get_trialOver_showsNoNotice(self):
+        self._set_parameter(ParameterKeys.SUBSCRIPTION_AUTOMATIC_RENEWAL, True)
+
+        response = self._get_page_of_member_with_contract(
+            datetime.date(year=2026, month=11, day=23)
+        )
+
+        self.assertNotContains(response, "Deine Probezeit läuft noch für")

@@ -104,3 +104,9 @@ class SubscriptionListConfig:
     membership_types: list[SelectOption]
     price_modes: list[SelectOption]
     trial_period_enabled: bool
+
+
+@dataclass(frozen=True)
+class TrialPeriodNoticeEntry:
+    label: str
+    trial_end_date: datetime.date

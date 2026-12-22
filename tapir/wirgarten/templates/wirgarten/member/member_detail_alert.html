@@ -59,18 +59,22 @@
         </button>
     </div>
 </div>
-{% if show_trial_period_notice %}
+{% if trial_period_notice_entries %}
     <div class="alert alert-info">
-        <h4 class="alert-heading">Probezeitraum</h4>
+        <h4 class="alert-heading">Probezeit</h4>
         <p>
-            Du hast bis zum
-            <strong>{{ next_trial_end_date|format_date }}</strong> die Möglichkeit, deine Verträge während der Probezeit zu kündigen.
+            {% if subscriptionAutomaticRenewal %}
+                Während der Probezeit kannst du vorzeitig kündigen, danach gilt die reguläre Kündigungsfrist.
+            {% else %}
+                Während der Probezeit kannst du vorzeitig kündigen.
+            {% endif %}
+            Deine Probezeit läuft noch für:
         </p>
-        {% for sub in subscriptions_in_trial %}
-            - {{ sub }}
-            {% if sub.start_date %}<small>({{ sub.start_date }} - {{ sub.end_date }})</small>{% endif %}
-            <br />
-        {% endfor %}
+        <ul class="mb-0">
+            {% for entry in trial_period_notice_entries %}
+                <li>{{ entry.label }}: bis zum <strong>{{ entry.trial_end_date|format_date }}</strong></li>
+            {% endfor %}
+        </ul>
     </div>
 {% endif %}
 {% if show_renewal_warning %}

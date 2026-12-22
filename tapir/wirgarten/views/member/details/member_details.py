@@ -2,7 +2,6 @@ import datetime
 
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
-from django.db.models import F, Sum
 from django.utils.translation import gettext, gettext_lazy as _
 from django.views import generic
 from tapir.mail.models import MailCategory
@@ -13,13 +12,9 @@ from tapir.bidding_round.services.bidding_round_view_service import (
     BiddingRoundViewService,
 )
 from tapir.configuration.parameter import get_parameter_value
-from tapir.coop.services.coop_membership_cancellation_manager import (
-    CoopMembershipCancellationManager,
-)
 from tapir.invoice.services.member_invoice_overview_service import (
     MemberInvoiceOverviewService,
 )
-from tapir.coop.services.membership_text_service import MembershipTextService
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
 from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.payments.models import MemberPaymentRhythm
@@ -41,11 +36,12 @@ from tapir.payments.services.member_payment_rhythm_service import (
 from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
-from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
+from tapir.subscriptions.services.trial_period_notice_builder import (
+    TrialPeriodNoticeBuilder,
+)
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
-    CoopShareTransaction,
     GrowingPeriod,
     Member,
     Subscription,
@@ -125,54 +121,15 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         for key in types_to_remove:
             del context["subscriptions"][key]
 
-        share_ownerships = list(
-            CoopShareTransaction.objects.filter(member=self.object).order_by(
-                "timestamp"
-            )
-        )
-
         subscription_automatic_renewal = get_parameter_value(
             ParameterKeys.SUBSCRIPTION_AUTOMATIC_RENEWAL, cache=cache
         )
         if not subscription_automatic_renewal:
             self.add_renewal_notice_context(context, next_month, today, cache=cache)
 
-        subs_in_trial = TrialPeriodManager.get_subscriptions_in_trial_period(
-            self.object.id, cache=cache
+        context["trial_period_notice_entries"] = TrialPeriodNoticeBuilder.build_entries(
+            member=self.object, cache=cache
         )
-        context["subscriptions_in_trial"] = []
-        if subs_in_trial and not subscription_automatic_renewal:
-            context["show_trial_period_notice"] = True
-            context["subscriptions_in_trial"].extend(subs_in_trial)
-            next_trial_end_date = None
-            for subscription in subs_in_trial:
-                trial_end_date = TrialPeriodManager.get_last_day_of_trial_period(
-                    subscription, cache=cache
-                )
-                if next_trial_end_date is None or trial_end_date < next_trial_end_date:
-                    next_trial_end_date = trial_end_date
-            context["next_trial_end_date"] = next_trial_end_date
-        coop_entry_date = CoopMembershipCancellationManager.get_coop_entry_date(
-            self.object, cache=cache
-        )
-        if (
-            coop_entry_date is not None
-            and coop_entry_date > today
-            and self.object.coopsharetransaction_set.aggregate(
-                quantity=Sum(F("quantity"))
-            )["quantity"]
-            > 0
-            and not subscription_automatic_renewal
-        ):
-            context["show_trial_period_notice"] = True
-            context["subscriptions_in_trial"].append(
-                MembershipTextService.get_membership_text(cache=cache)
-            )
-            context["next_trial_end_date"] = (
-                share_ownerships[0].valid_at + relativedelta(days=-1)
-                if "next_trial_end_date" not in context
-                else context["next_trial_end_date"]
-            )
 
         email_change_request = EmailChangeRequest.objects.filter(
             user_id=self.object.id
