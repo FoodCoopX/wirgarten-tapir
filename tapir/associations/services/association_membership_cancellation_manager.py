@@ -53,6 +53,32 @@ class AssociationMembershipCancellationManager:
         return True
 
     @classmethod
+    def get_last_day_to_withdraw_from_joining(
+        cls, member: Member, reference_date: datetime.date, cache: dict
+    ) -> datetime.date | None:
+        if (
+            TapirCache.get_member_association_membership_at_date(
+                member=member, reference_date=reference_date, cache=cache
+            )
+            is not None
+        ):
+            return None
+
+        start_dates = [
+            membership.start_date
+            for membership in TapirCache.get_member_association_memberships(
+                member=member, cache=cache
+            )
+            if cls._can_membership_be_cancelled(
+                membership=membership, reference_date=reference_date
+            )
+        ]
+        if not start_dates:
+            return None
+
+        return min(start_dates) - datetime.timedelta(days=1)
+
+    @classmethod
     def cancel_association_membership(
         cls,
         member: Member,

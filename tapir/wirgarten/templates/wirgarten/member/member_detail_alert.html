@@ -59,7 +59,7 @@
         </button>
     </div>
 </div>
-{% if trial_period_notice_entries or last_day_to_cancel_coop_membership %}
+{% if trial_period_notice_entries or last_day_to_withdraw_membership %}
     <div class="alert alert-info">
         {% if trial_period_notice_entries %}
             <h4 class="alert-heading">Probezeit</h4>
@@ -71,16 +71,16 @@
                 {% endif %}
                 Deine Probezeit läuft noch für:
             </p>
-            <ul{% if not last_day_to_cancel_coop_membership %} class="mb-0"{% endif %}>
+            <ul{% if not last_day_to_withdraw_membership %} class="mb-0"{% endif %}>
                 {% for entry in trial_period_notice_entries %}
                     <li>{{ entry.label }}: bis zum <strong>{{ entry.trial_end_date|format_date }}</strong></li>
                 {% endfor %}
             </ul>
         {% endif %}
-        {% if last_day_to_cancel_coop_membership %}
+        {% if last_day_to_withdraw_membership %}
             <p class="mb-0">
-                Deine Beitrittserklärung zur Genossenschaft kannst du noch bis zum
-                <strong>{{ last_day_to_cancel_coop_membership|format_date }}</strong> zurückziehen.
+                Deine {{ membership_text }} kannst du noch bis zum
+                <strong>{{ last_day_to_withdraw_membership|format_date }}</strong> zurückziehen{% if has_contracts_to_cancel %}, wenn du auch alle Verträge kündigst{% endif %}.
             </p>
         {% endif %}
     </div>

@@ -2,7 +2,12 @@ import datetime
 
 from django.urls import reverse
 
-from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
+from tapir.associations.tests.factories import AssociationMembershipFactory
+from tapir.core.config import (
+    LEGAL_STATUS_ASSOCIATION,
+    LEGAL_STATUS_COMPANY,
+    LEGAL_STATUS_COOPERATIVE,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
@@ -30,8 +35,10 @@ class TestMemberDetailViewTrialPeriodNotice(TapirIntegrationTest):
         self._set_parameter(ParameterKeys.TRIAL_PERIOD_DURATION, 4)
         self._set_parameter(ParameterKeys.INVOICE_ENABLED, False)
 
-    def _get_page_of_member_with_contract(self, contract_start_date: datetime.date):
-        member = MemberFactory.create()
+    def _get_page_of_member_with_contract(
+        self, contract_start_date: datetime.date, member=None
+    ):
+        member = member or MemberFactory.create()
         growing_period = GrowingPeriodFactory.create(
             start_date=datetime.date(year=2026, month=6, day=29),
             end_date=datetime.date(year=2027, month=6, day=27),
@@ -112,11 +119,52 @@ class TestMemberDetailViewTrialPeriodNotice(TapirIntegrationTest):
         self.assertContains(response, "<strong>14.02.2027</strong> zurückziehen.")
         self.assertNotContains(response, "Deine Probezeit läuft noch für")
 
-    def test_get_organisationIsAssociation_showsNoCoopWithdrawalDate(self):
+    def test_get_coopEntryInTheFutureAndContract_showsThatContractsMustBeCancelledToo(
+        self,
+    ):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_COOPERATIVE
+        )
+        member = MemberFactory.create()
+        CoopShareTransactionFactory.create(
+            member=member, valid_at=datetime.date(year=2027, month=2, day=15)
+        )
+
+        response = self._get_page_of_member_with_contract(
+            datetime.date(year=2026, month=12, day=14), member=member
+        )
+
+        self.assertContains(
+            response,
+            "<strong>14.02.2027</strong> zurückziehen, wenn du auch alle Verträge kündigst.",
+        )
+
+    def _get_page_of_member_with_future_coop_and_association_entry(self):
+        member = MemberFactory.create()
+        CoopShareTransactionFactory.create(
+            member=member, valid_at=datetime.date(year=2027, month=2, day=15)
+        )
+        AssociationMembershipFactory.create(
+            member=member, start_date=datetime.date(year=2027, month=3, day=1)
+        )
+        return self._get_page(member)
+
+    def test_get_organisationIsAssociation_showsWithdrawalDateOfAssociation(self):
         self._set_parameter(
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
         )
 
-        response = self._get_page_of_member_with_future_coop_entry()
+        response = self._get_page_of_member_with_future_coop_and_association_entry()
 
+        self.assertContains(response, "Deine Beitrittserklärung zum Verein")
+        self.assertContains(response, "<strong>28.02.2027</strong> zurückziehen.")
         self.assertNotContains(response, self.COOP_TEXT)
+
+    def test_get_organisationIsCompany_showsNoWithdrawalDate(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_COMPANY
+        )
+
+        response = self._get_page_of_member_with_future_coop_and_association_entry()
+
+        self.assertNotContains(response, "Deine Beitrittserklärung")

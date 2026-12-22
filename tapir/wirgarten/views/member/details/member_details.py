@@ -36,8 +36,15 @@ from tapir.payments.services.member_payment_rhythm_service import (
 from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
+from tapir.associations.services.association_membership_cancellation_manager import (
+    AssociationMembershipCancellationManager,
+)
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
+)
+from tapir.coop.services.membership_text_service import MembershipTextService
+from tapir.subscriptions.services.subscribed_products_service import (
+    SubscribedProductsService,
 )
 from tapir.subscriptions.services.trial_period_notice_builder import (
     TrialPeriodNoticeBuilder,
@@ -133,14 +140,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["trial_period_notice_entries"] = TrialPeriodNoticeBuilder.build_entries(
             member=self.object, cache=cache
         )
-        if legal_status_is_cooperative(cache=cache):
-            context["last_day_to_cancel_coop_membership"] = (
-                CoopMembershipCancellationManager.get_last_day_to_cancel_coop_membership(
-                    member=self.object,
-                    reference_date=get_today(cache=cache),
-                    cache=cache,
-                )
-            )
+        self.add_membership_withdrawal_context(context=context, cache=cache)
 
         email_change_request = EmailChangeRequest.objects.filter(
             user_id=self.object.id
@@ -384,6 +384,31 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             street_2=delivery_address.street_2,
             postcode=delivery_address.postcode,
             city=delivery_address.city,
+        )
+
+    def add_membership_withdrawal_context(self, context: dict, cache: dict):
+        today = get_today(cache=cache)
+        last_day = None
+        if legal_status_is_cooperative(cache=cache):
+            last_day = CoopMembershipCancellationManager.get_last_day_to_cancel_coop_membership(
+                member=self.object, reference_date=today, cache=cache
+            )
+        elif legal_status_is_association(cache=cache):
+            last_day = AssociationMembershipCancellationManager.get_last_day_to_withdraw_from_joining(
+                member=self.object, reference_date=today, cache=cache
+            )
+
+        if last_day is None:
+            return
+
+        context["last_day_to_withdraw_membership"] = last_day
+        context["membership_text"] = MembershipTextService.get_membership_text(
+            cache=cache
+        )
+        context["has_contracts_to_cancel"] = (
+            SubscribedProductsService.get_relevant_subscriptions(
+                member=self.object, cache=cache
+            ).exists()
         )
 
     def add_renewal_notice_context(self, context, next_month, today, cache: dict):
