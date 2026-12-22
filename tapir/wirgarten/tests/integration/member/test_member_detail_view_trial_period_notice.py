@@ -2,9 +2,11 @@ import datetime
 
 from django.urls import reverse
 
+from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
+    CoopShareTransactionFactory,
     GrowingPeriodFactory,
     MemberFactory,
     ProductPriceFactory,
@@ -15,6 +17,7 @@ from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 class TestMemberDetailViewTrialPeriodNotice(TapirIntegrationTest):
     NOTICE_PERIOD_TEXT = "danach gilt die reguläre Kündigungsfrist"
+    COOP_TEXT = "Deine Beitrittserklärung zur Genossenschaft"
 
     @classmethod
     def setUpTestData(cls):
@@ -43,6 +46,16 @@ class TestMemberDetailViewTrialPeriodNotice(TapirIntegrationTest):
             start_date=contract_start_date,
             quantity=1,
         )
+        return self._get_page(member)
+
+    def _get_page_of_member_with_future_coop_entry(self):
+        member = MemberFactory.create()
+        CoopShareTransactionFactory.create(
+            member=member, valid_at=datetime.date(year=2027, month=2, day=15)
+        )
+        return self._get_page(member)
+
+    def _get_page(self, member):
         self.client.force_login(member)
         response = self.client.get(reverse("wirgarten:member_detail", args=[member.id]))
         self.assertStatusCode(response, 200)
@@ -86,3 +99,24 @@ class TestMemberDetailViewTrialPeriodNotice(TapirIntegrationTest):
         )
 
         self.assertNotContains(response, "Deine Probezeit läuft noch für")
+        self.assertNotContains(response, self.COOP_TEXT)
+
+    def test_get_coopEntryInTheFuture_showsWithdrawalDateWithoutTrialPeriod(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_COOPERATIVE
+        )
+
+        response = self._get_page_of_member_with_future_coop_entry()
+
+        self.assertContains(response, self.COOP_TEXT)
+        self.assertContains(response, "<strong>14.02.2027</strong> zurückziehen.")
+        self.assertNotContains(response, "Deine Probezeit läuft noch für")
+
+    def test_get_organisationIsAssociation_showsNoCoopWithdrawalDate(self):
+        self._set_parameter(
+            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
+        )
+
+        response = self._get_page_of_member_with_future_coop_entry()
+
+        self.assertNotContains(response, self.COOP_TEXT)

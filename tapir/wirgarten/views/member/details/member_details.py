@@ -36,6 +36,9 @@ from tapir.payments.services.member_payment_rhythm_service import (
 from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
+from tapir.coop.services.coop_membership_cancellation_manager import (
+    CoopMembershipCancellationManager,
+)
 from tapir.subscriptions.services.trial_period_notice_builder import (
     TrialPeriodNoticeBuilder,
 )
@@ -130,6 +133,14 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["trial_period_notice_entries"] = TrialPeriodNoticeBuilder.build_entries(
             member=self.object, cache=cache
         )
+        if legal_status_is_cooperative(cache=cache):
+            context["last_day_to_cancel_coop_membership"] = (
+                CoopMembershipCancellationManager.get_last_day_to_cancel_coop_membership(
+                    member=self.object,
+                    reference_date=get_today(cache=cache),
+                    cache=cache,
+                )
+            )
 
         email_change_request = EmailChangeRequest.objects.filter(
             user_id=self.object.id

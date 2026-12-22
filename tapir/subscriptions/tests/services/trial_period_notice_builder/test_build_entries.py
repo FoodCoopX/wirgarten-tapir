@@ -1,6 +1,6 @@
 import datetime
 
-from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
+from tapir.core.config import LEGAL_STATUS_COOPERATIVE
 from tapir.subscriptions.services.trial_period_notice_builder import (
     TrialPeriodNoticeBuilder,
 )
@@ -126,36 +126,7 @@ class TestBuildEntries(TapirIntegrationTest):
             [], TrialPeriodNoticeBuilder.build_entries(member=self.member, cache={})
         )
 
-    def test_buildEntries_coopEntryInTheFuture_returnsMembershipUntilDayBeforeEntry(
-        self,
-    ):
-        CoopShareTransactionFactory.create(
-            member=self.member, valid_at=datetime.date(year=2027, month=1, day=11)
-        )
-
-        self.assertEqual(
-            [
-                TrialPeriodNoticeEntry(
-                    label="Beitrittserklärung zur Genossenschaft",
-                    trial_end_date=datetime.date(year=2027, month=1, day=10),
-                )
-            ],
-            TrialPeriodNoticeBuilder.build_entries(member=self.member, cache={}),
-        )
-
-    def test_buildEntries_alreadyCoopMember_returnsNoEntry(self):
-        CoopShareTransactionFactory.create(
-            member=self.member, valid_at=datetime.date(year=2026, month=12, day=22)
-        )
-
-        self.assertEqual(
-            [], TrialPeriodNoticeBuilder.build_entries(member=self.member, cache={})
-        )
-
-    def test_buildEntries_organisationIsAssociation_returnsNoCoopMembership(self):
-        self._set_parameter(
-            ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_ASSOCIATION
-        )
+    def test_buildEntries_coopEntryInTheFuture_returnsNoEntry(self):
         CoopShareTransactionFactory.create(
             member=self.member, valid_at=datetime.date(year=2027, month=1, day=11)
         )
@@ -167,9 +138,6 @@ class TestBuildEntries(TapirIntegrationTest):
     def test_buildEntries_trialPeriodDisabled_returnsNoEntry(self):
         self._set_parameter(ParameterKeys.TRIAL_PERIOD_ENABLED, False)
         self._create_subscription()
-        CoopShareTransactionFactory.create(
-            member=self.member, valid_at=datetime.date(year=2027, month=1, day=11)
-        )
 
         self.assertEqual(
             [], TrialPeriodNoticeBuilder.build_entries(member=self.member, cache={})
