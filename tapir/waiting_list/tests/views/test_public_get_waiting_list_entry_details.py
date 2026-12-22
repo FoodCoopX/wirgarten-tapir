@@ -9,6 +9,7 @@ from tapir.waiting_list.tests.factories import WaitingListEntryFactory
 from tapir.wirgarten.models import WaitingListProductWish, WaitingListPickupLocationWish
 from tapir.wirgarten.parameters import ParameterDefinitions
 from tapir.wirgarten.tests.factories import (
+    GrowingPeriodFactory,
     MemberFactory,
     ProductFactory,
     ProductPriceFactory,
@@ -98,6 +99,31 @@ class TestPublicGetWaitingListEntryDetails(TapirIntegrationTest):
         self.assertEqual(1, len(response_content["pickup_location_wishes"]))
         self.assertEqual(
             pickup_location.id, response_content["pickup_location_wishes"][0]["id"]
+        )
+        self.assertEqual([], response_content["hidden_pickup_location_wishes"])
+
+    def test_get_wishedPickupLocationIsHidden_returnsItAsHiddenWish(self):
+        mock_timezone(self, now=datetime.datetime(year=2026, month=6, day=1))
+        GrowingPeriodFactory.create(start_date=datetime.date(2026, 1, 1))
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), desired_start_date=None
+        )
+        pickup_location = PickupLocationFactory.create(hidden_in_bestell_wizard=True)
+        WaitingListPickupLocationWish.objects.create(
+            waiting_list_entry=entry, pickup_location=pickup_location, priority=1
+        )
+
+        url = reverse("waiting_list:public_get_waiting_list_entry_details")
+        url = f"{url}?entry_id={entry.id}&link_key={entry.confirmation_link_key}"
+        response = self.client.get(url)
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(
+            [pickup_location.id],
+            [
+                location["id"]
+                for location in response.json()["hidden_pickup_location_wishes"]
+            ],
         )
 
     def test_get_memberHasNoPickupLocation_currentLocationIsNone(self):

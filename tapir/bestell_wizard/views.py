@@ -487,7 +487,10 @@ class BestellWizardOrderEvaluationApiView(APIView):
                 order=order, contract_start_date=contract_start_date, cache=self.cache
             ),
             "pickup_location_ids_with_enough_capacity_for_order": PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
-                order=order, subscription_start=contract_start_date, cache=self.cache
+                order=order,
+                subscription_start=contract_start_date,
+                include_hidden_in_bestell_wizard=False,
+                cache=self.cache,
             ),
             "delivery_date_by_pickup_location_id_and_product_type_id": FirstDeliveryDatesProvider.get_delivery_date_by_pickup_location_id_and_product_type_id(
                 order=order, contract_start_date=contract_start_date, cache=self.cache

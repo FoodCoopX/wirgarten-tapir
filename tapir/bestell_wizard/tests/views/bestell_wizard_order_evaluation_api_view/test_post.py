@@ -102,6 +102,7 @@ class TestPost(TapirIntegrationTest):
         self.assertEqual(
             datetime.date(year=2027, month=1, day=4), call_kwargs["subscription_start"]
         )
+        self.assertFalse(call_kwargs["include_hidden_in_bestell_wizard"])
 
     def test_post_default_returnsFirstDeliveryDates(
         self,

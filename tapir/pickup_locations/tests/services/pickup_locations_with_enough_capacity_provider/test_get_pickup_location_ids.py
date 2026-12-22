@@ -56,7 +56,10 @@ class TestGetPickupLocationIds(TapirIntegrationTest):
         self.pickup_location_3.save()
 
         ids = PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
-            order={}, subscription_start=self.reference_date, cache={}
+            order={},
+            subscription_start=self.reference_date,
+            include_hidden_in_bestell_wizard=False,
+            cache={},
         )
 
         self.assertEqual([self.pickup_location_2.id], ids)
@@ -74,7 +77,10 @@ class TestGetPickupLocationIds(TapirIntegrationTest):
         )
 
         ids = PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
-            order={}, subscription_start=self.reference_date, cache={}
+            order={},
+            subscription_start=self.reference_date,
+            include_hidden_in_bestell_wizard=False,
+            cache={},
         )
 
         self.assertEqual(
@@ -87,16 +93,46 @@ class TestGetPickupLocationIds(TapirIntegrationTest):
         autospec=True,
         return_value=True,
     )
-    def test_getPickupLocationIds_pickupLocationHiddenInBestellWizard_excludesIt(
+    def test_getPickupLocationIds_hiddenNotIncluded_excludesHiddenPickupLocations(
         self, _: MagicMock
     ):
         self.pickup_location_2.hidden_in_bestell_wizard = True
         self.pickup_location_2.save()
 
         ids = PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
-            order={}, subscription_start=self.reference_date, cache={}
+            order={},
+            subscription_start=self.reference_date,
+            include_hidden_in_bestell_wizard=False,
+            cache={},
         )
 
         self.assertEqual(
             {self.pickup_location_1.id, self.pickup_location_3.id}, set(ids)
+        )
+
+    @patch.object(
+        PickupLocationCapacityGeneralChecker,
+        "does_pickup_location_have_enough_capacity_to_add_subscriptions",
+        autospec=True,
+    )
+    def test_getPickupLocationIds_hiddenIncluded_returnsOnlyHiddenPickupLocationsWithEnoughCapacity(
+        self,
+        mock_does_pickup_location_have_enough_capacity_to_add_subscriptions: MagicMock,
+    ):
+        for pickup_location in [self.pickup_location_2, self.pickup_location_3]:
+            pickup_location.hidden_in_bestell_wizard = True
+            pickup_location.save()
+        mock_does_pickup_location_have_enough_capacity_to_add_subscriptions.side_effect = (
+            lambda pickup_location, **_: pickup_location != self.pickup_location_3
+        )
+
+        ids = PickupLocationsWithEnoughCapacityProvider.get_pickup_location_ids(
+            order={},
+            subscription_start=self.reference_date,
+            include_hidden_in_bestell_wizard=True,
+            cache={},
+        )
+
+        self.assertEqual(
+            {self.pickup_location_1.id, self.pickup_location_2.id}, set(ids)
         )

@@ -12,12 +12,16 @@ from tapir.subscriptions.types import TapirOrder
 class PickupLocationsWithEnoughCapacityProvider:
     @classmethod
     def get_pickup_location_ids(
-        cls, order: TapirOrder, subscription_start: datetime.date, cache: dict
+        cls,
+        order: TapirOrder,
+        subscription_start: datetime.date,
+        include_hidden_in_bestell_wizard: bool,
+        cache: dict,
     ) -> list[str]:
         candidates = (
             PublicPickupLocationProvider.get_pickup_locations_available_for_members(
                 cache=cache,
-                include_hidden_in_bestell_wizard=False,
+                include_hidden_in_bestell_wizard=include_hidden_in_bestell_wizard,
                 reference_date=subscription_start,
             )
         )

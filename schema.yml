@@ -21738,6 +21738,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicPickupLocation'
+        hidden_pickup_location_wishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicPickupLocation'
         product_wishes:
           type: array
           items:
@@ -21756,6 +21760,7 @@ components:
       - email
       - entry_id
       - first_name
+      - hidden_pickup_location_wishes
       - last_name
       - link_key
       - member_already_exists

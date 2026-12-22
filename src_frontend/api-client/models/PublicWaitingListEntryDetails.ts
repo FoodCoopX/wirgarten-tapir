@@ -133,6 +133,12 @@ export interface PublicWaitingListEntryDetails {
   pickupLocationWishes?: Array<PublicPickupLocation>;
   /**
    *
+   * @type {Array<PublicPickupLocation>}
+   * @memberof PublicWaitingListEntryDetails
+   */
+  hiddenPickupLocationWishes: Array<PublicPickupLocation>;
+  /**
+   *
    * @type {Array<PublicWaitingListProductWish>}
    * @memberof PublicWaitingListEntryDetails
    */
@@ -188,6 +194,11 @@ export function instanceOfPublicWaitingListEntryDetails(
   if (!("country" in value) || value["country"] === undefined) return false;
   if (!("pseudonym" in value) || value["pseudonym"] === undefined) return false;
   if (
+    !("hiddenPickupLocationWishes" in value) ||
+    value["hiddenPickupLocationWishes"] === undefined
+  )
+    return false;
+  if (
     !("numberOfCoopShares" in value) ||
     value["numberOfCoopShares"] === undefined
   )
@@ -237,6 +248,9 @@ export function PublicWaitingListEntryDetailsFromJSONTyped(
         : (json["pickup_location_wishes"] as Array<any>).map(
             PublicPickupLocationFromJSON,
           ),
+    hiddenPickupLocationWishes: (
+      json["hidden_pickup_location_wishes"] as Array<any>
+    ).map(PublicPickupLocationFromJSON),
     productWishes:
       json["product_wishes"] == null
         ? undefined
@@ -291,6 +305,9 @@ export function PublicWaitingListEntryDetailsToJSONTyped(
         : (value["pickupLocationWishes"] as Array<any>).map(
             PublicPickupLocationToJSON,
           ),
+    hidden_pickup_location_wishes: (
+      value["hiddenPickupLocationWishes"] as Array<any>
+    ).map(PublicPickupLocationToJSON),
     product_wishes:
       value["productWishes"] == null
         ? undefined
