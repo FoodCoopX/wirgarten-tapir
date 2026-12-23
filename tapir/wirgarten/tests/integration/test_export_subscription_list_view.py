@@ -1,6 +1,7 @@
 import csv
 import io
 
+from django.conf import settings
 from django.urls import reverse
 from rest_framework import status
 
@@ -17,6 +18,19 @@ class TestExportSubscriptionListView(TapirIntegrationTest):
     def setUp(self) -> None:
         super().setUp()
         mock_timezone(self, NOW)
+
+    def test_get_notLoggedIn_redirectsToLogin(self):
+        response = self.client.get(reverse("wirgarten:subscription_overview_export"))
+
+        self.assertStatusCode(response, status.HTTP_302_FOUND)
+        self.assertIn(settings.LOGIN_URL, response.url)
+
+    def test_get_loggedInAsNormalMember_returns403(self):
+        self.client.force_login(MemberFactory.create(is_superuser=False))
+
+        response = self.client.get(reverse("wirgarten:subscription_overview_export"))
+
+        self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
 
     def test_exportSubscriptionList_memberHasPhoneNumber_phoneNumberIsInCsv(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
