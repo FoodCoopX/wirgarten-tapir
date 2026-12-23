@@ -2,7 +2,7 @@
 Vereinsmitgliedschaft erzeugt: <br />
 <ul>
     <li>Art: {{ entry.type_name }}</li>
-    {% for key, value in values %}
+    {% for key, value in values.items %}
         {% if key == "start_date" %}
             <li>Start-Datum: {{ value|format_date }}</li>
         {% endif %}

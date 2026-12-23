@@ -10,6 +10,7 @@ References to:
 
 - [accounts](accounts.md): inherits 1
 - [associations](associations.md): SET_NULL 1
+- [bidding_round](bidding_round.md): CASCADE 1
 - [log](log.md): inherits 9
 
 Referenced by:
@@ -17,11 +18,11 @@ Referenced by:
 - [associations](associations.md): CASCADE 2
 - [bakery](bakery.md): CASCADE 5
 - [bestell_wizard](bestell_wizard.md): CASCADE 1
-- [bidding_round](bidding_round.md): CASCADE 6
+- [bidding_round](bidding_round.md): CASCADE 7
 - [deliveries](deliveries.md): CASCADE 5
 - [generic_exports](generic_exports.md): CASCADE 2
-- [invoice](invoice.md): PROTECT 1, SET_NULL 3
-- [payments](payments.md): CASCADE 3, PROTECT 1
+- [invoice](invoice.md): PROTECT 1, SET_NULL 4
+- [payments](payments.md): CASCADE 3, PROTECT 1, SET_NULL 1
 - [pickup_locations](pickup_locations.md): CASCADE 3
 - [solidarity_contribution](solidarity_contribution.md): CASCADE 1
 - [subscriptions](subscriptions.md): CASCADE 2, SET_NULL 2
@@ -174,6 +175,7 @@ erDiagram
         DateTimeField updated_at "auto_now"
         ForeignKey member FK
         ForeignKey waiting_list_entry FK
+        ForeignKey bidding_round FK
         TextField feedback_text
     }
     Payment {
@@ -184,6 +186,7 @@ erDiagram
         ForeignKey mandate_ref FK
         DecimalField amount
         CharField status
+        DateField paid_on
         ForeignKey transaction FK
         BooleanField excluded_from_export
         CharField type
@@ -296,6 +299,7 @@ erDiagram
         CharField title_bestellwizard_intro
         CharField title_bestellwizard_product_choice
         CharField background_image_in_bestellwizard
+        CharField tax_category
     }
     QuestionaireCancellationReasonResponse {
         CharField id PK
@@ -443,6 +447,7 @@ erDiagram
     LogEntry ||--o| MemberUnsubscribedFromMailingListsLogEntry : "logentry_ptr CASCADE"
     Member |o--o{ OrderFeedback : "member CASCADE"
     WaitingListEntry |o--o{ OrderFeedback : "waiting_list_entry CASCADE"
+    BiddingRound |o--o{ OrderFeedback : "bidding_round CASCADE"
     MandateReference ||--o{ Payment : "mandate_ref DO_NOTHING"
     PaymentTransaction |o--o{ Payment : "transaction DO_NOTHING"
     PickupLocation |o--o{ Payment : "pickup_location DO_NOTHING"
@@ -616,6 +621,7 @@ classDiagram
         +DateTimeField updated_at auto_now
         +ForeignKey member
         +ForeignKey waiting_list_entry
+        +ForeignKey bidding_round
         +TextField feedback_text
     }
     class Payment {
@@ -626,6 +632,7 @@ classDiagram
         +ForeignKey mandate_ref
         +DecimalField amount
         +CharField status
+        +DateField paid_on
         +ForeignKey transaction
         +BooleanField excluded_from_export
         +CharField type
@@ -738,6 +745,7 @@ classDiagram
         +CharField title_bestellwizard_intro
         +CharField title_bestellwizard_product_choice
         +CharField background_image_in_bestellwizard
+        +CharField tax_category
     }
     class QuestionaireCancellationReasonResponse {
         +CharField id
@@ -883,6 +891,7 @@ classDiagram
     LogEntry <|-- MemberUnsubscribedFromMailingListsLogEntry
     OrderFeedback "*" --> "0..1" Member : member CASCADE
     OrderFeedback "*" --> "0..1" WaitingListEntry : waiting_list_entry CASCADE
+    OrderFeedback "*" --> "0..1" BiddingRound : bidding_round CASCADE
     Payment "*" --> "1" MandateReference : mandate_ref DO_NOTHING
     Payment "*" --> "0..1" PaymentTransaction : transaction DO_NOTHING
     Payment "*" --> "0..1" PickupLocation : pickup_location DO_NOTHING
@@ -916,6 +925,7 @@ classDiagram
     WaitingListProductWish "*" --> "1" WaitingListEntry : waiting_list_entry CASCADE
     WaitingListProductWish "*" --> "1" Product : product DO_NOTHING
     click AssociationDepositTransaction href "../associations/#associationdeposittransaction"
+    click BiddingRound href "../bidding_round/#biddinground"
     click CoopShareTransaction href "#coopsharetransaction"
     click Deliveries href "#deliveries"
     click DeliveryExceptionPeriod href "#deliveryexceptionperiod"
@@ -1009,6 +1019,7 @@ References no other model.
 | [generic_exports.AutomatedCsvExportResult](generic_exports.md#automatedcsvexportresult) | file | CASCADE |
 | [generic_exports.AutomatedPdfExportResult](generic_exports.md#automatedpdfexportresult) | file | CASCADE |
 | [invoice.Invoice](invoice.md#invoice) | pdf_file | SET_NULL |
+| [invoice.Invoice](invoice.md#invoice) | zugferd_file | SET_NULL |
 | [PaymentTransaction](#paymenttransaction) | csv_file | PROTECT |
 | [PaymentTransaction](#paymenttransaction) | xml_file | PROTECT |
 
@@ -1058,6 +1069,7 @@ References no other model.
 | [associations.AssociationMembership](associations.md#associationmembership) | member | CASCADE |
 | [bakery.PreferredBread](bakery.md#preferredbread) | member | CASCADE |
 | [bidding_round.Bid](bidding_round.md#bid) | member | CASCADE |
+| [bidding_round.BiddingRoundMemberSoliChange](bidding_round.md#biddingroundmembersolichange) | member | CASCADE |
 | [deliveries.DeliveryDonation](deliveries.md#deliverydonation) | member | CASCADE |
 | [deliveries.Joker](deliveries.md#joker) | member | CASCADE |
 | [invoice.Invoice](invoice.md#invoice) | member | PROTECT |
@@ -1152,6 +1164,7 @@ Not referenced by other models.
 |---|---|---|
 | member | [Member](#member) | CASCADE |
 | waiting_list_entry | [WaitingListEntry](#waitinglistentry) | CASCADE |
+| bidding_round | [bidding_round.BiddingRound](bidding_round.md#biddinground) | CASCADE |
 
 Not referenced by other models.
 
@@ -1168,6 +1181,7 @@ Not referenced by other models.
 | Referenced by | Field | Kind |
 |---|---|---|
 | [invoice.InvoiceItem](invoice.md#invoiceitem) | payment | SET_NULL |
+| [payments.MemberCredit](payments.md#membercredit) | payout_payment | SET_NULL |
 
 ### PaymentTransaction
 

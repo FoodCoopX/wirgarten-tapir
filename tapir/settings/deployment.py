@@ -105,7 +105,23 @@ CELERY_BEAT_SCHEDULE = {
     },
     "create_credits_for_jokers": {
         "task": "tapir.payments.tasks.create_credits_for_jokers",
-        "schedule": celery.schedules.crontab(hour="6", minute="0"),
+        "schedule": celery.schedules.crontab(hour="4", minute="0"),
+    },
+    "repair_missing_credit_payouts": {
+        "task": "tapir.payments.tasks.repair_missing_credit_payouts",
+        "schedule": celery.schedules.crontab(hour="4", minute="45"),
+    },
+    "generate_invoices": {
+        # After create_credits_for_jokers (04:00) and the payment export (05:00), which creates
+        # missing payments first - the invoices read both the stored payments and the credits.
+        "task": "tapir.invoice.tasks.generate_invoices_for_today",
+        "schedule": celery.schedules.crontab(hour="5", minute="10"),
+    },
+    "send_invoice_mails": {
+        # The task checks the configured day and time itself, so the beat only has to wake it
+        # often enough: every 15 minutes keeps a configured minute within a quarter of an hour.
+        "task": "tapir.invoice.tasks.send_invoice_mails_for_today",
+        "schedule": celery.schedules.crontab(minute="*/15"),
     },
     "clean_members_without_subscription_task": {
         "task": "tapir.pickup_locations.tasks.clean_members_without_subscription_task",

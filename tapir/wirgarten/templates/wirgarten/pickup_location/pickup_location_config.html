@@ -41,7 +41,8 @@
                 <h4 style="margin-right: 3em">{{ pickup_locations|length }} Abholorte</h4>
                 <div class="d-flex justify-content-between" style="flex-grow: 2">
                     <div class="d-flex gap-2">{% if perms.coop.manage %}
-                        <div id="pickup_location_edit_buttons">
+                        <div id="pickup_location_edit_buttons"
+                             data-picking-enabled="{{ picking_enabled }}">
                             <span class="spinner-border"></span>
                         </div>
                         <div id="pickup_location_capacity_edit_button"

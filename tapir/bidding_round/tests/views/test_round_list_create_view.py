@@ -49,6 +49,7 @@ class TestRoundListCreateView(TapirIntegrationTest):
                 "end_at": (get_now(cache={}) + datetime.timedelta(days=1)).isoformat(),
                 "product_type_id": product_type.id,
                 "target_amount_per_year": "1000.00",
+                "update_existing_contracts": True,
             },
             content_type="application/json",
         )
@@ -57,6 +58,26 @@ class TestRoundListCreateView(TapirIntegrationTest):
         bidding_round = BiddingRound.objects.get()
         self.assertEqual("Beitragsrunde Test", bidding_round.name)
         self.assertEqual(product_type.id, bidding_round.product_type_id)
+        self.assertTrue(bidding_round.update_existing_contracts)
+
+    def test_post_withoutUpdateExistingContracts_returns400(self):
+        growing_period = GrowingPeriodFactory.create()
+        product_type = ProductTypeFactory.create()
+
+        response = self.client.post(
+            reverse("bidding_rounds:round_list_create"),
+            data={
+                "growing_period_id": growing_period.id,
+                "name": "Beitragsrunde Test",
+                "end_at": (get_now(cache={}) + datetime.timedelta(days=1)).isoformat(),
+                "product_type_id": product_type.id,
+                "target_amount_per_year": "1000.00",
+            },
+            content_type="application/json",
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(BiddingRound.objects.exists())
 
     def test_post_withoutProductType_returns400(self):
         growing_period = GrowingPeriodFactory.create()

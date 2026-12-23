@@ -1,7 +1,11 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.db.models import Exists, OuterRef
 from django.http import Http404
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -17,6 +21,10 @@ from rest_framework.views import APIView
 from tapir.bestell_wizard.services.bestell_wizard_style_service import (
     BestellWizardStyleService,
 )
+from tapir.bidding_round.config import (
+    BIDDING_ROUND_PROCEDURE_SIMPLE,
+    BIDDING_ROUND_STATUS_ACTIVE,
+)
 from tapir.bidding_round.models import Bid, BiddingRound
 from tapir.bidding_round.permissions import (
     BiddingRoundCacheMixin,
@@ -24,24 +32,45 @@ from tapir.bidding_round.permissions import (
     BiddingRoundManagePermission,
 )
 from tapir.bidding_round.serializers import (
+    BidAdminCreateSerializer,
+    BidAdminSerializer,
+    BidSerializer,
     BidSubmitSerializer,
+    ConfirmBidsSerializer,
+    CheckContractsSerializer,
     CreateContractsResponseSerializer,
     CreateContractsSerializer,
     GrowingPeriodOptionSerializer,
+    LockAverageBidSerializer,
     MemberBidResponseSerializer,
+    MemberOptionSerializer,
     ProductTypeOptionSerializer,
     PublicDataResponseSerializer,
+    PublicEvaluationResponseSerializer,
+    ResetMemberSerializer,
+    ResetMembersResponseSerializer,
     RoundConfigSerializer,
     RoundCreateSerializer,
     RoundResultsResponseSerializer,
     RoundSerializer,
+    StandardPriceAlignResponseSerializer,
+    StandardPriceAlignSerializer,
 )
 from tapir.bidding_round.services.amount_parser import AmountParser
 from tapir.bidding_round.services.bid_input import BidInput
 from tapir.bidding_round.services.bidding_round_config_service import (
     BiddingRoundConfigService,
 )
-from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_csv_export_service import (
+    BiddingRoundCsvExportService,
+)
+from tapir.bidding_round.services.bidding_round_service import (
+    BidConsents,
+    BiddingRoundService,
+)
+from tapir.bidding_round.services.bidding_round_standard_price_service import (
+    BiddingRoundStandardPriceService,
+)
 from tapir.bidding_round.services.bidding_round_stats_service import (
     BiddingRoundStatsService,
 )
@@ -50,13 +79,15 @@ from tapir.bidding_round.services.bidding_round_view_service import (
     BiddingRoundViewService,
 )
 from tapir.bidding_round.services.contract_creator import ContractCreator
+from tapir.bidding_round.services.product_size_service import ProductSizeService
 from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
     RoundPriceInput,
 )
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.wirgarten.constants import Permission
-from tapir.wirgarten.models import GrowingPeriod, Member
 from tapir.utils.services.tapir_cache import TapirCache
+from tapir.wirgarten.models import GrowingPeriod, Member, Product, Subscription
 from tapir.wirgarten.utils import get_today
 
 
@@ -64,10 +95,10 @@ class BiddingRoundView(BiddingRoundCacheMixin, TemplateView):
     template_name = "bidding_round/bidding_round.html"
 
     def get(self, request, *args, **kwargs):
-        if not BiddingRoundViewService.is_feature_flag_enabled(
-            self.cache
-        ) or not BiddingRoundViewService.is_public_url_enabled(self.cache):
+        if not BiddingRoundViewService.is_feature_flag_enabled(self.cache):
             raise Http404
+        if not BiddingRoundViewService.public_access_allowed(request.user, self.cache):
+            return redirect_to_login(request.get_full_path())
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -137,9 +168,29 @@ class PublicDataView(BiddingRoundFeatureFlagMixin, APIView):
                 else None
             ),
             "is_authenticated": request.user.is_authenticated,
+            "status_enabled": BiddingRoundViewService.is_status_enabled(cache),
+            "status_public_enabled": BiddingRoundViewService.is_status_public_enabled(
+                cache
+            ),
+            "bid_options": BiddingRoundViewService.build_bid_options(cache),
+            "sepa_enabled": BiddingRoundViewService.is_sepa_enabled(cache),
+            "feedback_enabled": BiddingRoundViewService.is_feedback_enabled(cache),
+            "product_intro_enabled": (
+                BiddingRoundViewService.is_product_intro_enabled(cache)
+            ),
+            "first_name": member.first_name if member is not None else None,
+            "association_membership": None,
         }
 
         if bidding_round and member:
+            response_data.update(
+                BiddingRoundViewService.build_member_data(member, bidding_round, cache)
+            )
+            response_data["current_pickup_location"] = (
+                BiddingRoundViewService.build_current_pickup_location(
+                    bidding_round, member, cache
+                )
+            )
             bid = Bid.objects.filter(round=bidding_round, member=member).first()
             if bid is not None:
                 response_data["bid"] = BiddingRoundViewService.serialize_bid(
@@ -147,6 +198,29 @@ class PublicDataView(BiddingRoundFeatureFlagMixin, APIView):
                 )
 
         return Response(response_data, status=status.HTTP_200_OK)
+
+
+class PublicResultsView(BiddingRoundFeatureFlagMixin, APIView):
+    require_public_url = True
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: PublicEvaluationResponseSerializer})
+    def get(self, request: Request, round_id: str) -> Response:
+        cache = self.cache
+        if not BiddingRoundViewService.is_status_enabled(cache):
+            raise Http404
+        if (
+            not BiddingRoundViewService.is_status_public_enabled(cache)
+            and not request.user.is_authenticated
+        ):
+            raise Http404
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        if bidding_round.status != BIDDING_ROUND_STATUS_ACTIVE:
+            raise Http404
+        return Response(
+            BiddingRoundStatsService.build_public_evaluation(bidding_round, cache),
+            status=status.HTTP_200_OK,
+        )
 
 
 class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
@@ -176,17 +250,25 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
             GrowingPeriod, id=validated["growing_period_id"]
         )
         product_type_id = validated["product_type_id"]
+        bidding_procedure = validated.get(
+            "bidding_procedure", BIDDING_ROUND_PROCEDURE_SIMPLE
+        )
+        bid_levels = validated.get("bid_levels", 1)
         try:
+            BiddingRoundValidator.validate_update_existing_contracts(
+                validated.get("update_existing_contracts", False)
+            )
             BiddingRoundValidator.validate_creation(
                 end_at=validated["end_at"],
                 start_at=validated.get("start_at"),
+                bidding_procedure=bidding_procedure,
+                bid_levels=bid_levels,
             )
             bidding_round = BiddingRoundService.create_round(
                 growing_period=growing_period,
                 name=validated["name"],
                 end_at=validated["end_at"],
                 start_at=validated.get("start_at"),
-                comment=validated.get("comment", ""),
                 product_type_id=product_type_id,
                 target_amount_per_year=AmountParser.parse_optional(
                     validated.get("target_amount_per_year")
@@ -198,6 +280,11 @@ class RoundListCreateView(BiddingRoundFeatureFlagMixin, APIView):
                     ]
                     if "prices" in validated
                     else None
+                ),
+                bidding_procedure=bidding_procedure,
+                bid_levels=bid_levels,
+                update_existing_contracts=validated.get(
+                    "update_existing_contracts", False
                 ),
                 cache=cache,
             )
@@ -244,7 +331,6 @@ class AvailableProductTypesView(BiddingRoundFeatureFlagMixin, APIView):
                 name="growing_period_id",
                 type=str,
                 required=False,
-                location=OpenApiParameter.QUERY,
             )
         ],
     )
@@ -259,9 +345,7 @@ class AvailableProductTypesView(BiddingRoundFeatureFlagMixin, APIView):
             )
         if growing_period is None:
             return Response([], status=status.HTTP_200_OK)
-        product_types = BiddingRoundService.get_product_types_with_capacity_for_period(
-            growing_period
-        )
+        product_types = BiddingRoundService.get_product_types_for_period(growing_period)
         serializer = ProductTypeOptionSerializer(
             product_types,
             many=True,
@@ -291,10 +375,12 @@ class RoundDetailView(BiddingRoundFeatureFlagMixin, APIView):
         validated = serializer.validated_data
         changes = BiddingRoundConfigChanges(
             name=validated["name"],
-            comment=validated["comment"],
             start_at=validated["start_at"],
             end_at=validated["end_at"],
             product_type_id=validated["product_type_id"],
+            bidding_procedure=validated["bidding_procedure"],
+            bid_levels=validated["bid_levels"],
+            update_existing_contracts=validated["update_existing_contracts"],
             target_amount_per_year=AmountParser.parse_optional(
                 validated["target_amount_per_year"]
             ),
@@ -396,14 +482,73 @@ class RoundReopenView(BiddingRoundFeatureFlagMixin, APIView):
 class RoundResultsView(BiddingRoundFeatureFlagMixin, APIView):
     permission_classes = [BiddingRoundManagePermission]
 
-    @extend_schema(responses={200: RoundResultsResponseSerializer})
+    @extend_schema(
+        responses={200: RoundResultsResponseSerializer},
+        parameters=[
+            OpenApiParameter(
+                name="position",
+                type=float,
+                required=False,
+                description="Position auf der Solidaritätsachse: 0 (grün) … 50 (zufrieden) … 100 (rot).",
+            ),
+            OpenApiParameter(
+                name="include_auto_renewed",
+                type=bool,
+                required=False,
+            ),
+            OpenApiParameter(
+                name="bid_range_position",
+                type=float,
+                required=False,
+            ),
+            OpenApiParameter(
+                name="filter",
+                type=str,
+                required=False,
+            ),
+            OpenApiParameter(
+                name="sort",
+                type=str,
+                required=False,
+            ),
+        ],
+    )
     def get(self, request: Request, round_id: str) -> Response:
         cache = self.cache
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
-        return Response(
-            BiddingRoundStatsService.build_admin_evaluation(bidding_round, cache),
-            status=status.HTTP_200_OK,
+        position = request.query_params.get("position")
+        if position is not None:
+            try:
+                position = Decimal(position)
+            except InvalidOperation:
+                return Response(
+                    {"error": _("Die Position muss eine Zahl sein.")},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        bid_range_position = request.query_params.get("bid_range_position")
+        if bid_range_position is not None:
+            try:
+                bid_range_position = Decimal(bid_range_position)
+            except InvalidOperation:
+                return Response(
+                    {"error": _("Die Position muss eine Zahl sein.")},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        include_auto_renewed = BiddingRoundViewService.parse_bool(
+            request.query_params.get("include_auto_renewed")
         )
+        filter_ = request.query_params.get("filter", "all")
+        sort = request.query_params.get("sort", "name")
+        results = BiddingRoundStatsService.build_admin_evaluation(
+            bidding_round,
+            cache,
+            position=position,
+            include_auto_renewed=include_auto_renewed,
+            bid_range_position=bid_range_position,
+            filter_=filter_,
+            sort=sort,
+        )
+        return Response(results, status=status.HTTP_200_OK)
 
 
 class MemberBidView(BiddingRoundFeatureFlagMixin, APIView):
@@ -449,12 +594,26 @@ class MemberBidView(BiddingRoundFeatureFlagMixin, APIView):
         bidding_round = get_object_or_404(BiddingRound, id=round_id)
         serializer = BidSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
         try:
             BiddingRoundService.save_bid(
                 member,
                 bidding_round,
                 BidInput.from_mapping(serializer.validated_data),
                 cache=cache,
+                consents=BidConsents(
+                    sepa_allowed=validated.get("sepa_allowed", False),
+                    account_owner=validated.get("account_owner"),
+                    iban=validated.get("iban"),
+                    payment_rhythm=validated.get("payment_rhythm"),
+                    privacy_policy_read=validated.get("privacy_policy_read", False),
+                    cancellation_policy_read=validated.get(
+                        "cancellation_policy_read", False
+                    ),
+                    contract_accepted=validated.get("contract_accepted", False),
+                    enforce_consents=True,
+                ),
+                feedback=validated.get("feedback"),
             )
         except ValidationError as error:
             return Response(
@@ -462,6 +621,233 @@ class MemberBidView(BiddingRoundFeatureFlagMixin, APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response("OK", status=status.HTTP_200_OK)
+
+
+class BidCreateView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(responses={201: BidSerializer}, request=BidAdminCreateSerializer())
+    def post(self, request, round_id):
+        cache = self.cache
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = BidAdminCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+        member_id = validated["member_id"]
+        # save_admin_bid aktualisiert ein bestehendes Gebot, deshalb bleibt das
+        # Anlegen hier ein reines Anlegen und überschreibt nichts.
+        if Bid.objects.filter(round=bidding_round, member_id=member_id).exists():
+            return Response(
+                {"error": _("Für dieses Mitglied existiert bereits ein Gebot.")},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        member = get_object_or_404(Member, id=member_id)
+        try:
+            bid = BiddingRoundService.save_admin_bid(
+                bidding_round=bidding_round,
+                member=member,
+                bid_input=BidInput.from_mapping(validated),
+                entered_by_admin=True,
+                admin_confirmed=validated.get("admin_confirmed", False),
+                cache=cache,
+            )
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            BiddingRoundViewService.serialize_bid(bid, cache=cache),
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class BidEditView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(responses={200: BidSerializer}, request=BidAdminSerializer())
+    def patch(self, request, round_id, bid_id):
+        cache = self.cache
+        bid = get_object_or_404(Bid, id=bid_id, round_id=round_id)
+        serializer = BidAdminSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+        bid_input = None
+        if set(validated) & {
+            "product_id",
+            "quantity",
+            "amount_1",
+            "amount_2",
+            "amount_3",
+        }:
+            bid_input = BidInput.from_mapping(
+                {
+                    "product_id": validated.get("product_id", bid.product_id),
+                    "quantity": validated.get("quantity", bid.quantity),
+                    "amount_1": validated.get("amount_1", bid.amount_1),
+                    "amount_2": validated.get("amount_2", bid.amount_2),
+                    "amount_3": validated.get("amount_3", bid.amount_3),
+                }
+            )
+        try:
+            bid = BiddingRoundService.save_admin_bid(
+                bidding_round=bid.round,
+                member=bid.member,
+                bid_input=bid_input,
+                entered_by_admin=validated.get("entered_by_admin"),
+                admin_confirmed=validated.get("admin_confirmed"),
+                cache=cache,
+            )
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            BiddingRoundViewService.serialize_bid(bid, cache=cache),
+            status=status.HTTP_200_OK,
+        )
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, round_id, bid_id):
+        cache = {}
+        bid = get_object_or_404(Bid, id=bid_id, round_id=round_id)
+        try:
+            BiddingRoundService.delete_bid(bid, cache=cache)
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConfirmBidsView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(
+        responses={200: RoundResultsResponseSerializer},
+        request=ConfirmBidsSerializer(),
+    )
+    def post(self, request, round_id):
+        cache = self.cache
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = ConfirmBidsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        BiddingRoundService.confirm_bids(
+            bidding_round,
+            bid_ids=serializer.validated_data.get("bid_ids"),
+            cache=cache,
+        )
+        return Response(
+            BiddingRoundStatsService.build_admin_evaluation(bidding_round, cache),
+            status=status.HTTP_200_OK,
+        )
+
+
+class RoundLockAverageBidView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(responses={200: RoundSerializer}, request=LockAverageBidSerializer())
+    def post(self, request, round_id):
+        cache = self.cache
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = LockAverageBidSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            BiddingRoundService.lock_average_bid(
+                bidding_round=bidding_round,
+                position=serializer.validated_data["position"],
+                surcharge_percent=serializer.validated_data.get("surcharge_percent", 0),
+                surcharge_on_bids=serializer.validated_data.get(
+                    "surcharge_on_bids", False
+                ),
+                surcharge_on_average=serializer.validated_data.get(
+                    "surcharge_on_average", False
+                ),
+                average_bid_rounding=serializer.validated_data.get(
+                    "average_bid_rounding", Decimal("0.50")
+                ),
+                cache=cache,
+            )
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            BiddingRoundViewService.serialize_round(bidding_round, cache),
+            status=status.HTTP_200_OK,
+        )
+
+
+class RoundUnlockAverageBidView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(responses={200: RoundSerializer})
+    def post(self, request, round_id):
+        cache = self.cache
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        try:
+            BiddingRoundService.unlock_average_bid(bidding_round, cache=cache)
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            BiddingRoundViewService.serialize_round(bidding_round, cache),
+            status=status.HTTP_200_OK,
+        )
+
+
+class MembersWithoutBidView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(responses={200: MemberOptionSerializer(many=True)})
+    def get(self, request, round_id):
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        bid_member_ids = set(bidding_round.bids.values_list("member_id", flat=True))
+        member_ids = (
+            Subscription.objects.filter(
+                period=bidding_round.growing_period,
+                cancellation_ts__isnull=True,
+            )
+            .values_list("member_id", flat=True)
+            .distinct()
+        )
+        members = (
+            Member.objects.filter(id__in=member_ids)
+            .exclude(id__in=bid_member_ids)
+            .order_by("last_name", "first_name")
+        )
+        return Response(
+            [
+                {
+                    "id": member.id,
+                    "name": str(member),
+                    "email": member.email,
+                }
+                for member in members
+            ],
+            status=status.HTTP_200_OK,
+        )
+
+
+class ExportCsvView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(responses={200: str})
+    def get(self, request, round_id):
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = (
+            f'attachment; filename="bidding_round_{bidding_round.id}.csv"'
+        )
+        response.write("\ufeff")
+        response.write(BiddingRoundCsvExportService.build_csv(bidding_round, cache={}))
+        return response
 
 
 class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
@@ -480,6 +866,9 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
             result = ContractCreator.create_contracts_from_bids(
                 bidding_round,
                 bid_ids=serializer.validated_data.get("bid_ids"),
+                auto_renewed_member_ids=serializer.validated_data.get(
+                    "auto_renewed_member_ids"
+                ),
                 actor=request.user,
                 cache=cache,
             )
@@ -495,6 +884,7 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
                         "bid_id": entry.bid_id,
                         "member_id": entry.member.id,
                         "member_name": str(entry.member),
+                        "product_name": entry.product_name,
                         "error": entry.error,
                     }
                     for entry in result.errors
@@ -510,3 +900,96 @@ class CreateContractsView(BiddingRoundFeatureFlagMixin, APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class RoundCheckContractsView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(
+        responses={200: CreateContractsResponseSerializer},
+        request=CheckContractsSerializer(),
+    )
+    def post(self, request, round_id):
+        cache = {}
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = CheckContractsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        errors = ContractCreator.check_contracts_from_bids(
+            bidding_round,
+            cache=cache,
+            bid_ids=serializer.validated_data.get("bid_ids"),
+        )
+        return Response(
+            {
+                "errors": [
+                    {
+                        "bid_id": entry["bid_id"],
+                        "member_id": entry["member"].id,
+                        "member_name": str(entry["member"]),
+                        "product_name": entry.get("product_name", ""),
+                        "error": entry["error"],
+                    }
+                    for entry in errors
+                ],
+                "subscriptions": [],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class StandardPriceView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(
+        request=StandardPriceAlignSerializer(),
+        responses={200: StandardPriceAlignResponseSerializer},
+    )
+    def post(self, request, round_id):
+        cache = {}
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = StandardPriceAlignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            results = BiddingRoundStandardPriceService.align_standard_prices(
+                bidding_round,
+                cache=cache,
+            )
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({"results": results}, status=status.HTTP_200_OK)
+
+
+class RoundResetMembersView(BiddingRoundFeatureFlagMixin, APIView):
+    permission_classes = [BiddingRoundManagePermission]
+
+    @extend_schema(
+        request=ResetMemberSerializer,
+        responses={200: ResetMembersResponseSerializer},
+    )
+    def post(self, request, round_id):
+        cache = {}
+        bidding_round = get_object_or_404(BiddingRound, id=round_id)
+        serializer = ResetMemberSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+        member_ids = None if validated["all"] else validated.get("member_ids")
+        try:
+            results = MemberResetService.reset_members(
+                bidding_round,
+                member_ids=member_ids,
+                actor=request.user,
+                reason=validated["reason"],
+                cache=cache,
+            )
+        except ValidationError as error:
+            return Response(
+                {"error": BiddingRoundViewService.serialize_validation_error(error)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        bidding_round.refresh_from_db()
+        payload = BiddingRoundViewService.serialize_round(bidding_round, cache)
+        payload["results"] = results
+        return Response(payload, status=status.HTTP_200_OK)

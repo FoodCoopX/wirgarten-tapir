@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Rechnungslink ungültig" %} - {{ block.super }}{% endblock title %}
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h4 class="mb-0">{% translate "Rechnungslink nicht mehr gültig" %}</h4>
+    </div>
+    <div class="card-body">
+      <p>{{ reason }}</p>
+      <p class="mb-0">
+        {% translate "Rechnungen sind 30 Tage über den Link aus der E-Mail abrufbar. Danach finden Sie sie jederzeit in Ihrem Mitgliederbereich." %}
+      </p>
+      <a class="btn btn-primary mt-3" href="{% url 'invoice:invoice_list' %}">{% translate "Zum Mitgliederbereich" %}</a>
+    </div>
+  </div>
+{% endblock content %}

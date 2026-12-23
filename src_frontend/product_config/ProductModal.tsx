@@ -157,10 +157,11 @@ const ProductModal: React.FC<ProductModalProps> = ({
           {priceLocked && (
             <ListGroup.Item>
               <Alert variant={"warning"}>
-                Für diese Vertragsperiode läuft eine Beitragsrunde. Preis und
-                Produktgröße sind gesperrt, weil sie den Richtwert der Runde
-                bilden. Änderungen sind erst nach dem Ende der Bietrunde wieder
-                möglich.
+                Für diese Vertragsperiode läuft eine Beitragsrunde. Der Preis
+                ist gesperrt, weil er den Richtwert der Runde bildet. Änderungen
+                am Preis sind erst nach dem Ende der Bietrunde wieder möglich.
+                Die Anteilsgröße bleibt änderbar; sie zählt nur für die
+                Kapazität.
               </Alert>
             </ListGroup.Item>
           )}
@@ -340,7 +341,6 @@ const ProductModal: React.FC<ProductModalProps> = ({
                     type={"number"}
                     step={"any"}
                     min={0}
-                    disabled={priceLocked}
                     onChange={(e) => setSize(Number.parseFloat(e.target.value))}
                   />
                 </Form.Group>

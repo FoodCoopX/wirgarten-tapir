@@ -9,9 +9,8 @@ from tapir.mail.triggers.transactional_trigger import TransactionalTrigger
 class MailContentValidator:
     @staticmethod
     def validate_tokens(mail_content: str, trigger_datas: list[dict]):
-        pattern = re.compile(r"\{\{\s*(.*?)\s*}}")
-        matches = pattern.findall(mail_content)
-        tokens = set(matches)
+        pattern = re.compile(r"\{\{([^}]*)}}")
+        tokens = {match.strip() for match in pattern.findall(mail_content)}
 
         valid_tokens = set()
         for token_type, known_tokens in token_registry.items():

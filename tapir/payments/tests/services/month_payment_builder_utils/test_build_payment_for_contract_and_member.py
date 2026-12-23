@@ -120,7 +120,7 @@ class TestBuildPaymentForContractAndMember(TapirUnitTest):
         self.assertEqual(due_date, payment.due_date)
         self.assertEqual(Decimal(7.5), payment.amount)
         self.assertEqual(mandate_ref, payment.mandate_ref)
-        self.assertEqual(Payment.PaymentStatus.DUE, payment.status)
+        self.assertEqual(Payment.PaymentStatus.OPEN, payment.status)
         self.assertEqual("pt_test_name", payment.type)
         self.assertEqual(
             datetime.date(year=2026, month=7, day=1),
@@ -458,7 +458,7 @@ class TestBuildPaymentForContractAndMember(TapirUnitTest):
         self.assertEqual(due_date, payment.due_date)
         self.assertEqual(Decimal(-2.5), payment.amount)
         self.assertEqual(mandate_ref, payment.mandate_ref)
-        self.assertEqual(Payment.PaymentStatus.DUE, payment.status)
+        self.assertEqual(Payment.PaymentStatus.OPEN, payment.status)
         self.assertEqual("pt_test_name", payment.type)
         self.assertEqual(
             datetime.date(year=2026, month=7, day=1),
@@ -598,7 +598,7 @@ class TestBuildPaymentForContractAndMember(TapirUnitTest):
         self.assertEqual(due_date, payment.due_date)
         self.assertEqual(Decimal(7.5), payment.amount)
         self.assertEqual(mandate_ref, payment.mandate_ref)
-        self.assertEqual(Payment.PaymentStatus.DUE, payment.status)
+        self.assertEqual(Payment.PaymentStatus.OPEN, payment.status)
         self.assertEqual("pt_test_name", payment.type)
         self.assertEqual(
             datetime.date(year=2026, month=7, day=1),
@@ -816,7 +816,7 @@ class TestBuildPaymentForContractAndMember(TapirUnitTest):
         self.assertEqual(due_date, payment.due_date)
         self.assertEqual(Decimal(17.5), payment.amount)
         self.assertEqual(mandate_ref, payment.mandate_ref)
-        self.assertEqual(Payment.PaymentStatus.DUE, payment.status)
+        self.assertEqual(Payment.PaymentStatus.OPEN, payment.status)
         self.assertEqual("pt_test_name", payment.type)
         self.assertEqual(
             datetime.date(year=2026, month=7, day=12),
@@ -949,7 +949,7 @@ class TestBuildPaymentForContractAndMember(TapirUnitTest):
         )
         self.assertEqual(Decimal(7.5), payment.amount)
         self.assertEqual(mandate_ref, payment.mandate_ref)
-        self.assertEqual(Payment.PaymentStatus.DUE, payment.status)
+        self.assertEqual(Payment.PaymentStatus.OPEN, payment.status)
         self.assertEqual("pt_test_name", payment.type)
         self.assertEqual(
             datetime.date(year=2026, month=7, day=15),

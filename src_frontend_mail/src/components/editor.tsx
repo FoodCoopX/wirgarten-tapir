@@ -274,7 +274,7 @@ const Editor: React.FC<EditorProps> = ({
         response.text().then((errorMessage) => {
           console.error(errorMessage);
           showAlert("Fehler beim Upload", "danger");
-          reject(errorMessage);
+          reject(new Error(errorMessage));
         });
       }
     });

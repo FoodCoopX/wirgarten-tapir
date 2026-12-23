@@ -10,6 +10,7 @@ from mailmanclient.restobjects.held_message import HeldMessage
 
 from tapir.accounts.services.email_normaliser import EmailNormaliser
 from tapir.coop.services.member_number_service import MemberNumberService
+from tapir.core.services.mailman.html_to_text_converter import HtmlToTextConverter
 from tapir.wirgarten.models import Member
 from tapir.wirgarten.utils import get_today
 
@@ -26,6 +27,7 @@ class HeldMessageSerializerDataBuilder:
     ):
         message = email.message_from_string(held_message.msg, policy=policy.default)
         member = members_by_email.get(EmailNormaliser.normalise(held_message.sender))
+        body_part = message.get_body(preferencelist=("plain", "html"))
 
         return {
             "request_id": held_message.request_id,
@@ -50,7 +52,8 @@ class HeldMessageSerializerDataBuilder:
             "hold_date": datetime.datetime.fromisoformat(
                 held_message.hold_date
             ).replace(tzinfo=datetime.timezone.utc),
-            "body": cls.extract_body(message),
+            "body": cls.extract_body(body_part),
+            "body_converted_from_html": cls.is_html(body_part),
         }
 
     @classmethod
@@ -67,12 +70,18 @@ class HeldMessageSerializerDataBuilder:
         return display_name or None
 
     @classmethod
-    def extract_body(cls, message: EmailMessage) -> str:
-        body = message.get_body(preferencelist=("plain", "html"))
-        if body is None:
+    def extract_body(cls, body_part: EmailMessage | None) -> str:
+        if body_part is None:
             return ""
         try:
-            return body.get_content()
+            content = body_part.get_content()
         except Exception:
             LOG.exception("Failed to read the body of a held message")
             return "(Der Inhalt der E-Mail konnte nicht gelesen werden.)"
+        if cls.is_html(body_part):
+            return HtmlToTextConverter.convert(content)
+        return content
+
+    @staticmethod
+    def is_html(body_part: EmailMessage | None) -> bool:
+        return body_part is not None and body_part.get_content_type() == "text/html"

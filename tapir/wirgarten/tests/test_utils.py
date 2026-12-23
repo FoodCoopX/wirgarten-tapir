@@ -36,6 +36,8 @@ class TapirFactoryMixin:
     # The invoice module is an env-only kill switch around the whole feature; tests exercise the
     # feature itself, so they enable the module and leave INVOICE_ENABLED as the product switch.
     INVOICE_MODULE_ENABLED=True,
+    # The cron renders the PDFs in production; tests stay lazy to save time.
+    INVOICE_RENDER_PDF_ON_CREATION=False,
     # This disables the ViteManifestStaticFilesStorage from the settings: with the manifest storage, collectstatic must be run before tests can work
     STORAGES={
         **settings.STORAGES,
@@ -56,10 +58,17 @@ class TapirIntegrationTest(TapirFactoryMixin, TestCase):
         self.mock_get_keycloak_client = None
         self.mock_keycloak_client = None
         mock_keycloak(self)
-        # Invoicing is on for every integration test: the feature is only interesting when it runs.
-        # A test that needs it off sets the parameter itself.
+        # Invoicing is on for every integration test: the feature is only interesting when it runs,
+        # and the demo data generator produces invoices as well. A test that needs it off sets the
+        # parameter itself.
 
         self._set_parameter(ParameterKeys.INVOICE_ENABLED, True)
+        # The payment reconciliation is off by default in production; the tests turn it on so the
+        # admin page and its sidebar entry are exercised.
+        self._set_parameter(ParameterKeys.INVOICE_RECONCILIATION_ENABLED, True)
+        # Validating what was rendered is what keeps the e-invoice honest; Mustang itself is
+        # optional (docker/mustang), a missing one is reported instead of failing the test.
+        self._set_parameter(ParameterKeys.INVOICE_VALIDATE_RENDERED_PDF, True)
 
     @staticmethod
     def _set_parameter(key: str, value) -> None:

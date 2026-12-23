@@ -1,4 +1,4 @@
-import datetime
+"""The admin invoice pages are shells: the React island renders the list from the API."""
 
 from django.urls import reverse
 
@@ -7,26 +7,30 @@ from tapir.wirgarten.tests.factories import MemberFactory
 
 
 class TestInvoiceAdminListViewGet(InvoiceViewsTestBase):
-    def test_get_asAdmin_filtersByMonthAndYear(self):
-        self.build_invoice(period_start=datetime.date(year=2026, month=1, day=1))
-        self.build_invoice(
-            number="RE-20260002", period_start=datetime.date(year=2026, month=2, day=1)
-        )
-        self.build_invoice(
-            number="RE-20250003", period_start=datetime.date(year=2025, month=1, day=1)
-        )
+    def test_get_asAdmin_rendersTheReactIslandForTheInvoicesTab(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
-        response = self.client.get(
-            reverse("invoice:invoice_admin_list"),
-            {"month_filter": "1", "year_filter": "2026"},
-        )
+        response = self.client.get(reverse("invoice:invoice_admin_list"))
 
         self.assertStatusCode(response, 200)
-        self.assertEqual(
-            ["RE-20260001"],
-            [invoice.number for invoice in response.context["invoices"]],
-        )
+        content = response.content.decode()
+        self.assertIn("Rechnungen", content)
+        self.assertIn(">Finanzen<", content)
+        self.assertIn('id="invoice_admin_list"', content)
+        self.assertIn('data-preset="invoices"', content)
+        # The filters, the table and the actions live in React, not in the server rendered page.
+        self.assertNotIn("filter-form", content)
+
+    def test_get_asAdmin_rendersTheReactIslandForTheCreditNotesTab(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.get(reverse("invoice:invoice_credit_note_admin_list"))
+
+        self.assertStatusCode(response, 200)
+        content = response.content.decode()
+        self.assertIn("Gutschriften", content)
+        self.assertIn('id="invoice_admin_list"', content)
+        self.assertIn('data-preset="credit_notes"', content)
 
     def test_get_asMember_returns403(self):
         self.client.force_login(MemberFactory.create(is_superuser=False))

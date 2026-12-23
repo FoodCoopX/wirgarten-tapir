@@ -29,12 +29,14 @@ class RoundPriceInput:
 @dataclass(frozen=True)
 class BiddingRoundConfigChanges:
     name: str
-    comment: str
     start_at: datetime.datetime
     end_at: datetime.datetime
     product_type_id: str
     target_amount_per_year: Decimal | None
     prices: list[RoundPriceInput]
+    bidding_procedure: str
+    bid_levels: int
+    update_existing_contracts: bool
 
 
 def price_signature(prices: Iterable[RoundPriceInput]) -> PriceSignature:

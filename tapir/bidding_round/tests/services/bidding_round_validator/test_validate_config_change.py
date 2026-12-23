@@ -59,7 +59,7 @@ class TestValidateConfigChange(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Produkttyp und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden.",
+            "Produktanteil und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden.",
         ):
             BiddingRoundValidator.validate_config_change(bidding_round, changes)
 
@@ -75,6 +75,6 @@ class TestValidateConfigChange(TapirIntegrationTest):
 
         with self.assertRaisesMessage(
             ValidationError,
-            "Produkttyp und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden.",
+            "Produktanteil und die Werte der Beitragsrunde können nur geändert werden, solange noch keine Gebote abgegeben wurden.",
         ):
             BiddingRoundValidator.validate_config_change(bidding_round, changes)

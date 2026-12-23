@@ -14,12 +14,13 @@
 
 import type {
   CabLoggedInUserChangeTargetsPaymentRhythmResponse,
-  ExtendedMemberCredit,
   FuturePaymentsResponse,
   JokerCreditIntendedUsePreviewResponse,
   MandateReferencePreviewResponse,
   MemberCreditCreateRequest,
-  MemberCreditSettleRequest,
+  MemberCreditDeleteRequest,
+  MemberCreditMarkPaidRequest,
+  MemberCreditUpdateRequest,
   MemberNeedingBankingData,
   MemberPaymentRhythmData,
   OrderConfirmationResponse,
@@ -30,18 +31,21 @@ import type {
   PaymentExportExclusionPeriodCreateRequestRequest,
   PaymentExportExclusionPeriodUpdateRequestRequest,
   PaymentIntendedUsePreviewResponse,
+  PaymentListConfig,
+  PaymentListPage,
   PaymentRhythmSerializerRequest,
   PaymentTransaction,
   PaymentTransactionDetails,
 } from "../models/index";
 import {
   CabLoggedInUserChangeTargetsPaymentRhythmResponseFromJSON,
-  ExtendedMemberCreditFromJSON,
   FuturePaymentsResponseFromJSON,
   JokerCreditIntendedUsePreviewResponseFromJSON,
   MandateReferencePreviewResponseFromJSON,
   MemberCreditCreateRequestToJSON,
-  MemberCreditSettleRequestToJSON,
+  MemberCreditDeleteRequestToJSON,
+  MemberCreditMarkPaidRequestToJSON,
+  MemberCreditUpdateRequestToJSON,
   MemberNeedingBankingDataFromJSON,
   MemberPaymentRhythmDataFromJSON,
   OrderConfirmationResponseFromJSON,
@@ -52,6 +56,8 @@ import {
   PaymentExportExclusionPeriodFromJSON,
   PaymentExportExclusionPeriodUpdateRequestRequestToJSON,
   PaymentIntendedUsePreviewResponseFromJSON,
+  PaymentListConfigFromJSON,
+  PaymentListPageFromJSON,
   PaymentRhythmSerializerRequestToJSON,
   PaymentTransactionDetailsFromJSON,
   PaymentTransactionFromJSON,
@@ -60,12 +66,6 @@ import * as runtime from "../runtime";
 
 export interface PaymentsApiCanLoggedInUserChangeTargetsPaymentRhythmRetrieveRequest {
   memberId?: string;
-}
-
-export interface PaymentsApiCreditListFilteredListRequest {
-  monthFilter?: number;
-  showAll?: boolean;
-  yearFilter?: number;
 }
 
 export interface PaymentsApiIntendedUsePreviewContractsRetrieveRequest {
@@ -92,8 +92,16 @@ export interface PaymentsApiMemberCreditCreateCreateRequest {
   memberCreditCreateRequest: MemberCreditCreateRequest;
 }
 
-export interface PaymentsApiMemberCreditSettleCreateRequest {
-  memberCreditSettleRequest: MemberCreditSettleRequest;
+export interface PaymentsApiMemberCreditDeleteCreateRequest {
+  memberCreditDeleteRequest: MemberCreditDeleteRequest;
+}
+
+export interface PaymentsApiMemberCreditMarkPaidCreateRequest {
+  memberCreditMarkPaidRequest: MemberCreditMarkPaidRequest;
+}
+
+export interface PaymentsApiMemberCreditUpdateCreateRequest {
+  memberCreditUpdateRequest: MemberCreditUpdateRequest;
 }
 
 export interface PaymentsApiMemberFuturePaymentsRetrieveRequest {
@@ -134,6 +142,32 @@ export interface PaymentsApiPaymentExportExclusionPeriodsUpdateRequest {
   paymentExportExclusionPeriodUpdateRequestRequest: PaymentExportExclusionPeriodUpdateRequestRequest;
 }
 
+export interface PaymentsApiPaymentListPayoutsRetrieveRequest {
+  limit: number;
+  member?: string;
+  month?: number;
+  o?: string;
+  offset: number;
+  period?: string;
+  search?: string;
+  status?: PaymentsApiPaymentListPayoutsRetrieveStatusEnum;
+  type?: string;
+  year?: number;
+}
+
+export interface PaymentsApiPaymentListRetrieveRequest {
+  limit: number;
+  member?: string;
+  month?: number;
+  o?: string;
+  offset: number;
+  period?: string;
+  search?: string;
+  status?: PaymentsApiPaymentListRetrieveStatusEnum;
+  type?: string;
+  year?: number;
+}
+
 export interface PaymentsApiPaymentTransactionDetailsRetrieveRequest {
   transactionId: string;
 }
@@ -147,6 +181,7 @@ export interface PaymentsApiSetMemberPaymentRhythmCreateRequest {
 }
 
 export interface PaymentsPaymentTransactionsListRequest {
+  kind?: string;
   limit?: number;
   offset?: number;
 }
@@ -215,70 +250,6 @@ export class PaymentsApi extends runtime.BaseAPI {
         requestParameters,
         initOverrides,
       );
-    return await response.value();
-  }
-
-  /**
-   */
-  async paymentsApiCreditListFilteredListRaw(
-    requestParameters: PaymentsApiCreditListFilteredListRequest,
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<runtime.ApiResponse<Array<ExtendedMemberCredit>>> {
-    const queryParameters: any = {};
-
-    if (requestParameters["monthFilter"] != null) {
-      queryParameters["month_filter"] = requestParameters["monthFilter"];
-    }
-
-    if (requestParameters["showAll"] != null) {
-      queryParameters["show_all"] = requestParameters["showAll"];
-    }
-
-    if (requestParameters["yearFilter"] != null) {
-      queryParameters["year_filter"] = requestParameters["yearFilter"];
-    }
-
-    const headerParameters: runtime.HTTPHeaders = {};
-
-    if (this.configuration && this.configuration.apiKey) {
-      headerParameters["Authorization"] =
-        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
-    }
-
-    if (
-      this.configuration &&
-      (this.configuration.username !== undefined ||
-        this.configuration.password !== undefined)
-    ) {
-      headerParameters["Authorization"] =
-        "Basic " +
-        btoa(this.configuration.username + ":" + this.configuration.password);
-    }
-    const response = await this.request(
-      {
-        path: `/payments/api/credit_list_filtered`,
-        method: "GET",
-        headers: headerParameters,
-        query: queryParameters,
-      },
-      initOverrides,
-    );
-
-    return new runtime.JSONApiResponse(response, (jsonValue) =>
-      jsonValue.map(ExtendedMemberCreditFromJSON),
-    );
-  }
-
-  /**
-   */
-  async paymentsApiCreditListFilteredList(
-    requestParameters: PaymentsApiCreditListFilteredListRequest = {},
-    initOverrides?: RequestInit | runtime.InitOverrideFunction,
-  ): Promise<Array<ExtendedMemberCredit>> {
-    const response = await this.paymentsApiCreditListFilteredListRaw(
-      requestParameters,
-      initOverrides,
-    );
     return await response.value();
   }
 
@@ -633,15 +604,16 @@ export class PaymentsApi extends runtime.BaseAPI {
   }
 
   /**
+   * Delete a credit while its payout is still open and no credit note documents it.
    */
-  async paymentsApiMemberCreditSettleCreateRaw(
-    requestParameters: PaymentsApiMemberCreditSettleCreateRequest,
+  async paymentsApiMemberCreditDeleteCreateRaw(
+    requestParameters: PaymentsApiMemberCreditDeleteCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<runtime.ApiResponse<string>> {
-    if (requestParameters["memberCreditSettleRequest"] == null) {
+    if (requestParameters["memberCreditDeleteRequest"] == null) {
       throw new runtime.RequiredError(
-        "memberCreditSettleRequest",
-        'Required parameter "memberCreditSettleRequest" was null or undefined when calling paymentsApiMemberCreditSettleCreate().',
+        "memberCreditDeleteRequest",
+        'Required parameter "memberCreditDeleteRequest" was null or undefined when calling paymentsApiMemberCreditDeleteCreate().',
       );
     }
 
@@ -667,12 +639,79 @@ export class PaymentsApi extends runtime.BaseAPI {
     }
     const response = await this.request(
       {
-        path: `/payments/api/member_credit_settle`,
+        path: `/payments/api/member_credit_delete`,
         method: "POST",
         headers: headerParameters,
         query: queryParameters,
-        body: MemberCreditSettleRequestToJSON(
-          requestParameters["memberCreditSettleRequest"],
+        body: MemberCreditDeleteRequestToJSON(
+          requestParameters["memberCreditDeleteRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    if (this.isJsonMime(response.headers.get("content-type"))) {
+      return new runtime.JSONApiResponse<string>(response);
+    } else {
+      return new runtime.TextApiResponse(response) as any;
+    }
+  }
+
+  /**
+   * Delete a credit while its payout is still open and no credit note documents it.
+   */
+  async paymentsApiMemberCreditDeleteCreate(
+    requestParameters: PaymentsApiMemberCreditDeleteCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<string> {
+    const response = await this.paymentsApiMemberCreditDeleteCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   */
+  async paymentsApiMemberCreditMarkPaidCreateRaw(
+    requestParameters: PaymentsApiMemberCreditMarkPaidCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<string>> {
+    if (requestParameters["memberCreditMarkPaidRequest"] == null) {
+      throw new runtime.RequiredError(
+        "memberCreditMarkPaidRequest",
+        'Required parameter "memberCreditMarkPaidRequest" was null or undefined when calling paymentsApiMemberCreditMarkPaidCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/payments/api/member_credit_mark_paid`,
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: MemberCreditMarkPaidRequestToJSON(
+          requestParameters["memberCreditMarkPaidRequest"],
         ),
       },
       initOverrides,
@@ -687,11 +726,79 @@ export class PaymentsApi extends runtime.BaseAPI {
 
   /**
    */
-  async paymentsApiMemberCreditSettleCreate(
-    requestParameters: PaymentsApiMemberCreditSettleCreateRequest,
+  async paymentsApiMemberCreditMarkPaidCreate(
+    requestParameters: PaymentsApiMemberCreditMarkPaidCreateRequest,
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<string> {
-    const response = await this.paymentsApiMemberCreditSettleCreateRaw(
+    const response = await this.paymentsApiMemberCreditMarkPaidCreateRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * Change a credit while its payout is still open and no credit note documents it.
+   */
+  async paymentsApiMemberCreditUpdateCreateRaw(
+    requestParameters: PaymentsApiMemberCreditUpdateCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<string>> {
+    if (requestParameters["memberCreditUpdateRequest"] == null) {
+      throw new runtime.RequiredError(
+        "memberCreditUpdateRequest",
+        'Required parameter "memberCreditUpdateRequest" was null or undefined when calling paymentsApiMemberCreditUpdateCreate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/payments/api/member_credit_update`,
+        method: "POST",
+        headers: headerParameters,
+        query: queryParameters,
+        body: MemberCreditUpdateRequestToJSON(
+          requestParameters["memberCreditUpdateRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    if (this.isJsonMime(response.headers.get("content-type"))) {
+      return new runtime.JSONApiResponse<string>(response);
+    } else {
+      return new runtime.TextApiResponse(response) as any;
+    }
+  }
+
+  /**
+   * Change a credit while its payout is still open and no credit note documents it.
+   */
+  async paymentsApiMemberCreditUpdateCreate(
+    requestParameters: PaymentsApiMemberCreditUpdateCreateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<string> {
+    const response = await this.paymentsApiMemberCreditUpdateCreateRaw(
       requestParameters,
       initOverrides,
     );
@@ -1311,6 +1418,322 @@ export class PaymentsApi extends runtime.BaseAPI {
   }
 
   /**
+   * The filter options, the member list of the credit modal and today\'s date.
+   */
+  async paymentsApiPaymentListConfigPayoutsRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PaymentListConfig>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/payments/api/payment_list_config/payouts`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PaymentListConfigFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * The filter options, the member list of the credit modal and today\'s date.
+   */
+  async paymentsApiPaymentListConfigPayoutsRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PaymentListConfig> {
+    const response =
+      await this.paymentsApiPaymentListConfigPayoutsRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   * The filter options, the member list of the credit modal and today\'s date.
+   */
+  async paymentsApiPaymentListConfigRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PaymentListConfig>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/payments/api/payment_list_config`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PaymentListConfigFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * The filter options, the member list of the credit modal and today\'s date.
+   */
+  async paymentsApiPaymentListConfigRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PaymentListConfig> {
+    const response =
+      await this.paymentsApiPaymentListConfigRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   * One page of the payments list, with the sums over the whole filtered list.
+   */
+  async paymentsApiPaymentListPayoutsRetrieveRaw(
+    requestParameters: PaymentsApiPaymentListPayoutsRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PaymentListPage>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling paymentsApiPaymentListPayoutsRetrieve().',
+      );
+    }
+
+    if (requestParameters["offset"] == null) {
+      throw new runtime.RequiredError(
+        "offset",
+        'Required parameter "offset" was null or undefined when calling paymentsApiPaymentListPayoutsRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["member"] != null) {
+      queryParameters["member"] = requestParameters["member"];
+    }
+
+    if (requestParameters["month"] != null) {
+      queryParameters["month"] = requestParameters["month"];
+    }
+
+    if (requestParameters["o"] != null) {
+      queryParameters["o"] = requestParameters["o"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["period"] != null) {
+      queryParameters["period"] = requestParameters["period"];
+    }
+
+    if (requestParameters["search"] != null) {
+      queryParameters["search"] = requestParameters["search"];
+    }
+
+    if (requestParameters["status"] != null) {
+      queryParameters["status"] = requestParameters["status"];
+    }
+
+    if (requestParameters["type"] != null) {
+      queryParameters["type"] = requestParameters["type"];
+    }
+
+    if (requestParameters["year"] != null) {
+      queryParameters["year"] = requestParameters["year"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/payments/api/payment_list/payouts`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PaymentListPageFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * One page of the payments list, with the sums over the whole filtered list.
+   */
+  async paymentsApiPaymentListPayoutsRetrieve(
+    requestParameters: PaymentsApiPaymentListPayoutsRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PaymentListPage> {
+    const response = await this.paymentsApiPaymentListPayoutsRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * One page of the payments list, with the sums over the whole filtered list.
+   */
+  async paymentsApiPaymentListRetrieveRaw(
+    requestParameters: PaymentsApiPaymentListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<PaymentListPage>> {
+    if (requestParameters["limit"] == null) {
+      throw new runtime.RequiredError(
+        "limit",
+        'Required parameter "limit" was null or undefined when calling paymentsApiPaymentListRetrieve().',
+      );
+    }
+
+    if (requestParameters["offset"] == null) {
+      throw new runtime.RequiredError(
+        "offset",
+        'Required parameter "offset" was null or undefined when calling paymentsApiPaymentListRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    if (requestParameters["limit"] != null) {
+      queryParameters["limit"] = requestParameters["limit"];
+    }
+
+    if (requestParameters["member"] != null) {
+      queryParameters["member"] = requestParameters["member"];
+    }
+
+    if (requestParameters["month"] != null) {
+      queryParameters["month"] = requestParameters["month"];
+    }
+
+    if (requestParameters["o"] != null) {
+      queryParameters["o"] = requestParameters["o"];
+    }
+
+    if (requestParameters["offset"] != null) {
+      queryParameters["offset"] = requestParameters["offset"];
+    }
+
+    if (requestParameters["period"] != null) {
+      queryParameters["period"] = requestParameters["period"];
+    }
+
+    if (requestParameters["search"] != null) {
+      queryParameters["search"] = requestParameters["search"];
+    }
+
+    if (requestParameters["status"] != null) {
+      queryParameters["status"] = requestParameters["status"];
+    }
+
+    if (requestParameters["type"] != null) {
+      queryParameters["type"] = requestParameters["type"];
+    }
+
+    if (requestParameters["year"] != null) {
+      queryParameters["year"] = requestParameters["year"];
+    }
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/payments/api/payment_list`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      PaymentListPageFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * One page of the payments list, with the sums over the whole filtered list.
+   */
+  async paymentsApiPaymentListRetrieve(
+    requestParameters: PaymentsApiPaymentListRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<PaymentListPage> {
+    const response = await this.paymentsApiPaymentListRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
    */
   async paymentsApiPaymentTransactionDetailsRetrieveRaw(
     requestParameters: PaymentsApiPaymentTransactionDetailsRetrieveRequest,
@@ -1510,6 +1933,10 @@ export class PaymentsApi extends runtime.BaseAPI {
   ): Promise<runtime.ApiResponse<PaginatedPaymentTransactionList>> {
     const queryParameters: any = {};
 
+    if (requestParameters["kind"] != null) {
+      queryParameters["kind"] = requestParameters["kind"];
+    }
+
     if (requestParameters["limit"] != null) {
       queryParameters["limit"] = requestParameters["limit"];
     }
@@ -1624,3 +2051,24 @@ export class PaymentsApi extends runtime.BaseAPI {
     return await response.value();
   }
 }
+
+/**
+ * @export
+ */
+export const PaymentsApiPaymentListPayoutsRetrieveStatusEnum = {
+  Exported: "EXPORTED",
+  Open: "OPEN",
+  Paid: "PAID",
+} as const;
+export type PaymentsApiPaymentListPayoutsRetrieveStatusEnum =
+  (typeof PaymentsApiPaymentListPayoutsRetrieveStatusEnum)[keyof typeof PaymentsApiPaymentListPayoutsRetrieveStatusEnum];
+/**
+ * @export
+ */
+export const PaymentsApiPaymentListRetrieveStatusEnum = {
+  Exported: "EXPORTED",
+  Open: "OPEN",
+  Paid: "PAID",
+} as const;
+export type PaymentsApiPaymentListRetrieveStatusEnum =
+  (typeof PaymentsApiPaymentListRetrieveStatusEnum)[keyof typeof PaymentsApiPaymentListRetrieveStatusEnum];

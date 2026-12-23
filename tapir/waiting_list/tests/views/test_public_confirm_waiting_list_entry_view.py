@@ -19,6 +19,7 @@ from tapir.associations.models import AssociationDepositTransaction
 from tapir.associations.models import AssociationMembership
 from tapir.associations.tests.factories import AssociationMembershipTypeFactory
 from tapir.payments.config import PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+from tapir.payments.models import MemberPaymentRhythm
 from tapir.core.config import (
     LEGAL_STATUS_COOPERATIVE,
     LEGAL_STATUS_COMPANY,
@@ -802,6 +803,92 @@ class TestPublicConfirmWaitingListEntryView(TapirIntegrationTest):
         self.assertEqual(
             [existing_contribution.id],
             list(SolidarityContribution.objects.values_list("id", flat=True)),
+        )
+
+    def test_post_newMember_paymentRhythmValidFromToday(self):
+        self._set_parameter(
+            key=ParameterKeys.ORGANISATION_LEGAL_STATUS, value=LEGAL_STATUS_COMPANY
+        )
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(),
+            member=None,
+            first_name="John",
+            last_name="Doe",
+            email="john@example.com",
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(self._build_confirm_data(entry=entry)),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertEqual(
+            [("semiannually", datetime.date(year=1997, month=3, day=30))],
+            list(MemberPaymentRhythm.objects.values_list("rhythm", "valid_from")),
+        )
+
+    def test_post_existingMemberWithoutOwnPaymentRhythm_noPaymentRhythmCreated(
+        self,
+    ):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(self._build_confirm_data(entry=entry)),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertFalse(MemberPaymentRhythm.objects.exists())
+
+    def test_post_existingMemberWithScheduledPaymentRhythmChange_scheduledChangeKept(
+        self,
+    ):
+        member = MemberFactory.create()
+        entry = WaitingListEntryFactory.create(
+            confirmation_link_key=uuid.uuid4(), member=member
+        )
+        mock_timezone(test=self, now=datetime.datetime(year=1997, month=3, day=30))
+        GrowingPeriodFactory.create(start_date=datetime.date(year=1997, month=1, day=1))
+        MemberPaymentRhythm.objects.create(
+            member=member,
+            rhythm=MemberPaymentRhythm.Rhythm.QUARTERLY,
+            valid_from=datetime.date(year=1997, month=1, day=1),
+        )
+        MemberPaymentRhythm.objects.create(
+            member=member,
+            rhythm=MemberPaymentRhythm.Rhythm.YEARLY,
+            valid_from=datetime.date(year=1997, month=4, day=1),
+        )
+        confirm_data = self._build_confirm_data(entry=entry)
+        confirm_data["payment_rhythm"] = MemberPaymentRhythm.Rhythm.QUARTERLY
+
+        response = self.client.post(
+            reverse("waiting_list:public_confirm_waiting_list_entry"),
+            data=json.dumps(confirm_data),
+            content_type="application/json",
+        )
+
+        self.assert_order_confirmed(response.json())
+        self.assertEqual(
+            [
+                ("quarterly", datetime.date(year=1997, month=1, day=1)),
+                ("yearly", datetime.date(year=1997, month=4, day=1)),
+            ],
+            list(
+                MemberPaymentRhythm.objects.order_by("valid_from").values_list(
+                    "rhythm", "valid_from"
+                )
+            ),
         )
 
     def test_post_homeDeliveryWishWithoutAddress_returnsErrorAndCreatesNoMember(

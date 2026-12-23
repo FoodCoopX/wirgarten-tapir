@@ -1,15 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Spinner } from "react-bootstrap";
 
 import {
   BestellWizardApi,
   BiddingRoundsApi,
   PublicDataResponse,
+  PublicEvaluationResponse,
   RoundTexts,
 } from "../api-client";
 import { BestellWizardSettings } from "../bestell_wizard/types/BestellWizardSettings.ts";
 import { buildEmptySettings } from "../bestell_wizard/utils/buildEmptySettings.ts";
 import { buildSettings } from "../bestell_wizard/utils/buildSettings.ts";
+import Step13Feedback from "../bestell_wizard_mobile/steps/Step13Feedback.tsx";
 import StepGenericIntro from "../bestell_wizard_mobile/steps/StepGenericIntro.tsx";
 import MobileWizardBase from "../components/mobile_wizard/MobileWizardBase.tsx";
 import { MobileWizardStep } from "../components/mobile_wizard/types/MobileWizard.ts";
@@ -18,11 +20,18 @@ import { ToastData } from "../types/ToastData.ts";
 import { addToast } from "../utils/addToast.ts";
 import { formatCurrency } from "../utils/formatCurrency.ts";
 import { handleRequestError } from "../utils/handleRequestError.ts";
+import { interpolate } from "../utils/interpolate.ts";
 import BiddingRoundBidStep from "./steps/BiddingRoundBidStep.tsx";
 import BiddingRoundConfirmationStep from "./steps/BiddingRoundConfirmationStep.tsx";
 import BiddingRoundIntroStep from "./steps/BiddingRoundIntroStep.tsx";
+import BiddingRoundLegalStep from "./steps/BiddingRoundLegalStep.tsx";
+import BiddingRoundSepaStep from "./steps/BiddingRoundSepaStep.tsx";
 import BiddingRoundSummaryStep from "./steps/BiddingRoundSummaryStep.tsx";
-import { parseEuroAmount, toDotDecimal } from "./utils/amounts.ts";
+import {
+  parseEuroAmount,
+  scaleAmountsForVariant,
+  toDotDecimal,
+} from "./utils/amounts.ts";
 import {
   buildBiddingRoundSteps,
   getBiddingRoundPhase,
@@ -33,18 +42,38 @@ import {
   getProductTypeFromStep,
 } from "./utils/biddingRoundSteps.ts";
 
+interface BiddingRoundProps {
+  skipIntro?: boolean;
+}
+const BID_RANGE_PROCEDURE = "bid_range";
 const EMPTY_TEXTS: RoundTexts = {
   introTitle: "",
   introText: "",
   endedText: "",
   loginTitle: "",
   loginText: "",
+  statusTitle: "",
   summaryTitle: "",
-  submitLabel: "",
+  privacyTitle: "",
+  pickupLocationTitle: "",
+  pickupLocationHint: "",
+  priceNote: "",
+  finalSubmitLabel: "",
+  editBidLabel: "",
+  deliveryChargeLabel: "",
+  membershipLabel: "",
   bid: {
     amountLabel: "",
+    referenceValueLabel: "",
     referenceValueHint: "",
-    simpleExplanation: "",
+    minAmountHint: "",
+    minAmountError: "",
+    bidRangeExplanation: "",
+    level1Label: "",
+    level2Label: "",
+    level3Label: "",
+    greenLabel: "",
+    redLabel: "",
     liveYearlyLabel: "",
     monthlyHint: "",
     monthlyUnit: "",
@@ -55,28 +84,46 @@ const EMPTY_TEXTS: RoundTexts = {
   },
 };
 
-const BiddingRound: React.FC = () => {
+const BiddingRound: React.FC<BiddingRoundProps> = ({ skipIntro }) => {
   const api = useApi(BiddingRoundsApi);
   const bestellWizardApi = useApi(BestellWizardApi);
 
   const [data, setData] = useState<PublicDataResponse | null>(null);
+  const [liveEvaluation, setLiveEvaluation] =
+    useState<PublicEvaluationResponse | null>(null);
   const [settings, setSettings] =
     useState<BestellWizardSettings>(buildEmptySettings());
   const [loading, setLoading] = useState(true);
   const [steps, setSteps] = useState<MobileWizardStep[]>(["loading"]);
+  const skipIntroApplied = useRef(false);
   const [currentStep, setCurrentStep] = useState<MobileWizardStep>("loading");
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
     null,
   );
   const [quantity, setQuantity] = useState(1);
-  const [amount, setAmount] = useState("");
+  const [amounts, setAmounts] = useState<string[]>(["", "", ""]);
+  const [sepaAllowed, setSepaAllowed] = useState(false);
+  const [accountOwner, setAccountOwner] = useState("");
+  const [iban, setIban] = useState("");
+  const [paymentRhythm, setPaymentRhythm] = useState("");
+  const [cancellationPolicyRead, setCancellationPolicyRead] = useState(false);
+  const [contractAccepted, setContractAccepted] = useState(false);
+  const [privacyPolicyRead, setPrivacyPolicyRead] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState("");
   const [confirmationHtml, setConfirmationHtml] = useState("");
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   const texts = data?.texts ?? EMPTY_TEXTS;
   const isAuthenticated = Boolean(data?.isAuthenticated);
   const hasActiveRound = Boolean(data?.round) && data?.roundStatus === "active";
+  const biddingProcedure = data?.round?.biddingProcedure ?? "simple";
+  const isBidRange = biddingProcedure === BID_RANGE_PROCEDURE;
+  const configuredLevels = Math.min(
+    Math.max(data?.round?.bidLevels ?? 1, 1),
+    3,
+  );
+  const requiredAmountLevels = isBidRange ? 2 : configuredLevels;
 
   useEffect(() => {
     void load();
@@ -94,6 +141,26 @@ const BiddingRound: React.FC = () => {
       );
     }
 
+    const statusVisible =
+      (publicData?.statusEnabled ?? true) &&
+      (Boolean(publicData?.isAuthenticated) ||
+        (publicData?.statusPublicEnabled ?? true));
+    if (
+      publicData?.round &&
+      publicData.roundStatus === "active" &&
+      statusVisible
+    ) {
+      try {
+        setLiveEvaluation(
+          await api.biddingRoundsApiPublicResultsRetrieve({
+            roundId: publicData.round.id,
+          }),
+        );
+      } catch {
+        setLiveEvaluation(null);
+      }
+    }
+
     let wizardSettings = buildEmptySettings();
     try {
       wizardSettings = buildSettings(
@@ -106,6 +173,7 @@ const BiddingRound: React.FC = () => {
     setSettings(wizardSettings);
     setData(publicData);
     applyDefaultBid(publicData);
+    applyMemberData(publicData);
     setLoading(false);
   }
 
@@ -119,7 +187,21 @@ const BiddingRound: React.FC = () => {
 
     setSelectedVariantId(variant?.id ?? null);
     setQuantity(existingBid?.quantity ?? variant?.currentQuantity ?? 1);
-    setAmount(existingBid?.amount1 ?? "");
+    setAmounts([
+      existingBid?.amount1 ?? "",
+      existingBid?.amount2 ?? "",
+      isBidRange ? "" : (existingBid?.amount3 ?? ""),
+    ]);
+  }
+
+  function applyMemberData(publicData: PublicDataResponse | null) {
+    setAccountOwner(publicData?.accountOwner ?? "");
+    setIban(publicData?.iban ?? "");
+    setPaymentRhythm(publicData?.paymentRhythm ?? "");
+    setSepaAllowed(false);
+    setCancellationPolicyRead(false);
+    setContractAccepted(false);
+    setPrivacyPolicyRead(false);
   }
 
   useEffect(() => {
@@ -144,12 +226,25 @@ const BiddingRound: React.FC = () => {
       isAuthenticated,
       productTypeId,
       hasProductIntro,
+      productIntroEnabled: data?.productIntroEnabled ?? true,
+      sepaEnabled: Boolean(data?.sepaEnabled),
+      feedbackEnabled: Boolean(data?.feedbackEnabled),
     });
     setSteps(newSteps);
-    setCurrentStep((current) =>
-      newSteps.includes(current) ? current : newSteps[0],
-    );
-  }, [loading, data, settings, hasActiveRound, isAuthenticated]);
+    setCurrentStep((current) => {
+      if (
+        !skipIntroApplied.current &&
+        skipIntro &&
+        hasActiveRound &&
+        isAuthenticated &&
+        productTypeId
+      ) {
+        skipIntroApplied.current = true;
+        return productTypeId + "_bid";
+      }
+      return newSteps.includes(current) ? current : newSteps[0];
+    });
+  }, [loading, data, settings, hasActiveRound, isAuthenticated, skipIntro]);
 
   function goToNextStep() {
     const currentIndex = steps.indexOf(currentStep);
@@ -165,14 +260,54 @@ const BiddingRound: React.FC = () => {
     );
   }
 
-  function goToSummary() {
+  function getIntroReferenceValue(): number | null {
+    const variants = data?.biddableProduct?.products ?? [];
+    const variant =
+      variants.find((candidate) => candidate.id === selectedVariantId) ??
+      variants.find((candidate) => candidate.currentQuantity !== null) ??
+      variants[0];
+    const referenceValue = Number(variant?.referenceValue ?? 0);
+    return referenceValue > 0 ? referenceValue : null;
+  }
+
+  function selectVariant(variantId: string) {
+    if (variantId === selectedVariantId) {
+      return;
+    }
+    const previousVariant = getSelectedVariant();
+    const nextVariant = data?.biddableProduct?.products.find(
+      (variant) => variant.id === variantId,
+    );
+    const previousReference = Number(previousVariant?.referenceValue ?? 0);
+    const nextReference = Number(nextVariant?.referenceValue ?? 0);
+    setAmounts((current) =>
+      scaleAmountsForVariant(current, previousReference, nextReference),
+    );
+    setSelectedVariantId(variantId);
+  }
+
+  function updateAmount(levelIndex: number, value: string) {
+    setAmounts((current) => {
+      const next = [...current];
+      next[levelIndex] = value;
+      return next;
+    });
+  }
+
+  function getProvidedAmounts(levels: number): number[] {
+    return amounts
+      .slice(0, levels)
+      .map((value) => parseEuroAmount(value))
+      .filter((value): value is number => value !== null);
+  }
+
+  function goToNextStepAfterBid() {
     const variant = getSelectedVariant();
-    const parsedAmount = parseEuroAmount(amount);
-    if (!variant || parsedAmount === null) {
+    if (!variant) {
       addToast(
         {
           title: "Bitte prüfe dein Gebot.",
-          message: "Wähle eine Variante und gib einen Betrag an.",
+          message: "Wähle eine Variante.",
           variant: "danger",
           id: crypto.randomUUID(),
         },
@@ -180,12 +315,36 @@ const BiddingRound: React.FC = () => {
       );
       return;
     }
-    const minAmount = Number(variant.minAmount ?? 0);
-    if (parsedAmount < minAmount) {
+
+    if (isBidRange) {
+      if (
+        parseEuroAmount(amounts[0]) === null ||
+        parseEuroAmount(amounts[1]) === null
+      ) {
+        addToast(
+          {
+            title: "Bitte prüfe dein Gebot.",
+            message: "Bitte gib den Grün- und den Rot-Betrag an.",
+            variant: "danger",
+            id: crypto.randomUUID(),
+          },
+          setToastDatas,
+        );
+        return;
+      }
+    } else if (
+      Array.from(
+        { length: requiredAmountLevels },
+        (_, index) => amounts[index],
+      ).some((value) => parseEuroAmount(value) === null)
+    ) {
       addToast(
         {
           title: "Bitte prüfe dein Gebot.",
-          message: `Der Mindestbetrag liegt bei ${formatCurrency(minAmount)}.`,
+          message:
+            requiredAmountLevels === 1
+              ? "Bitte gib einen Betrag an."
+              : "Bitte gib alle Gebote an.",
           variant: "danger",
           id: crypto.randomUUID(),
         },
@@ -193,12 +352,48 @@ const BiddingRound: React.FC = () => {
       );
       return;
     }
-    setCurrentStep("bidding_round_summary");
+
+    const providedAmounts = getProvidedAmounts(requiredAmountLevels);
+    const minAmountPerShare = Number(variant.minAmount ?? 0);
+    if (providedAmounts.some((amount) => amount < minAmountPerShare)) {
+      addToast(
+        {
+          title: "Bitte prüfe dein Gebot.",
+          message: interpolate(
+            texts.bid.minAmountError ||
+              "Der Mindestbeitrag liegt bei {min_amount} pro Anteil und Monat. Bitte erhöhe dein Gebot.",
+            { min_amount: formatCurrency(minAmountPerShare) },
+          ),
+          variant: "danger",
+          id: crypto.randomUUID(),
+        },
+        setToastDatas,
+      );
+      return;
+    }
+
+    const ascending = providedAmounts.every(
+      (amount, index) => index === 0 || providedAmounts[index - 1] <= amount,
+    );
+    if (!ascending) {
+      addToast(
+        {
+          title: "Bitte prüfe dein Gebot.",
+          message: "Die Gebote müssen aufsteigend sein.",
+          variant: "danger",
+          id: crypto.randomUUID(),
+        },
+        setToastDatas,
+      );
+      return;
+    }
+
+    goToNextStep();
   }
 
   async function submitBid() {
     const variant = getSelectedVariant();
-    const amount1 = toDotDecimal(amount);
+    const amount1 = toDotDecimal(amounts[0]);
     if (!data?.biddableProduct || !data.round || !variant || amount1 === null) {
       return;
     }
@@ -210,6 +405,16 @@ const BiddingRound: React.FC = () => {
           productId: variant.id,
           quantity: quantity,
           amount1,
+          amount2: toDotDecimal(amounts[1]),
+          amount3: isBidRange ? null : toDotDecimal(amounts[2]),
+          sepaAllowed: sepaAllowed,
+          accountOwner: accountOwner,
+          iban: iban,
+          paymentRhythm: paymentRhythm,
+          cancellationPolicyRead: cancellationPolicyRead,
+          contractAccepted: contractAccepted,
+          privacyPolicyRead: privacyPolicyRead,
+          feedback: feedback,
         },
       });
       setConfirmationHtml(texts.bid.successText);
@@ -233,8 +438,15 @@ const BiddingRound: React.FC = () => {
     }
     setSelectedVariantId(variant.id);
     setQuantity(variant.currentQuantity ?? 1);
-    if (variant.referenceValue) {
-      setAmount(String(Number(variant.referenceValue)));
+    const reference = Number(variant.referenceValue ?? 0);
+    if (reference > 0) {
+      const next = ["", "", ""];
+      for (let index = 0; index < requiredAmountLevels; index++) {
+        next[index] = String(
+          Number((reference * (1 + index * 0.1)).toFixed(2)),
+        );
+      }
+      setAmounts(next);
     }
   }
 
@@ -264,26 +476,88 @@ const BiddingRound: React.FC = () => {
           texts={texts}
           isAuthenticated={isAuthenticated}
           hasActiveRound={hasActiveRound}
+          liveEvaluation={liveEvaluation}
+          referenceValue={getIntroReferenceValue()}
+          quantity={quantity}
           goToNextStep={goToNextStep}
           stepActive={step === currentStep}
         />
       );
     }
 
+    if (step === "bidding_round_sepa") {
+      return (
+        <BiddingRoundSepaStep
+          settings={settings}
+          accountOwner={accountOwner}
+          setAccountOwner={setAccountOwner}
+          iban={iban}
+          setIban={setIban}
+          paymentRhythm={paymentRhythm}
+          setPaymentRhythm={setPaymentRhythm}
+          sepaAllowed={sepaAllowed}
+          setSepaAllowed={setSepaAllowed}
+          goToNextStep={goToNextStep}
+          stepActive={step === currentStep}
+        />
+      );
+    }
+
+    if (step === "bidding_round_privacy") {
+      return (
+        <BiddingRoundLegalStep
+          settings={settings}
+          cancellationPolicyRead={cancellationPolicyRead}
+          setCancellationPolicyRead={setCancellationPolicyRead}
+          contractAccepted={contractAccepted}
+          setContractAccepted={setContractAccepted}
+          privacyPolicyRead={privacyPolicyRead}
+          setPrivacyPolicyRead={setPrivacyPolicyRead}
+          goToNextStep={goToNextStep}
+          stepActive={step === currentStep}
+        />
+      );
+    }
+
+    if (step === "bidding_round_feedback") {
+      return (
+        <Step13Feedback
+          settings={settings}
+          goToNextStep={goToNextStep}
+          confirmOrderLoading={false}
+          feedback={feedback}
+          setFeedback={setFeedback}
+          stepActive={step === currentStep}
+          isWaitingListOnly={false}
+          isOrderStep={false}
+        />
+      );
+    }
+
     if (step === "bidding_round_summary") {
       const variant = getSelectedVariant();
-      const parsedAmount = parseEuroAmount(amount);
-      if (!variant || parsedAmount === null) {
+      if (!variant) {
         return null;
       }
       return (
         <BiddingRoundSummaryStep
+          productName={data.biddableProduct?.productTypeName ?? ""}
           variantName={variant.name}
           quantity={quantity}
-          amount={parsedAmount}
+          amounts={amounts}
+          requiredAmountLevels={requiredAmountLevels}
+          isBidRange={isBidRange}
           texts={texts}
+          currentPickupLocation={data.currentPickupLocation ?? null}
+          associationMembership={data.associationMembership ?? null}
+          sharesEnabled={data?.bidOptions?.quantityEnabled ?? false}
           submitting={submitting}
           onSubmit={submitBid}
+          onAdjustBid={() => {
+            if (data.biddableProduct) {
+              setCurrentStep(data.biddableProduct.productTypeId + "_bid");
+            }
+          }}
         />
       );
     }
@@ -292,6 +566,7 @@ const BiddingRound: React.FC = () => {
       return (
         <BiddingRoundConfirmationStep
           contentHtml={confirmationHtml}
+          editLabel={texts.editBidLabel}
           onEdit={() => setCurrentStep(steps[Math.max(steps.length - 2, 0)])}
         />
       );
@@ -319,13 +594,18 @@ const BiddingRound: React.FC = () => {
       <BiddingRoundBidStep
         biddableProduct={data.biddableProduct}
         texts={texts}
+        isBidRange={isBidRange}
+        requiredAmountLevels={requiredAmountLevels}
         selectedVariantId={selectedVariantId}
-        onSelectVariant={setSelectedVariantId}
+        onSelectVariant={selectVariant}
         quantity={quantity}
         onQuantityChange={setQuantity}
-        amount={amount}
-        onAmountChange={setAmount}
-        goToNextStep={goToSummary}
+        amounts={amounts}
+        onAmountChange={updateAmount}
+        currentPickupLocation={data.currentPickupLocation ?? null}
+        sharesEnabled={data?.bidOptions?.quantityEnabled ?? false}
+        carouselEnabled={data?.bidOptions?.carouselEnabled ?? false}
+        goToNextStep={goToNextStepAfterBid}
         stepActive={step === currentStep}
       />
     );
@@ -345,7 +625,7 @@ const BiddingRound: React.FC = () => {
       getPhaseLabel={(phase) => getBiddingRoundPhaseLabel(phase)}
       getStepName={(step) => getBiddingRoundStepName(step, settings)}
       logoUrl={settings.logoUrl}
-      firstName={""}
+      firstName={data?.firstName ?? ""}
       showProgress={hasActiveRound && isAuthenticated && steps.length > 1}
       hideFooterButtonsOnLastStep={true}
       showTestMenu={settings.debug}

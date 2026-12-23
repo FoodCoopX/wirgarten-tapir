@@ -60,23 +60,50 @@ const BiddingRoundConfig: React.FC = () => {
       return;
     }
     try {
-      setProductTypes(
+      const loadedProductTypes =
         await api.biddingRoundsApiAvailableProductTypesList({
           growingPeriodId,
-        }),
-      );
+        });
+      setProductTypes(loadedProductTypes);
+      setForm((current) => {
+        if (!current.productTypeId) {
+          return current;
+        }
+        const productType = loadedProductTypes.find(
+          (type) => type.id === current.productTypeId,
+        );
+        if (!productType) {
+          return current;
+        }
+        const prices = { ...current.prices };
+        for (const product of productType.products) {
+          const existing = prices[product.id];
+          prices[product.id] = {
+            referenceValue:
+              product.referenceValue ?? existing?.referenceValue ?? "",
+            minAmount: existing?.minAmount ?? "",
+            size:
+              existing?.size ||
+              (product.size != null ? String(product.size) : ""),
+          };
+        }
+        return { ...current, prices };
+      });
     } catch (error) {
       handleRequestError(
         error,
-        "Die Produkttypen konnten nicht geladen werden.",
+        "Die Produktanteile konnten nicht geladen werden.",
         setToastDatas,
       );
     }
   }
 
-  function updateForm(field: keyof RoundFormState, value: string) {
+  function updateForm(field: keyof RoundFormState, value: string | boolean) {
     setForm((current) => {
-      const next = { ...current, [field]: value };
+      const next: RoundFormState = { ...current, [field]: value };
+      if (field === "biddingProcedure" && value === "bid_range") {
+        next.bidLevels = "2";
+      }
       if (field === "productTypeId") {
         const productType = productTypes.find((type) => type.id === value);
         const prices: Record<string, PriceDraft> = {};
@@ -92,7 +119,7 @@ const BiddingRoundConfig: React.FC = () => {
       return next;
     });
     if (field === "growingPeriodId") {
-      void loadProductTypes(value);
+      void loadProductTypes(String(value));
     }
   }
 
@@ -239,7 +266,7 @@ const BiddingRoundConfig: React.FC = () => {
   const hasInvalidSize = selectedPrices.some(
     (price) => !price.size || Number.parseFloat(price.size) <= 0,
   );
-  const canEditProductType = !editingRoundId
+  const canEditSensitive = !editingRoundId
     ? true
     : !(rounds.find((round) => round.id === editingRoundId)?.hasBids ?? false);
 
@@ -266,7 +293,7 @@ const BiddingRoundConfig: React.FC = () => {
         periods={periods}
         productTypes={productTypes}
         selectedProductType={selectedProductType}
-        canEditProductType={canEditProductType}
+        canEditProductType={canEditSensitive}
         hasInvalidSize={hasInvalidSize}
         onHide={closeModal}
         onSave={saveRound}

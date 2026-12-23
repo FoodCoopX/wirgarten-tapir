@@ -11,6 +11,7 @@ from tapir.configuration.models import (
 )
 from tapir.configuration.parameter import ParameterMeta, parameter_definition
 from tapir.wirgarten.constants import ParameterCategory
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.parameter_definitions.parameter_definitions_association_deposit import (
     ParameterDefinitionsAssociationDeposit,
 )
@@ -137,7 +138,12 @@ class ParameterDefinitions(TapirParameterDefinitionImporter):
         if category == ParameterCategory.INVOICE:
             meta = copy.copy(meta)
             previous = meta.show_only_when
-            meta.show_only_when = lambda cache: settings.INVOICE_MODULE_ENABLED and (
+            feature_enabled = (
+                ParameterDefinitionsInvoice.show_only_when_module_enabled
+                if key == ParameterKeys.INVOICE_ENABLED
+                else ParameterDefinitionsInvoice.show_only_when_invoices_enabled
+            )
+            meta.show_only_when = lambda cache: feature_enabled(cache) and (
                 previous is None or previous(cache)
             )
         parameter_to_create = parameter_definition(

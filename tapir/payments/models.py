@@ -2,7 +2,6 @@ import datetime
 
 from django.db import models
 
-from tapir.accounts.models import TapirUser
 from tapir.core.models import TapirModel
 from tapir.deliveries.models import Joker
 from tapir.log.models import LogEntry, ModelLogEntry, UpdateModelLogEntry
@@ -77,6 +76,13 @@ class MemberCredit(TapirModel):
         PickupLocation, on_delete=models.PROTECT, null=True
     )
     joker = models.OneToOneField(Joker, on_delete=models.PROTECT, null=True)
+    payout_payment = models.OneToOneField(
+        "wirgarten.Payment",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="member_credit",
+    )
 
     def __str__(self):
         return f"{self.member} Due:{self.due_date} Amount:{self.amount} Comment:{self.comment} Settled:{format_date(self.settled_on)}"

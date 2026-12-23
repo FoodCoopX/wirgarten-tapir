@@ -47,6 +47,12 @@ export interface RoundStatsBid {
    * @type {string}
    * @memberof RoundStatsBid
    */
+  readonly pickupLocationName: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundStatsBid
+   */
   productId: string;
   /**
    *
@@ -71,6 +77,42 @@ export interface RoundStatsBid {
    * @type {string}
    * @memberof RoundStatsBid
    */
+  amount2: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundStatsBid
+   */
+  amount3: string | null;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundStatsBid
+   */
+  enteredByAdmin: boolean;
+  /**
+   *
+   * @type {Date}
+   * @memberof RoundStatsBid
+   */
+  adminConfirmed: Date | null;
+  /**
+   *
+   * @type {Date}
+   * @memberof RoundStatsBid
+   */
+  updatedAt: Date | null;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundStatsBid
+   */
+  readonly effectiveAmount: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundStatsBid
+   */
   readonly amountPerMonth: string;
   /**
    *
@@ -89,11 +131,25 @@ export function instanceOfRoundStatsBid(value: object): value is RoundStatsBid {
   if (!("memberName" in value) || value["memberName"] === undefined)
     return false;
   if (!("email" in value) || value["email"] === undefined) return false;
+  if (
+    !("pickupLocationName" in value) ||
+    value["pickupLocationName"] === undefined
+  )
+    return false;
   if (!("productId" in value) || value["productId"] === undefined) return false;
   if (!("productName" in value) || value["productName"] === undefined)
     return false;
   if (!("quantity" in value) || value["quantity"] === undefined) return false;
   if (!("amount1" in value) || value["amount1"] === undefined) return false;
+  if (!("amount2" in value) || value["amount2"] === undefined) return false;
+  if (!("amount3" in value) || value["amount3"] === undefined) return false;
+  if (!("enteredByAdmin" in value) || value["enteredByAdmin"] === undefined)
+    return false;
+  if (!("adminConfirmed" in value) || value["adminConfirmed"] === undefined)
+    return false;
+  if (!("updatedAt" in value) || value["updatedAt"] === undefined) return false;
+  if (!("effectiveAmount" in value) || value["effectiveAmount"] === undefined)
+    return false;
   if (!("amountPerMonth" in value) || value["amountPerMonth"] === undefined)
     return false;
   if (!("amountPerYear" in value) || value["amountPerYear"] === undefined)
@@ -117,10 +173,20 @@ export function RoundStatsBidFromJSONTyped(
     memberId: json["member_id"],
     memberName: json["member_name"],
     email: json["email"],
+    pickupLocationName: json["pickup_location_name"],
     productId: json["product_id"],
     productName: json["product_name"],
     quantity: json["quantity"],
     amount1: json["amount_1"],
+    amount2: json["amount_2"],
+    amount3: json["amount_3"],
+    enteredByAdmin: json["entered_by_admin"],
+    adminConfirmed:
+      json["admin_confirmed"] == null
+        ? null
+        : new Date(json["admin_confirmed"]),
+    updatedAt: json["updated_at"] == null ? null : new Date(json["updated_at"]),
+    effectiveAmount: json["effective_amount"],
     amountPerMonth: json["amount_per_month"],
     amountPerYear: json["amount_per_year"],
   };
@@ -131,7 +197,13 @@ export function RoundStatsBidToJSON(json: any): RoundStatsBid {
 }
 
 export function RoundStatsBidToJSONTyped(
-  value?: Omit<RoundStatsBid, "amount_per_month" | "amount_per_year"> | null,
+  value?: Omit<
+    RoundStatsBid,
+    | "pickup_location_name"
+    | "effective_amount"
+    | "amount_per_month"
+    | "amount_per_year"
+  > | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -147,5 +219,16 @@ export function RoundStatsBidToJSONTyped(
     product_name: value["productName"],
     quantity: value["quantity"],
     amount_1: value["amount1"],
+    amount_2: value["amount2"],
+    amount_3: value["amount3"],
+    entered_by_admin: value["enteredByAdmin"],
+    admin_confirmed:
+      value["adminConfirmed"] == null
+        ? null
+        : (value["adminConfirmed"] as any).toISOString(),
+    updated_at:
+      value["updatedAt"] == null
+        ? null
+        : (value["updatedAt"] as any).toISOString(),
   };
 }

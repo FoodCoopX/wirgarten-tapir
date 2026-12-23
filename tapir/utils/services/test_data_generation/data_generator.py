@@ -7,10 +7,10 @@ from keycloak import KeycloakError
 from tapir.mail.models import EmailConfiguration, EmailConfigurationVersion
 
 from tapir.accounts.models import EmailChangeRequest
-from tapir.accounts.services.keycloak_theme_service import KeycloakThemeService
 from tapir.accounts.services.keycloak_user_delete_service import (
     KeycloakUserDeleteService,
 )
+from tapir.accounts.services.keycloak_theme_service import KeycloakThemeService
 from tapir.associations.models import AssociationMembership, AssociationMembershipType
 from tapir.bakery.models import (
     AvailableBreadsForDeliveryDay,
@@ -30,11 +30,15 @@ from tapir.log.models import LogEntry
 from tapir.payments.models import MemberCredit
 from tapir.utils.config import Organization
 from tapir.utils.services.test_data_generation.bakery_generator import BakeryGenerator
+from tapir.invoice.models import Invoice, InvoiceNumberSequence
 from tapir.utils.services.test_data_generation.bidding_round_generator import (
     BiddingRoundGenerator,
 )
 from tapir.utils.services.test_data_generation.configuration_generator import (
     ConfigurationGenerator,
+)
+from tapir.utils.services.test_data_generation.invoice_generator import (
+    InvoiceGenerator,
 )
 from tapir.utils.services.test_data_generation.joker_generator import JokerGenerator
 from tapir.utils.services.test_data_generation.mail_trigger_generator import (
@@ -57,6 +61,7 @@ from tapir.utils.services.test_data_generation.solidarity_contribution_generator
     SolidarityContributionGenerator,
 )
 from tapir.utils.services.test_data_generation.user_generator import UserGenerator
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -82,6 +87,9 @@ from tapir.wirgarten.models import (
     OrderFeedback,
     LocationRoute,
 )
+from tapir.core.exceptions import TapirImproperlyConfigured
+from tapir.wirgarten.tests.factories import GrowingPeriodFactory
+from tapir.wirgarten.utils import get_today
 
 
 class DataGenerator:
@@ -121,6 +129,8 @@ class DataGenerator:
             MandateReference,
             EmailChangeRequest,
             OrderFeedback,
+            Invoice,
+            InvoiceNumberSequence,
             AssociationMembership,
             AssociationMembershipType,
             EmailConfigurationVersion,
@@ -164,6 +174,7 @@ class DataGenerator:
                 generate_test_data_for, cache={}
             )
         except KeycloakError as error:
+            # A theming failure must not block populate: the login page keeps its current theme.
             print(
                 f"Warning: could not update the Keycloak realm theme ({error}). "
                 "The login page keeps its current theme."
@@ -171,6 +182,7 @@ class DataGenerator:
         if generate_bakery_data:
             BakeryGenerator.generate_masterdata()
         UserGenerator.generate_users_and_subscriptions(generate_test_data_for)
+        ProductGenerator.update_harvest_share_capacities(generate_test_data_for)
         if generate_bakery_data:
             BakeryGenerator.generate_week_data()
         print("Creating jokers...")
@@ -181,11 +193,15 @@ class DataGenerator:
         SolidarityContributionGenerator.generate_solidarity_contributions()
         if settings.BIDDING_ROUND_FEATURE_ENABLED:
             print("Creating bidding round...")
-            BiddingRoundGenerator.generate_bidding_round()
+            BiddingRoundGenerator.generate_bidding_round(
+                organization=generate_test_data_for
+            )
         print("Creating member credits...")
         MemberCreditGenerator.generate_member_credits()
         print("Creating payment history...")
         call_command("rebuild_payment_history", "--no-confirm")
+        print("Creating invoices...")
+        InvoiceGenerator.generate_invoices()
         print("Creating required mail triggers...")
         MailTriggerGenerator.generate_required_triggers()
         print("Creating mailing lists...")
@@ -196,7 +212,7 @@ class DataGenerator:
 
     @classmethod
     def generate_growing_periods(cls, generate_test_data_for: Organization):
-        today = datetime.date.today()
+        today = get_today(cache={})
         start_date_current_period = today.replace(
             day=1,
             month=cls.get_starting_month_for_growing_period(generate_test_data_for),
@@ -206,26 +222,45 @@ class DataGenerator:
                 year=start_date_current_period.year - 1
             )
 
-        end_date_current_period = start_date_current_period.replace(
-            year=start_date_current_period.year + 1
-        ) - datetime.timedelta(days=1)
+        def build_period(start_date: datetime.date) -> GrowingPeriod:
+            end_date = start_date.replace(
+                year=start_date.year + 1
+            ) - datetime.timedelta(days=1)
+            return GrowingPeriodFactory.build(start_date=start_date, end_date=end_date)
+
+        current_period = build_period(start_date_current_period)
+        previous_period = build_period(
+            start_date_current_period.replace(year=start_date_current_period.year - 1)
+        )
+        next_period = build_period(
+            start_date_current_period.replace(year=start_date_current_period.year + 1)
+        )
 
         GrowingPeriod.objects.bulk_create(
-            [
-                GrowingPeriod(
-                    start_date=start_date_current_period.replace(
-                        year=start_date_current_period.year + year_offset
-                    ),
-                    end_date=end_date_current_period.replace(
-                        year=end_date_current_period.year + year_offset
-                    ),
-                )
-                for year_offset in (-1, 0, 1)
-            ]
+            [previous_period, current_period, next_period]
         )
 
     @classmethod
-    def get_starting_month_for_growing_period(cls, organization: Organization) -> int:
-        if organization is Organization.VIERLANDE:
+    def get_starting_month_for_growing_period(
+        cls, generate_test_data_for: Organization
+    ):
+        profile = SurveyProfile.get(generate_test_data_for)
+        if profile is not None:
+            generate_test_data_for = profile.base_organization
+        if generate_test_data_for in [
+            Organization.BIOTOP,
+            Organization.VEREIN,
+            Organization.BAKERY,
+        ]:
+            return 1
+        if generate_test_data_for == Organization.VIERLANDE:
             return VierlandeGenerator.STARTING_MONTH
-        return 1
+        if generate_test_data_for == Organization.WIRGARTEN:
+            return 7
+        if generate_test_data_for == Organization.L2G:
+            return 5
+        if generate_test_data_for == Organization.MM:
+            return 5
+        raise TapirImproperlyConfigured(
+            f"Unknown organization for test data generation: {generate_test_data_for}"
+        )

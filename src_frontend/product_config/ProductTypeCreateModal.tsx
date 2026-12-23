@@ -4,11 +4,12 @@ import { v4 as uuidv4 } from "uuid";
 import {
   DeliveriesApi,
   DeliveryCycleEnum,
-  type ExtendedProductTypeRequest,
   GrowingPeriod,
   NoticePeriodUnitEnum,
   ProductsApi,
   ProductType,
+  TaxCategoryF2bEnum,
+  type ExtendedProductTypeRequest,
   type ProductTypeAccordionInBestellWizard,
 } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
@@ -61,7 +62,12 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
   const [noticePeriodDuration, setNoticePeriodDuration] = useState<number>(2);
   const [noticePeriodUnit, setNoticePeriodUnit] =
     useState<NoticePeriodUnitEnum>(NoticePeriodUnitEnum.Months);
-  const [taxRate, setTaxRate] = useState(0);
+  const [taxCategory, setTaxCategory] = useState<TaxCategoryF2bEnum>(
+    TaxCategoryF2bEnum.TaxRate,
+  );
+  const [taxRatePercent, setTaxRatePercent] = useState<number | undefined>(
+    undefined,
+  );
   const [taxRateChangeDate, setTaxRateChangeDate] = useState(new Date());
   const [singleSubscriptionOnly, setSingleSubscriptionOnly] = useState(false);
   const [isAffectedByJokers, setIsAffectedByJokers] = useState(false);
@@ -151,7 +157,8 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
     setIconLink(productType.iconLink ?? "");
     setCapacity(0);
     setDeliveryCycle(productType.deliveryCycle ?? "weekly");
-    setTaxRate(0.19);
+    setTaxCategory(productType.taxCategory ?? TaxCategoryF2bEnum.TaxRate);
+    setTaxRatePercent(19);
     setTaxRateChangeDate(new Date());
     setSingleSubscriptionOnly(productType.singleSubscriptionOnly ?? false);
     setMustBeSubscribedTo(productType.mustBeSubscribedTo ?? false);
@@ -175,8 +182,9 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
       descriptionBestellwizardShort: descriptionBestellwizardShort,
       mustBeSubscribedTo: mustBeSubscribedTo,
       singleSubscriptionOnly: singleSubscriptionOnly,
+      taxCategory: taxCategory,
       taxRateChangeDate: toApiDate(taxRateChangeDate),
-      taxRate: taxRate,
+      taxRatePercent: taxRatePercent,
       noticePeriodDuration: customNoticePeriodEnabled
         ? noticePeriodDuration
         : undefined,
@@ -316,8 +324,10 @@ const ProductTypeCreateModal: React.FC<ProductTypeCreateModalProps> = ({
           setIsAffectedByJokers={setIsAffectedByJokers}
           showNoticePeriod={showNoticePeriod}
           canUpdateNoticePeriod={canUpdateNoticePeriod}
-          taxRate={taxRate}
-          setTaxRate={setTaxRate}
+          taxCategory={taxCategory}
+          setTaxCategory={setTaxCategory}
+          taxRatePercent={taxRatePercent}
+          setTaxRatePercent={setTaxRatePercent}
           taxRateChangeDate={taxRateChangeDate}
           setTaxRateChangeDate={setTaxRateChangeDate}
           singleSubscriptionOnly={singleSubscriptionOnly}

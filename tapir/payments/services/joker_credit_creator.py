@@ -4,7 +4,10 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.deliveries.models import Joker
 from tapir.deliveries.services.joker_management_service import JokerManagementService
 from tapir.deliveries.services.joker_value_service import JokerValueService
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
+from tapir.payments.config import CREDIT_SOURCE_JOKER
 from tapir.payments.models import MemberCredit
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.payments.services.intended_use_pattern_expander import (
     IntendedUsePatternExpander,
 )
@@ -31,10 +34,15 @@ class JokerCreditCreator:
             )
         ]
         MemberCredit.objects.bulk_create(member_credits)
+        CreditPayoutService.create_payouts(credits=member_credits, cache=cache)
 
     @classmethod
     def _build_credit_for_joker(
-        cls, joker: Joker, reference_date: datetime.date, cache: dict
+        cls,
+        joker: Joker,
+        reference_date: datetime.date,
+        cache: dict,
+        due_date: datetime.date | None = None,
     ):
         delivery_date = JokerValueService.get_actual_delivery_date(
             member_id=joker.member.id, joker_date=joker.date, cache=cache
@@ -51,13 +59,14 @@ class JokerCreditCreator:
             cache=cache,
         ).text
 
+        joker_wording = JokerWordingService.get_wording(cache=cache)
         return MemberCredit(
             member=joker.member,
             joker=joker,
             amount=JokerValueService.get_total_value(value_parts),
-            due_date=get_last_day_of_month(reference_date),
+            due_date=due_date or get_last_day_of_month(reference_date),
             purpose=purpose,
-            comment=f"Joker eingesetzt für die Abholung/Lieferung am {format_date(delivery_date)}\n"
+            comment=f"{joker_wording.singular} {joker_wording.participle} für die Abholung/Lieferung am {format_date(delivery_date)}\n"
             f"{JokerValueService.build_explanation(value_parts)}",
-            source="Joker",
+            source=CREDIT_SOURCE_JOKER,
         )

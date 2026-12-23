@@ -12,6 +12,11 @@
  * Do not edit the class manually.
  */
 
+import type { BiddingProcedureEnum } from "./BiddingProcedureEnum";
+import {
+  BiddingProcedureEnumFromJSON,
+  BiddingProcedureEnumToJSON,
+} from "./BiddingProcedureEnum";
 import type { RoundProductPriceInputRequest } from "./RoundProductPriceInputRequest";
 import {
   RoundProductPriceInputRequestFromJSON,
@@ -53,12 +58,6 @@ export interface RoundCreateRequest {
    * @type {string}
    * @memberof RoundCreateRequest
    */
-  comment?: string;
-  /**
-   *
-   * @type {string}
-   * @memberof RoundCreateRequest
-   */
   productTypeId: string;
   /**
    *
@@ -72,6 +71,24 @@ export interface RoundCreateRequest {
    * @memberof RoundCreateRequest
    */
   prices?: Array<RoundProductPriceInputRequest>;
+  /**
+   *
+   * @type {BiddingProcedureEnum}
+   * @memberof RoundCreateRequest
+   */
+  biddingProcedure?: BiddingProcedureEnum;
+  /**
+   *
+   * @type {number}
+   * @memberof RoundCreateRequest
+   */
+  bidLevels?: number;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundCreateRequest
+   */
+  updateExistingContracts?: boolean;
 }
 
 /**
@@ -105,7 +122,6 @@ export function RoundCreateRequestFromJSONTyped(
     name: json["name"],
     endAt: new Date(json["end_at"]),
     startAt: json["start_at"] == null ? undefined : new Date(json["start_at"]),
-    comment: json["comment"] == null ? undefined : json["comment"],
     productTypeId: json["product_type_id"],
     targetAmountPerYear:
       json["target_amount_per_year"] == null
@@ -117,6 +133,15 @@ export function RoundCreateRequestFromJSONTyped(
         : (json["prices"] as Array<any>).map(
             RoundProductPriceInputRequestFromJSON,
           ),
+    biddingProcedure:
+      json["bidding_procedure"] == null
+        ? undefined
+        : BiddingProcedureEnumFromJSON(json["bidding_procedure"]),
+    bidLevels: json["bid_levels"] == null ? undefined : json["bid_levels"],
+    updateExistingContracts:
+      json["update_existing_contracts"] == null
+        ? undefined
+        : json["update_existing_contracts"],
   };
 }
 
@@ -140,7 +165,6 @@ export function RoundCreateRequestToJSONTyped(
       value["startAt"] == null
         ? undefined
         : (value["startAt"] as any).toISOString(),
-    comment: value["comment"],
     product_type_id: value["productTypeId"],
     target_amount_per_year: value["targetAmountPerYear"],
     prices:
@@ -149,5 +173,8 @@ export function RoundCreateRequestToJSONTyped(
         : (value["prices"] as Array<any>).map(
             RoundProductPriceInputRequestToJSON,
           ),
+    bidding_procedure: BiddingProcedureEnumToJSON(value["biddingProcedure"]),
+    bid_levels: value["bidLevels"],
+    update_existing_contracts: value["updateExistingContracts"],
   };
 }

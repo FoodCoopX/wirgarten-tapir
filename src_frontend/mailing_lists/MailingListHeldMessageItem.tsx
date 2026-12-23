@@ -1,5 +1,5 @@
 import React from "react";
-import { ListGroup } from "react-bootstrap";
+import { Alert, ListGroup } from "react-bootstrap";
 import { MailingListHeldMessage } from "../api-client";
 import TapirButton from "../components/TapirButton.tsx";
 import { formatDateNumeric } from "../utils/formatDateNumeric.ts";
@@ -87,6 +87,14 @@ const MailingListHeldMessageItem: React.FC<MailingListHeldMessageItemProps> = ({
           />
         </span>
       </div>
+      {heldMessage.bodyConvertedFromHtml && (
+        <Alert variant={"warning"} className={"mt-2 mb-0 py-2 small"}>
+          Diese E-Mail ist nur im HTML-Format vorhanden. Die Vorschau zeigt den
+          daraus ausgelesenen Text: Formatierung, Layout und Bilder fehlen,
+          Link-Adressen stehen in Klammern hinter dem Link-Text. Bei den
+          Empfänger*innen kann die E-Mail deutlich anders aussehen.
+        </Alert>
+      )}
       <pre
         className={"mt-2 mb-0 p-2 border rounded bg-body-tertiary"}
         style={{ whiteSpace: "pre-wrap", maxHeight: "300px" }}

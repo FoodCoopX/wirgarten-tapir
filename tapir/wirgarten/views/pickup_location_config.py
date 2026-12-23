@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import Q
 from django.views import generic
@@ -62,6 +63,8 @@ class PickupLocationCfgView(PermissionRequiredMixin, generic.TemplateView):
         context["enable_delivery_charge"] = get_parameter_value(
             key=ParameterKeys.DELIVERY_CHARGE_PER_PICKUP_LOCATION_ENABLED, cache=cache
         )
+
+        context["picking_enabled"] = settings.ENABLE_JASMIN
 
         request = self.request
         context["search"] = request.GET.get("search", "")

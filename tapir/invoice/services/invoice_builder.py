@@ -6,28 +6,46 @@ from typing import Iterable
 
 from dateutil.relativedelta import relativedelta
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.utils.text import Truncator
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.exceptions import TapirImproperlyConfigured
 from tapir.invoice.config import (
-    INVOICE_FALLBACK_TAX_RATE_PERCENT,
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_DOCUMENT_TYPE_INVOICE,
     INVOICE_ITEM_KIND_ASSOCIATION_MEMBERSHIP,
     INVOICE_ITEM_KIND_COOP_SHARES,
+    INVOICE_ITEM_KIND_CREDIT,
     INVOICE_ITEM_KIND_DELIVERY_CHARGE,
     INVOICE_ITEM_KIND_PRODUCT,
     INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION,
     INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP,
     INVOICE_PURPOSE_COOP_SHARES,
+    INVOICE_PURPOSE_CREDITS,
     INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+    INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
+    INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT,
+    INVOICE_STATUS_CANCELLED,
     INVOICE_STATUS_CREATED,
+    INVOICE_TAX_CATEGORY_OUT_OF_SCOPE,
 )
 from tapir.invoice.models import Invoice, InvoiceCreatedLogEntry, InvoiceItem
 from tapir.invoice.services.invoice_item_quantity import InvoiceItemQuantityService
 from tapir.invoice.services.invoice_number_service import InvoiceNumberService
-from tapir.payments.config import PAYMENT_TYPE_COOP_SHARES
-from tapir.payments.models import MemberPaymentRhythm
+from tapir.invoice.services.invoice_tax_service import (
+    PRODUCT_CATEGORY_OUT_OF_SCOPE,
+    InvoiceTaxSegment,
+    InvoiceTaxService,
+)
+from tapir.payments.config import (
+    CREDIT_SOURCE_ADMIN,
+    CREDIT_SOURCE_CANCELLATION,
+    CREDIT_SOURCE_JOKER,
+    PAYMENT_TYPE_COOP_SHARES,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
+)
+from tapir.payments.models import MemberCredit, MemberPaymentRhythm
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -40,15 +58,14 @@ from tapir.payments.services.month_payment_builder_delivery_charges import (
 from tapir.payments.services.month_payment_builder_solidarity_contributions import (
     MonthPaymentBuilderSolidarityContributions,
 )
-from tapir.products.services.tax_rate_service import TaxRateService
-from tapir.utils.services.date_range_overlap_checker import DateRangeOverlapChecker
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.utils.shortcuts import get_last_day_of_month
-from tapir.wirgarten.models import Member, Payment, ProductType
+from tapir.wirgarten.models import Member, Payment
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import format_date, get_today
 
 logger = logging.getLogger(__name__)
+
 
 PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP = (
     MonthPaymentBuilderAssociationMembership.PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP
@@ -78,13 +95,10 @@ LABEL_BY_SOURCE = {
     PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP: "Vereinsmitgliedschaft",
     PAYMENT_TYPE_SOLIDARITY_CONTRIBUTION: "Solidarbeitrag",
     PAYMENT_TYPE_DELIVERY_CHARGE: "Lieferzuschlag",
+    CREDIT_SOURCE_JOKER: "Joker",
+    CREDIT_SOURCE_ADMIN: "Verwaltung",
+    CREDIT_SOURCE_CANCELLATION: "Storno",
 }
-
-# Positions that have no product type by design, their tax rate is always the fallback.
-SOURCES_WITHOUT_PRODUCT_TYPE = (
-    PAYMENT_TYPE_COOP_SHARES,
-    PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP,
-)
 
 MAX_LENGTH_OF_ITEM_DESCRIPTION = 256
 TWO_PLACES = Decimal("0.01")
@@ -104,23 +118,24 @@ class InvoiceBatchResult:
 
 class InvoiceBuilder:
     """
-    Builds the invoices of the members from the payments that already exist.
+    Builds the invoices of the members from the payments and credits that already exist.
 
-    The builder is a read-only consumer of ``Payment``: it never creates, changes or deletes a
-    payment, and it does not look at ``Payment.status`` or ``Payment.transaction``, so the SEPA
-    export is neither influenced nor required. Everything an invoice needs is copied into its
-    ``InvoiceItem`` rows (description, tax rate, amounts), the link to the payment is informational
-    only. That is what keeps an invoice stable when the payments are rebuilt
-    (``SubscriptionPaymentsRebuilder``, ``rebuild_payment_history``).
+    The builder is a read-only consumer of ``Payment`` and ``MemberCredit``: it never creates,
+    changes or deletes a payment or credit, and it does not look at ``Payment.status`` or
+    ``Payment.transaction``, so the SEPA export is neither influenced nor required. Everything an
+    invoice needs is copied into its ``InvoiceItem`` rows (description, tax rate, amounts), the link
+    to the payment is informational only. That is what keeps an invoice stable when the payments are
+    rebuilt (``SubscriptionPaymentsRebuilder``, ``rebuild_payment_history``).
 
     Invoices:
     - One invoice per member, purpose and invoice period. The purposes are ``product_contracts``
       (subscriptions, solidarity contribution, delivery charge and - unless the parameter bills it
       separately - the association membership fee), ``association_membership`` (only used while that
-      parameter is on) and ``coop_shares`` (a one-time capital contribution, always its own
-      invoice).
+      parameter is on), ``coop_shares`` (a one-time capital contribution, always its own invoice)
+      and ``credits`` (a separate credit note per month).
     - Every purpose uses the payment rhythm period of the member (monthly: one month, otherwise the
-      whole rhythm period, clipped to the growing period).
+      whole rhythm period, clipped to the growing period). A credit note is always monthly,
+      independent of the rhythm.
     - A payment belongs to the period in which its ``subscription_payment_range_start`` lies
       (the ``due_date`` for payments without a range, e.g. coop shares). That way every payment
       lands on exactly one invoice.
@@ -137,55 +152,23 @@ class InvoiceBuilder:
     - ``amount_gross`` is exactly the amount of the payment, so the total of an invoice equals
       what is debited. The net amount is derived from it with the tax rate (``TaxRate`` only
       describes the VAT contained in the gross price).
+    - Credits are negative positions: ``MemberCredit.amount`` is positive for the member, the
+      position carries ``-amount``.
     - ``quantity`` is the number of months a recurring position bills: the months its payment
       range covers, a partially covered month counting by its days. One-off positions (coop shares,
       membership fee, delivery charge, credits) keep 1. The unit price is derived from the amount
       (``amount_net / quantity``), so the quantity can never change what an invoice bills; the
       rounded unit price can differ from the exact quotient by a few cents.
 
-    Tax rate (``tax_rate`` is in percent, ``TaxRate.tax_rate`` is a fraction, 0.07 = 7 %):
-    - Payments of a subscription have the NAME of the product type as type: the rate is the one of
-      that product type at the start of the range.
-    - Solidarity contribution, delivery charge and unknown types have no product type of their own:
-      the rate is the one of the product types of the subscriptions of the member that overlap the
-      period, if all of them agree. If there is none or they disagree, the fallback
-      ``INVOICE_FALLBACK_TAX_RATE_PERCENT`` is used and a warning is logged.
-    - Coop shares and association memberships have no product type at all and always use the
-      fallback. KNOWN GAP: the real tax treatment of these positions, and of positions that
-      mix tax rates, has to be agreed with the tax advisor.
-    - A stored rate outside of 0..1 is rejected (``TapirImproperlyConfigured``) instead of
-      printing a wrong rate on an invoice.
+    Tax treatment:
+    - ``InvoiceTaxService`` resolves the tax segments of every payment. It follows the configured
+      product category (``TAX_RATE`` or ``O``), the product type rates, the solidarity rules and
+      the branch rules for association memberships and coop shares.
+    - A payment can produce several positions (a rate change, a member losing the last product
+      contract). Their gross amounts add up to ``payment.amount``.
+    - Category O is exclusive on a document (EN 16931 BR-O-11/12). The builder filters the
+      segments by purpose and validates the final item mix before creating an invoice.
     """
-
-    TAX_RATE_FALLBACK_NOTICES_CACHE_KEY = "invoice_tax_rate_fallback_notices"
-
-    @classmethod
-    def _add_tax_rate_fallback_notice(
-        cls, cache: dict, source: str, product_type_count: int
-    ) -> None:
-        """
-        Count a fallback instead of logging it straight away.
-
-        The same notice would otherwise appear once per member and per period - for a demo data set
-        that is hundreds of lines, and the one thing that matters (for which source the tax rate is
-        not unambiguous) drowns in it.
-        """
-        notices = cache.setdefault(cls.TAX_RATE_FALLBACK_NOTICES_CACHE_KEY, {})
-        key = (source, product_type_count)
-        notices[key] = notices.get(key, 0) + 1
-
-    @classmethod
-    def _log_tax_rate_fallback_notices(cls, cache: dict) -> None:
-        notices = cache.pop(cls.TAX_RATE_FALLBACK_NOTICES_CACHE_KEY, {})
-        for (source, product_type_count), count in sorted(notices.items()):
-            logger.warning(
-                "No unique tax rate for '%s' (%s product types): %s positions use the fallback "
-                "of %s %%.",
-                source,
-                product_type_count,
-                count,
-                INVOICE_FALLBACK_TAX_RATE_PERCENT,
-            )
 
     @classmethod
     def build_invoices_for_period(
@@ -204,6 +187,7 @@ class InvoiceBuilder:
         (see ``get_invoice_date``): a backfill and the demo data build past periods, and an
         invoice for January must not be dated November.
         """
+        InvoiceTaxService.validate_configuration(cache=cache)
         result = InvoiceBatchResult()
         for member in cls._get_members_with_billable_rows(
             period_start=period_start, period_end=period_end
@@ -221,7 +205,6 @@ class InvoiceBuilder:
             except TapirImproperlyConfigured as error:
                 logger.exception("Could not build the invoices of member %s", member.id)
                 result.errors.append(f"{member}: {error}")
-        cls._log_tax_rate_fallback_notices(cache=cache)
         return result
 
     @classmethod
@@ -238,18 +221,45 @@ class InvoiceBuilder:
         given range. Returns only the invoices that were newly created. Each invoice is dated to
         the start of its own period unless a concrete ``invoice_date`` is given.
         """
+        InvoiceTaxService.validate_configuration(cache=cache)
         created_invoices: list[Invoice] = []
-        # The period end belongs to the key as well: a rhythm that only starts in the middle of a
-        # growing period can map two reference months to periods with the same start but different
-        # ends, and the shorter one must not swallow the longer one.
+        for purpose, period in cls._iter_invoice_periods(
+            member=member,
+            period_start=period_start,
+            period_end=period_end,
+            cache=cache,
+        ):
+            created_invoices.extend(
+                cls._build_documents_for_period(
+                    member=member,
+                    purpose=purpose,
+                    period=period,
+                    invoice_date=invoice_date,
+                    cache=cache,
+                )
+            )
+        return created_invoices
+
+    @classmethod
+    def _iter_invoice_periods(
+        cls,
+        member: Member,
+        period_start: datetime.date,
+        period_end: datetime.date,
+        cache: dict,
+    ) -> list[tuple[str, InvoicePeriod]]:
+        periods = []
         handled_periods: set[tuple[str, datetime.date, datetime.date]] = set()
-        purposes = cls.get_purposes(cache=cache)
+        purposes = cls.get_purposes(
+            member=member, period_start=period_start, cache=cache
+        )
         for first_of_month in cls._get_first_days_of_months(
             range_start=period_start, range_end=period_end
         ):
             for purpose in purposes:
                 period = cls.get_invoice_period(
                     member=member,
+                    purpose=purpose,
                     reference_date=first_of_month,
                     cache=cache,
                 )
@@ -259,19 +269,36 @@ class InvoiceBuilder:
                 if period_key in handled_periods:
                     continue
                 handled_periods.add(period_key)
+                periods.append((purpose, period))
+        return periods
 
-                invoice = cls.build_invoice(
-                    member=member,
-                    purpose=purpose,
-                    period=period,
-                    invoice_date=(
-                        invoice_date or cls.get_invoice_date(period=period, cache=cache)
-                    ),
-                    cache=cache,
-                )
-                if invoice is not None:
-                    created_invoices.append(invoice)
-        return created_invoices
+    @classmethod
+    def _build_documents_for_period(
+        cls,
+        member: Member,
+        purpose: str,
+        period: InvoicePeriod,
+        invoice_date: datetime.date | None,
+        cache: dict,
+    ) -> list[Invoice]:
+        actual_invoice_date = invoice_date or cls.get_invoice_date(
+            period=period, cache=cache
+        )
+        if purpose == INVOICE_PURPOSE_CREDITS:
+            return cls._build_credit_notes_for_period(
+                member=member,
+                period=period,
+                invoice_date=actual_invoice_date,
+                cache=cache,
+            )
+        invoice = cls.build_invoice(
+            member=member,
+            purpose=purpose,
+            period=period,
+            invoice_date=actual_invoice_date,
+            cache=cache,
+        )
+        return [invoice] if invoice is not None else []
 
     @classmethod
     def build_invoice(
@@ -281,25 +308,36 @@ class InvoiceBuilder:
         period: InvoicePeriod,
         invoice_date: datetime.date,
         cache: dict,
+        document_type: str = INVOICE_DOCUMENT_TYPE_INVOICE,
+        references_invoice: Invoice | None = None,
+        items: list[InvoiceItem] | None = None,
+        due_date: datetime.date | None = None,
+        ignore_invoice: Invoice | None = None,
     ) -> Invoice | None:
         """
-        Returns the new invoice, or ``None`` when an invoice for the member, the period and the
-        purpose already exists (it is left untouched and no number is used) or when there is
-        nothing to bill.
+        Returns the new document, or ``None`` when a document for the member, the period, the
+        purpose, the document type and the reference already exists (it is left untouched and no
+        number is used) or when there is nothing to bill. ``items`` lets a caller pass the
+        positions; the credit notes do that.
         """
         existing_invoice = cls._get_existing_document(
             member=member,
             purpose=purpose,
             period_start=period.start,
+            document_type=document_type,
+            references_invoice=references_invoice,
+            ignore_invoice=ignore_invoice,
         )
         if existing_invoice is not None:
             return None
 
-        items = cls._build_items(
-            member=member, purpose=purpose, period=period, cache=cache
-        )
+        if items is None:
+            items = cls._build_items(
+                member=member, purpose=purpose, period=period, cache=cache
+            )
         if len(items) == 0:
             return None
+        InvoiceTaxService.validate_categories(items)
 
         growing_period = TapirCache.get_growing_period_at_date(
             reference_date=period.start, cache=cache
@@ -307,23 +345,34 @@ class InvoiceBuilder:
         payment_term_days = get_parameter_value(
             key=ParameterKeys.INVOICE_PAYMENT_TERM_DAYS, cache=cache
         )
-        due_date = invoice_date + datetime.timedelta(days=payment_term_days)
+        due_date = due_date or invoice_date + datetime.timedelta(days=payment_term_days)
+        tax_regime = (
+            references_invoice.tax_regime
+            if references_invoice is not None
+            else InvoiceTaxService.get_tax_regime(cache=cache)
+        )
+        tax_note = cls._resolve_tax_note(
+            references_invoice=references_invoice, items=items, cache=cache
+        )
 
         with transaction.atomic():
-            # The document is created first: the unique constraint then rejects a duplicate
-            # (e.g. from a parallel run) before a number is taken. The number and the items
-            # are written in the same transaction, so a failure leaves no gap behind.
             invoice = Invoice.objects.create(
                 member=member,
                 growing_period=growing_period,
                 purpose=purpose,
+                document_type=document_type,
+                references_invoice=references_invoice,
                 period_start=period.start,
                 period_end=period.end,
                 invoice_date=invoice_date,
                 due_date=due_date,
+                tax_regime=tax_regime,
+                tax_note=tax_note,
             )
             invoice.number = InvoiceNumberService.get_next_number(
-                document_date=invoice_date, cache=cache
+                document_date=invoice_date,
+                cache=cache,
+                document_type=document_type,
             )
             invoice.status = INVOICE_STATUS_CREATED
             invoice.save(update_fields=["number", "status", "updated_at"])
@@ -338,38 +387,87 @@ class InvoiceBuilder:
         return invoice
 
     @classmethod
-    def get_invoice_date(cls, period: InvoicePeriod, cache: dict) -> datetime.date:
-        """The date an invoice is issued: the start of the period it bills, never later than today.
+    def _build_credit_notes_for_period(
+        cls,
+        member: Member,
+        period: InvoicePeriod,
+        invoice_date: datetime.date,
+        cache: dict,
+    ) -> list[Invoice]:
+        """One credit note per month, referencing the invoice of the period the credit corrects.
 
-        The regular run happens at the start of a period - the payments of a period exist from
-        then - so the period start and "today" are the same day and nothing changes for the
-        nightly job. A backfill (``invoices create``) and the demo data build past periods too:
-        there the invoice has to carry the date of the period it bills, and its payment term has
-        to run from that date, so that an invoice for January is neither issued nor due in
-        November. The number uses that date as well: its year, month and day come from the invoice
-        date. A period that has not started yet (a payment in advance) keeps today.
+        Every credit that has its payout Payment gets a credit note; the credit note belongs to
+        the invoice of the period whose range contains its ``due_date`` (``references_invoice``,
+        BT-25). Credits are monthly, independent of the member's payment rhythm. A credit without
+        a payout is already settled and is not documented a second time.
         """
+        reference = cls._get_invoice_to_correct(member=member, period=period)
+        if reference is None:
+            return []
+        items = cls._build_items_for_credits(member=member, period=period, cache=cache)
+        invoice = cls.build_invoice(
+            member=member,
+            purpose=INVOICE_PURPOSE_CREDITS,
+            period=period,
+            invoice_date=invoice_date,
+            cache=cache,
+            document_type=INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+            references_invoice=reference,
+            items=items,
+        )
+        return [invoice] if invoice is not None else []
+
+    @classmethod
+    def _get_invoice_to_correct(
+        cls, member: Member, period: InvoicePeriod
+    ) -> Invoice | None:
+        """The invoice a credit note corrects: the invoice of the payment period that consumes it.
+
+        The payment builder offsets a credit in the period whose range contains its ``due_date``;
+        the invoice of that period is the one whose period contains the credit's month. If several
+        normal invoices cover the month, the contracts invoice carries the offset payments. A month
+        without any normal invoice gives no reference at all.
+        """
+        invoices = list(
+            Invoice.objects.filter(
+                member=member,
+                document_type=INVOICE_DOCUMENT_TYPE_INVOICE,
+                period_start__lte=period.start,
+                period_end__gte=period.start,
+            )
+        )
+        if len(invoices) == 0:
+            return None
+        for invoice in invoices:
+            if invoice.purpose == INVOICE_PURPOSE_PRODUCT_CONTRACTS:
+                return invoice
+        return invoices[0]
+
+    @classmethod
+    def get_invoice_date(cls, period: InvoicePeriod, cache: dict) -> datetime.date:
+        """The date an invoice is issued: the start of the period it bills, never later than today."""
         return min(get_today(cache=cache), period.start)
 
     @classmethod
     def get_invoice_period(
         cls,
         member: Member,
+        purpose: str,
         reference_date: datetime.date,
         cache: dict,
     ) -> InvoicePeriod:
-        """
-        The invoice period that contains the reference date.
+        """The invoice period that contains the reference date.
 
         Contracts, coop shares and the association membership use the payment rhythm period of the
-        member.
-
-        The rhythm period is clipped to the window in which the rhythm is in effect: a rhythm that
-        only starts in the middle of a period (a new member's first rhythm, the default rhythm before
-        it) would otherwise produce a period that overlaps the invoices of the rhythm around it. The
-        clipped periods tile the timeline, so every payment anchor lands in exactly one of them and
-        the document identity (member, period start, purpose) stays unique.
+        member. A credit note is monthly, independent of the rhythm: the credit is billed in the
+        month it belongs to, even when the member pays yearly.
         """
+        if purpose == INVOICE_PURPOSE_CREDITS:
+            return InvoicePeriod(
+                start=reference_date.replace(day=1),
+                end=get_last_day_of_month(reference_date),
+            )
+
         rhythm = MemberPaymentRhythmService.get_member_payment_rhythm(
             member=member, reference_date=reference_date, cache=cache
         )
@@ -393,19 +491,24 @@ class InvoiceBuilder:
         return InvoicePeriod(start=start, end=end)
 
     @classmethod
-    def get_purposes(cls, cache: dict) -> list[str]:
-        """The purposes that get an invoice, in the order they are built.
-
-        The association membership is its own purpose only while the parameter asks for it;
-        otherwise it is billed with the product contracts. Coop shares always are.
-        """
-        purposes = [INVOICE_PURPOSE_PRODUCT_CONTRACTS]
-        if get_parameter_value(
-            key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
+    def get_purposes(
+        cls, member: Member, period_start: datetime.date, cache: dict
+    ) -> list[str]:
+        """The purposes that get an invoice, in the order they are built."""
+        purposes = [
+            INVOICE_PURPOSE_PRODUCT_CONTRACTS,
+            INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE,
+            INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP,
+            INVOICE_PURPOSE_COOP_SHARES,
+        ]
+        if InvoiceTaxService.get_configured_category_code(
+            key=ParameterKeys.INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY,
             cache=cache,
+        ) == INVOICE_TAX_CATEGORY_OUT_OF_SCOPE and InvoiceTaxService.member_has_taxable_product(
+            member=member, cache=cache
         ):
-            purposes.append(INVOICE_PURPOSE_ASSOCIATION_MEMBERSHIP)
-        purposes.append(INVOICE_PURPOSE_COOP_SHARES)
+            purposes.append(INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT)
+        purposes.append(INVOICE_PURPOSE_CREDITS)
         return purposes
 
     @classmethod
@@ -414,15 +517,30 @@ class InvoiceBuilder:
         member: Member,
         purpose: str,
         period_start: datetime.date,
+        document_type: str,
+        references_invoice: Invoice | None,
+        ignore_invoice: Invoice | None = None,
     ) -> Invoice | None:
-        # The start is the identity (see the model's unique constraint). The invoice periods
-        # follow each other without gaps and without overlaps because ``get_invoice_period`` clips
-        # them to the rhythm's validity window, so a document with the same start is this period.
-        return Invoice.objects.filter(
+        queryset = Invoice.objects.filter(
             member=member,
             purpose=purpose,
             period_start=period_start,
-        ).first()
+            document_type=document_type,
+            references_invoice=references_invoice,
+        )
+        if ignore_invoice is not None:
+            queryset = queryset.exclude(id=ignore_invoice.id)
+        return (
+            queryset.annotate(
+                cancelled_rank=Case(
+                    When(status=INVOICE_STATUS_CANCELLED, then=Value(1)),
+                    default=Value(0),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by("cancelled_rank", "created_at")
+            .first()
+        )
 
     @classmethod
     def _get_first_days_of_months(
@@ -470,15 +588,44 @@ class InvoiceBuilder:
                 )
             ).values_list("mandate_ref__member_id", flat=True)
         )
+        member_ids |= set(
+            MemberCredit.objects.filter(
+                due_date__range=(first_of_range, last_of_range)
+            ).values_list("member_id", flat=True)
+        )
+
         return list(Member.objects.filter(id__in=member_ids).order_by("member_no"))
 
     @classmethod
     def _build_items(
         cls, member: Member, purpose: str, period: InvoicePeriod, cache: dict
     ) -> list[InvoiceItem]:
+        if purpose == INVOICE_PURPOSE_CREDITS:
+            return cls._build_items_for_credits(
+                member=member, period=period, cache=cache
+            )
         return cls._build_items_for_payments(
             member=member, purpose=purpose, period=period, cache=cache
         )
+
+    @classmethod
+    def _build_items_for_credits(
+        cls, member: Member, period: InvoicePeriod, cache: dict
+    ) -> list[InvoiceItem]:
+        member_credits = MemberCredit.objects.filter(
+            member=member,
+            due_date__range=(period.start, period.end),
+            payout_payment__isnull=False,
+            invoice_items__isnull=True,
+        )
+        member_credits = member_credits.select_related("pickup_location")
+        member_credits = member_credits.order_by("due_date", "created_at", "id")
+        return [
+            cls._build_item_for_credit(
+                member_credit=member_credit, member=member, cache=cache
+            )
+            for member_credit in member_credits
+        ]
 
     @classmethod
     def _build_items_for_payments(
@@ -499,29 +646,48 @@ class InvoiceBuilder:
         purpose: str,
         period: InvoicePeriod,
         cache: dict,
+        payments: Iterable[Payment] | None = None,
         only_uninvoiced: bool = False,
     ) -> list[InvoiceItem]:
         """The positions of the payments that belong on this invoice period.
 
-        ``only_uninvoiced`` skips payments that an existing invoice already bills, so overlapping
-        invoice periods (a rhythm that starts in the middle of a growing period) cannot bill a
-        payment twice.
+        Without ``payments`` they are read from the database. A caller that already has them passes
+        them in: the invoice preview uses the payments ``MonthPaymentBuilder`` estimates for future
+        months, which are not stored in the database. ``only_uninvoiced`` skips payments that an
+        existing invoice of the same purpose already bills, so overlapping invoice periods cannot
+        bill a payment twice and a split payment can still be billed on two purposes.
         """
-        payments = cls.get_payments_for_period(
+        allowed_categories = InvoiceTaxService.get_allowed_categories_for_purpose(
+            purpose=purpose, cache=cache
+        )
+        payments_result = cls.get_payments_for_period(
             member=member,
             purpose=purpose,
             period=period,
             cache=cache,
+            payments=payments,
             only_uninvoiced=only_uninvoiced,
         )
-        return [
-            cls._build_item_for_payment(
+        separate_solidarity = (
+            purpose == INVOICE_PURPOSE_PRODUCT_CONTRACTS_OUT_OF_SCOPE
+            and InvoiceTaxService.member_has_taxable_product(member=member, cache=cache)
+        )
+        items: list[InvoiceItem] = []
+        for payment in payments_result:
+            payment_items = cls._build_items_for_payment(
                 payment=payment,
                 member=member,
+                allowed_categories=allowed_categories,
                 cache=cache,
             )
-            for payment in payments
-        ]
+            if separate_solidarity:
+                payment_items = [
+                    item
+                    for item in payment_items
+                    if item.kind != INVOICE_ITEM_KIND_SOLIDARITY_CONTRIBUTION
+                ]
+            items.extend(payment_items)
+        return items
 
     @classmethod
     def get_payments_for_period(
@@ -530,24 +696,60 @@ class InvoiceBuilder:
         purpose: str,
         period: InvoicePeriod,
         cache: dict,
+        payments: Iterable[Payment] | None = None,
         only_uninvoiced: bool = False,
     ) -> list[Payment]:
         """The payments whose anchor date lies in the period, split by purpose.
 
-        ``only_uninvoiced`` leaves out the payments that an invoice item already bills, so a period
-        that overlaps an existing invoice cannot bill the same payment a second time.
+        ``only_uninvoiced`` leaves out payments that an invoice item of the **same purpose**
+        already bills. A split payment (taxable part and out-of-scope part) is billed on two
+        purposes, so it must stay visible for both. For an explicit ``payments`` list that contains
+        unsaved estimates the filter uses the invoice-items of the real payments that share the same
+        mandate reference and type as each estimate.
         """
-        queryset = Payment.objects.filter(
-            cls._build_anchor_filter(range_start=period.start, range_end=period.end),
-            mandate_ref__member=member,
-        )
-        if only_uninvoiced:
-            queryset = queryset.exclude(invoice_items__isnull=False)
-        payments = list(
-            queryset.select_related("pickup_location").order_by(
-                "subscription_payment_range_start", "due_date", "type", "id"
+        if payments is None:
+            queryset = Payment.objects.filter(
+                cls._build_anchor_filter(
+                    range_start=period.start, range_end=period.end
+                ),
+                mandate_ref__member=member,
             )
-        )
+            if only_uninvoiced:
+                queryset = queryset.exclude(invoice_items__invoice__purpose=purpose)
+            payments = list(
+                queryset.select_related("pickup_location").order_by(
+                    "subscription_payment_range_start", "due_date", "type", "id"
+                )
+            )
+        else:
+            payments = [
+                payment
+                for payment in payments
+                if payment.mandate_ref.member_id == member.id
+                and period.start
+                <= cls.get_payment_anchor_date(payment=payment)
+                <= period.end
+            ]
+            if only_uninvoiced:
+                already_invoiced = set(
+                    InvoiceItem.objects.filter(
+                        invoice__member=member,
+                        invoice__purpose=purpose,
+                        invoice__period_start__gte=period.start,
+                        payment__isnull=False,
+                    ).values_list("payment__mandate_ref_id", "payment__type")
+                )
+                payments = [
+                    payment
+                    for payment in payments
+                    if (payment.mandate_ref_id, payment.type) not in already_invoiced
+                ]
+        # Payouts are the refund side of a credit, documented by the credit note.
+        payments = [
+            payment
+            for payment in payments
+            if payment.type != PAYMENT_TYPE_CREDIT_PAYOUT
+        ]
         if purpose == INVOICE_PURPOSE_COOP_SHARES:
             return [
                 payment
@@ -560,60 +762,173 @@ class InvoiceBuilder:
                 for payment in payments
                 if payment.type == PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP
             ]
-        # The product contracts invoice: every payment type except coop shares, and the association
-        # membership fee only while it is not billed on its own invoice.
+        if purpose == INVOICE_PURPOSE_SOLIDARITY_WITHOUT_PRODUCT:
+            return [
+                payment
+                for payment in payments
+                if payment.type == PAYMENT_TYPE_SOLIDARITY_CONTRIBUTION
+            ]
         excluded = set(COOP_SHARES_PAYMENT_TYPES)
-        if get_parameter_value(
-            key=ParameterKeys.INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE,
-            cache=cache,
-        ):
-            excluded.add(PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP)
+        excluded.add(PAYMENT_TYPE_ASSOCIATION_MEMBERSHIP)
         return [payment for payment in payments if payment.type not in excluded]
 
     @classmethod
     def get_payment_anchor_date(cls, payment: Payment) -> datetime.date:
-        """The date that assigns a payment to an invoice period (see the class docstring)."""
+        """The date that assigns a payment to an invoice period."""
         return payment.subscription_payment_range_start or payment.due_date
 
     @classmethod
-    def _build_item_for_payment(
+    def build_preview_items(
         cls,
-        payment: Payment,
         member: Member,
+        purpose: str,
+        period: InvoicePeriod,
         cache: dict,
-    ) -> InvoiceItem:
-        range_start = payment.subscription_payment_range_start
-        range_end = payment.subscription_payment_range_end
-        # A coop share is a capital contribution, not a service: it has no service period, even when
-        # the stored payment carries a range.
-        if payment.type == PAYMENT_TYPE_COOP_SHARES:
-            range_start = range_end = None
-        if range_start is None or range_end is None:
-            tax_range_start = tax_range_end = payment.due_date
-            period_text = f"fällig am {format_date(payment.due_date)}"
-        else:
-            tax_range_start, tax_range_end = range_start, range_end
-            period_text = f"{format_date(range_start)} – {format_date(range_end)}"
+        payments: Iterable[Payment],
+    ) -> list[InvoiceItem]:
+        """The positions an invoice of this period would have, from payments that may be unsaved."""
+        if purpose == INVOICE_PURPOSE_CREDITS:
+            return cls._build_items_for_credits(
+                member=member, period=period, cache=cache
+            )
+        return cls.build_items_for_payments(
+            member=member,
+            purpose=purpose,
+            period=period,
+            cache=cache,
+            payments=payments,
+            only_uninvoiced=True,
+        )
 
+    @classmethod
+    def _resolve_tax_note(
+        cls, references_invoice: Invoice | None, items: list[InvoiceItem], cache: dict
+    ) -> str:
+        if references_invoice is not None:
+            return references_invoice.tax_note
+        if any(
+            item.effective_tax_category != INVOICE_TAX_CATEGORY_OUT_OF_SCOPE
+            for item in items
+        ):
+            return InvoiceTaxService.get_tax_note(cache=cache)
+        return ""
+
+    @classmethod
+    def _get_payment_label(cls, payment: Payment) -> str:
         label = cls._get_label(source=payment.type)
         if payment.type == PAYMENT_TYPE_DELIVERY_CHARGE and payment.pickup_location:
             label = f"{label} {payment.pickup_location.name}"
         if payment.instalment_number is not None:
             label = f"{label}, Rate {payment.instalment_number}"
+        return label
 
-        item = cls._build_item(
-            member=member,
-            source=payment.type,
-            product_name=label,
-            period_text=period_text,
-            amount_gross=payment.amount,
-            tax_range_start=tax_range_start,
-            tax_range_end=tax_range_end,
-            payment=payment,
-            cache=cache,
+    @classmethod
+    def _get_position_period_text(
+        cls, payment: Payment, segment: InvoiceTaxSegment, split: bool
+    ) -> str:
+        if split:
+            return f"{format_date(segment.start)} – {format_date(segment.end)}"
+        range_start = payment.subscription_payment_range_start
+        range_end = payment.subscription_payment_range_end
+        if payment.type == PAYMENT_TYPE_COOP_SHARES:
+            range_start = range_end = None
+        if range_start is None or range_end is None:
+            return f"fällig am {format_date(payment.due_date)}"
+        return f"{format_date(range_start)} – {format_date(range_end)}"
+
+    @classmethod
+    def _build_items_for_payment(
+        cls,
+        payment: Payment,
+        member: Member,
+        allowed_categories: set[str],
+        cache: dict,
+    ) -> list[InvoiceItem]:
+        segments = InvoiceTaxService.get_segments(
+            member=member, payment=payment, cache=cache
         )
-        quantity = InvoiceItemQuantityService.get_quantity(
-            payment=payment, kind=item.kind
+        shares = InvoiceTaxService.get_amount_shares(
+            amount_gross=payment.amount, segments=segments
+        )
+        shares = [
+            (segment, amount)
+            for segment, amount in shares
+            if segment.tax_category in allowed_categories
+        ]
+        if len(shares) == 0:
+            return []
+
+        label = cls._get_payment_label(payment)
+
+        split = len(shares) > 1
+        items: list[InvoiceItem] = []
+        for segment, amount_gross in shares:
+            period_text = cls._get_position_period_text(
+                payment=payment, segment=segment, split=split
+            )
+
+            item = cls._build_item(
+                source=payment.type,
+                product_name=label,
+                period_text=period_text,
+                amount_gross=amount_gross,
+                payment=payment,
+                member_credit=None,
+                kind=ITEM_KIND_BY_SOURCE.get(payment.type, INVOICE_ITEM_KIND_PRODUCT),
+                tax_category=segment.tax_category,
+                tax_rate_percent=segment.tax_rate,
+                tax_exemption_reason=segment.exemption_reason,
+                tax_exemption_reason_code=segment.exemption_reason_code,
+            )
+            if payment.subscription_payment_range_start is None:
+                quantity = InvoiceItemQuantityService.get_quantity_for_range(
+                    range_start=None, range_end=None, kind=item.kind
+                )
+            else:
+                quantity = InvoiceItemQuantityService.get_quantity_for_range(
+                    range_start=segment.start, range_end=segment.end, kind=item.kind
+                )
+            item.quantity = quantity
+            item.unit_price_net = InvoiceItemQuantityService.get_unit_price_net(
+                amount_net=item.amount_net, quantity=quantity
+            )
+            items.append(item)
+        return items
+
+    @classmethod
+    def _build_item_for_credit(
+        cls, member_credit: MemberCredit, member: Member, cache: dict
+    ) -> InvoiceItem:
+        label = cls._get_label(source=member_credit.source)
+        if (
+            member_credit.source == PAYMENT_TYPE_DELIVERY_CHARGE
+            and member_credit.pickup_location
+        ):
+            label = f"{label} {member_credit.pickup_location.name}"
+
+        product_name = f"Gutschrift {label}".strip()
+        comment_lines = member_credit.comment.strip().splitlines()
+        if len(comment_lines) > 0:
+            product_name = f"{product_name}: {comment_lines[0]}"
+
+        segment = InvoiceTaxService.get_credit_segment(
+            member=member, member_credit=member_credit, cache=cache
+        )
+        item = cls._build_item(
+            source=member_credit.source,
+            product_name=product_name,
+            period_text="",
+            amount_gross=-member_credit.amount,
+            payment=member_credit.payout_payment,
+            member_credit=member_credit,
+            kind=INVOICE_ITEM_KIND_CREDIT,
+            tax_category=segment.tax_category,
+            tax_rate_percent=segment.tax_rate,
+            tax_exemption_reason=segment.exemption_reason,
+            tax_exemption_reason_code=segment.exemption_reason_code,
+        )
+        quantity = InvoiceItemQuantityService.get_quantity_for_range(
+            range_start=segment.start, range_end=segment.end, kind=item.kind
         )
         item.quantity = quantity
         item.unit_price_net = InvoiceItemQuantityService.get_unit_price_net(
@@ -624,128 +939,44 @@ class InvoiceBuilder:
     @classmethod
     def _build_item(
         cls,
-        member: Member,
         source: str,
         product_name: str,
         period_text: str,
         amount_gross: Decimal,
-        tax_range_start: datetime.date,
-        tax_range_end: datetime.date,
         payment: Payment | None,
-        cache: dict,
+        member_credit: MemberCredit | None,
+        kind: str,
+        tax_category: str,
+        tax_rate_percent: Decimal,
+        tax_exemption_reason: str,
+        tax_exemption_reason_code: str,
     ) -> InvoiceItem:
-        tax_rate_percent = cls._get_tax_rate_percent(
-            member=member,
-            source=source,
-            range_start=tax_range_start,
-            range_end=tax_range_end,
-            cache=cache,
-        )
         amount_net = cls._get_net_amount(
             amount_gross=amount_gross, tax_rate_percent=tax_rate_percent
         )
         return InvoiceItem(
             payment=payment,
+            member_credit=member_credit,
             product_name=Truncator(product_name).chars(
                 MAX_LENGTH_OF_ITEM_DESCRIPTION, truncate="…"
             ),
             period_text=period_text,
-            kind=ITEM_KIND_BY_SOURCE.get(source, INVOICE_ITEM_KIND_PRODUCT),
+            kind=kind or ITEM_KIND_BY_SOURCE.get(source, INVOICE_ITEM_KIND_PRODUCT),
             quantity=Decimal("1.00"),
             unit_price_net=amount_net,
             tax_rate=tax_rate_percent,
+            tax_category=tax_category,
+            tax_exemption_reason=tax_exemption_reason,
+            tax_exemption_reason_code=tax_exemption_reason_code,
             amount_net=amount_net,
             amount_gross=amount_gross,
         )
 
     @classmethod
     def _get_label(cls, source: str) -> str:
-        # Every source that is not listed is the name of a product type.
         return LABEL_BY_SOURCE.get(source, source)
 
     @classmethod
     def _get_net_amount(cls, amount_gross: Decimal, tax_rate_percent: Decimal):
         divisor = Decimal(1) + tax_rate_percent / Decimal(100)
         return (amount_gross / divisor).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
-
-    @classmethod
-    def _get_tax_rate_percent(
-        cls,
-        member: Member,
-        source: str,
-        range_start: datetime.date,
-        range_end: datetime.date,
-        cache: dict,
-    ) -> Decimal:
-        if source in SOURCES_WITHOUT_PRODUCT_TYPE:
-            return INVOICE_FALLBACK_TAX_RATE_PERCENT
-
-        product_types = cls._get_product_types_of_source(
-            member=member,
-            source=source,
-            range_start=range_start,
-            range_end=range_end,
-            cache=cache,
-        )
-        tax_rate_fraction = cls._get_common_tax_rate_fraction(
-            product_types=product_types, at_date=range_start, cache=cache
-        )
-        if tax_rate_fraction is None:
-            cls._add_tax_rate_fallback_notice(
-                cache=cache, source=source, product_type_count=len(product_types)
-            )
-            return INVOICE_FALLBACK_TAX_RATE_PERCENT
-
-        if not Decimal(0) <= tax_rate_fraction <= Decimal(1):
-            raise TapirImproperlyConfigured(
-                f"The tax rate {tax_rate_fraction} of '{source}' is not a fraction between 0 and 1."
-            )
-        return (tax_rate_fraction * 100).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
-
-    @classmethod
-    def _get_product_types_of_source(
-        cls,
-        member: Member,
-        source: str,
-        range_start: datetime.date,
-        range_end: datetime.date,
-        cache: dict,
-    ) -> set[ProductType]:
-        product_types_with_that_name = {
-            product_type
-            for product_type in TapirCache.get_all_product_types(cache=cache)
-            if product_type.name == source
-        }
-        if len(product_types_with_that_name) > 0:
-            return product_types_with_that_name
-
-        return {
-            subscription.product.type
-            for subscription in TapirCache.get_all_subscriptions_for_member(
-                member_id=member.id, cache=cache
-            )
-            if DateRangeOverlapChecker.do_ranges_overlap(
-                range_1_start=subscription.start_date,
-                range_1_end=subscription.end_date,
-                range_2_start=range_start,
-                range_2_end=range_end,
-            )
-        }
-
-    @classmethod
-    def _get_common_tax_rate_fraction(
-        cls, product_types: Iterable[ProductType], at_date: datetime.date, cache: dict
-    ) -> Decimal | None:
-        tax_rates = {
-            Decimal(
-                str(
-                    TaxRateService.get_tax_rate(
-                        product_type=product_type, at_date=at_date, cache=cache
-                    )
-                )
-            )
-            for product_type in product_types
-        }
-        if len(tax_rates) != 1:
-            return None
-        return tax_rates.pop()

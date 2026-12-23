@@ -4,6 +4,7 @@ from django.db import models
 from django.db.models import UniqueConstraint, Q
 
 from tapir.accounts.models import TapirUser
+from tapir.associations.config import OPTIONS_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY
 from tapir.core.models import TapirModel
 from tapir.log.models import LogEntry, UpdateModelLogEntry, ModelLogEntry
 from tapir.wirgarten.models import Member
@@ -29,6 +30,13 @@ class AssociationMembershipType(TapirModel):
                 name="unique_supporting_membership",
             )
         ]
+
+    tax_category = models.CharField(
+        max_length=16,
+        choices=OPTIONS_ASSOCIATION_MEMBERSHIP_TAX_CATEGORY,
+        default="O",
+        verbose_name="Steuerkategorie",
+    )
 
     def __str__(self):
         result = f"{self.name}"

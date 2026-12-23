@@ -18,12 +18,13 @@ export const EmailConfigurationDispatchStats: React.FC<{
             : 0}
           &nbsp;%
         </strong>
-        &nbsp;&nbsp;&nbsp;(
-        <strong>{emailConfigurationDispatch.openedCount}</strong>/
+        {"\u00a0\u00a0\u00a0("}
+        <strong>{emailConfigurationDispatch.openedCount}</strong>
+        {"/"}
         <span style={{ color: "darkred" }}>
           {emailConfigurationDispatch.errorCount}
         </span>
-        /{emailConfigurationDispatch.sentCount})
+        {`/${emailConfigurationDispatch.sentCount})`}
       </small>
       <ProgressBar style={{ height: "0.75em" }}>
         <ProgressBar

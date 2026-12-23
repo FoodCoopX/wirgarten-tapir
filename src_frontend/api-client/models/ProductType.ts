@@ -17,6 +17,11 @@ import {
   DeliveryCycleEnumFromJSON,
   DeliveryCycleEnumToJSON,
 } from "./DeliveryCycleEnum";
+import type { TaxCategoryF2bEnum } from "./TaxCategoryF2bEnum";
+import {
+  TaxCategoryF2bEnumFromJSON,
+  TaxCategoryF2bEnumToJSON,
+} from "./TaxCategoryF2bEnum";
 
 /**
  *
@@ -132,6 +137,12 @@ export interface ProductType {
    * @memberof ProductType
    */
   backgroundImageInBestellwizard?: string;
+  /**
+   *
+   * @type {TaxCategoryF2bEnum}
+   * @memberof ProductType
+   */
+  taxCategory?: TaxCategoryF2bEnum;
 }
 
 /**
@@ -211,6 +222,10 @@ export function ProductTypeFromJSONTyped(
       json["background_image_in_bestellwizard"] == null
         ? undefined
         : json["background_image_in_bestellwizard"],
+    taxCategory:
+      json["tax_category"] == null
+        ? undefined
+        : TaxCategoryF2bEnumFromJSON(json["tax_category"]),
   };
 }
 
@@ -244,5 +259,6 @@ export function ProductTypeToJSONTyped(
     title_bestellwizard_product_choice:
       value["titleBestellwizardProductChoice"],
     background_image_in_bestellwizard: value["backgroundImageInBestellwizard"],
+    tax_category: TaxCategoryF2bEnumToJSON(value["taxCategory"]),
   };
 }

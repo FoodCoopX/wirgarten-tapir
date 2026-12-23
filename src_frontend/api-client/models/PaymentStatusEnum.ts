@@ -13,13 +13,15 @@
  */
 
 /**
+ * * `OPEN` - Offen
+ * * `EXPORTED` - An Bank gemeldet
  * * `PAID` - Bezahlt
- * * `DUE` - Offen
  * @export
  */
 export const PaymentStatusEnum = {
+  Open: "OPEN",
+  Exported: "EXPORTED",
   Paid: "PAID",
-  Due: "DUE",
 } as const;
 export type PaymentStatusEnum =
   (typeof PaymentStatusEnum)[keyof typeof PaymentStatusEnum];

@@ -33,6 +33,7 @@ erDiagram
         ForeignKey group FK
         FileField picture
         TextField description
+        TextField ingredients_text
         FloatField weight
         JSONField pieces_per_stove_layer
         BooleanField one_batch_can_be_baked_in_more_than_one_stove
@@ -198,6 +199,7 @@ classDiagram
         +ForeignKey group
         +FileField picture
         +TextField description
+        +TextField ingredients_text
         +FloatField weight
         +JSONField pieces_per_stove_layer
         +BooleanField one_batch_can_be_baked_in_more_than_one_stove

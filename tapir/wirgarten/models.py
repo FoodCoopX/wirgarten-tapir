@@ -26,7 +26,13 @@ from tapir.core.models import TapirModel
 from tapir.log.models import LogEntry, UpdateModelLogEntry
 from tapir.subscriptions.config import NOTICE_PERIOD_UNIT_OPTIONS
 from tapir.utils.models import CountryField
-from tapir.wirgarten.constants import NO_DELIVERY, DeliveryCycle, OPTIONS_WEEKDAYS
+from tapir.wirgarten.constants import (
+    NO_DELIVERY,
+    DeliveryCycle,
+    OPTIONS_WEEKDAYS,
+    ProductTaxCategory,
+)
+from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import format_currency, format_date, get_today
 
 PICKUP_LOCATION_START_DATE_HELP_TEXT = (
@@ -251,6 +257,12 @@ class ProductType(TapirModel):
     title_bestellwizard_intro = models.CharField(max_length=512, default="")
     title_bestellwizard_product_choice = models.CharField(max_length=512, default="")
     background_image_in_bestellwizard = models.CharField(max_length=512, default="")
+    tax_category = models.CharField(
+        max_length=16,
+        choices=ProductTaxCategory.choices,
+        default=ProductTaxCategory.TAX_RATE,
+        verbose_name=_("Steuerkategorie"),
+    )
 
     class Meta:
         constraints = [
@@ -737,8 +749,10 @@ class Payment(TapirModel):
     """
 
     class PaymentStatus(models.TextChoices):
+        OPEN = "OPEN", _("Offen")
+        EXPORTED = "EXPORTED", _("An Bank gemeldet")
+        # A payment that was actually paid; the payment reconciliation / mark-paid action sets it.
         PAID = "PAID", _("Bezahlt")
-        DUE = "DUE", _("Offen")
 
     due_date = models.DateField()
     mandate_ref = models.ForeignKey(MandateReference, on_delete=models.DO_NOTHING)
@@ -746,8 +760,10 @@ class Payment(TapirModel):
     status = models.CharField(
         max_length=8,
         choices=PaymentStatus.choices,
-        default=PaymentStatus.DUE,
+        default=PaymentStatus.OPEN,
     )
+    # Set together with status=PAID: the day the money was actually received or paid out.
+    paid_on = models.DateField(null=True, blank=True)
     transaction = models.ForeignKey(
         PaymentTransaction, on_delete=models.DO_NOTHING, null=True
     )
@@ -913,7 +929,10 @@ class TaxRate(TapirModel):
     """
 
     product_type = models.ForeignKey(ProductType, on_delete=models.CASCADE, null=False)
-    tax_rate = models.FloatField(null=False)
+    tax_rate = models.FloatField(
+        null=False,
+        validators=[MinValueValidator(0), MaxValueValidator(1)],
+    )
     valid_from = models.DateField(null=False, default=partial(datetime.date.today))
 
     class Meta:
@@ -1272,6 +1291,12 @@ class OrderFeedback(TapirModel):
     )
     waiting_list_entry = models.ForeignKey(
         "WaitingListEntry", on_delete=models.CASCADE, null=True, blank=True
+    )
+    bidding_round = models.ForeignKey(
+        "bidding_round.BiddingRound",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
     )
     feedback_text = models.TextField()
 

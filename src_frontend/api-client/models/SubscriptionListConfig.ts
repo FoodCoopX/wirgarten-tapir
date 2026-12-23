@@ -64,6 +64,12 @@ export interface SubscriptionListConfig {
   membershipTypes: Array<SelectOption>;
   /**
    *
+   * @type {Array<SelectOption>}
+   * @memberof SubscriptionListConfig
+   */
+  priceModes: Array<SelectOption>;
+  /**
+   *
    * @type {boolean}
    * @memberof SubscriptionListConfig
    */
@@ -85,6 +91,8 @@ export function instanceOfSubscriptionListConfig(
     return false;
   if (!("products" in value) || value["products"] === undefined) return false;
   if (!("membershipTypes" in value) || value["membershipTypes"] === undefined)
+    return false;
+  if (!("priceModes" in value) || value["priceModes"] === undefined)
     return false;
   if (
     !("trialPeriodEnabled" in value) ||
@@ -120,6 +128,7 @@ export function SubscriptionListConfigFromJSONTyped(
     membershipTypes: (json["membership_types"] as Array<any>).map(
       SelectOptionFromJSON,
     ),
+    priceModes: (json["price_modes"] as Array<any>).map(SelectOptionFromJSON),
     trialPeriodEnabled: json["trial_period_enabled"],
   };
 }
@@ -151,6 +160,7 @@ export function SubscriptionListConfigToJSONTyped(
     membership_types: (value["membershipTypes"] as Array<any>).map(
       SelectOptionToJSON,
     ),
+    price_modes: (value["priceModes"] as Array<any>).map(SelectOptionToJSON),
     trial_period_enabled: value["trialPeriodEnabled"],
   };
 }

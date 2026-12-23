@@ -1,7 +1,8 @@
 <button {% if id %}id="{{ id }}"{% endif %}
         onclick="{{ onclick|safe }}"
         {% if title %}data-bs-toggle="tooltip" data-bs-placement="bottom" title="{{ title }}"{% endif %}
-        class="btn btn-outline-{{ type|default:'success' }} d-flex mx-1 {{ class }}"
+        class="action-button btn btn-outline-{{ type|default:'success' }} d-flex mx-1 {{ class }}"
         {% if disabled %}disabled{% endif %}>
     <span class="material-icons">{{ icon }}</span>
+    {% if overlay_icon %}<span class="material-icons action-button-overlay">{{ overlay_icon }}</span>{% endif %}
 </button>

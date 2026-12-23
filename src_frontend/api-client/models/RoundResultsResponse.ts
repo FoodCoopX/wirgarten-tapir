@@ -12,8 +12,53 @@
  * Do not edit the class manually.
  */
 
+import type { AutoRenewedMember } from "./AutoRenewedMember";
+import {
+  AutoRenewedMemberFromJSON,
+  AutoRenewedMemberToJSON,
+} from "./AutoRenewedMember";
+import type { AverageBid } from "./AverageBid";
+import { AverageBidFromJSON, AverageBidToJSON } from "./AverageBid";
+import type { BiddableProduct } from "./BiddableProduct";
+import {
+  BiddableProductFromJSON,
+  BiddableProductToJSON,
+} from "./BiddableProduct";
+import type { BidOptions } from "./BidOptions";
+import { BidOptionsFromJSON, BidOptionsToJSON } from "./BidOptions";
+import type { ContractRow } from "./ContractRow";
+import { ContractRowFromJSON, ContractRowToJSON } from "./ContractRow";
+import type { EvaluationLevels } from "./EvaluationLevels";
+import {
+  EvaluationLevelsFromJSON,
+  EvaluationLevelsToJSON,
+} from "./EvaluationLevels";
+import type { ExtraPositions } from "./ExtraPositions";
+import { ExtraPositionsFromJSON, ExtraPositionsToJSON } from "./ExtraPositions";
+import type { FinancingProjection } from "./FinancingProjection";
+import {
+  FinancingProjectionFromJSON,
+  FinancingProjectionToJSON,
+} from "./FinancingProjection";
+import type { PickupLocationWithCharge } from "./PickupLocationWithCharge";
+import {
+  PickupLocationWithChargeFromJSON,
+  PickupLocationWithChargeToJSON,
+} from "./PickupLocationWithCharge";
+import type { ResultsTable } from "./ResultsTable";
+import { ResultsTableFromJSON, ResultsTableToJSON } from "./ResultsTable";
 import type { RoundStatsBid } from "./RoundStatsBid";
 import { RoundStatsBidFromJSON, RoundStatsBidToJSON } from "./RoundStatsBid";
+import type { RoundStatsEntry } from "./RoundStatsEntry";
+import {
+  RoundStatsEntryFromJSON,
+  RoundStatsEntryToJSON,
+} from "./RoundStatsEntry";
+import type { RoundStatsTotals } from "./RoundStatsTotals";
+import {
+  RoundStatsTotalsFromJSON,
+  RoundStatsTotalsToJSON,
+} from "./RoundStatsTotals";
 
 /**
  *
@@ -26,7 +71,175 @@ export interface RoundResultsResponse {
    * @type {string}
    * @memberof RoundResultsResponse
    */
+  biddingProcedure: string;
+  /**
+   *
+   * @type {number}
+   * @memberof RoundResultsResponse
+   */
+  bidLevels: number;
+  /**
+   *
+   * @type {number}
+   * @memberof RoundResultsResponse
+   */
+  recommendedLevel: number;
+  /**
+   *
+   * @type {number}
+   * @memberof RoundResultsResponse
+   */
+  bidRangePosition: number;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  coverageStatus: string;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
   targetPerYear: string;
+  /**
+   *
+   * @type {number}
+   * @memberof RoundResultsResponse
+   */
+  coveragePercent: number;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  bidderAveragePerMonth: string;
+  /**
+   *
+   * @type {EvaluationLevels}
+   * @memberof RoundResultsResponse
+   */
+  levels: EvaluationLevels;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  displayName: string;
+  /**
+   *
+   * @type {Array<RoundStatsEntry>}
+   * @memberof RoundResultsResponse
+   */
+  stats: Array<RoundStatsEntry>;
+  /**
+   *
+   * @type {RoundStatsTotals}
+   * @memberof RoundResultsResponse
+   */
+  totals: RoundStatsTotals;
+  /**
+   *
+   * @type {AverageBid}
+   * @memberof RoundResultsResponse
+   */
+  averageBid: AverageBid;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  autoRenewedEnabled: boolean;
+  /**
+   *
+   * @type {FinancingProjection}
+   * @memberof RoundResultsResponse
+   */
+  financingProjection: FinancingProjection;
+  /**
+   *
+   * @type {ResultsTable}
+   * @memberof RoundResultsResponse
+   */
+  resultsTable: ResultsTable;
+  /**
+   *
+   * @type {BiddableProduct}
+   * @memberof RoundResultsResponse
+   */
+  biddableProduct: BiddableProduct | null;
+  /**
+   *
+   * @type {Array<PickupLocationWithCharge>}
+   * @memberof RoundResultsResponse
+   */
+  pickupLocations: Array<PickupLocationWithCharge>;
+  /**
+   *
+   * @type {BidOptions}
+   * @memberof RoundResultsResponse
+   */
+  bidOptions: BidOptions;
+  /**
+   *
+   * @type {Array<ContractRow>}
+   * @memberof RoundResultsResponse
+   */
+  contracts: Array<ContractRow>;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  growingPeriodId: string | null;
+  /**
+   *
+   * @type {Date}
+   * @memberof RoundResultsResponse
+   */
+  contractsCreatedAt: Date | null;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  roundProductTypeId: string | null;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  includeAutoRenewed: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  updateExistingContracts: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  autoRenewedPerYear: string;
+  /**
+   *
+   * @type {Array<AutoRenewedMember>}
+   * @memberof RoundResultsResponse
+   */
+  autoRenewed: Array<AutoRenewedMember>;
+  /**
+   *
+   * @type {ExtraPositions}
+   * @memberof RoundResultsResponse
+   */
+  extraPositions: ExtraPositions;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  nonBidderFactor: string;
   /**
    *
    * @type {string}
@@ -38,19 +251,55 @@ export interface RoundResultsResponse {
    * @type {number}
    * @memberof RoundResultsResponse
    */
-  coveragePercent: number;
+  bidderCount: number;
   /**
    *
    * @type {number}
    * @memberof RoundResultsResponse
    */
-  bidderCount: number;
+  unconfirmedBidCount: number;
+  /**
+   *
+   * @type {Date}
+   * @memberof RoundResultsResponse
+   */
+  averageBidLockedAt: Date | null;
   /**
    *
    * @type {string}
    * @memberof RoundResultsResponse
    */
-  bidderAveragePerMonth: string;
+  lockedBidRangePosition: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  lockedAverageBidRounding: string;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  standardPricesAligned: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof RoundResultsResponse
+   */
+  lockedSurchargePercent: string;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  lockedSurchargeOnBids: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof RoundResultsResponse
+   */
+  lockedSurchargeOnAverage: boolean;
   /**
    *
    * @type {Array<RoundStatsBid>}
@@ -65,17 +314,125 @@ export interface RoundResultsResponse {
 export function instanceOfRoundResultsResponse(
   value: object,
 ): value is RoundResultsResponse {
+  if (!("biddingProcedure" in value) || value["biddingProcedure"] === undefined)
+    return false;
+  if (!("bidLevels" in value) || value["bidLevels"] === undefined) return false;
+  if (!("recommendedLevel" in value) || value["recommendedLevel"] === undefined)
+    return false;
+  if (!("bidRangePosition" in value) || value["bidRangePosition"] === undefined)
+    return false;
+  if (!("coverageStatus" in value) || value["coverageStatus"] === undefined)
+    return false;
   if (!("targetPerYear" in value) || value["targetPerYear"] === undefined)
     return false;
-  if (!("reachedPerYear" in value) || value["reachedPerYear"] === undefined)
-    return false;
   if (!("coveragePercent" in value) || value["coveragePercent"] === undefined)
-    return false;
-  if (!("bidderCount" in value) || value["bidderCount"] === undefined)
     return false;
   if (
     !("bidderAveragePerMonth" in value) ||
     value["bidderAveragePerMonth"] === undefined
+  )
+    return false;
+  if (!("levels" in value) || value["levels"] === undefined) return false;
+  if (!("displayName" in value) || value["displayName"] === undefined)
+    return false;
+  if (!("stats" in value) || value["stats"] === undefined) return false;
+  if (!("totals" in value) || value["totals"] === undefined) return false;
+  if (!("averageBid" in value) || value["averageBid"] === undefined)
+    return false;
+  if (
+    !("autoRenewedEnabled" in value) ||
+    value["autoRenewedEnabled"] === undefined
+  )
+    return false;
+  if (
+    !("financingProjection" in value) ||
+    value["financingProjection"] === undefined
+  )
+    return false;
+  if (!("resultsTable" in value) || value["resultsTable"] === undefined)
+    return false;
+  if (!("biddableProduct" in value) || value["biddableProduct"] === undefined)
+    return false;
+  if (!("pickupLocations" in value) || value["pickupLocations"] === undefined)
+    return false;
+  if (!("bidOptions" in value) || value["bidOptions"] === undefined)
+    return false;
+  if (!("contracts" in value) || value["contracts"] === undefined) return false;
+  if (!("growingPeriodId" in value) || value["growingPeriodId"] === undefined)
+    return false;
+  if (
+    !("contractsCreatedAt" in value) ||
+    value["contractsCreatedAt"] === undefined
+  )
+    return false;
+  if (
+    !("roundProductTypeId" in value) ||
+    value["roundProductTypeId"] === undefined
+  )
+    return false;
+  if (
+    !("includeAutoRenewed" in value) ||
+    value["includeAutoRenewed"] === undefined
+  )
+    return false;
+  if (
+    !("updateExistingContracts" in value) ||
+    value["updateExistingContracts"] === undefined
+  )
+    return false;
+  if (
+    !("autoRenewedPerYear" in value) ||
+    value["autoRenewedPerYear"] === undefined
+  )
+    return false;
+  if (!("autoRenewed" in value) || value["autoRenewed"] === undefined)
+    return false;
+  if (!("extraPositions" in value) || value["extraPositions"] === undefined)
+    return false;
+  if (!("nonBidderFactor" in value) || value["nonBidderFactor"] === undefined)
+    return false;
+  if (!("reachedPerYear" in value) || value["reachedPerYear"] === undefined)
+    return false;
+  if (!("bidderCount" in value) || value["bidderCount"] === undefined)
+    return false;
+  if (
+    !("unconfirmedBidCount" in value) ||
+    value["unconfirmedBidCount"] === undefined
+  )
+    return false;
+  if (
+    !("averageBidLockedAt" in value) ||
+    value["averageBidLockedAt"] === undefined
+  )
+    return false;
+  if (
+    !("lockedBidRangePosition" in value) ||
+    value["lockedBidRangePosition"] === undefined
+  )
+    return false;
+  if (
+    !("lockedAverageBidRounding" in value) ||
+    value["lockedAverageBidRounding"] === undefined
+  )
+    return false;
+  if (
+    !("standardPricesAligned" in value) ||
+    value["standardPricesAligned"] === undefined
+  )
+    return false;
+  if (
+    !("lockedSurchargePercent" in value) ||
+    value["lockedSurchargePercent"] === undefined
+  )
+    return false;
+  if (
+    !("lockedSurchargeOnBids" in value) ||
+    value["lockedSurchargeOnBids"] === undefined
+  )
+    return false;
+  if (
+    !("lockedSurchargeOnAverage" in value) ||
+    value["lockedSurchargeOnAverage"] === undefined
   )
     return false;
   if (!("bids" in value) || value["bids"] === undefined) return false;
@@ -94,11 +451,57 @@ export function RoundResultsResponseFromJSONTyped(
     return json;
   }
   return {
+    biddingProcedure: json["bidding_procedure"],
+    bidLevels: json["bid_levels"],
+    recommendedLevel: json["recommended_level"],
+    bidRangePosition: json["bid_range_position"],
+    coverageStatus: json["coverage_status"],
     targetPerYear: json["target_per_year"],
-    reachedPerYear: json["reached_per_year"],
     coveragePercent: json["coverage_percent"],
-    bidderCount: json["bidder_count"],
     bidderAveragePerMonth: json["bidder_average_per_month"],
+    levels: EvaluationLevelsFromJSON(json["levels"]),
+    displayName: json["display_name"],
+    stats: (json["stats"] as Array<any>).map(RoundStatsEntryFromJSON),
+    totals: RoundStatsTotalsFromJSON(json["totals"]),
+    averageBid: AverageBidFromJSON(json["average_bid"]),
+    autoRenewedEnabled: json["auto_renewed_enabled"],
+    financingProjection: FinancingProjectionFromJSON(
+      json["financing_projection"],
+    ),
+    resultsTable: ResultsTableFromJSON(json["results_table"]),
+    biddableProduct: BiddableProductFromJSON(json["biddable_product"]),
+    pickupLocations: (json["pickup_locations"] as Array<any>).map(
+      PickupLocationWithChargeFromJSON,
+    ),
+    bidOptions: BidOptionsFromJSON(json["bid_options"]),
+    contracts: (json["contracts"] as Array<any>).map(ContractRowFromJSON),
+    growingPeriodId: json["growing_period_id"],
+    contractsCreatedAt:
+      json["contracts_created_at"] == null
+        ? null
+        : new Date(json["contracts_created_at"]),
+    roundProductTypeId: json["round_product_type_id"],
+    includeAutoRenewed: json["include_auto_renewed"],
+    updateExistingContracts: json["update_existing_contracts"],
+    autoRenewedPerYear: json["auto_renewed_per_year"],
+    autoRenewed: (json["auto_renewed"] as Array<any>).map(
+      AutoRenewedMemberFromJSON,
+    ),
+    extraPositions: ExtraPositionsFromJSON(json["extra_positions"]),
+    nonBidderFactor: json["non_bidder_factor"],
+    reachedPerYear: json["reached_per_year"],
+    bidderCount: json["bidder_count"],
+    unconfirmedBidCount: json["unconfirmed_bid_count"],
+    averageBidLockedAt:
+      json["average_bid_locked_at"] == null
+        ? null
+        : new Date(json["average_bid_locked_at"]),
+    lockedBidRangePosition: json["locked_bid_range_position"],
+    lockedAverageBidRounding: json["locked_average_bid_rounding"],
+    standardPricesAligned: json["standard_prices_aligned"],
+    lockedSurchargePercent: json["locked_surcharge_percent"],
+    lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
+    lockedSurchargeOnAverage: json["locked_surcharge_on_average"],
     bids: (json["bids"] as Array<any>).map(RoundStatsBidFromJSON),
   };
 }
@@ -116,11 +519,57 @@ export function RoundResultsResponseToJSONTyped(
   }
 
   return {
+    bidding_procedure: value["biddingProcedure"],
+    bid_levels: value["bidLevels"],
+    recommended_level: value["recommendedLevel"],
+    bid_range_position: value["bidRangePosition"],
+    coverage_status: value["coverageStatus"],
     target_per_year: value["targetPerYear"],
-    reached_per_year: value["reachedPerYear"],
     coverage_percent: value["coveragePercent"],
-    bidder_count: value["bidderCount"],
     bidder_average_per_month: value["bidderAveragePerMonth"],
+    levels: EvaluationLevelsToJSON(value["levels"]),
+    display_name: value["displayName"],
+    stats: (value["stats"] as Array<any>).map(RoundStatsEntryToJSON),
+    totals: RoundStatsTotalsToJSON(value["totals"]),
+    average_bid: AverageBidToJSON(value["averageBid"]),
+    auto_renewed_enabled: value["autoRenewedEnabled"],
+    financing_projection: FinancingProjectionToJSON(
+      value["financingProjection"],
+    ),
+    results_table: ResultsTableToJSON(value["resultsTable"]),
+    biddable_product: BiddableProductToJSON(value["biddableProduct"]),
+    pickup_locations: (value["pickupLocations"] as Array<any>).map(
+      PickupLocationWithChargeToJSON,
+    ),
+    bid_options: BidOptionsToJSON(value["bidOptions"]),
+    contracts: (value["contracts"] as Array<any>).map(ContractRowToJSON),
+    growing_period_id: value["growingPeriodId"],
+    contracts_created_at:
+      value["contractsCreatedAt"] == null
+        ? null
+        : (value["contractsCreatedAt"] as any).toISOString(),
+    round_product_type_id: value["roundProductTypeId"],
+    include_auto_renewed: value["includeAutoRenewed"],
+    update_existing_contracts: value["updateExistingContracts"],
+    auto_renewed_per_year: value["autoRenewedPerYear"],
+    auto_renewed: (value["autoRenewed"] as Array<any>).map(
+      AutoRenewedMemberToJSON,
+    ),
+    extra_positions: ExtraPositionsToJSON(value["extraPositions"]),
+    non_bidder_factor: value["nonBidderFactor"],
+    reached_per_year: value["reachedPerYear"],
+    bidder_count: value["bidderCount"],
+    unconfirmed_bid_count: value["unconfirmedBidCount"],
+    average_bid_locked_at:
+      value["averageBidLockedAt"] == null
+        ? null
+        : (value["averageBidLockedAt"] as any).toISOString(),
+    locked_bid_range_position: value["lockedBidRangePosition"],
+    locked_average_bid_rounding: value["lockedAverageBidRounding"],
+    standard_prices_aligned: value["standardPricesAligned"],
+    locked_surcharge_percent: value["lockedSurchargePercent"],
+    locked_surcharge_on_bids: value["lockedSurchargeOnBids"],
+    locked_surcharge_on_average: value["lockedSurchargeOnAverage"],
     bids: (value["bids"] as Array<any>).map(RoundStatsBidToJSON),
   };
 }

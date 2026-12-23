@@ -23,7 +23,31 @@ export interface BidTexts {
    * @type {string}
    * @memberof BidTexts
    */
+  level1Label: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  level2Label: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  level3Label: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
   amountLabel: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  referenceValueLabel: string;
   /**
    *
    * @type {string}
@@ -35,7 +59,31 @@ export interface BidTexts {
    * @type {string}
    * @memberof BidTexts
    */
-  simpleExplanation: string;
+  minAmountHint: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  minAmountError: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  bidRangeExplanation: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  greenLabel: string;
+  /**
+   *
+   * @type {string}
+   * @memberof BidTexts
+   */
+  redLabel: string;
   /**
    *
    * @type {string}
@@ -84,18 +132,36 @@ export interface BidTexts {
  * Check if a given object implements the BidTexts interface.
  */
 export function instanceOfBidTexts(value: object): value is BidTexts {
+  if (!("level1Label" in value) || value["level1Label"] === undefined)
+    return false;
+  if (!("level2Label" in value) || value["level2Label"] === undefined)
+    return false;
+  if (!("level3Label" in value) || value["level3Label"] === undefined)
+    return false;
   if (!("amountLabel" in value) || value["amountLabel"] === undefined)
+    return false;
+  if (
+    !("referenceValueLabel" in value) ||
+    value["referenceValueLabel"] === undefined
+  )
     return false;
   if (
     !("referenceValueHint" in value) ||
     value["referenceValueHint"] === undefined
   )
     return false;
+  if (!("minAmountHint" in value) || value["minAmountHint"] === undefined)
+    return false;
+  if (!("minAmountError" in value) || value["minAmountError"] === undefined)
+    return false;
   if (
-    !("simpleExplanation" in value) ||
-    value["simpleExplanation"] === undefined
+    !("bidRangeExplanation" in value) ||
+    value["bidRangeExplanation"] === undefined
   )
     return false;
+  if (!("greenLabel" in value) || value["greenLabel"] === undefined)
+    return false;
+  if (!("redLabel" in value) || value["redLabel"] === undefined) return false;
   if (!("liveYearlyLabel" in value) || value["liveYearlyLabel"] === undefined)
     return false;
   if (!("monthlyHint" in value) || value["monthlyHint"] === undefined)
@@ -124,9 +190,17 @@ export function BidTextsFromJSONTyped(
     return json;
   }
   return {
+    level1Label: json["level_1_label"],
+    level2Label: json["level_2_label"],
+    level3Label: json["level_3_label"],
     amountLabel: json["amount_label"],
+    referenceValueLabel: json["reference_value_label"],
     referenceValueHint: json["reference_value_hint"],
-    simpleExplanation: json["simple_explanation"],
+    minAmountHint: json["min_amount_hint"],
+    minAmountError: json["min_amount_error"],
+    bidRangeExplanation: json["bid_range_explanation"],
+    greenLabel: json["green_label"],
+    redLabel: json["red_label"],
     liveYearlyLabel: json["live_yearly_label"],
     monthlyHint: json["monthly_hint"],
     monthlyUnit: json["monthly_unit"],
@@ -150,9 +224,17 @@ export function BidTextsToJSONTyped(
   }
 
   return {
+    level_1_label: value["level1Label"],
+    level_2_label: value["level2Label"],
+    level_3_label: value["level3Label"],
     amount_label: value["amountLabel"],
+    reference_value_label: value["referenceValueLabel"],
     reference_value_hint: value["referenceValueHint"],
-    simple_explanation: value["simpleExplanation"],
+    min_amount_hint: value["minAmountHint"],
+    min_amount_error: value["minAmountError"],
+    bid_range_explanation: value["bidRangeExplanation"],
+    green_label: value["greenLabel"],
+    red_label: value["redLabel"],
     live_yearly_label: value["liveYearlyLabel"],
     monthly_hint: value["monthlyHint"],
     monthly_unit: value["monthlyUnit"],

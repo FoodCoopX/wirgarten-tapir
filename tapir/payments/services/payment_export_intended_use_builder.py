@@ -24,7 +24,16 @@ from tapir.wirgarten.parameter_keys import ParameterKeys
 
 class PaymentExportIntendedUseBuilder:
     @classmethod
-    def build_intended_use(cls, payment: Payment, is_contracts: bool, cache: dict):
+    def build_intended_use(
+        cls,
+        payment: Payment,
+        is_contracts: bool,
+        cache: dict,
+        is_payout: bool = False,
+    ):
+        if is_payout:
+            return cls._build_payout_intended_use(payment=payment, cache=cache)
+
         if get_parameter_value(
             key=ParameterKeys.PAYMENT_INTENDED_USE_ENABLE_CUSTOM, cache=cache
         ):
@@ -34,6 +43,25 @@ class PaymentExportIntendedUseBuilder:
 
         return cls._build_intended_use_legacy(
             is_contracts=is_contracts, payment=payment, cache=cache
+        )
+
+    @classmethod
+    def _build_payout_intended_use(cls, payment: Payment, cache: dict):
+        if get_parameter_value(
+            key=ParameterKeys.PAYMENT_INTENDED_USE_ENABLE_CUSTOM, cache=cache
+        ):
+            return IntendedUsePatternExpander.expand_pattern_credit_payout(
+                pattern=get_parameter_value(
+                    key=ParameterKeys.PAYMENT_INTENDED_USE_CREDIT_PAYOUT,
+                    cache=cache,
+                ),
+                payment=payment,
+                cache=cache,
+            ).text
+
+        return (
+            f"{get_parameter_value(key=ParameterKeys.SITE_NAME, cache=cache)}, "
+            f"{payment.mandate_ref.member.last_name}, Auszahlung"
         )
 
     @classmethod

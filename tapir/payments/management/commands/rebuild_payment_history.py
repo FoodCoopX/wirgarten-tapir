@@ -5,6 +5,8 @@ from tapir.configuration.parameter import get_parameter_value
 from tapir.payments.config import (
     ONE_OFF_TRANSACTION_TYPES,
     PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
+    PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT,
 )
 from tapir.payments.tasks import (
     create_payments_for_this_month,
@@ -42,11 +44,14 @@ class Command(BaseCommand):
                 return
 
         Payment.objects.exclude(type__in=ONE_OFF_TRANSACTION_TYPES).delete()
-        Payment.objects.exclude(type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT).update(
-            transaction=None
-        )
+        Payment.objects.exclude(
+            type__in=[PAYMENT_TYPE_ASSOCIATION_DEPOSIT, PAYMENT_TYPE_CREDIT_PAYOUT]
+        ).update(transaction=None)
         PaymentTransaction.objects.exclude(
-            type=PAYMENT_TYPE_ASSOCIATION_DEPOSIT
+            type__in=[
+                PAYMENT_TYPE_ASSOCIATION_DEPOSIT,
+                PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT,
+            ]
         ).delete()
 
         current_date = get_parameter_value(

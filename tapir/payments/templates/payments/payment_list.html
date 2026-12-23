@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% load django_vite %}
+{% load i18n %}
+{% load core %}
+{% block head %}
+  {% vite_asset 'payment_list/payment_list_entry.tsx' %}
+{% endblock head %}
+{% block title %}{% if kind == 'payouts' %}{% translate "Auszahlungen" %}{% else %}{% translate "Zahlungen" %}{% endif %} - {{ block.super }}{% endblock title %}
+{% block content %}
+  <div class="finance-page" style="margin-top: 1em;">
+    {% finance_tabs %}
+    {% csrf_token %}
+    {# The table is a React island: filters, sorting, selection, sums and credit modals. #}
+    <span id="payment_list" data-kind="{{ kind }}"></span>
+  </div>
+{% endblock content %}

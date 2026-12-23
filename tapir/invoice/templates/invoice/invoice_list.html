@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% load django_vite %}
+{% block title %}{% translate "Zahlungen / Rechnungen" %} - {{ block.super }}{% endblock title %}
+{% block head %}
+  {{ block.super }}
+  {% vite_asset 'invoice/invoice_list_entry.tsx' %}
+{% endblock head %}
+{% block content %}
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">{% translate "Zahlungen / Rechnungen" %}</h4>
+      {% if is_admin %}
+        <a class="btn btn-sm btn-outline-secondary"
+           href="{% url 'invoice:invoice_admin_list' %}">{% translate "Alle Rechnungen & Gutschriften" %}</a>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <div id="invoice_list"></div>
+    </div>
+  </div>
+{% endblock content %}

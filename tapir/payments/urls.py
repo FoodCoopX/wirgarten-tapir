@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from rest_framework.routers import DefaultRouter
 
 from tapir.payments import views
@@ -25,11 +26,10 @@ urlpatterns = [
         views.SetMemberPaymentRhythmApiView.as_view(),
         name="set_member_payment_rhythm",
     ),
-    path("credit_list", views.MemberCreditTemplateView.as_view(), name="credit_list"),
     path(
-        "api/credit_list_filtered",
-        views.MemberCreditListApiView.as_view(),
-        name="credit_list_filtered",
+        "credit_list",
+        RedirectView.as_view(pattern_name="payments:payment_list", permanent=True),
+        name="credit_list",
     ),
     path(
         "api/member_credit_create",
@@ -37,9 +37,19 @@ urlpatterns = [
         name="member_credit_create",
     ),
     path(
-        "api/member_credit_settle",
-        views.MemberCreditSettleApiView.as_view(),
-        name="member_credit_settle",
+        "api/member_credit_mark_paid",
+        views.MemberCreditMarkPaidApiView.as_view(),
+        name="member_credit_mark_paid",
+    ),
+    path(
+        "api/member_credit_update",
+        views.MemberCreditUpdateApiView.as_view(),
+        name="member_credit_update",
+    ),
+    path(
+        "api/member_credit_delete",
+        views.MemberCreditDeleteApiView.as_view(),
+        name="member_credit_delete",
     ),
     path(
         "api/can_logged_in_user_change_targets_payment_rhythm",
@@ -68,8 +78,43 @@ urlpatterns = [
     ),
     path(
         "payment_transaction_list",
-        views.PaymentTransactionsListView.as_view(),
+        views.PaymentTransactionsListView.as_view(kind="direct_debit"),
         name="payment_transaction_list",
+    ),
+    path(
+        "payment_transaction_list/payouts",
+        views.PaymentTransactionsListView.as_view(kind="payout"),
+        name="payment_transaction_list_payouts",
+    ),
+    path(
+        "payment_list",
+        views.PaymentListView.as_view(kind="payments"),
+        name="payment_list",
+    ),
+    path(
+        "payment_list/payouts",
+        views.PaymentListView.as_view(kind="payouts"),
+        name="payment_list_payouts",
+    ),
+    path(
+        "api/payment_list",
+        views.PaymentListApiView.as_view(kind="payments"),
+        name="payment_list_api",
+    ),
+    path(
+        "api/payment_list/payouts",
+        views.PaymentListApiView.as_view(kind="payouts"),
+        name="payment_list_payouts_api",
+    ),
+    path(
+        "api/payment_list_config",
+        views.PaymentListConfigApiView.as_view(kind="payments"),
+        name="payment_list_config_api",
+    ),
+    path(
+        "api/payment_list_config/payouts",
+        views.PaymentListConfigApiView.as_view(kind="payouts"),
+        name="payment_list_payouts_config_api",
     ),
     path(
         "api/payment_transaction_details",

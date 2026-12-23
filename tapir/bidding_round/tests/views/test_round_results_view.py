@@ -33,3 +33,24 @@ class TestRoundResultsView(TapirIntegrationTest):
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertEqual("1000.00", response.data["target_per_year"])
         self.assertEqual(0, response.data["bidder_count"])
+
+    def test_get_positionNotANumber_returns400(self):
+        bidding_round = create_open_round(target_amount_per_year=Decimal("1000.00"))
+
+        response = self.client.get(
+            reverse("bidding_rounds:round_results", args=[bidding_round.id]),
+            {"position": "not-a-number"},
+        )
+
+        self.assertStatusCode(response, status.HTTP_400_BAD_REQUEST)
+
+    def test_get_positionAboveMaximum_returnsTheClampedPosition(self):
+        bidding_round = create_open_round(target_amount_per_year=Decimal("1000.00"))
+
+        response = self.client.get(
+            reverse("bidding_rounds:round_results", args=[bidding_round.id]),
+            {"position": "150"},
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assertEqual(100.0, response.data["bid_range_position"])

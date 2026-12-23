@@ -1,266 +1,242 @@
-import React, { useEffect, useState } from "react";
-import {
-  Alert,
-  Badge,
-  Card,
-  Col,
-  Container,
-  ProgressBar,
-  Row,
-  Spinner,
-  Table,
-} from "react-bootstrap";
+import React, { useState } from "react";
+import { Container, Spinner } from "react-bootstrap";
 
-import { BiddingRoundsApi } from "../api-client/apis/BiddingRoundsApi.ts";
-import { Round } from "../api-client/models/Round.ts";
-import { RoundResultsResponse } from "../api-client/models/RoundResultsResponse.ts";
-import TapirButton from "../components/TapirButton.tsx";
+import { applyDisplayName } from "../bidding_round/utils/applyDisplayName.ts";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
-import { useApi } from "../hooks/useApi.ts";
-import { ToastData } from "../types/ToastData.ts";
-import { addToast } from "../utils/addToast.ts";
-import { handleRequestError } from "../utils/handleRequestError.ts";
-
-const EURO_FORMAT = new Intl.NumberFormat("de-DE", {
-  style: "currency",
-  currency: "EUR",
-});
-
-function getRoundIdFromPath(): string {
-  const parts = window.location.pathname.split("/").filter(Boolean);
-  const adminIndex = parts.indexOf("admin");
-  return parts[adminIndex + 1] ?? "";
-}
-
-function getCoverageVariant(coverage: number): string {
-  if (coverage >= 100) {
-    return "success";
-  }
-  if (coverage >= 90) {
-    return "warning";
-  }
-  return "danger";
-}
+import BidEditModal from "./components/BidEditModal.tsx";
+import BidsTableCard from "./components/BidsTableCard.tsx";
+import ContractErrorsCard from "./components/ContractErrorsCard.tsx";
+import ContractsCard, {
+  CreateContractsModal,
+} from "./components/ContractsCard.tsx";
+import FinancingProjectionCard from "./components/FinancingProjectionCard.tsx";
+import PickupFillCard from "./components/PickupFillCard.tsx";
+import ResetMembersModal from "./components/ResetMembersModal.tsx";
+import { useBiddingRoundResults } from "./hooks/useBiddingRoundResults.ts";
+import { useResetMembers } from "./hooks/useResetMembers.ts";
+import type { BiddingRoundSections } from "./types.ts";
 
 const BiddingRoundResults: React.FC = () => {
-  const api = useApi(BiddingRoundsApi);
-  const roundId = getRoundIdFromPath();
-  const [round, setRound] = useState<Round | null>(null);
-  const [results, setResults] = useState<RoundResultsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
+  const results = useBiddingRoundResults();
+  const reset = useResetMembers({
+    api: results.api,
+    roundId: results.roundId,
+    reload: results.reload,
+    setResultMessage: results.setResultMessage,
+    setToastDatas: results.setToastDatas,
+  });
+  const [openSections, setOpenSections] = useState<BiddingRoundSections>({
+    pickupLocations: false,
+    bids: false,
+    contracts: false,
+  });
 
-  useEffect(() => {
-    void load();
-  }, []);
-
-  async function load() {
-    try {
-      const [loadedRound, loadedResults] = await Promise.all([
-        api.biddingRoundsApiRetrieve({ roundId }),
-        api.biddingRoundsApiResultsRetrieve({ roundId }),
-      ]);
-      setRound(loadedRound);
-      setResults(loadedResults);
-    } catch (error) {
-      handleRequestError(
-        error,
-        "Die Auswertung konnte nicht geladen werden.",
-        setToastDatas,
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function runAction(action: () => Promise<unknown>, message: string) {
-    setBusy(true);
-    try {
-      await action();
-      addToast(
-        {
-          title: message,
-          variant: "success",
-          id: crypto.randomUUID(),
-        },
-        setToastDatas,
-      );
-      await load();
-    } catch (error) {
-      handleRequestError(
-        error,
-        "Die Aktion ist fehlgeschlagen.",
-        setToastDatas,
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (loading) {
+  if (results.loading && !results.data) {
     return (
-      <Container className={"py-5 text-center"}>
-        <Spinner animation={"border"} />
-      </Container>
-    );
-  }
+      <>
+        <Container className="d-flex justify-content-center mt-5">
+          <Spinner animation="border" />
+        </Container>
 
-  if (!round || !results) {
-    return (
-      <Container className={"py-5"}>
-        <Alert variant={"danger"}>
-          Die Beitragsrunde konnte nicht geladen werden.
-        </Alert>
-      </Container>
-    );
-  }
-
-  const coverage = Math.min(Math.round(results.coveragePercent), 100);
-
-  let contractsSection: React.ReactNode;
-  if (round.contractsCreatedAt) {
-    contractsSection = (
-      <Alert variant={"success"}>
-        Verträge erstellt am{" "}
-        {new Date(round.contractsCreatedAt).toLocaleString("de-DE")}. Die
-        Erzeugung ist endgültig; Korrekturen laufen über die normalen
-        Verwaltungswerkzeuge.
-      </Alert>
-    );
-  } else if (round.status !== "closed") {
-    contractsSection = (
-      <Alert variant={"info"}>
-        Verträge können erst erstellt werden, wenn die Beitragsrunde geschlossen
-        ist.
-      </Alert>
-    );
-  } else {
-    contractsSection = (
-      <TapirButton
-        variant={"primary"}
-        icon={"note_add"}
-        text={"Verträge aus allen Geboten erstellen"}
-        loading={busy}
-        disabled={results.bids.length === 0}
-        onClick={() =>
-          runAction(
-            () =>
-              api.biddingRoundsApiCreateContractsCreate({
-                roundId,
-                createContractsRequest: {},
-              }),
-            "Verträge erstellt",
-          )
-        }
-      />
+        <TapirToastContainer
+          toastDatas={results.toastDatas}
+          setToastDatas={results.setToastDatas}
+        />
+      </>
     );
   }
 
   return (
-    <Container fluid className={"py-4"}>
-      <TapirToastContainer
-        toastDatas={toastDatas}
-        setToastDatas={setToastDatas}
+    <>
+      <Container fluid className="mt-4">
+        <h1>
+          {applyDisplayName("Beitragsrunde Auswertung", results.displayName)}
+        </h1>
+        {results.resultMessage && (
+          <p className="text-success">{results.resultMessage}</p>
+        )}
+        <ContractErrorsCard errors={results.errorReport} />
+
+        {results.data &&
+          results.financingProjection &&
+          results.dynamicProjection && (
+            <FinancingProjectionCard
+              data={results.data}
+              displayName={results.displayName}
+              isBidRange={results.isBidRange}
+              bidLevels={results.bidLevels}
+              recommendedLevel={results.recommendedLevel}
+              bidRangePosition={results.bidRangePosition}
+              onBidRangePositionChange={results.setBidRangePosition}
+              includeAutoRenewed={results.includeAutoRenewed}
+              onIncludeAutoRenewedChange={results.setIncludeAutoRenewed}
+              averageBidRounding={results.averageBidRounding}
+              onAverageBidRoundingChange={results.setAverageBidRounding}
+              surchargePercent={results.surchargePercent}
+              onSurchargePercentChange={results.setSurchargePercent}
+              surchargeOnBids={results.surchargeOnBids}
+              onSurchargeOnBidsChange={results.setSurchargeOnBids}
+              surchargeOnAverage={results.surchargeOnAverage}
+              onSurchargeOnAverageChange={results.setSurchargeOnAverage}
+              surchargeFactor={results.surchargeFactor}
+              membershipIncludedInProductType={
+                results.membershipIncludedInProductType
+              }
+              membershipFeesApply={results.membershipFeesApply}
+              financingProjection={results.financingProjection}
+              dynamicProjection={results.dynamicProjection}
+              coverageTarget={results.coverageTarget}
+              onGoToCoverageTarget={results.goToCoverageTarget}
+              averageBidLocked={results.averageBidLocked}
+              contractsCreatedAt={results.contractsCreatedAt}
+              onLockAverageBid={results.lockAverageBid}
+              onUnlockAverageBid={results.unlockAverageBid}
+              twelveMonthProjection={results.twelveMonthProjection}
+              showProjection={results.showProjection}
+              onToggleProjection={() =>
+                results.setShowProjection(!results.showProjection)
+              }
+              newMembersPerMonth={results.newMembersPerMonth}
+              onNewMembersPerMonthChange={results.setNewMembersPerMonth}
+            />
+          )}
+
+        {(results.data?.pickupLocations.length ?? 0) > 0 && (
+          <PickupFillCard
+            open={openSections.pickupLocations}
+            onToggle={() =>
+              setOpenSections((prev) => ({
+                ...prev,
+                pickupLocations: !prev.pickupLocations,
+              }))
+            }
+            pickupFill={results.pickupFill}
+          />
+        )}
+
+        <BidsTableCard
+          open={openSections.bids}
+          onToggle={() =>
+            setOpenSections((prev) => ({ ...prev, bids: !prev.bids }))
+          }
+          roundId={results.roundId}
+          members={results.visibleMembers}
+          memberSearch={results.memberSearch}
+          onMemberSearchChange={results.setMemberSearch}
+          autoRenewedEnabled={results.data?.autoRenewedEnabled ?? false}
+          includeAutoRenewed={results.includeAutoRenewed}
+          unconfirmedBidCount={results.data?.unconfirmedBidCount ?? 0}
+          isBidRange={results.isBidRange}
+          bidLevels={results.bidLevels}
+          bidRangePosition={results.bidRangePosition}
+          surchargeOnBids={results.surchargeOnBids}
+          surchargePercent={results.surchargePercent}
+          surchargeFactor={results.surchargeFactor}
+          averageBidRounding={results.averageBidRounding}
+          filter={results.filter}
+          onFilterChange={results.setFilter}
+          sort={results.sort}
+          onSortChange={results.setSort}
+          selectedBidIds={results.selectedBidIds}
+          selectedAutoRenewedMemberIds={results.selectedAutoRenewedMemberIds}
+          allDisplayedSelected={results.allDisplayedSelected}
+          onToggleBid={results.toggleBid}
+          onToggleAutoRenewedMember={results.toggleAutoRenewedMember}
+          onToggleAll={results.toggleAllBids}
+          onConfirmBids={results.confirmBids}
+          onConfirmAllBids={results.confirmAllBids}
+          averageBidLocked={results.averageBidLocked}
+          hasContractSelection={results.hasContractSelection}
+          canOpenContractsModal={results.canOpenContractsModal}
+          onOpenContractsModal={results.openContractsModal}
+          onLockAverageBid={results.lockAverageBid}
+          onCreateBid={results.openCreateBidModal}
+          onEditBid={results.openEditBidModal}
+          onDeleteBid={results.deleteBid}
+          contractsCreatedAt={results.contractsCreatedAt}
+          onResetAll={() => reset.openResetModal(null, [])}
+        />
+
+        {results.contracts.length > 0 && (
+          <ContractsCard
+            open={openSections.contracts}
+            onToggle={() =>
+              setOpenSections((prev) => ({
+                ...prev,
+                contracts: !prev.contracts,
+              }))
+            }
+            contracts={results.visibleContracts}
+            memberSearch={results.contractSearch}
+            onMemberSearchChange={results.setContractSearch}
+            growingPeriodId={results.data?.growingPeriodId ?? null}
+            onReset={(memberIds, memberNames) =>
+              reset.openResetModal(memberIds, memberNames)
+            }
+          />
+        )}
+      </Container>
+
+      <CreateContractsModal
+        show={results.showContractsModal}
+        onHide={() => results.setShowContractsModal(false)}
+        growingPeriodId={results.data?.growingPeriodId ?? null}
+        biddableProduct={results.biddableProduct}
+        bidderAverageFactor={
+          results.data?.averageBid.factor != null
+            ? Number(results.data.averageBid.factor)
+            : null
+        }
+        averageBidRounding={Number(results.data?.lockedAverageBidRounding ?? 0)}
+        checkLoading={results.checkLoading}
+        checkMessage={results.checkMessage}
+        checkErrors={results.checkErrors}
+        selectedCount={
+          results.selectedBidIds.length +
+          results.selectedAutoRenewedMemberIds.length
+        }
+        selectedBidsConfirmed={results.selectedBidsConfirmed}
+        standardPricesAligned={results.standardPricesAligned}
+        createLoading={results.createLoading}
+        onRunCheck={results.runCheckContracts}
+        onCreateContracts={results.createContracts}
+        standardPriceSaving={results.standardPriceSaving}
+        onAlignStandardPrices={results.alignStandardPrices}
       />
 
-      <div className={"d-flex justify-content-between align-items-center mb-4"}>
-        <h1 className={"mb-0"}>{round.name}</h1>
-        <Badge bg={round.status === "active" ? "success" : "secondary"}>
-          {round.status}
-        </Badge>
-      </div>
+      <ResetMembersModal
+        show={reset.target !== null}
+        onHide={reset.closeResetModal}
+        target={reset.target}
+        reason={reset.reason}
+        onReasonChange={reset.setReason}
+        error={reset.error}
+        loading={reset.loading}
+        confirmStep={reset.confirmStep}
+        onNext={reset.nextStep}
+        onBack={reset.backStep}
+        onRun={reset.runReset}
+      />
 
-      <Row className={"g-3 mb-4"}>
-        <Col md={4}>
-          <Card className={"h-100"}>
-            <Card.Body>
-              <div className={"text-muted"}>Ziel pro Jahr</div>
-              <div className={"fs-4"}>
-                {EURO_FORMAT.format(Number(results.targetPerYear))}
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={4}>
-          <Card className={"h-100"}>
-            <Card.Body>
-              <div className={"text-muted"}>Erreicht pro Jahr</div>
-              <div className={"fs-4"}>
-                {EURO_FORMAT.format(Number(results.reachedPerYear))}
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={4}>
-          <Card className={"h-100"}>
-            <Card.Body>
-              <div className={"text-muted"}>Bietende</div>
-              <div className={"fs-4"}>{results.bidderCount}</div>
-              <div className={"text-muted small"}>
-                Ø {EURO_FORMAT.format(Number(results.bidderAveragePerMonth))} /
-                Monat
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+      <BidEditModal
+        show={results.showBidModal}
+        onHide={results.closeBidModal}
+        editingBid={results.editingBid}
+        member={results.bidModalMember}
+        members={results.members}
+        biddableProduct={results.biddableProduct}
+        bidLevels={results.bidLevels}
+        isBidRange={results.isBidRange}
+        quantityEnabled={results.bidOptions.quantityEnabled}
+        saving={results.savingBid}
+        onSave={results.saveBid}
+      />
 
-      <Card className={"mb-4"}>
-        <Card.Body>
-          <div className={"d-flex justify-content-between mb-1"}>
-            <span>Deckung</span>
-            <strong>{results.coveragePercent.toFixed(1)} %</strong>
-          </div>
-          <ProgressBar now={coverage} variant={getCoverageVariant(coverage)} />
-        </Card.Body>
-      </Card>
-
-      <Card className={"mb-4"}>
-        <Card.Header>
-          <strong>Gebote</strong>
-        </Card.Header>
-        <Card.Body className={"p-0"}>
-          {results.bids.length === 0 ? (
-            <Alert variant={"info"} className={"m-3"}>
-              Noch keine Gebote abgegeben.
-            </Alert>
-          ) : (
-            <Table responsive hover className={"mb-0"}>
-              <thead>
-                <tr>
-                  <th>Mitglied</th>
-                  <th>E-Mail</th>
-                  <th>Produkt</th>
-                  <th>Anteile</th>
-                  <th>Beitrag / Monat</th>
-                  <th>Beitrag / Jahr</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.bids.map((bid) => (
-                  <tr key={bid.bidId}>
-                    <td>{bid.memberName}</td>
-                    <td>{bid.email}</td>
-                    <td>{bid.productName}</td>
-                    <td>{bid.quantity}</td>
-                    <td>{EURO_FORMAT.format(Number(bid.amountPerMonth))}</td>
-                    <td>{EURO_FORMAT.format(Number(bid.amountPerYear))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Card.Body>
-      </Card>
-
-      <Card>
-        <Card.Header>
-          <strong>Verträge</strong>
-        </Card.Header>
-        <Card.Body>{contractsSection}</Card.Body>
-      </Card>
-    </Container>
+      <TapirToastContainer
+        toastDatas={results.toastDatas}
+        setToastDatas={results.setToastDatas}
+      />
+    </>
   );
 };
 

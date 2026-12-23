@@ -309,14 +309,15 @@ class MemberImporter:
 
     @classmethod
     def build_mail(cls, row: dict[str, str], member_no: int):
-        target_mail = DataImportUtils.normalize_cell(row.get("Mailadresse"))
+        target_mail = EmailNormaliser.normalise(
+            DataImportUtils.normalize_cell(row.get("Mailadresse"))
+        )
         if target_mail == "":
             return cls.build_missing_mail(member_no=member_no, cache={})
 
-        with_suffix = cls.build_mail_with_suffix(
+        return cls.build_mail_with_suffix(
             original_mail=target_mail, member_no=member_no
         )
-        return EmailNormaliser.normalise(with_suffix)
 
     @staticmethod
     def build_missing_mail(member_no: int, cache: dict):

@@ -398,9 +398,11 @@ const SelectVersionModal = ({
       <ConfirmModal
         message={
           <>
-            Möchtest du wirklich die Version '
-            <strong>{getDisplayName(selectedVersion)}</strong>' der Email{" "}
-            <strong>{emailConfiguration?.name}</strong> archivieren?
+            Möchtest du wirklich die Version{" "}
+            <span>
+              '<strong>{getDisplayName(selectedVersion)}</strong>'
+            </span>{" "}
+            der Email <strong>{emailConfiguration?.name}</strong> archivieren?
           </>
         }
         open={confirmArchiveVersionModalOpen}
@@ -414,9 +416,11 @@ const SelectVersionModal = ({
       <ConfirmDeleteModal
         message={
           <>
-            Möchtest du wirklich die Version '
-            <strong>{getDisplayName(selectedVersion)}</strong>' der Email{" "}
-            <strong>{emailConfiguration?.name}</strong> löschen?
+            Möchtest du wirklich die Version{" "}
+            <span>
+              '<strong>{getDisplayName(selectedVersion)}</strong>'
+            </span>{" "}
+            der Email <strong>{emailConfiguration?.name}</strong> löschen?
           </>
         }
         open={confirmDeleteVersionModalOpen}

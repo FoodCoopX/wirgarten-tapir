@@ -3,16 +3,25 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db.models import F, Sum
+from django.utils.translation import gettext, gettext_lazy as _
 from django.views import generic
 from tapir.mail.models import MailCategory
 
 from tapir.accounts.models import EmailChangeRequest
+from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
+from tapir.bidding_round.services.bidding_round_view_service import (
+    BiddingRoundViewService,
+)
 from tapir.configuration.parameter import get_parameter_value
 from tapir.coop.services.coop_membership_cancellation_manager import (
     CoopMembershipCancellationManager,
 )
+from tapir.invoice.services.member_invoice_overview_service import (
+    MemberInvoiceOverviewService,
+)
 from tapir.coop.services.membership_text_service import MembershipTextService
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.pickup_locations.services.home_delivery_address_validator import (
     HomeDeliveryAddressValidator,
@@ -33,6 +42,7 @@ from tapir.subscriptions.services.subscription_price_calculator import (
     SubscriptionPriceCalculator,
 )
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
+from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
     CoopShareTransaction,
@@ -83,6 +93,13 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             self.object, today, include_future_subscriptions=True, cache=cache
         )
         context["bakery_enabled"] = settings.BAKERY_ENABLED
+        bidding_round_enabled = BiddingRoundViewService.is_feature_flag_enabled(cache)
+        context["open_bidding_round"] = (
+            BiddingRoundService.get_current_open_round(cache=cache)
+            if bidding_round_enabled
+            else None
+        )
+        context["bidding_round_display_name"] = gettext("Beitragsrunde")
         next_growing_period = TapirCache.get_first_growing_period_starting_after(
             reference_date=get_today(cache=cache), cache=cache
         )
@@ -188,6 +205,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         context["pickupLocationLabel"] = get_parameter_value(
             key=ParameterKeys.MEMBER_DASHBOARD_PICKUP_LOCATION_LABEL, cache=cache
         )
+        context["jokerWording"] = JokerWordingService.get_wording_as_json(cache=cache)
         context["donationsEnabled"] = (
             "false"
             if get_parameter_value(ParameterKeys.DELIVERY_DONATION_MODE, cache=cache)
@@ -230,10 +248,24 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             key=ParameterKeys.ENABLE_EXTRA_MAIL_ADDRESSES, cache=cache
         )
 
-        context["show_payments_card"] = self.request.user.has_perm(
-            Permission.Coop.MANAGE
-        ) or get_parameter_value(
+        invoice_enabled = settings.INVOICE_MODULE_ENABLED and get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+        )
+        members_can_see_own_payments = get_parameter_value(
             key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=cache
+        )
+        is_invoice_admin = self.request.user.has_perm(Permission.Payments.VIEW)
+        context["is_invoice_admin"] = is_invoice_admin
+        context["show_invoice_card"] = invoice_enabled and (
+            is_invoice_admin or members_can_see_own_payments
+        )
+        if context["show_invoice_card"]:
+            self.add_invoice_card_context(context=context, today=today, cache=cache)
+        # The invoice card sits below the next-payment card: the member sees both at once. The
+        # payments card shows the payment series, the invoice card the documents built from it.
+        context["show_payments_card"] = (
+            self.request.user.has_perm(Permission.Coop.MANAGE)
+            or members_can_see_own_payments
         )
 
         context["show_contract_edit"] = self.request.user.has_perm(
@@ -250,6 +282,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
 
         self.add_delivery_address_context(context=context, today=today, cache=cache)
         self.add_help_links_context(context=context, cache=cache)
+        self.add_link_card_context(context=context, cache=cache)
 
         context["cache"] = cache
 
@@ -277,6 +310,85 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         )
         context["member_area_guide_link"] = get_parameter_value(
             key=ParameterKeys.SITE_FAQ_LINK, cache=cache
+        )
+
+    @staticmethod
+    def add_link_card_context(context: dict, cache: dict):
+        enabled = get_parameter_value(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_ENABLED, cache=cache
+        )
+        url = get_parameter_value(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_URL, cache=cache
+        )
+        if not enabled or url == "":
+            context["link_card"] = None
+            return
+
+        context["link_card"] = {
+            "url": url,
+            "title": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_TITLE, cache=cache
+            ),
+            "text": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_TEXT, cache=cache
+            ),
+            "button_text": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_BUTTON_TEXT, cache=cache
+            ),
+            "help_text": get_parameter_value(
+                key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT, cache=cache
+            ),
+        }
+
+    def add_invoice_card_context(
+        self, context: dict, today: datetime.date, cache: dict
+    ):
+        """The "Rechnungen" card shows the current invoice and the next two.
+
+        The "Alle Rechnungen" modal lists all upcoming invoices of the current and the next
+        growing period; "Vergangene Rechnungen anzeigen" adds the earlier ones. A row whose
+        period is not over yet counts as upcoming, so the current invoice of the running month
+        stays in the card.
+        """
+        overview = MemberInvoiceOverviewService.get_overview(
+            member=self.object, cache=cache
+        )
+        current_period = overview["current_period"]
+        future_blocks = []
+        past_blocks = []
+        card_rows = []
+
+        if current_period is not None:
+            upcoming = [
+                row for row in current_period["rows"] if row["period_end"] >= today
+            ]
+            if upcoming:
+                future_blocks.append(
+                    {"title": current_period["title"], "rows": upcoming}
+                )
+                card_rows.extend(upcoming)
+            past = [row for row in current_period["rows"] if row["period_end"] < today]
+            if past:
+                past_blocks.append({"title": current_period["title"], "rows": past})
+
+        next_period = overview["next_period"]
+        if next_period is not None and next_period["rows"]:
+            future_blocks.append(next_period)
+            card_rows.extend(next_period["rows"])
+
+        past_blocks.extend(block for block in overview["past_periods"] if block["rows"])
+
+        context["member_invoice_card_rows"] = sorted(
+            card_rows, key=lambda row: (row["period_start"], row["purpose"])
+        )[:3]
+        context["member_invoice_future_blocks"] = future_blocks
+        context["member_invoice_past_blocks"] = past_blocks
+        context["member_invoice_help"] = _(
+            "Deine aktuelle Rechnung und die nächsten zwei. Vorschau-Rechnungen werden aus "
+            "deinen erwarteten Zahlungen berechnet und können sich bis zur echten Rechnung "
+            "noch ändern. Über „Alle Rechnungen“ siehst du alle kommenden Rechnungen der "
+            "aktuellen und der nächsten Vertragsperiode, mit „Vergangene Rechnungen anzeigen“ "
+            "auch die früheren."
         )
 
     def add_delivery_address_context(

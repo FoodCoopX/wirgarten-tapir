@@ -1,4 +1,4 @@
-import { Dropdown, DropdownButton, Form } from "react-bootstrap";
+import { ButtonGroup, Dropdown, DropdownButton, Form } from "react-bootstrap";
 
 export interface Choice {
   id: number | string;
@@ -21,6 +21,7 @@ const TapirDropdown = <T extends Choice>({
 }: DropdownProps<T>) => {
   return (
     <DropdownButton
+      as={ButtonGroup}
       title={selectedChoice ? selectedChoice.name : noSelectionText}
       variant={selectedChoice ? "primary" : "outline-primary"}
       onSelect={(selected_index) => {

@@ -86,25 +86,59 @@ class ParameterKeys:
     )
     PAYMENT_INTENDED_USE_LAST_INVOICE = f"{PREFIX}.payment.intended_use.last_invoice"
     PAYMENT_INTENDED_USE_JOKER_CREDIT = f"{PREFIX}.payment.intended_use.joker_credit"
+    PAYMENT_INTENDED_USE_CREDIT_PAYOUT = f"{PREFIX}.payment.intended_use.credit_payout"
     PAYMENT_SEND_CSV_FILE_PER_MAIL = f"{PREFIX}.payment.send_csv_file_per_mail"
     PAYMENT_SEND_XML_FILE_PER_MAIL = f"{PREFIX}.payment.send_xml_file_per_mail"
     PAYMENT_EXPORT_EXCLUSION_ENABLED = f"{PREFIX}.payment.export_exclusion_enabled"
     INVOICE_ENABLED = f"{PREFIX}.invoice.enabled"
-    INVOICE_ASSOCIATION_MEMBERSHIP_SEPARATE_INVOICE = (
-        f"{PREFIX}.invoice.association_membership_separate_invoice"
+    INVOICE_MAIL_SEND_ENABLED = f"{PREFIX}.invoice.mail.send_enabled"
+    INVOICE_MAIL_SEND_DAY = f"{PREFIX}.invoice.mail.send_day"
+    INVOICE_MAIL_SEND_TIME = f"{PREFIX}.invoice.mail.send_time"
+    INVOICE_RECONCILIATION_ENABLED = f"{PREFIX}.invoice.reconciliation.enabled"
+    INVOICE_TAX_REGIME = f"{PREFIX}.invoice.tax_regime"
+    INVOICE_SECTION_19_EXEMPTION_REASON = (
+        f"{PREFIX}.invoice.section_19.exemption_reason"
     )
+    INVOICE_COOP_SHARES_TAX_CATEGORY = f"{PREFIX}.invoice.coop_shares.tax_category"
+    INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_CATEGORY = (
+        f"{PREFIX}.invoice.solidarity_contribution.without_product.tax_category"
+    )
+    INVOICE_SOLIDARITY_CONTRIBUTION_WITHOUT_PRODUCT_TAX_RATE_PERCENT = (
+        f"{PREFIX}.invoice.solidarity_contribution.without_product.tax_rate_percent"
+    )
+    INVOICE_DELIVERY_CHARGE_TAX_CATEGORY = (
+        f"{PREFIX}.invoice.delivery_charge.tax_category"
+    )
+    INVOICE_DELIVERY_CHARGE_TAX_RATE_PERCENT = (
+        f"{PREFIX}.invoice.delivery_charge.tax_rate_percent"
+    )
+    INVOICE_SOLIDARITY_CONTRIBUTION_TAX_PRODUCT_TYPE = (
+        f"{PREFIX}.invoice.solidarity_contribution.tax_product_type"
+    )
+    INVOICE_TAX_EXEMPTION_REASON = f"{PREFIX}.invoice.tax_exemption.reason"
+    INVOICE_TAX_EXEMPTION_REASON_CODE = f"{PREFIX}.invoice.tax_exemption.reason_code"
     INVOICE_NUMBER_PATTERN = f"{PREFIX}.invoice.number.pattern"
     INVOICE_NUMBER_ZERO_PAD_LENGTH = f"{PREFIX}.invoice.number.zero_pad_length"
     INVOICE_NUMBER_START_VALUE = f"{PREFIX}.invoice.number.start_value"
     INVOICE_NUMBER_RESET_YEARLY = f"{PREFIX}.invoice.number.reset_yearly"
+    INVOICE_CREDIT_NOTE_NUMBER_PATTERN = f"{PREFIX}.invoice.credit_note.number.pattern"
     INVOICE_PAYMENT_TERM_DAYS = f"{PREFIX}.invoice.payment_term_days"
     INVOICE_PDF_TITLE = f"{PREFIX}.invoice.pdf.title"
     INVOICE_PDF_INTRO_TEXT = f"{PREFIX}.invoice.pdf.intro_text"
     INVOICE_PDF_FOOTER_TEXT = f"{PREFIX}.invoice.pdf.footer_text"
     INVOICE_PDF_LEGAL_FOOTER_TEXT = f"{PREFIX}.invoice.pdf.legal_footer_text"
     INVOICE_PDF_PAYMENT_TERMS_TEXT = f"{PREFIX}.invoice.pdf.payment_terms_text"
+    INVOICE_PDF_CREDIT_TITLE = f"{PREFIX}.invoice.pdf.credit_title"
+    INVOICE_PDF_CREDIT_INTRO_TEXT = f"{PREFIX}.invoice.pdf.credit_intro_text"
+    INVOICE_PDF_CREDIT_PAYMENT_TERMS_TEXT = (
+        f"{PREFIX}.invoice.pdf.credit_payment_terms_text"
+    )
     INVOICE_VAT_ID = f"{PREFIX}.invoice.vat_id"
     INVOICE_TAX_NUMBER = f"{PREFIX}.invoice.tax_number"
+    INVOICE_PDF_KIND = f"{PREFIX}.invoice.pdf.kind"
+    INVOICE_VALIDATE_RENDERED_PDF = f"{PREFIX}.invoice.pdf.validate_rendered_pdf"
+    INVOICE_BUYER_REFERENCE_ENABLED = f"{PREFIX}.invoice.buyer_reference.enabled"
+    INVOICE_BUYER_REFERENCE = f"{PREFIX}.invoice.buyer_reference"
     MEMBERS_CAN_SEE_OWN_PAYMENTS = (
         f"{PREFIX}.member.dashboard.members_can_see_own_payments"
     )
@@ -119,6 +153,16 @@ class ParameterKeys:
     )
     MEMBER_DELIVERY_ADDRESS_CHANGE_WARNING_TEXT = (
         f"{PREFIX}.member.dashboard.delivery_address_change_warning_text"
+    )
+    MEMBER_DASHBOARD_LINK_CARD_ENABLED = f"{PREFIX}.member.dashboard.link_card.enabled"
+    MEMBER_DASHBOARD_LINK_CARD_TITLE = f"{PREFIX}.member.dashboard.link_card.title"
+    MEMBER_DASHBOARD_LINK_CARD_TEXT = f"{PREFIX}.member.dashboard.link_card.text"
+    MEMBER_DASHBOARD_LINK_CARD_BUTTON_TEXT = (
+        f"{PREFIX}.member.dashboard.link_card.button_text"
+    )
+    MEMBER_DASHBOARD_LINK_CARD_URL = f"{PREFIX}.member.dashboard.link_card.url"
+    MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT = (
+        f"{PREFIX}.member.dashboard.link_card.help_text"
     )
     DELIVERY_DAY = f"{PREFIX}.delivery.weekday"
     DELIVERY_CHARGE_PER_PICKUP_LOCATION_ENABLED = (
@@ -150,6 +194,7 @@ class ParameterKeys:
     )
     MEMBER_CANCELLATION_REASON_CHOICES = f"{PREFIX}.member.cancellation_reason.choices"
     JOKERS_ENABLED = f"{PREFIX}.jokers.enabled"
+    JOKERS_TERM = f"{PREFIX}.jokers.term"
     JOKERS_CREATE_MEMBER_CREDITS = f"{PREFIX}.jokers.create_member_credits"
     JOKERS_SOLIDARITY_CONTRIBUTION_PRODUCT_TYPE = (
         f"{PREFIX}.jokers.solidarity_contribution_product_type"
@@ -180,20 +225,59 @@ class ParameterKeys:
 
     BIDDING_ROUND_ENABLED = f"{PREFIX}.bidding_round.enabled"
     BIDDING_ROUND_URL_ENABLED = f"{PREFIX}.bidding_round.url_enabled"
+    BIDDING_ROUND_STATUS_ENABLED = f"{PREFIX}.bidding_round.status_enabled"
+    BIDDING_ROUND_STATUS_PUBLIC_ENABLED = (
+        f"{PREFIX}.bidding_round.status_public_enabled"
+    )
+    BIDDING_ROUND_SEPA_ENABLED = f"{PREFIX}.bidding_round.sepa_enabled"
+    BIDDING_ROUND_FEEDBACK_ENABLED = f"{PREFIX}.bidding_round.feedback_enabled"
+    BIDDING_ROUND_BID_PRODUCT_INTRO_ENABLED = (
+        f"{PREFIX}.bidding_round.bid.product_intro_enabled"
+    )
     BIDDING_ROUND_PUBLIC_INTRO_TITLE = f"{PREFIX}.bidding_round.public.intro_title"
     BIDDING_ROUND_PUBLIC_INTRO_TEXT = f"{PREFIX}.bidding_round.public.intro_text"
     BIDDING_ROUND_PUBLIC_ENDED_TEXT = f"{PREFIX}.bidding_round.public.ended_text"
     BIDDING_ROUND_PUBLIC_LOGIN_TITLE = f"{PREFIX}.bidding_round.public.login_title"
     BIDDING_ROUND_PUBLIC_LOGIN_TEXT = f"{PREFIX}.bidding_round.public.login_text"
+    BIDDING_ROUND_PUBLIC_STATUS_TITLE = f"{PREFIX}.bidding_round.public.status_title"
     BIDDING_ROUND_PUBLIC_SUMMARY_TITLE = f"{PREFIX}.bidding_round.public.summary_title"
-    BIDDING_ROUND_PUBLIC_SUBMIT_LABEL = f"{PREFIX}.bidding_round.public.submit_label"
+    BIDDING_ROUND_PUBLIC_PRIVACY_TITLE = f"{PREFIX}.bidding_round.public.privacy_title"
+    BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_TITLE = (
+        f"{PREFIX}.bidding_round.public.pickup_location_title"
+    )
+    BIDDING_ROUND_PUBLIC_PICKUP_LOCATION_HINT = (
+        f"{PREFIX}.bidding_round.public.pickup_location_hint"
+    )
+    BIDDING_ROUND_PUBLIC_PRICE_NOTE = f"{PREFIX}.bidding_round.public.price_note"
+    BIDDING_ROUND_PUBLIC_FINAL_SUBMIT_LABEL = (
+        f"{PREFIX}.bidding_round.public.final_submit_label"
+    )
+    BIDDING_ROUND_PUBLIC_EDIT_BID_LABEL = (
+        f"{PREFIX}.bidding_round.public.edit_bid_label"
+    )
+    BIDDING_ROUND_PUBLIC_DELIVERY_CHARGE_LABEL = (
+        f"{PREFIX}.bidding_round.public.delivery_charge_label"
+    )
+    BIDDING_ROUND_PUBLIC_MEMBERSHIP_LABEL = (
+        f"{PREFIX}.bidding_round.public.membership_label"
+    )
     BIDDING_ROUND_BID_AMOUNT_LABEL = f"{PREFIX}.bidding_round.bid.amount_label"
+    BIDDING_ROUND_BID_REFERENCE_VALUE_LABEL = (
+        f"{PREFIX}.bidding_round.bid.reference_value_label"
+    )
     BIDDING_ROUND_BID_REFERENCE_VALUE_HINT = (
         f"{PREFIX}.bidding_round.bid.reference_value_hint"
     )
-    BIDDING_ROUND_BID_SIMPLE_EXPLANATION = (
-        f"{PREFIX}.bidding_round.bid.simple_explanation"
+    BIDDING_ROUND_BID_MIN_AMOUNT_HINT = f"{PREFIX}.bidding_round.bid.min_amount_hint"
+    BIDDING_ROUND_BID_MIN_AMOUNT_ERROR = f"{PREFIX}.bidding_round.bid.min_amount_error"
+    BIDDING_ROUND_BID_RANGE_EXPLANATION = (
+        f"{PREFIX}.bidding_round.bid.bid_range_explanation"
     )
+    BIDDING_ROUND_BID_LEVEL_1_LABEL = f"{PREFIX}.bidding_round.bid.level_1_label"
+    BIDDING_ROUND_BID_LEVEL_2_LABEL = f"{PREFIX}.bidding_round.bid.level_2_label"
+    BIDDING_ROUND_BID_LEVEL_3_LABEL = f"{PREFIX}.bidding_round.bid.level_3_label"
+    BIDDING_ROUND_BID_GREEN_LABEL = f"{PREFIX}.bidding_round.bid.green_label"
+    BIDDING_ROUND_BID_RED_LABEL = f"{PREFIX}.bidding_round.bid.red_label"
     BIDDING_ROUND_BID_LIVE_YEARLY_LABEL = (
         f"{PREFIX}.bidding_round.bid.live_yearly_label"
     )
@@ -203,6 +287,8 @@ class ParameterKeys:
     BIDDING_ROUND_BID_CONFIRM_TEXT = f"{PREFIX}.bidding_round.bid.confirm_text"
     BIDDING_ROUND_BID_SUCCESS_TEXT = f"{PREFIX}.bidding_round.bid.success_text"
     BIDDING_ROUND_BID_ERROR_TEXT = f"{PREFIX}.bidding_round.bid.error_text"
+    BIDDING_ROUND_BID_SHARES_ENABLED = f"{PREFIX}.bidding_round.bid.shares_enabled"
+    BIDDING_ROUND_BID_CAROUSEL_ENABLED = f"{PREFIX}.bidding_round.bid.carousel_enabled"
 
     TESTS_OVERRIDE_DATE_PRESET = f"{PREFIX}.tests.override_date_preset"
     TESTS_OVERRIDE_DATE = f"{PREFIX}.tests.override_date"
@@ -230,8 +316,14 @@ class ParameterKeys:
     BESTELL_WIZARD_SOLIDARITY_STEP_POSITION = (
         f"{PREFIX}.bestellwizard.solidarity_step_position"
     )
+    BESTELLWIZARD_SEPA_MANDAT_CHECKBOX_LABEL = (
+        f"{PREFIX}.bestellwizard.sepa_mandat_checkbox_label"
+    )
     BESTELLWIZARD_SEPA_MANDAT_CHECKBOX_TEXT = (
         f"{PREFIX}.bestellwizard.sepa_mandat_checkbox_text"
+    )
+    BESTELLWIZARD_CONTRACT_POLICY_CHECKBOX_LABEL = (
+        f"{PREFIX}.bestellwizard.contract_policy_checkbox_label"
     )
     BESTELLWIZARD_CONTRACT_POLICY_CHECKBOX_TEXT = (
         f"{PREFIX}.bestellwizard.contract_policy_checkbox_text"
@@ -418,4 +510,7 @@ class ParameterKeys:
     )
     ASSOCIATIONS_ENABLE_ASSOCIATION_MEMBERSHIPS = (
         f"{PREFIX}.associations.enable_supporting_membership"
+    )
+    ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS = (
+        f"{PREFIX}.associations.membership_fee_waived_with_products"
     )

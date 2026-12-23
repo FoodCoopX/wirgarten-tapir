@@ -19,6 +19,18 @@ import {
   BiddableProductFromJSON,
   BiddableProductToJSON,
 } from "./BiddableProduct";
+import type { BidOptions } from "./BidOptions";
+import { BidOptionsFromJSON, BidOptionsToJSON } from "./BidOptions";
+import type { CurrentPickupLocation } from "./CurrentPickupLocation";
+import {
+  CurrentPickupLocationFromJSON,
+  CurrentPickupLocationToJSON,
+} from "./CurrentPickupLocation";
+import type { PublicAssociationMembership } from "./PublicAssociationMembership";
+import {
+  PublicAssociationMembershipFromJSON,
+  PublicAssociationMembershipToJSON,
+} from "./PublicAssociationMembership";
 import type { Round } from "./Round";
 import { RoundFromJSON, RoundToJSON } from "./Round";
 import type { RoundTexts } from "./RoundTexts";
@@ -80,10 +92,82 @@ export interface PublicDataResponse {
   isAuthenticated?: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof PublicDataResponse
+   */
+  statusEnabled?: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof PublicDataResponse
+   */
+  statusPublicEnabled?: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof PublicDataResponse
+   */
+  sepaEnabled?: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof PublicDataResponse
+   */
+  feedbackEnabled?: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof PublicDataResponse
+   */
+  productIntroEnabled?: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof PublicDataResponse
+   */
+  firstName?: string | null;
+  /**
+   *
+   * @type {PublicAssociationMembership}
+   * @memberof PublicDataResponse
+   */
+  associationMembership?: PublicAssociationMembership | null;
+  /**
+   *
+   * @type {string}
+   * @memberof PublicDataResponse
+   */
+  accountOwner?: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof PublicDataResponse
+   */
+  iban?: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof PublicDataResponse
+   */
+  paymentRhythm?: string | null;
+  /**
+   *
+   * @type {CurrentPickupLocation}
+   * @memberof PublicDataResponse
+   */
+  currentPickupLocation?: CurrentPickupLocation | null;
+  /**
+   *
    * @type {Bid}
    * @memberof PublicDataResponse
    */
   bid?: Bid | null;
+  /**
+   *
+   * @type {BidOptions}
+   * @memberof PublicDataResponse
+   */
+  bidOptions?: BidOptions;
 }
 
 /**
@@ -122,7 +206,39 @@ export function PublicDataResponseFromJSONTyped(
         : BiddableProductFromJSON(json["biddable_product"]),
     isAuthenticated:
       json["is_authenticated"] == null ? undefined : json["is_authenticated"],
+    statusEnabled:
+      json["status_enabled"] == null ? undefined : json["status_enabled"],
+    statusPublicEnabled:
+      json["status_public_enabled"] == null
+        ? undefined
+        : json["status_public_enabled"],
+    sepaEnabled:
+      json["sepa_enabled"] == null ? undefined : json["sepa_enabled"],
+    feedbackEnabled:
+      json["feedback_enabled"] == null ? undefined : json["feedback_enabled"],
+    productIntroEnabled:
+      json["product_intro_enabled"] == null
+        ? undefined
+        : json["product_intro_enabled"],
+    firstName: json["first_name"] == null ? undefined : json["first_name"],
+    associationMembership:
+      json["association_membership"] == null
+        ? undefined
+        : PublicAssociationMembershipFromJSON(json["association_membership"]),
+    accountOwner:
+      json["account_owner"] == null ? undefined : json["account_owner"],
+    iban: json["iban"] == null ? undefined : json["iban"],
+    paymentRhythm:
+      json["payment_rhythm"] == null ? undefined : json["payment_rhythm"],
+    currentPickupLocation:
+      json["current_pickup_location"] == null
+        ? undefined
+        : CurrentPickupLocationFromJSON(json["current_pickup_location"]),
     bid: json["bid"] == null ? undefined : BidFromJSON(json["bid"]),
+    bidOptions:
+      json["bid_options"] == null
+        ? undefined
+        : BidOptionsFromJSON(json["bid_options"]),
   };
 }
 
@@ -147,6 +263,22 @@ export function PublicDataResponseToJSONTyped(
     texts: RoundTextsToJSON(value["texts"]),
     biddable_product: BiddableProductToJSON(value["biddableProduct"]),
     is_authenticated: value["isAuthenticated"],
+    status_enabled: value["statusEnabled"],
+    status_public_enabled: value["statusPublicEnabled"],
+    sepa_enabled: value["sepaEnabled"],
+    feedback_enabled: value["feedbackEnabled"],
+    product_intro_enabled: value["productIntroEnabled"],
+    first_name: value["firstName"],
+    association_membership: PublicAssociationMembershipToJSON(
+      value["associationMembership"],
+    ),
+    account_owner: value["accountOwner"],
+    iban: value["iban"],
+    payment_rhythm: value["paymentRhythm"],
+    current_pickup_location: CurrentPickupLocationToJSON(
+      value["currentPickupLocation"],
+    ),
     bid: BidToJSON(value["bid"]),
+    bid_options: BidOptionsToJSON(value["bidOptions"]),
   };
 }

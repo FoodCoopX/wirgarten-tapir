@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { mountHelpButtons } from "../components/mountHelpButtons.tsx";
 import { IntendedUseType } from "./IntendedUseType.ts";
 import MandateReferencePreview from "./MandateReferencePreview.tsx";
 import IntendedUseEditorBase from "./payment_intended_use/IntendedUseEditorBase.tsx";
@@ -84,3 +85,5 @@ if (configElementMandateReference) {
 } else {
   alert("Failed to render mandate reference preview");
 }
+
+mountHelpButtons();

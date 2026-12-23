@@ -14,9 +14,10 @@ Referenced by:
 
 - [accounts](accounts.md): inherits 1
 - [associations](associations.md): inherits 4
+- [bidding_round](bidding_round.md): inherits 1
 - [coop](coop.md): inherits 4
 - [deliveries](deliveries.md): inherits 4
-- [invoice](invoice.md): inherits 2
+- [invoice](invoice.md): inherits 3
 - [payments](payments.md): inherits 6
 - [pickup_locations](pickup_locations.md): inherits 2
 - [solidarity_contribution](solidarity_contribution.md): inherits 1
@@ -109,6 +110,7 @@ Not referenced by other models.
 | [associations.AssociationMembershipCreatedLogEntry](associations.md#associationmembershipcreatedlogentry) | logentry_ptr | inherits |
 | [associations.AssociationMembershipDeletedLogEntry](associations.md#associationmembershipdeletedlogentry) | logentry_ptr | inherits |
 | [associations.AssociationMembershipUpdatedLogEntry](associations.md#associationmembershipupdatedlogentry) | logentry_ptr | inherits |
+| [bidding_round.BiddingRoundMemberResetLogEntry](bidding_round.md#biddingroundmemberresetlogentry) | logentry_ptr | inherits |
 | [coop.CoopSharesCancelledDuringTrialLogEntry](coop.md#coopsharescancelledduringtriallogentry) | logentry_ptr | inherits |
 | [coop.CoopSharesCancelledLogEntry](coop.md#coopsharescancelledlogentry) | logentry_ptr | inherits |
 | [coop.CoopSharesPurchasedLogEntry](coop.md#coopsharespurchasedlogentry) | logentry_ptr | inherits |
@@ -117,6 +119,7 @@ Not referenced by other models.
 | [deliveries.DeliveryDonationUsedLogEntry](deliveries.md#deliverydonationusedlogentry) | logentry_ptr | inherits |
 | [deliveries.JokerCancelledLogEntry](deliveries.md#jokercancelledlogentry) | logentry_ptr | inherits |
 | [deliveries.JokerUsedLogEntry](deliveries.md#jokerusedlogentry) | logentry_ptr | inherits |
+| [invoice.InvoiceCancelledLogEntry](invoice.md#invoicecancelledlogentry) | logentry_ptr | inherits |
 | [invoice.InvoiceCreatedLogEntry](invoice.md#invoicecreatedlogentry) | logentry_ptr | inherits |
 | [invoice.InvoiceDeletedLogEntry](invoice.md#invoicedeletedlogentry) | logentry_ptr | inherits |
 | [EmailLogEntry](#emaillogentry) | logentry_ptr | inherits |

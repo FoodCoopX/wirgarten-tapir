@@ -135,7 +135,7 @@ class TestBuildRefundCreditsForPickupLocationChange(TapirIntegrationTest):
             due_date=datetime.date(year=2026, month=5, day=1),
             amount=Decimal("5.00"),
             mandate_ref=mandate_ref,
-            status=Payment.PaymentStatus.DUE,
+            status=Payment.PaymentStatus.OPEN,
             type=MonthPaymentBuilderDeliveryCharges.PAYMENT_TYPE_DELIVERY_CHARGE,
             subscription_payment_range_start=datetime.date(year=2026, month=5, day=6),
             subscription_payment_range_end=datetime.date(year=2026, month=5, day=27),
@@ -184,7 +184,7 @@ class TestBuildRefundCreditsForPickupLocationChange(TapirIntegrationTest):
         )
         from tapir.payments.services.member_credit_creator import MemberCreditCreator
 
-        MemberCreditCreator.save_credits_with_log_entries(credits, actor=None)
+        MemberCreditCreator.save_credits_with_log_entries(credits, actor=None, cache={})
 
         # After the credit is persisted, the daily builder must not bill A again:
         # A owes 7.00, already paid 14.00 minus the 7.00 credit = 7.00, delta 0.

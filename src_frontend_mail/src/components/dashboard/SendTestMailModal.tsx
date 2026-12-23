@@ -104,9 +104,9 @@ const SendTestMailModal = ({
       </Modal.Header>
       {emailConfigurationVersion && (
         <Modal.Body>
-          Möchtest du die Email&nbsp;
-          <strong>{emailConfigurationVersion?.emailConfiguration?.name}</strong>
-          &nbsp;als Testmail versenden?
+          Möchtest du die Email{" "}
+          <strong>{emailConfigurationVersion?.emailConfiguration?.name}</strong>{" "}
+          als Testmail versenden?
           <br />
           <EmailInput
             initialValue={recipients}

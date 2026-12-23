@@ -12,17 +12,16 @@ from tapir.wirgarten.service.products import (
 
 
 class BiddingRoundProductPriceLockService:
-    """Locks the product price and size while a round for its product type is active.
+    """Locks the product price while a round for its product type is active.
 
-    The reference value of a round is derived from ``price / size`` of the product
-    price of the growing period. Changing either value while the round is active
-    would move that reference value, so both stay unchanged until the round ends.
+    The reference value of a round is the product price of the growing period, so
+    changing the price while the round is active would move it. The share size stays
+    editable: it only counts capacity, and the round keeps its own copy.
     """
 
     PRICE_LOCKED_MESSAGE = (
-        "Für diese Vertragsperiode läuft eine Beitragsrunde. Preis und "
-        "Produktgröße können nicht geändert werden, weil sie den Richtwert der "
-        "Runde bilden."
+        "Für diese Vertragsperiode läuft eine Beitragsrunde. Der Preis kann nicht "
+        "geändert werden, weil er den Richtwert der Runde bildet."
     )
 
     @classmethod
@@ -47,7 +46,6 @@ class BiddingRoundProductPriceLockService:
         product: Product,
         growing_period_id: str | None,
         price: Decimal,
-        size: Decimal,
     ):
         if not cls.is_locked(product, growing_period_id):
             return
@@ -57,9 +55,5 @@ class BiddingRoundProductPriceLockService:
             product, reference_date=price_change_date, cache={}
         )
 
-        if (
-            current_price is None
-            or Decimal(str(price)) != current_price.price
-            or Decimal(str(size)) != current_price.size
-        ):
+        if current_price is None or Decimal(str(price)) != current_price.price:
             raise ValidationError(cls.PRICE_LOCKED_MESSAGE)

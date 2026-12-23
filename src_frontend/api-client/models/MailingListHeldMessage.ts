@@ -72,6 +72,12 @@ export interface MailingListHeldMessage {
    * @memberof MailingListHeldMessage
    */
   body: string;
+  /**
+   *
+   * @type {boolean}
+   * @memberof MailingListHeldMessage
+   */
+  bodyConvertedFromHtml: boolean;
 }
 
 /**
@@ -98,6 +104,11 @@ export function instanceOfMailingListHeldMessage(
   if (!("reason" in value) || value["reason"] === undefined) return false;
   if (!("holdDate" in value) || value["holdDate"] === undefined) return false;
   if (!("body" in value) || value["body"] === undefined) return false;
+  if (
+    !("bodyConvertedFromHtml" in value) ||
+    value["bodyConvertedFromHtml"] === undefined
+  )
+    return false;
   return true;
 }
 
@@ -124,6 +135,7 @@ export function MailingListHeldMessageFromJSONTyped(
     reason: json["reason"],
     holdDate: new Date(json["hold_date"]),
     body: json["body"],
+    bodyConvertedFromHtml: json["body_converted_from_html"],
   };
 }
 
@@ -151,5 +163,6 @@ export function MailingListHeldMessageToJSONTyped(
     reason: value["reason"],
     hold_date: value["holdDate"].toISOString(),
     body: value["body"],
+    body_converted_from_html: value["bodyConvertedFromHtml"],
   };
 }

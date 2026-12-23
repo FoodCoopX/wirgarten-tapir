@@ -1,16 +1,17 @@
 import datetime
 import random
 
+from django.conf import settings
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
-from rest_framework import serializers, permissions
+from rest_framework import permissions, serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.request import Request
@@ -21,12 +22,27 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from tapir.associations.models import AssociationMembership
 from tapir.configuration.parameter import get_parameter_value
+from tapir.core.types import SelectOption
 from tapir.deliveries.models import Joker
 from tapir.generic_exports.permissions import HasCoopManagePermission
+from tapir.invoice.filters import MONTH_CHOICES
 from tapir.log.util import freeze_for_log
 from tapir.payments import config as payments_config
-from tapir.payments.config import IntendedUseTokens
-from tapir.payments.permissions import IsPaymentExportExclusionEnabled
+from tapir.payments.config import (
+    CREDIT_SOURCE_ADMIN,
+    IntendedUseTokens,
+    PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT,
+    PAYMENT_TYPE_CREDIT_PAYOUT,
+)
+from tapir.payments.filters import (
+    PAYMENT_COMPUTED_ORDERINGS,
+    PAYMENT_STATUS_FILTER_CHOICES,
+    MemberPaymentFilter,
+)
+from tapir.payments.permissions import (
+    HasPaymentsViewPermission,
+    IsPaymentExportExclusionEnabled,
+)
 from tapir.payments.models import (
     MemberPaymentRhythm,
     MemberCredit,
@@ -38,11 +54,14 @@ from tapir.payments.models import (
     PaymentExportExclusionPeriodDeletedLogEntry,
 )
 from tapir.payments.serializers import (
+    PaymentListConfigSerializer,
+    PaymentListPageSerializer,
     MemberPaymentRhythmDataSerializer,
     FuturePaymentsResponseSerializer,
     PastPaymentsResponseSerializer,
     ExtendedMemberCreditSerializer,
     MemberCreditCreateSerializer,
+    MemberCreditUpdateSerializer,
     CabLoggedInUserChangeTargetsPaymentRhythmResponseSerializer,
     MandateReferencePreviewResponseSerializer,
     PaymentIntendedUsePreviewResponseSerializer,
@@ -55,6 +74,10 @@ from tapir.payments.serializers import (
     PaymentExportExclusionPeriodCreateRequestSerializer,
     PaymentExportExclusionPeriodUpdateRequestSerializer,
 )
+from tapir.payments.services.payment_list_row_builder import (
+    PaymentListRowBuilder,
+    build_payment_list_queryset,
+)
 from tapir.payments.services.payment_export_exclusion_period_service import (
     PaymentExportExclusionPeriodService,
 )
@@ -64,10 +87,12 @@ from tapir.payments.services.payments_help_text_settings_builder import (
 from tapir.payments.services.payment_export_exclusion_period_validator import (
     PaymentExportExclusionPeriodValidator,
 )
+from tapir.payments.services.credit_payout_service import CreditPayoutService
 from tapir.payments.services.intended_use_pattern_expander import (
     IntendedUsePatternExpander,
 )
 from tapir.payments.services.mandate_reference_provider import MandateReferenceProvider
+from tapir.payments.services.member_credit_service import MemberCreditService
 from tapir.payments.services.member_payment_rhythm_service import (
     MemberPaymentRhythmService,
 )
@@ -188,7 +213,7 @@ class GetFutureMemberPaymentsApiView(APIView):
                 Q(
                     due_date__gte=get_today(cache=self.cache),
                 )
-                | Q(status=Payment.PaymentStatus.DUE)
+                | Q(status=Payment.PaymentStatus.OPEN)
             )
             .select_related("mandate_ref", "coop_share_transaction")
             .prefetch_related("coop_share_transaction__payments")
@@ -556,63 +581,6 @@ class SetMemberPaymentRhythmApiView(APIView):
         return Response("OK")
 
 
-class MemberCreditTemplateView(PermissionRequiredMixin, TemplateView):
-    permission_required = Permission.Payments.VIEW
-    template_name = "payments/credit_list.html"
-
-
-class MemberCreditListApiView(APIView):
-    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
-
-    def __init__(self):
-        super().__init__()
-        self.cache = {}
-
-    @extend_schema(
-        responses={200: ExtendedMemberCreditSerializer(many=True)},
-        parameters=[
-            OpenApiParameter(name="month_filter", type=int, required=False),
-            OpenApiParameter(name="year_filter", type=int, required=False),
-            OpenApiParameter(
-                name="show_all",
-                type=bool,
-                required=False,
-                description="Show all credits",
-            ),
-        ],
-    )
-    def get(self, request):
-        member_credits = MemberCredit.objects.order_by("-due_date")
-
-        show_all = request.query_params.get("show_all", "false").lower() == "true"
-        if not show_all:
-            member_credits = member_credits.filter(settled_on__isnull=True)
-
-        month_filter = request.query_params.get("month_filter", None)
-        if month_filter is not None and int(month_filter) > 0:
-            member_credits = member_credits.filter(due_date__month=int(month_filter))
-
-        year_filter = request.query_params.get("year_filter", None)
-        if year_filter is not None:
-            member_credits = member_credits.filter(due_date__year=int(year_filter))
-
-        extended_credits = [
-            {
-                "credit": credit,
-                "member": credit.member,
-                "member_url": credit.member.get_absolute_url(),
-                "mandate_ref": MandateReferenceProvider.get_or_create_mandate_reference(
-                    member=credit.member, cache=self.cache
-                ).ref,
-            }
-            for credit in member_credits
-        ]
-
-        return Response(
-            ExtendedMemberCreditSerializer(extended_credits, many=True).data
-        )
-
-
 class MemberCreditCreateApiView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
@@ -624,6 +592,11 @@ class MemberCreditCreateApiView(APIView):
     def post(self, request):
         serializer = MemberCreditCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if serializer.validated_data["due_date"] < get_today(cache=self.cache):
+            return Response(
+                "Eine Gutschrift kann nicht in der Vergangenheit erstellt werden.",
+                status=400,
+            )
 
         member = get_object_or_404(Member, id=serializer.validated_data["member_id"])
 
@@ -633,22 +606,88 @@ class MemberCreditCreateApiView(APIView):
             amount=serializer.validated_data["amount"],
             purpose=serializer.validated_data["purpose"],
             comment=serializer.validated_data["comment"],
+            source=CREDIT_SOURCE_ADMIN,
         )
 
         MemberCreditCreatedLogEntry().populate(
             model=member_credit, user=member, actor=request.user
         ).save()
+        CreditPayoutService.create_payout(credit=member_credit, cache=self.cache)
 
         return Response("OK")
 
 
-class MemberCreditSettleApiView(APIView):
+class MemberCreditUpdateApiView(APIView):
+    """Change a credit while its payout is still open and no credit note documents it."""
+
+    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
+
+    def __init__(self):
+        super().__init__()
+        self.cache = {}
+
+    @extend_schema(responses={200: str}, request=MemberCreditUpdateSerializer)
+    def post(self, request):
+        serializer = MemberCreditUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        member_credit = get_object_or_404(
+            MemberCredit, id=serializer.validated_data["credit_id"]
+        )
+        if not MemberCreditService.can_be_changed(credit=member_credit):
+            return Response(
+                "Eine Gutschrift, deren Auszahlung bereits exportiert oder bezahlt ist, "
+                "kann nicht mehr verändert werden.",
+                status=400,
+            )
+        if serializer.validated_data["due_date"] < get_today(cache=self.cache):
+            return Response(
+                "Eine Gutschrift kann nicht in die Vergangenheit verschoben werden.",
+                status=400,
+            )
+        MemberCreditService.update(
+            credit=member_credit,
+            due_date=serializer.validated_data["due_date"],
+            amount=serializer.validated_data["amount"],
+            purpose=serializer.validated_data["purpose"],
+            comment=serializer.validated_data["comment"],
+        )
+        return Response("OK")
+
+
+class MemberCreditDeleteApiView(APIView):
+    """Delete a credit while its payout is still open and no credit note documents it."""
+
     permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
 
     @extend_schema(
         responses={200: str},
         request=inline_serializer(
-            name="MemberCreditSettle",
+            name="MemberCreditDelete",
+            fields={"credit_id": serializers.CharField()},
+        ),
+    )
+    def post(self, request):
+        member_credit = get_object_or_404(
+            MemberCredit, id=request.data.get("credit_id")
+        )
+        if not MemberCreditService.can_be_changed(credit=member_credit):
+            return Response(
+                "Eine Gutschrift, deren Auszahlung bereits exportiert oder bezahlt ist, "
+                "kann nicht mehr gelöscht werden.",
+                status=400,
+            )
+        MemberCreditService.delete(credit=member_credit)
+        return Response("OK")
+
+
+class MemberCreditMarkPaidApiView(APIView):
+    permission_classes = [permissions.IsAuthenticated, HasCoopManagePermission]
+
+    @extend_schema(
+        responses={200: str},
+        request=inline_serializer(
+            name="MemberCreditMarkPaid",
             fields={
                 "credit_ids": ListField(child=serializers.CharField()),
             },
@@ -656,17 +695,38 @@ class MemberCreditSettleApiView(APIView):
     )
     def post(self, request):
         credit_ids = request.data.get("credit_ids", [])
-        credits_to_account = list(
-            MemberCredit.objects.filter(id__in=credit_ids, settled_on__isnull=True)
+        if not credit_ids:
+            return Response(
+                "Bitte wählen Sie mindestens eine Gutschrift aus.", status=400
+            )
+        member_credits = list(
+            MemberCredit.objects.select_related("payout_payment").filter(
+                id__in=credit_ids
+            )
         )
-        now = timezone.now()
-        for credit in credits_to_account:
-            credit.settled_on = now
-            credit.save()
-            MemberCreditSettledLogEntry().populate(
-                model=credit, user=credit.member, actor=request.user
-            ).save()
-        return Response(f"OK ({len(credits_to_account)} gebucht)")
+        if len(member_credits) != len(set(credit_ids)):
+            return Response(
+                "Mindestens eine Gutschrift wurde nicht gefunden. Bitte laden Sie die Liste neu.",
+                status=400,
+            )
+        for credit in member_credits:
+            payout = credit.payout_payment
+            if payout is None:
+                return Response(
+                    "Mindestens eine Gutschrift hat keine Auszahlung. Bitte laden Sie die Liste neu.",
+                    status=400,
+                )
+            if payout.status == Payment.PaymentStatus.PAID:
+                return Response(
+                    "Mindestens eine ausgewählte Gutschrift ist bereits als bezahlt markiert. "
+                    "Bitte laden Sie die Liste neu.",
+                    status=400,
+                )
+
+        count = MemberCreditService.mark_paid(
+            credits=member_credits, actor=request.user
+        )
+        return Response(f"OK ({count} als bezahlt markiert)")
 
 
 class CabLoggedInUserChangeTargetsPaymentRhythm(APIView):
@@ -1229,15 +1289,180 @@ class PaymentIntendedUsePreviewCoopSharesApiView(BaseIntendedUsePreviewApiView):
             )
 
 
-class PaymentTransactionsListView(PermissionRequiredMixin, TemplateView):
-    permission_required = Permission.Coop.MANAGE
-    template_name = "payments/payment_transactions_list_view.html"
+class PaymentListView(PermissionRequiredMixin, TemplateView):
+    """Shell of the "Zahlungen" / "Auszahlungen" page.
+
+    The table is a React island: it renders the filters, the sortable list, the row selection and
+    the credit modals, and loads its rows from ``PaymentListApiView``. The page itself only knows
+    which tab it shows.
+    """
+
+    permission_required = Permission.Payments.VIEW
+    template_name = "payments/payment_list.html"
+    # "payments" (direct debits) or "payouts" (credit payouts); set by the tab URL.
+    kind = "payments"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["kind"] = self.kind
+        return context
+
+
+class PaymentListApiView(APIView):
+    """One page of the payments list, with the sums over the whole filtered list."""
+
+    permission_classes = [permissions.IsAuthenticated, HasPaymentsViewPermission]
+    kind = "payments"
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.cache = {}
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="limit", type=int, required=True),
+            OpenApiParameter(name="offset", type=int, required=True),
+            OpenApiParameter(name="search", type=str),
+            OpenApiParameter(name="member", type=str),
+            OpenApiParameter(name="period", type=str),
+            OpenApiParameter(name="month", type=int),
+            OpenApiParameter(name="year", type=int),
+            OpenApiParameter(
+                name="status",
+                type=str,
+                enum=[str(value) for value, _label in PAYMENT_STATUS_FILTER_CHOICES],
+            ),
+            OpenApiParameter(name="type", type=str),
+            OpenApiParameter(
+                name="o",
+                type=str,
+                description="A column of the list, prefixed with '-' for descending order.",
+            ),
+        ],
+        responses={200: PaymentListPageSerializer},
+    )
+    def get(self, request: Request):
+        filterset = MemberPaymentFilter(
+            request.query_params,
+            queryset=build_payment_list_queryset(kind=self.kind),
+            request=request,
+            kind=self.kind,
+        )
+        if not filterset.is_valid():
+            return Response(filterset.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        payments = list(filterset.qs)
+        ordering = request.query_params.get("o", "")
+        if ordering.lstrip("-") in PAYMENT_COMPUTED_ORDERINGS:
+            payments = PaymentListRowBuilder.sort_payments(
+                payments=payments, ordering=ordering
+            )
+
+        pagination = LimitOffsetPagination()
+        page = pagination.paginate_queryset(payments, request)
+        rows = PaymentListRowBuilder(kind=self.kind, cache=self.cache).build_rows(page)
+
+        payment_sum = (
+            filterset.qs.exclude(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
+                total=Sum("amount")
+            )["total"]
+            or 0
+        )
+        payout_sum = abs(
+            filterset.qs.filter(type=PAYMENT_TYPE_CREDIT_PAYOUT).aggregate(
+                total=Sum("amount")
+            )["total"]
+            or 0
+        )
+        return Response(
+            PaymentListPageSerializer(
+                {
+                    "count": pagination.count,
+                    "results": rows,
+                    "payment_sum": payment_sum,
+                    "payout_sum": payout_sum,
+                    "invoices_enabled": self._invoices_enabled(),
+                }
+            ).data
+        )
+
+    def _invoices_enabled(self) -> bool:
+        return bool(
+            get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache=self.cache)
+        )
+
+
+class PaymentListConfigApiView(APIView):
+    """The filter options, the member list of the credit modal and today's date."""
+
+    permission_classes = [permissions.IsAuthenticated, HasPaymentsViewPermission]
+    kind = "payments"
+
+    @extend_schema(responses={200: PaymentListConfigSerializer})
+    def get(self, request):
+        cache = {}
+        filterset = MemberPaymentFilter(
+            queryset=build_payment_list_queryset(kind=self.kind), kind=self.kind
+        )
+        return Response(
+            PaymentListConfigSerializer(
+                {
+                    "invoices_enabled": bool(
+                        get_parameter_value(
+                            key=ParameterKeys.INVOICE_ENABLED, cache=cache
+                        )
+                    ),
+                    "today": get_today(cache=cache),
+                    "members": [
+                        SelectOption(
+                            id=member.id,
+                            label=f"{member.member_no or '–'} {member.get_display_name()}",
+                        )
+                        for member in filterset.filters["member"].queryset
+                    ],
+                    "periods": [
+                        SelectOption(id=period.id, label=str(period))
+                        for period in filterset.filters["period"].queryset
+                    ],
+                    "months": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in MONTH_CHOICES
+                    ],
+                    "years": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in filterset.filters["year"].extra["choices"]
+                    ],
+                    "types": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in filterset.filters["type"].extra["choices"]
+                    ],
+                    "statuses": [
+                        SelectOption(id=str(value), label=str(label))
+                        for value, label in PAYMENT_STATUS_FILTER_CHOICES
+                    ],
+                }
+            ).data
+        )
+
+
+class PaymentTransactionsListView(PermissionRequiredMixin, TemplateView):
+    permission_required = Permission.Coop.MANAGE
+    template_name = "payments/payment_transactions_list_view.html"
+    # "direct_debit" (SEPA direct debits, PAIN 008) or "payout" (transfers, PAIN 001); set by the
+    # tab URL. The two export tabs are separate pages with their own list.
+    kind = "direct_debit"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["kind"] = self.kind
         context["payment_export_exclusion_enabled"] = get_parameter_value(
             key=ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, cache={}
         )
+        context["invoices_enabled"] = bool(
+            get_parameter_value(key=ParameterKeys.INVOICE_ENABLED, cache={})
+        )
+        # "Zahlungen neu erzeugen" is a development tool; only the debug instance offers it.
+        context["debug"] = settings.DEBUG
         return context
 
 
@@ -1246,6 +1471,31 @@ class PaymentTransactionViewSet(ReadOnlyModelViewSet):
     queryset = PaymentTransaction.objects.order_by("-month", "type")
     serializer_class = PaymentTransactionSerializer
     pagination_class = LimitOffsetPagination
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="kind",
+                type=str,
+                required=False,
+                description=(
+                    'Filter the transactions of one export type: "direct_debit" for the '
+                    'SEPA direct debits, "payout" for the credit payouts (transfers).'
+                ),
+            )
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        kind = self.request.query_params.get("kind")
+        if kind == "payout":
+            queryset = queryset.filter(type=PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT)
+        elif kind == "direct_debit":
+            queryset = queryset.exclude(type=PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT)
+        return queryset
 
 
 class PaymentTransactionDetailsView(APIView):
@@ -1263,11 +1513,10 @@ class PaymentTransactionDetailsView(APIView):
 
         payments = transaction.payment_set.select_related(
             "mandate_ref__member", "coop_share_transaction"
-        ).prefetch_related("coop_share_transaction__payments")
+        ).prefetch_related("coop_share_transaction__payments", "member_credit")
 
         payments_by_mandate_ref = {}
         members_by_mandate_ref = {}
-        intended_use_by_mandate_ref = {}
 
         for payment in payments:
             payments_by_mandate_ref.setdefault(payment.mandate_ref.ref, []).append(
@@ -1277,36 +1526,12 @@ class PaymentTransactionDetailsView(APIView):
                 payment.mandate_ref.ref, payment.mandate_ref.member
             )
 
-        for mandate_ref in list(payments_by_mandate_ref.keys()):
-            payments = payments_by_mandate_ref[mandate_ref]
-            if transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
-                intended_use_by_mandate_ref[mandate_ref] = (
-                    PaymentExportIntendedUseBuilder.build_intended_use(
-                        payment=payments[0], is_contracts=False, cache=cache
-                    )
-                )
-            else:
-                exported_payments = [
-                    payment for payment in payments if not payment.excluded_from_export
-                ]
-                combined = (
-                    PaymentExportBuilder.combine_contract_payments_by_mandate_ref(
-                        payments=exported_payments
-                    )
-                )
-                if mandate_ref not in combined:
-                    if len(exported_payments) < len(payments):
-                        continue
-                    # this happens if the sum of payments is negative
-                    del payments_by_mandate_ref[mandate_ref]
-                    del members_by_mandate_ref[mandate_ref]
-                    continue
-                combined_payment = combined[mandate_ref]
-                intended_use_by_mandate_ref[mandate_ref] = (
-                    PaymentExportIntendedUseBuilder.build_intended_use(
-                        payment=combined_payment, is_contracts=True, cache=cache
-                    )
-                )
+        intended_use_by_mandate_ref = self._build_intended_uses(
+            transaction=transaction,
+            payments_by_mandate_ref=payments_by_mandate_ref,
+            members_by_mandate_ref=members_by_mandate_ref,
+            cache=cache,
+        )
 
         return Response(
             PaymentTransactionDetailsSerializer(
@@ -1320,6 +1545,62 @@ class PaymentTransactionDetailsView(APIView):
                 },
                 context={"cache": cache},
             ).data
+        )
+
+    @classmethod
+    def _build_intended_uses(
+        cls,
+        transaction,
+        payments_by_mandate_ref: dict,
+        members_by_mandate_ref: dict,
+        cache: dict,
+    ) -> dict:
+        intended_use_by_mandate_ref = {}
+        for mandate_ref in list(payments_by_mandate_ref.keys()):
+            keep, intended_use = cls._build_intended_use(
+                transaction=transaction,
+                mandate_ref=mandate_ref,
+                payments=payments_by_mandate_ref[mandate_ref],
+                cache=cache,
+            )
+            if not keep:
+                del payments_by_mandate_ref[mandate_ref]
+                del members_by_mandate_ref[mandate_ref]
+                continue
+            if intended_use is not None:
+                intended_use_by_mandate_ref[mandate_ref] = intended_use
+        return intended_use_by_mandate_ref
+
+    @classmethod
+    def _build_intended_use(cls, transaction, mandate_ref, payments: list, cache: dict):
+        if transaction.type == payments_config.PAYMENT_TRANSACTION_TYPE_CREDIT_PAYOUT:
+            combined = PaymentExportBuilder.combine_payout_payments_by_mandate_ref(
+                payments=payments
+            )
+            if mandate_ref not in combined:
+                return False, None
+            return True, PaymentExportIntendedUseBuilder.build_intended_use(
+                payment=combined[mandate_ref],
+                is_contracts=False,
+                cache=cache,
+                is_payout=True,
+            )
+        if transaction.type in payments_config.ONE_OFF_TRANSACTION_TYPES:
+            return True, PaymentExportIntendedUseBuilder.build_intended_use(
+                payment=payments[0], is_contracts=False, cache=cache
+            )
+        exported_payments = [
+            payment for payment in payments if not payment.excluded_from_export
+        ]
+        combined = PaymentExportBuilder.combine_contract_payments_by_mandate_ref(
+            payments=exported_payments
+        )
+        if mandate_ref not in combined:
+            # A negative sum has no intended use and is dropped. If payments were excluded from
+            # the export, the mandate stays in the list without an intended use.
+            return len(exported_payments) != len(payments), None
+        return True, PaymentExportIntendedUseBuilder.build_intended_use(
+            payment=combined[mandate_ref], is_contracts=True, cache=cache
         )
 
 

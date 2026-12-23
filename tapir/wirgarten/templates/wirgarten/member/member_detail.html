@@ -7,6 +7,7 @@
 {% load wirgarten %}
 {% load configuration %}
 {% load member_list %}
+{% load invoice %}
 {% block head %}
   {{ block.super }}
   <title>
@@ -15,6 +16,11 @@
   </title>
   <link rel="stylesheet"
         href="{% static 'wirgarten/css/member_detail.css' %}">
+  {% invoice_feature_enabled cache as invoices_enabled_for_styles %}
+  {% if invoices_enabled_for_styles %}
+    <link rel="stylesheet"
+          href="{% static 'invoice/member_invoice_card.css' %}">
+  {% endif %}
   {% vite_asset 'member_profile/member_profile_entry.tsx' %}
 {% endblock head %}
 {% block content %}
@@ -44,6 +50,13 @@
           </div>
         </a>
       {% endif %}
+      {% if open_bidding_round %}
+        <a href="{% url 'bidding_rounds:bidding_rounds' %}"
+           class="btn btn-success btn-lg w-100 d-flex flex-column align-items-start">
+          <strong style="font-size: 1.1rem;">Zur {{ bidding_round_display_name }}</strong>
+          <small style="opacity: 0.9;">Gib dein Gebot für die nächste Saison ab.</small>
+        </a>
+      {% endif %}
       {% if show_coop_shares %}
         <div id="coop_shares_card"
              data-member-id="{{ object.id }}"
@@ -68,6 +81,86 @@
           </div>
         {% endif %}
       </div>
+      {% if show_payments_card %}
+        <div id="future_payments_card" data-member-id="{{ object.pk }}"
+             data-delivery-charge-enabled="{{ delivery_charge_enabled }}">
+          {% include "wirgarten/member/loading_spinner.html" %}
+        </div>
+      {% endif %}
+      {% if show_invoice_card %}
+        <div id="member-invoices" class="card">
+          <div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <h5 class="mb-0 d-flex align-items-center gap-2">
+              {% translate "Rechnungen" %}
+              <span class="tapir-help-button" data-help-text="{{ member_invoice_help }}"></span>
+            </h5>
+            <button type="button"
+                    class="btn btn-outline-secondary d-flex align-items-center gap-2"
+                    id="member_invoices_button"
+                    onclick="showMemberInvoices()">
+              <span class="material-icons" aria-hidden="true">receipt_long</span>
+              {% translate "Alle Rechnungen" %}
+            </button>
+          </div>
+          <div class="card-body">
+            {% include "invoice/member_invoice_rows.html" with rows=member_invoice_card_rows %}
+          </div>
+        </div>
+        <div class="modal fade" id="member-invoices-modal" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title mb-0 d-flex align-items-center gap-2">
+                  {% translate "Rechnungen" %}
+                  <span class="tapir-help-button" data-help-text="{{ member_invoice_help }}"></span>
+                </h5>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="{% translate 'Schließen' %}"></button>
+              </div>
+              <div class="modal-body member-invoice-modal-body">
+                <div class="form-check mb-3">
+                  <input class="form-check-input"
+                         type="checkbox"
+                         id="member-invoice-past-toggle">
+                  <label class="form-check-label" for="member-invoice-past-toggle">{% translate "Vergangene Rechnungen anzeigen" %}</label>
+                </div>
+                <div id="member-invoice-future-tables">
+                  {% for block in member_invoice_future_blocks %}
+                    <h6>{{ block.title }}</h6>
+                    {% include "invoice/member_invoice_rows.html" with rows=block.rows %}
+                  {% empty %}
+                    <p class="mb-0 text-muted">{% translate "Noch keine Rechnungen vorhanden." %}</p>
+                  {% endfor %}
+                </div>
+                <div id="member-invoice-past-tables" class="d-none">
+                  {% for block in member_invoice_past_blocks %}
+                    <h6>{{ block.title }}</h6>
+                    {% include "invoice/member_invoice_rows.html" with rows=block.rows %}
+                  {% empty %}
+                    <p class="mb-0 text-muted">{% translate "Keine vergangenen Rechnungen vorhanden." %}</p>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <script>
+          const showMemberInvoices = () => {
+            bootstrap.Modal.getOrCreateInstance(
+              document.getElementById("member-invoices-modal"),
+            ).show();
+          };
+          document
+            .getElementById("member-invoice-past-toggle")
+            .addEventListener("change", (event) => {
+              document
+                .getElementById("member-invoice-past-tables")
+                .classList.toggle("d-none", !event.target.checked);
+            });
+        </script>
+      {% endif %}
     </div>
     <div id="member-detail-middle-column">
       <div id="delivery_list_card"
@@ -77,15 +170,10 @@
            data-can-change-pickup-location="{{ canChangePickupLocation }}"
            data-members-can-change-pickup-location-themselves="{{ membersCanChangePickupLocationThemselves }}"
            data-contact-email="{{ contactEmail }}"
-           data-pickup-location-label="{{ pickupLocationLabel }}">
+           data-pickup-location-label="{{ pickupLocationLabel }}"
+           data-joker-wording="{{ jokerWording }}">
         {% include "wirgarten/member/loading_spinner.html" %}
       </div>
-      {% if show_payments_card %}
-        <div id="future_payments_card" data-member-id="{{ object.pk }}"
-             data-delivery-charge-enabled="{{ delivery_charge_enabled }}">
-          {% include "wirgarten/member/loading_spinner.html" %}
-        </div>
-      {% endif %}
       <div id="member-personal-data" class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h5 class="mb-0">{% translate "Persönliche Daten" %}</h5>
@@ -186,6 +274,28 @@
       </div>
     </div>
     <div id="member-detail-right-column">
+      {% if link_card %}
+        <div id="member-link-card" class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">{{ link_card.title }}</h5>
+            {% if link_card.help_text %}
+              <span id="member_link_card_help_button"
+                    data-title="{{ link_card.title }}"
+                    data-help-text="{{ link_card.help_text }}"></span>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            {% if link_card.text %}<p class="card-text">{{ link_card.text|linebreaksbr }}</p>{% endif %}
+            <a class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2"
+               href="{{ link_card.url }}"
+               target="_blank"
+               rel="noopener">
+              <span class="material-icons" aria-hidden="true">open_in_new</span>
+              {{ link_card.button_text }}
+            </a>
+          </div>
+        </div>
+      {% endif %}
       {% if general_faq_link or member_area_guide_link %}
         <div id="member-help-card" class="card">
           <div class="card-header">
@@ -236,7 +346,7 @@
               <a class="card-text text-reset text-decoration-none d-flex align-items-center gap-2 text-break"
                  href="mailto:{% get_parameter_value_tag 'wirgarten.site.email' cache %}"
                  target="_blank"><span class="material-icons"
-                                       aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
+                                    aria-hidden="true">mail</span>{% get_parameter_value_tag 'wirgarten.site.email' cache %}
               </a>
             </div>
             <img src="{% get_parameter_value_tag 'wirgarten.site.admin_image' cache %}"

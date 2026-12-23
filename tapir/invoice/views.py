@@ -1,8 +1,16 @@
-"""Admin access to invoices.
+"""Member and admin access to invoices.
 
-The admin pages authorise through the logged-in user and the payments permissions. The whole app
-sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and endpoint answers
-404.
+Two access paths:
+
+* the member area and the admin pages authorise through the **logged in user** (no token at all),
+* the link from the mail carries a **signed token** and needs no login; it is valid for 30 days and
+  is bound to exactly one invoice (see ``services/invoice_download_token_service``).
+
+The whole app sits behind the ``INVOICE_ENABLED`` feature flag: while it is off, every page and
+every endpoint answers 404, so an installation that does not invoice exposes nothing.
+
+The member page and the admin lists are template shells whose tables a React island fills from
+the API; they have no server rendered fallback and need JavaScript like the other React islands.
 """
 
 import csv
@@ -10,74 +18,316 @@ import datetime
 import io
 import zipfile
 from django.conf import settings
+from decimal import Decimal
+
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404
 from django.db.models import Sum
+from django.template.response import TemplateResponse
 from django.views.generic import TemplateView, View
-from drf_spectacular.utils import extend_schema
-from rest_framework import permissions
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import permissions, status
+from rest_framework.pagination import LimitOffsetPagination
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tapir.configuration.parameter import get_parameter_value
-from tapir.invoice.models import Invoice, InvoiceDeletedLogEntry
-from tapir.invoice.serializers import InvoiceSerializer
+from tapir.invoice.config import (
+    INVOICE_DOCUMENT_TYPE_CREDIT_NOTE,
+    INVOICE_DOCUMENT_TYPE_INVOICE,
+    OPTIONS_INVOICE_PURPOSE,
+)
+from tapir.invoice.filters import MONTH_CHOICES, InvoiceFilter
+from tapir.invoice.models import Invoice
+from tapir.invoice.permissions import HasInvoiceAdminPermission
+from tapir.invoice.serializers import (
+    InvoiceAdminListConfigSerializer,
+    InvoiceAdminListPageSerializer,
+    InvoiceCancelRequestSerializer,
+    InvoiceReissueResponseSerializer,
+    InvoiceSerializer,
+)
+from tapir.invoice.services.invoice_admin_list_row_builder import (
+    InvoiceAdminListRowBuilder,
+    build_invoice_admin_list_queryset,
+)
+from tapir.invoice.services.invoice_cancellation_service import (
+    InvoiceCannotBeCancelled,
+    InvoiceCannotBeDeleted,
+    InvoiceCancellationService,
+    InvoiceRefundRequiresCreditNote,
+)
+from tapir.invoice.services.invoice_reissue_service import (
+    InvoiceReissueBlocked,
+    InvoiceReissueService,
+)
+from tapir.invoice.services.invoice_download_token_service import (
+    build_download_token,
+    parse_download_token,
+)
+from tapir.invoice.services.invoice_mail_sender import InvoiceMailSender
 from tapir.invoice.services.invoice_pdf_renderer import InvoicePdfRenderer
+from tapir.invoice.services.invoice_reconciliation_service import (
+    InvoiceReconciliationService,
+)
+from tapir.invoice.services.member_invoice_overview_service import (
+    MemberInvoiceOverviewService,
+)
 from tapir.wirgarten.constants import Permission
-
+from tapir.wirgarten.models import GrowingPeriod, Member
 from tapir.wirgarten.parameter_keys import ParameterKeys
 
 PDF_CONTENT_TYPE = "application/pdf"
 
+TRUE_REQUEST_VALUES = {"1", "true", "yes", "y"}
+
+
+def get_boolean_request_value(request, key: str) -> bool:
+    value = request.data.get(key)
+    if value is None:
+        value = request.query_params.get(key)
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in TRUE_REQUEST_VALUES
+
 
 class InvoiceFeatureFlagMixin:
-    """While the feature flag is off, the invoice pages and endpoints do not exist."""
-
     def dispatch(self, request, *args, **kwargs):
         self.cache = {}
-        if not settings.INVOICE_MODULE_ENABLED or not get_parameter_value(
-            key=ParameterKeys.INVOICE_ENABLED, cache=self.cache
-        ):
+        if not self._feature_enabled():
             raise Http404()
         return super().dispatch(request, *args, **kwargs)
+
+    def _feature_enabled(self) -> bool:
+        return settings.INVOICE_MODULE_ENABLED and get_parameter_value(
+            key=ParameterKeys.INVOICE_ENABLED, cache=self.cache
+        )
+
+
+class InvoiceReconciliationFlagMixin(InvoiceFeatureFlagMixin):
+    """The payment reconciliation is optional and off by default outside of tests."""
+
+    def _feature_enabled(self) -> bool:
+        return super()._feature_enabled() and get_parameter_value(
+            key=ParameterKeys.INVOICE_RECONCILIATION_ENABLED, cache=self.cache
+        )
 
 
 def is_invoice_admin(user) -> bool:
     return user.has_perm(Permission.Payments.VIEW)
 
 
-class InvoiceAdminListView(
-    InvoiceFeatureFlagMixin, PermissionRequiredMixin, TemplateView
-):
-    """The global "Zahlungen / Rechnungen" view: every invoice of the selected month."""
+def member_may_see_own_invoices(user, cache: dict) -> bool:
+    return is_invoice_admin(user) or bool(
+        get_parameter_value(key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=cache)
+    )
 
-    permission_required = Permission.Payments.VIEW
-    template_name = "invoice/invoice_admin_list.html"
+
+class InvoiceListView(InvoiceFeatureFlagMixin, LoginRequiredMixin, TemplateView):
+    """The member area page: the member's own invoices with a direct PDF download."""
+
+    template_name = "invoice/invoice_list.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        invoices = (
-            Invoice.objects.annotate(total_gross=Sum("items__amount_gross"))
-            .select_related("member")
-            .order_by("-period_start", "member__last_name")
+        member = self.request.user
+
+        if not is_invoice_admin(member) and not get_parameter_value(
+            key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=self.cache
+        ):
+            raise PermissionDenied
+
+        context["is_admin"] = is_invoice_admin(member)
+        return context
+
+
+class InvoiceAdminListView(
+    InvoiceFeatureFlagMixin, PermissionRequiredMixin, TemplateView
+):
+    """Shell of the admin page "Rechnungen" or "Gutschriften".
+
+    The table, its filters, the row selection and the action modals are a React island; it loads
+    its rows from ``InvoiceAdminListApiView``. The page itself only knows which document type the
+    finance tab shows.
+    """
+
+    permission_required = Permission.Payments.VIEW
+    template_name = "invoice/invoice_admin_list.html"
+    # "invoices" or "credit_notes": the finance tab behind this URL. It pins the document type, so
+    # the page shows only that kind of document.
+    preset = None
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["preset"] = self.preset
+        return context
+
+
+class InvoiceAdminListApiView(InvoiceFeatureFlagMixin, APIView):
+    """One page of the admin invoice list, with the sums over the whole filtered list."""
+
+    permission_classes = [permissions.IsAuthenticated, HasInvoiceAdminPermission]
+    preset = None
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.cache = {}
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="limit", type=int, required=True),
+            OpenApiParameter(name="offset", type=int, required=True),
+            OpenApiParameter(name="member", type=str),
+            OpenApiParameter(name="period", type=str),
+            OpenApiParameter(name="month", type=int),
+            OpenApiParameter(name="year", type=int),
+            OpenApiParameter(name="status", type=str),
+            OpenApiParameter(
+                name="o",
+                type=str,
+                description="A column of the list, prefixed with '-' for descending order.",
+            ),
+        ],
+        responses={200: InvoiceAdminListPageSerializer},
+    )
+    def get(self, request: Request):
+        filterset = InvoiceFilter(
+            self._get_filter_data(request), queryset=build_invoice_admin_list_queryset()
+        )
+        if not filterset.is_valid():
+            return Response(filterset.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        pagination = LimitOffsetPagination()
+        page = pagination.paginate_queryset(filterset.qs, request)
+        rows = InvoiceAdminListRowBuilder(cache=self.cache).build_rows(page)
+
+        queryset = filterset.qs
+        invoice_total_sum = queryset.aggregate(total=Sum("invoice_total"))["total"] or 0
+        credit_note_total_sum = abs(
+            queryset.aggregate(total=Sum("credit_note_total"))["total"] or 0
+        )
+        return Response(
+            InvoiceAdminListPageSerializer(
+                {
+                    "count": pagination.count,
+                    "results": rows,
+                    "invoice_total_sum": invoice_total_sum,
+                    "credit_note_total_sum": credit_note_total_sum,
+                }
+            ).data
         )
 
-        month_filter = self.request.GET.get("month_filter")
-        year_filter = self.request.GET.get("year_filter")
-        if month_filter and int(month_filter) > 0:
-            invoices = invoices.filter(period_start__month=int(month_filter))
-        if year_filter:
-            invoices = invoices.filter(period_start__year=int(year_filter))
+    def _get_filter_data(self, request) -> QueryDict:
+        data = request.query_params.copy()
+        # The tab decides the document type: a caller cannot mix credit notes into the invoice tab.
+        if self.preset:
+            data["document_type"] = (
+                INVOICE_DOCUMENT_TYPE_CREDIT_NOTE
+                if self.preset == "credit_notes"
+                else INVOICE_DOCUMENT_TYPE_INVOICE
+            )
+        return data
 
-        context["invoices"] = invoices
-        context["month_filter"] = month_filter or ""
-        context["year_filter"] = year_filter or ""
-        context["month_options"] = [(str(month), month) for month in range(1, 13)]
-        context["year_options"] = list(range(2020, datetime.date.today().year + 2))
+
+class InvoiceAdminListConfigApiView(InvoiceFeatureFlagMixin, APIView):
+    """The filter options and whether the administrator may run the document actions."""
+
+    permission_classes = [permissions.IsAuthenticated, HasInvoiceAdminPermission]
+    preset = None
+
+    @extend_schema(responses={200: InvoiceAdminListConfigSerializer})
+    def get(self, request):
+        filterset = InvoiceFilter(queryset=Invoice.objects.all())
+        return Response(
+            InvoiceAdminListConfigSerializer(
+                {
+                    "members": [
+                        {
+                            "id": member.id,
+                            "label": f"{member.member_no or '–'} {member.get_display_name()}",
+                        }
+                        for member in filterset.filters["member"].queryset
+                    ],
+                    "periods": [
+                        {"id": period.id, "label": str(period)}
+                        for period in filterset.filters["period"].queryset
+                    ],
+                    "months": [
+                        {"id": str(value), "label": str(label)}
+                        for value, label in MONTH_CHOICES
+                    ],
+                    "years": [
+                        {"id": str(value), "label": str(label)}
+                        for value, label in filterset.filters["year"].extra["choices"]
+                    ],
+                    "statuses": [
+                        {"id": str(value), "label": str(label)}
+                        for value, label in filterset.filters["status"].extra["choices"]
+                    ],
+                    "can_manage": request.user.has_perm(Permission.Payments.MANAGE),
+                }
+            ).data
+        )
+
+
+class InvoiceReconciliationView(
+    InvoiceReconciliationFlagMixin,
+    PermissionRequiredMixin,
+    TemplateView,
+):
+    """Reconciliation table: invoices, credit notes and payments per member.
+
+    One row per member, with the difference between the invoiced amount (invoices plus credit
+    notes) and the debited amount (direct debits minus credit payouts). A difference is a candidate
+    for an error in the data or in the builders; ``InvoiceReconciliationService`` documents the
+    rule and its known, intentional exceptions.
+    """
+
+    permission_required = Permission.Payments.VIEW
+    template_name = "invoice/invoice_reconciliation.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        growing_period = self._get_growing_period()
+        only_mismatches = self.request.GET.get("only_mismatches") == "1"
+
+        rows = InvoiceReconciliationService.build_rows(
+            growing_period=growing_period,
+            only_mismatches=only_mismatches,
+            cache=self.cache,
+        )
+        context["rows"] = rows
+        context["mismatch_count"] = sum(1 for row in rows if row["is_mismatch"])
+        context["totals"] = self._build_totals(rows=rows)
+        context["growing_periods"] = GrowingPeriod.objects.order_by("-start_date")
+        context["selected_period_id"] = (
+            growing_period.id if growing_period is not None else ""
+        )
+        context["only_mismatches"] = only_mismatches
         return context
+
+    def _get_growing_period(self) -> GrowingPeriod | None:
+        period_id = self.request.GET.get("period")
+        if not period_id:
+            return None
+        return get_object_or_404(GrowingPeriod, id=period_id)
+
+    @staticmethod
+    def _build_totals(rows: list[dict]) -> dict:
+        def total_of(key: str) -> Decimal:
+            return sum((row[key] for row in rows), Decimal(0)).quantize(Decimal("0.01"))
+
+        return {
+            "invoices_total": total_of("invoices_total"),
+            "credit_notes_total": total_of("credit_notes_total"),
+            "debits_total": total_of("debits_total"),
+            "payouts_total": total_of("payouts_total"),
+            "credits_total": total_of("credits_total"),
+            "difference": total_of("difference"),
+        }
 
 
 class InvoiceDownloadView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
@@ -86,10 +336,29 @@ class InvoiceDownloadView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
     def get(self, request, invoice_id):
         invoice = get_object_or_404(Invoice, id=invoice_id)
 
-        if not (is_invoice_admin(request.user) or invoice.member_id == request.user.pk):
+        if invoice.member_id != request.user.pk and not is_invoice_admin(request.user):
+            raise PermissionDenied
+        if not member_may_see_own_invoices(request.user, cache=self.cache):
             raise PermissionDenied
 
-        return build_pdf_response(invoice=invoice)
+        return build_pdf_response(invoice=invoice, cache=self.cache)
+
+
+class InvoiceTokenDownloadView(InvoiceFeatureFlagMixin, View):
+    """Download through the link from the mail: no login, signed token, 30 days."""
+
+    def get(self, request, token):
+        try:
+            invoice = parse_download_token(token=token)
+        except Http404 as error:
+            # An expired link delivers no PDF, only a hint towards the member area.
+            return TemplateResponse(
+                request,
+                "invoice/token_invalid.html",
+                {"reason": str(error)},
+                status=404,
+            )
+        return build_pdf_response(invoice=invoice, cache=self.cache)
 
 
 class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
@@ -97,9 +366,74 @@ class InvoicePreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
 
     def get(self, request, invoice_id):
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        if not (is_invoice_admin(request.user) or invoice.member_id == request.user.pk):
+        if invoice.member_id != request.user.pk and not is_invoice_admin(request.user):
             raise PermissionDenied
-        return build_pdf_response(invoice=invoice, as_attachment=False)
+        if not member_may_see_own_invoices(request.user, cache=self.cache):
+            raise PermissionDenied
+        return build_pdf_response(
+            invoice=invoice, cache=self.cache, as_attachment=False
+        )
+
+
+class InvoicePotentialPreviewView(InvoiceFeatureFlagMixin, LoginRequiredMixin, View):
+    """Inline preview of an invoice that does not exist yet.
+
+    The member page links the invoices that are still to come here: their period has no stored
+    invoice (and no stored payments), so the preview is built from the payments
+    ``MonthPaymentBuilder`` estimates and rendered with a "VORSCHAU" mark. Nothing is stored.
+    """
+
+    def get(self, request, member_id, purpose, period_start):
+        member = get_object_or_404(Member, id=member_id)
+        if member.pk != request.user.pk and not is_invoice_admin(request.user):
+            raise PermissionDenied
+        if not member_may_see_own_invoices(request.user, cache=self.cache):
+            raise PermissionDenied
+        if purpose not in dict(OPTIONS_INVOICE_PURPOSE):
+            raise Http404("Unknown invoice purpose.")
+        try:
+            period_start_date = datetime.date.fromisoformat(period_start)
+        except ValueError as error:
+            raise Http404("The period start is not a date.") from error
+
+        invoice, items = MemberInvoiceOverviewService.build_preview_invoice(
+            member=member,
+            purpose=purpose,
+            period_start=period_start_date,
+            cache=self.cache,
+        )
+        if invoice is None:
+            raise Http404(
+                "There is no invoice to preview for this member, purpose and period."
+            )
+
+        pdf_bytes = InvoicePdfRenderer.render_preview_pdf(
+            invoice=invoice, items=items, cache=self.cache
+        )
+        response = HttpResponse(pdf_bytes, content_type=PDF_CONTENT_TYPE)
+        response["Content-Disposition"] = 'inline; filename="Vorschau-Rechnung.pdf"'
+        return response
+
+
+class InvoiceListApiView(InvoiceFeatureFlagMixin, APIView):
+    """The list the frontend table uses; the member only ever sees their own invoices."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(responses={200: InvoiceSerializer(many=True)})
+    def get(self, request):
+        member = request.user
+        if not is_invoice_admin(member) and not get_parameter_value(
+            key=ParameterKeys.MEMBERS_CAN_SEE_OWN_PAYMENTS, cache=self.cache
+        ):
+            raise PermissionDenied
+
+        invoices = (
+            Invoice.objects.filter(member=member)
+            .prefetch_related("items")
+            .order_by("-period_start")
+        )
+        return Response(InvoiceSerializer(invoices, many=True).data)
 
 
 class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):
@@ -120,53 +454,171 @@ class InvoiceRecreateView(InvoiceFeatureFlagMixin, APIView):
 class InvoiceDeleteView(InvoiceFeatureFlagMixin, APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(responses={204: None})
+    @extend_schema(
+        responses={
+            204: None,
+            409: OpenApiResponse(
+                description="The document is sent, has a credit note, is a cancellation credit note or contains exported payments; cancel it instead."
+            ),
+        }
+    )
     def delete(self, request, invoice_id):
         if not request.user.has_perm(Permission.Payments.MANAGE):
             raise PermissionDenied
 
         invoice = get_object_or_404(Invoice, id=invoice_id)
-        with transaction.atomic():
-            InvoiceDeletedLogEntry().populate(
-                model=invoice, user=invoice.member, actor=request.user
-            ).save()
-            invoice.delete()
+        try:
+            InvoiceCancellationService.delete(invoice=invoice, cache=self.cache)
+        except InvoiceCannotBeDeleted as error:
+            return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
         return Response(status=204)
 
+
+class InvoiceCancelView(InvoiceFeatureFlagMixin, APIView):
+    """Cancels a regular invoice, optionally with the credit note that corrects it."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        request=InvoiceCancelRequestSerializer,
+        responses={
+            200: InvoiceSerializer,
+            409: OpenApiResponse(
+                description="The document is a credit note, already cancelled, already has a credit note, shares a payment or needs a credit note for its refund."
+            ),
+        },
+    )
     def post(self, request, invoice_id):
-        """The server rendered admin table posts a form, the frontend uses DELETE."""
-        return self.delete(request, invoice_id)
+        if not request.user.has_perm(Permission.Payments.MANAGE):
+            raise PermissionDenied
+
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        block_reason = InvoiceCancellationService.get_cancellation_block_reason(invoice)
+        if block_reason is not None:
+            return Response({"code": block_reason}, status=status.HTTP_409_CONFLICT)
+
+        try:
+            InvoiceCancellationService.cancel(
+                invoice=invoice,
+                create_credit_note=get_boolean_request_value(
+                    request=request, key="create_credit_note"
+                ),
+                cache=self.cache,
+                actor=request.user,
+            )
+        except InvoiceRefundRequiresCreditNote:
+            return Response(
+                {"code": InvoiceRefundRequiresCreditNote.code},
+                status=status.HTTP_409_CONFLICT,
+            )
+        except InvoiceCannotBeCancelled as error:
+            return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
+        return Response(InvoiceSerializer(invoice).data)
+
+
+class InvoiceReissueView(InvoiceFeatureFlagMixin, APIView):
+    """Admin "stornieren und neu erzeugen": rebuild the selected document."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        request=InvoiceCancelRequestSerializer,
+        responses={
+            200: InvoiceReissueResponseSerializer,
+            409: OpenApiResponse(
+                description="The document cannot be reissued; the code names the reason."
+            ),
+        },
+    )
+    def post(self, request, invoice_id):
+        if not request.user.has_perm(Permission.Payments.MANAGE):
+            raise PermissionDenied
+
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        block_reason = InvoiceReissueService.get_block_reason(invoice)
+        if block_reason is not None:
+            return Response({"code": block_reason}, status=status.HTTP_409_CONFLICT)
+
+        try:
+            cancelled, replacement = InvoiceReissueService.reissue(
+                invoice=invoice,
+                create_credit_note=get_boolean_request_value(
+                    request=request, key="create_credit_note"
+                ),
+                cache=self.cache,
+                actor=request.user,
+            )
+        except InvoiceReissueBlocked as error:
+            return Response({"code": error.code}, status=status.HTTP_409_CONFLICT)
+
+        return Response(
+            {
+                "cancelled": (
+                    InvoiceSerializer(cancelled).data if cancelled is not None else None
+                ),
+                "replacement": InvoiceSerializer(replacement).data,
+            }
+        )
+
+
+class InvoiceSendView(InvoiceFeatureFlagMixin, APIView):
+    """Admin "per E-Mail senden": send the invoice mail for one invoice.
+
+    The admin list posts here; the response is JSON. The button in the list stays disabled for
+    documents outside the retry window.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        responses={
+            200: InvoiceSerializer,
+            400: OpenApiResponse(
+                description="The document date is outside the retry window."
+            ),
+        },
+    )
+    def post(self, request, invoice_id):
+        if not request.user.has_perm(Permission.Payments.MANAGE):
+            raise PermissionDenied
+
+        invoice = get_object_or_404(Invoice, id=invoice_id)
+        sent = InvoiceMailSender.send_invoice_mail(invoice=invoice, cache=self.cache)
+        if not sent:
+            return Response(
+                {
+                    "error": "Dokumente, deren Rechnungsdatum länger als 7 Tage zurückliegt, werden nicht per E-Mail versendet."
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(InvoiceSerializer(invoice).data)
 
 
 class InvoiceMonthZipView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, View):
-    """Batch download: all invoices of one month in a single ZIP."""
+    """Batch download: the filtered invoices in a single ZIP."""
 
     permission_required = Permission.Payments.VIEW
 
     def get(self, request):
-        month = int(request.GET.get("month_filter") or datetime.date.today().month)
-        year = int(request.GET.get("year_filter") or datetime.date.today().year)
-
-        invoices = Invoice.objects.filter(
-            period_start__month=month, period_start__year=year
-        ).select_related("pdf_file")
+        invoices = InvoiceFilter(request.GET, queryset=Invoice.objects.all()).qs
 
         buffer = io.BytesIO()
         with zipfile.ZipFile(
             buffer, mode="w", compression=zipfile.ZIP_DEFLATED
         ) as archive:
-            for invoice in invoices:
-                if invoice.pdf_file is None:
+            for invoice in invoices.select_related("pdf_file", "zugferd_file"):
+                file = invoice.zugferd_file or invoice.pdf_file
+                if file is None:
                     continue
                 archive.writestr(
                     f"Rechnung-{invoice.number or invoice.id}.pdf",
-                    bytes(invoice.pdf_file.file),
+                    bytes(file.file),
                 )
 
         return FileResponse(
             io.BytesIO(buffer.getvalue()),
             as_attachment=True,
-            filename=f"Rechnungen-{year}-{month:02d}.zip",
+            filename="Rechnungen.zip",
             content_type="application/zip",
         )
 
@@ -177,6 +629,12 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
     permission_required = Permission.Payments.VIEW
 
     def get(self, request):
+        invoices = (
+            InvoiceFilter(request.GET, queryset=Invoice.objects.all())
+            .qs.prefetch_related("items")
+            .select_related("member")
+        )
+
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = 'attachment; filename="Rechnungen.csv"'
 
@@ -193,9 +651,7 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
                 "Brutto",
             ]
         )
-        for invoice in Invoice.objects.prefetch_related("items").select_related(
-            "member"
-        ):
+        for invoice in invoices:
             net = sum(item.amount_net for item in invoice.items.all())
             gross = sum(item.amount_gross for item in invoice.items.all())
             writer.writerow(
@@ -213,11 +669,22 @@ class InvoiceCsvExportView(InvoiceFeatureFlagMixin, PermissionRequiredMixin, Vie
         return response
 
 
-def build_pdf_response(invoice: Invoice, as_attachment: bool = True) -> FileResponse:
-    if invoice.pdf_file is None:
+def build_pdf_response(
+    invoice: Invoice, cache: dict, as_attachment: bool = True
+) -> FileResponse:
+    if invoice.zugferd_file is None and invoice.pdf_file is None:
+        # The invoice is the source of truth and its file is derived from it: render it on first
+        # access instead of answering 404 for an invoice that has not been rendered yet.
+        InvoicePdfRenderer.render_invoice(invoice=invoice, cache=cache)
+        invoice.refresh_from_db()
+    # Every download path delivers the ZUGFeRD file when one was created: it is the same visible
+    # PDF with the machine readable e-invoice part attached. When the mandatory settings for the
+    # e-invoice are missing, only the plain PDF exists and that is what gets delivered.
+    file = invoice.zugferd_file or invoice.pdf_file
+    if file is None:
         raise Http404("The invoice has no PDF yet.")
     return FileResponse(
-        io.BytesIO(bytes(invoice.pdf_file.file)),
+        io.BytesIO(bytes(file.file)),
         as_attachment=as_attachment,
         filename=f"Rechnung-{invoice.number or invoice.id}.pdf",
         content_type=PDF_CONTENT_TYPE,

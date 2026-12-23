@@ -47,13 +47,19 @@ export interface BidProductVariant {
    * @type {string}
    * @memberof BidProductVariant
    */
-  size: string | null;
+  standardPrice: string | null;
   /**
    *
    * @type {number}
    * @memberof BidProductVariant
    */
   currentQuantity: number | null;
+  /**
+   *
+   * @type {string}
+   * @memberof BidProductVariant
+   */
+  imageUrl: string | null;
 }
 
 /**
@@ -67,9 +73,11 @@ export function instanceOfBidProductVariant(
   if (!("referenceValue" in value) || value["referenceValue"] === undefined)
     return false;
   if (!("minAmount" in value) || value["minAmount"] === undefined) return false;
-  if (!("size" in value) || value["size"] === undefined) return false;
+  if (!("standardPrice" in value) || value["standardPrice"] === undefined)
+    return false;
   if (!("currentQuantity" in value) || value["currentQuantity"] === undefined)
     return false;
+  if (!("imageUrl" in value) || value["imageUrl"] === undefined) return false;
   return true;
 }
 
@@ -89,8 +97,9 @@ export function BidProductVariantFromJSONTyped(
     name: json["name"],
     referenceValue: json["reference_value"],
     minAmount: json["min_amount"],
-    size: json["size"],
+    standardPrice: json["standard_price"],
     currentQuantity: json["current_quantity"],
+    imageUrl: json["image_url"],
   };
 }
 
@@ -111,7 +120,8 @@ export function BidProductVariantToJSONTyped(
     name: value["name"],
     reference_value: value["referenceValue"],
     min_amount: value["minAmount"],
-    size: value["size"],
+    standard_price: value["standardPrice"],
     current_quantity: value["currentQuantity"],
+    image_url: value["imageUrl"],
   };
 }

@@ -31,6 +31,7 @@ class BiddingRoundFactory(factory.django.DjangoModelFactory[BiddingRound]):
     end_at = factory.LazyAttribute(
         lambda bidding_round: bidding_round.start_at + datetime.timedelta(days=30)
     )
+    update_existing_contracts = True
 
 
 class BiddingRoundProductPriceFactory(

@@ -122,7 +122,11 @@ class MailingListsListView(APIView):
             for mailing_list in domain.lists
         ]
         mailing_lists = sorted(
-            mailing_lists, key=lambda mailing_list: mailing_list["name"]
+            mailing_lists,
+            key=lambda mailing_list: (
+                mailing_list["nb_held_messages"] == 0,
+                mailing_list["name"],
+            ),
         )
         return Response(
             MailingListAdminSerializer(

@@ -2715,8 +2715,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       tags:
       - bidding_rounds
       security:
@@ -2739,8 +2740,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       tags:
       - bidding_rounds
       requestBody:
@@ -2774,8 +2776,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2802,8 +2805,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2841,8 +2845,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2858,6 +2863,36 @@ paths:
       responses:
         '204':
           description: No response body
+  /bidding_rounds/api/{round_id}/align_standard_prices:
+    post:
+      operationId: bidding_rounds_api_align_standard_prices_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardPriceAlignResponse'
+          description: ''
   /bidding_rounds/api/{round_id}/bid:
     get:
       operationId: bidding_rounds_api_bid_retrieve
@@ -2866,8 +2901,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2894,8 +2930,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2923,6 +2960,165 @@ paths:
       responses:
         '200':
           description: No response body
+  /bidding_rounds/api/{round_id}/bids:
+    post:
+      operationId: bidding_rounds_api_bids_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BidAdminCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BidAdminCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BidAdminCreateRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+          description: ''
+  /bidding_rounds/api/{round_id}/bids/{bid_id}:
+    patch:
+      operationId: bidding_rounds_api_bids_partial_update
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: bid_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBidAdminRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBidAdminRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBidAdminRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bid'
+          description: ''
+    delete:
+      operationId: bidding_rounds_api_bids_destroy
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: bid_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '204':
+          description: No response body
+  /bidding_rounds/api/{round_id}/check_contracts:
+    post:
+      operationId: bidding_rounds_api_check_contracts_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckContractsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckContractsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckContractsRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateContractsResponse'
+          description: ''
   /bidding_rounds/api/{round_id}/close:
     post:
       operationId: bidding_rounds_api_close_create
@@ -2931,8 +3127,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2952,6 +3149,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/Round'
           description: ''
+  /bidding_rounds/api/{round_id}/confirm_bids:
+    post:
+      operationId: bidding_rounds_api_confirm_bids_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmBidsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmBidsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmBidsRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoundResultsResponse'
+          description: ''
   /bidding_rounds/api/{round_id}/create_contracts:
     post:
       operationId: bidding_rounds_api_create_contracts_create
@@ -2960,8 +3198,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -2992,6 +3231,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreateContractsResponse'
           description: ''
+  /bidding_rounds/api/{round_id}/export.csv:
+    get:
+      operationId: bidding_rounds_api_export.csv_retrieve
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+  /bidding_rounds/api/{round_id}/lock_average_bid:
+    post:
+      operationId: bidding_rounds_api_lock_average_bid_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockAverageBidRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LockAverageBidRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LockAverageBidRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+  /bidding_rounds/api/{round_id}/members_without_bid:
+    get:
+      operationId: bidding_rounds_api_members_without_bid_list
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemberOption'
+          description: ''
+  /bidding_rounds/api/{round_id}/public_results:
+    get:
+      operationId: bidding_rounds_api_public_results_retrieve
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEvaluationResponse'
+          description: ''
   /bidding_rounds/api/{round_id}/reopen:
     post:
       operationId: bidding_rounds_api_reopen_create
@@ -3000,8 +3374,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -3021,6 +3396,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Round'
           description: ''
+  /bidding_rounds/api/{round_id}/reset_members:
+    post:
+      operationId: bidding_rounds_api_reset_members_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetMemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResetMemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResetMemberRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetMembersResponse'
+          description: ''
   /bidding_rounds/api/{round_id}/results:
     get:
       operationId: bidding_rounds_api_results_retrieve
@@ -3029,14 +3446,39 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
+      - in: query
+        name: bid_range_position
+        schema:
+          type: number
+          format: double
+      - in: query
+        name: filter
+        schema:
+          type: string
+      - in: query
+        name: include_auto_renewed
+        schema:
+          type: boolean
+      - in: query
+        name: position
+        schema:
+          type: number
+          format: double
+        description: 'Position auf der Solidaritätsachse: 0 (grün) … 50 (zufrieden)
+          … 100 (rot).'
       - in: path
         name: round_id
         schema:
           type: string
         required: true
+      - in: query
+        name: sort
+        schema:
+          type: string
       tags:
       - bidding_rounds
       security:
@@ -3058,8 +3500,39 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - bidding_rounds
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Round'
+          description: ''
+  /bidding_rounds/api/{round_id}/unlock_average_bid:
+    post:
+      operationId: bidding_rounds_api_unlock_average_bid_create
+      description: |-
+        Applies the feature-flag gate to a DRF view via ``initial``.
+
+        This keeps the view's own ``permission_classes`` (and therefore the global
+        ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: path
         name: round_id
@@ -3087,8 +3560,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       parameters:
       - in: query
         name: growing_period_id
@@ -3117,8 +3591,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       tags:
       - bidding_rounds
       security:
@@ -3142,8 +3617,9 @@ paths:
 
         This keeps the view's own ``permission_classes`` (and therefore the global
         ``IsAuthenticated`` default for admin views) untouched. ``require_public_url`` marks
-        the public (member-facing) endpoints. The per-request cache lives on ``self.cache``
-        so the handlers reuse it instead of building their own.
+        the public (member-facing) endpoints, which require authentication while the public
+        URL flag is off. The per-request cache lives on ``self.cache`` so the handlers reuse
+        it instead of building their own.
       tags:
       - bidding_rounds
       security:
@@ -5344,29 +5820,8 @@ paths:
         '204':
           description: No response body
   /invoices/{invoice_id}:
-    post:
-      operationId: invoices_create
-      description: The server rendered admin table posts a form, the frontend uses
-        DELETE.
-      parameters:
-      - in: path
-        name: invoice_id
-        schema:
-          type: string
-        required: true
-      tags:
-      - invoices
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          description: No response body
     delete:
       operationId: invoices_destroy
-      description: While the feature flag is off, the invoice pages and endpoints
-        do not exist.
       parameters:
       - in: path
         name: invoice_id
@@ -5382,6 +5837,47 @@ paths:
       responses:
         '204':
           description: No response body
+        '409':
+          description: The document is sent, has a credit note, is a cancellation
+            credit note or contains exported payments; cancel it instead.
+  /invoices/{invoice_id}/cancel:
+    post:
+      operationId: invoices_cancel_create
+      description: Cancels a regular invoice, optionally with the credit note that
+        corrects it.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '409':
+          description: The document is a credit note, already cancelled, already has
+            a credit note, shares a payment or needs a credit note for its refund.
   /invoices/{invoice_id}/recreate:
     post:
       operationId: invoices_recreate_create
@@ -5406,6 +5902,235 @@ paths:
               schema:
                 $ref: '#/components/schemas/Invoice'
           description: ''
+  /invoices/{invoice_id}/reissue:
+    post:
+      operationId: invoices_reissue_create
+      description: 'Admin "stornieren und neu erzeugen": rebuild the selected document.'
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelRequestRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceReissueResponse'
+          description: ''
+        '409':
+          description: The document cannot be reissued; the code names the reason.
+  /invoices/{invoice_id}/send:
+    post:
+      operationId: invoices_send_create
+      description: |-
+        Admin "per E-Mail senden": send the invoice mail for one invoice.
+
+        The admin list posts here; the response is JSON. The button in the list stays disabled for
+        documents outside the retry window.
+      parameters:
+      - in: path
+        name: invoice_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '400':
+          description: The document date is outside the retry window.
+  /invoices/admin/api/config:
+    get:
+      operationId: invoices_admin_api_config_retrieve
+      description: The filter options and whether the administrator may run the document
+        actions.
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListConfig'
+          description: ''
+  /invoices/admin/api/list:
+    get:
+      operationId: invoices_admin_api_list_retrieve
+      description: One page of the admin invoice list, with the sums over the whole
+        filtered list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListPage'
+          description: ''
+  /invoices/admin/credit_notes/api/config:
+    get:
+      operationId: invoices_admin_credit_notes_api_config_retrieve
+      description: The filter options and whether the administrator may run the document
+        actions.
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListConfig'
+          description: ''
+  /invoices/admin/credit_notes/api/list:
+    get:
+      operationId: invoices_admin_credit_notes_api_list_retrieve
+      description: One page of the admin invoice list, with the sums over the whole
+        filtered list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceAdminListPage'
+          description: ''
+  /invoices/api/list:
+    get:
+      operationId: invoices_api_list_list
+      description: The list the frontend table uses; the member only ever sees their
+        own invoices.
+      tags:
+      - invoices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+          description: ''
   /payments/api/can_logged_in_user_change_targets_payment_rhythm:
     get:
       operationId: payments_api_can_logged_in_user_change_targets_payment_rhythm_retrieve
@@ -5426,38 +6151,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CabLoggedInUserChangeTargetsPaymentRhythmResponse'
-          description: ''
-  /payments/api/credit_list_filtered:
-    get:
-      operationId: payments_api_credit_list_filtered_list
-      parameters:
-      - in: query
-        name: month_filter
-        schema:
-          type: integer
-      - in: query
-        name: show_all
-        schema:
-          type: boolean
-        description: Show all credits
-      - in: query
-        name: year_filter
-        schema:
-          type: integer
-      tags:
-      - payments
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      - DrfForwardAuthentication: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ExtendedMemberCredit'
           description: ''
   /payments/api/intended_use_preview_contracts:
     get:
@@ -5593,22 +6286,82 @@ paths:
               schema:
                 type: string
           description: ''
-  /payments/api/member_credit_settle:
+  /payments/api/member_credit_delete:
     post:
-      operationId: payments_api_member_credit_settle_create
+      operationId: payments_api_member_credit_delete_create
+      description: Delete a credit while its payout is still open and no credit note
+        documents it.
       tags:
       - payments
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MemberCreditSettleRequest'
+              $ref: '#/components/schemas/MemberCreditDeleteRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MemberCreditSettleRequest'
+              $ref: '#/components/schemas/MemberCreditDeleteRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MemberCreditSettleRequest'
+              $ref: '#/components/schemas/MemberCreditDeleteRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+  /payments/api/member_credit_mark_paid:
+    post:
+      operationId: payments_api_member_credit_mark_paid_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreditMarkPaidRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberCreditMarkPaidRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberCreditMarkPaidRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+  /payments/api/member_credit_update:
+    post:
+      operationId: payments_api_member_credit_update_create
+      description: Change a credit while its payout is still open and no credit note
+        documents it.
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreditUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberCreditUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberCreditUpdateRequest'
         required: true
       security:
       - tokenAuth: []
@@ -5855,6 +6608,174 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPaymentExportExclusionPeriodOverviewList'
           description: ''
+  /payments/api/payment_list:
+    get:
+      operationId: payments_api_payment_list_retrieve
+      description: One page of the payments list, with the sums over the whole filtered
+        list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - EXPORTED
+          - OPEN
+          - PAID
+      - in: query
+        name: type
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListPage'
+          description: ''
+  /payments/api/payment_list/payouts:
+    get:
+      operationId: payments_api_payment_list_payouts_retrieve
+      description: One page of the payments list, with the sums over the whole filtered
+        list.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: member
+        schema:
+          type: string
+      - in: query
+        name: month
+        schema:
+          type: integer
+      - in: query
+        name: o
+        schema:
+          type: string
+        description: A column of the list, prefixed with '-' for descending order.
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - EXPORTED
+          - OPEN
+          - PAID
+      - in: query
+        name: type
+        schema:
+          type: string
+      - in: query
+        name: year
+        schema:
+          type: integer
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListPage'
+          description: ''
+  /payments/api/payment_list_config:
+    get:
+      operationId: payments_api_payment_list_config_retrieve
+      description: The filter options, the member list of the credit modal and today's
+        date.
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListConfig'
+          description: ''
+  /payments/api/payment_list_config/payouts:
+    get:
+      operationId: payments_api_payment_list_config_payouts_retrieve
+      description: The filter options, the member list of the credit modal and today's
+        date.
+      tags:
+      - payments
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListConfig'
+          description: ''
   /payments/api/payment_transaction_details:
     get:
       operationId: payments_api_payment_transaction_details_retrieve
@@ -5932,6 +6853,12 @@ paths:
     get:
       operationId: payments_payment_transactions_list
       parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+        description: 'Filter the transactions of one export type: "direct_debit" for
+          the SEPA direct debits, "payout" for the credit payouts (transfers).'
       - name: limit
         required: false
         in: query
@@ -7248,6 +8175,16 @@ paths:
         name: pickup_location
         schema:
           type: string
+      - in: query
+        name: price_mode
+        schema:
+          type: string
+          enum:
+          - bidding_round_auto_renewed
+          - bidding_round_bid
+          - custom
+          - free
+          - standard
       - in: query
         name: product
         schema:
@@ -10572,6 +11509,10 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
       required:
       - can_be_hard_deleted
       - created_at
@@ -10659,10 +11600,73 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
       required:
       - description_in_bestell_wizard
       - name
       - order_in_bestell_wizard
+    AssociationMembershipTypeTaxCategoryEnum:
+      enum:
+      - O
+      type: string
+      description: '* `O` - Nicht steuerbar'
+    AutoRenewedItem:
+      type: object
+      properties:
+        product_type_name:
+          type: string
+        product_name:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - product_name
+      - product_type_name
+      - quantity
+    AutoRenewedMember:
+      type: object
+      properties:
+        member_id:
+          type: string
+        member_name:
+          type: string
+        member_email:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutoRenewedItem'
+        pickup_location_id:
+          type: string
+          nullable: true
+        pickup_location_name:
+          type: string
+          nullable: true
+        shares:
+          type: string
+        euro_per_year:
+          type: string
+        euro_per_month:
+          type: string
+        monthly_reference:
+          type: string
+        yearly_reference:
+          type: string
+      required:
+      - euro_per_month
+      - euro_per_year
+      - items
+      - member_email
+      - member_id
+      - member_name
+      - monthly_reference
+      - pickup_location_id
+      - pickup_location_name
+      - shares
+      - yearly_reference
     AutomatedExportCycleEnum:
       enum:
       - yearly
@@ -10710,6 +11714,22 @@ components:
             $ref: '#/components/schemas/SegmentOption'
       required:
       - segments
+    AverageBid:
+      type: object
+      properties:
+        target_per_year:
+          type: string
+        capacity_shares:
+          type: string
+        factor:
+          type: string
+        amount_per_month:
+          type: string
+      required:
+      - amount_per_month
+      - capacity_shares
+      - factor
+      - target_per_year
     BestellWizardBaseDataResponse:
       type: object
       properties:
@@ -10747,7 +11767,11 @@ components:
           type: boolean
         label_checkbox_sepa_mandat:
           type: string
+        explanation_checkbox_sepa_mandat:
+          type: string
         label_checkbox_contract_policy:
+          type: string
+        explanation_checkbox_contract_policy:
           type: string
         trial_period_length_in_weeks:
           type: integer
@@ -10811,6 +11835,8 @@ components:
       - debug
       - default_payment_rhythm
       - distribution_channels
+      - explanation_checkbox_contract_policy
+      - explanation_checkbox_sepa_mandat
       - feedback_step_enabled
       - force_waiting_list
       - growing_period_choices
@@ -11258,7 +12284,17 @@ components:
           type: string
         member_id:
           type: string
+        entered_by_admin:
+          type: boolean
+        admin_confirmed:
+          type: string
+          format: date-time
+          nullable: true
         pickup_location_id:
+          type: string
+          nullable: true
+          readOnly: true
+        pickup_location_name:
           type: string
           nullable: true
           readOnly: true
@@ -11276,6 +12312,19 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        amount_2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        amount_3:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        effective_amount:
+          type: string
+          readOnly: true
         amount_per_year:
           type: string
           readOnly: true
@@ -11283,16 +12332,61 @@ components:
           type: string
           readOnly: true
       required:
+      - admin_confirmed
       - amount_1
+      - amount_2
+      - amount_3
       - amount_per_year
+      - effective_amount
+      - entered_by_admin
       - id
       - member_id
       - pickup_location_id
+      - pickup_location_name
       - product_id
       - product_name
       - quantity
       - total_per_year
       - updated_at
+    BidAdminCreateRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          minLength: 1
+        quantity:
+          type: integer
+          maximum: 5
+          minimum: 1
+        amount_1:
+          type: string
+          nullable: true
+        amount_2:
+          type: string
+          nullable: true
+        amount_3:
+          type: string
+          nullable: true
+        entered_by_admin:
+          type: boolean
+        admin_confirmed:
+          type: boolean
+        member_id:
+          type: string
+          minLength: 1
+      required:
+      - member_id
+      - product_id
+    BidOptions:
+      type: object
+      properties:
+        quantity_enabled:
+          type: boolean
+        carousel_enabled:
+          type: boolean
+      required:
+      - carousel_enabled
+      - quantity_enabled
     BidProductVariant:
       type: object
       properties:
@@ -11306,19 +12400,23 @@ components:
         min_amount:
           type: string
           nullable: true
-        size:
+        standard_price:
           type: string
           nullable: true
         current_quantity:
           type: integer
           nullable: true
+        image_url:
+          type: string
+          nullable: true
       required:
       - current_quantity
       - id
+      - image_url
       - min_amount
       - name
       - reference_value
-      - size
+      - standard_price
     BidSubmitRequest:
       type: object
       properties:
@@ -11333,17 +12431,62 @@ components:
         amount_1:
           type: string
           minLength: 1
+        amount_2:
+          type: string
+          nullable: true
+        amount_3:
+          type: string
+          nullable: true
+        sepa_allowed:
+          type: boolean
+          default: false
+        account_owner:
+          type: string
+          nullable: true
+        iban:
+          type: string
+          nullable: true
+        payment_rhythm:
+          type: string
+          nullable: true
+        privacy_policy_read:
+          type: boolean
+          default: false
+        cancellation_policy_read:
+          type: boolean
+          default: false
+        contract_accepted:
+          type: boolean
+          default: false
+        feedback:
+          type: string
       required:
       - amount_1
       - product_id
     BidTexts:
       type: object
       properties:
+        level_1_label:
+          type: string
+        level_2_label:
+          type: string
+        level_3_label:
+          type: string
         amount_label:
+          type: string
+        reference_value_label:
           type: string
         reference_value_hint:
           type: string
-        simple_explanation:
+        min_amount_hint:
+          type: string
+        min_amount_error:
+          type: string
+        bid_range_explanation:
+          type: string
+        green_label:
+          type: string
+        red_label:
           type: string
         live_yearly_label:
           type: string
@@ -11361,13 +12504,21 @@ components:
           type: string
       required:
       - amount_label
+      - bid_range_explanation
       - confirm_text
       - error_text
+      - green_label
+      - level_1_label
+      - level_2_label
+      - level_3_label
       - live_yearly_label
+      - min_amount_error
+      - min_amount_hint
       - monthly_hint
       - monthly_unit
+      - red_label
       - reference_value_hint
-      - simple_explanation
+      - reference_value_label
       - success_text
       - yearly_unit
     BiddableProduct:
@@ -11379,15 +12530,27 @@ components:
           type: string
         product_type_name:
           type: string
+        capacity_id:
+          type: string
+          nullable: true
         products:
           type: array
           items:
             $ref: '#/components/schemas/BidProductVariant'
       required:
+      - capacity_id
       - id
       - product_type_id
       - product_type_name
       - products
+    BiddingProcedureEnum:
+      enum:
+      - simple
+      - bid_range
+      type: string
+      description: |-
+        * `simple` - Einfaches Verfahren
+        * `bid_range` - Gebotsspanne
     BlankEnum:
       enum:
       - ''
@@ -12416,6 +13579,14 @@ components:
         * `CANCELLED` - Kündigung
         * `RENEWED` - Verlängerung
         * `NOT_RENEWED` - Keine Verlängerung
+    CheckContractsRequest:
+      type: object
+      properties:
+        bid_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
     CollectAssociationDepositRequestRequest:
       type: object
       properties:
@@ -12428,6 +13599,14 @@ components:
       required:
       - amount
       - confirmation
+    ConfirmBidsRequest:
+      type: object
+      properties:
+        bid_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
     ConfirmMemberChangesRequestRequest:
       type: object
       properties:
@@ -12437,6 +13616,83 @@ components:
             $ref: '#/components/schemas/MemberChangesSelectionRequest'
       required:
       - members
+    ContractItem:
+      type: object
+      properties:
+        product_type_name:
+          type: string
+        product_name:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - product_name
+      - product_type_name
+      - quantity
+    ContractRow:
+      type: object
+      properties:
+        member_id:
+          type: string
+        member_name:
+          type: string
+        member_email:
+          type: string
+        type:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractItem'
+        pickup_location_name:
+          type: string
+        standard_amount_per_month:
+          type: string
+        standard_amount_per_year:
+          type: string
+        contribution_amount_per_month:
+          type: string
+        contribution_amount_per_year:
+          type: string
+        amount_per_month:
+          type: string
+        amount_per_year:
+          type: string
+        bid_amounts:
+          type: array
+          items:
+            type: string
+        bid_effective_amount:
+          type: string
+          nullable: true
+        non_bidder_floor_per_month:
+          type: string
+          nullable: true
+        previous_amount_per_month:
+          type: string
+          nullable: true
+        is_created:
+          type: boolean
+        is_handled:
+          type: boolean
+      required:
+      - amount_per_month
+      - amount_per_year
+      - bid_effective_amount
+      - contribution_amount_per_month
+      - contribution_amount_per_year
+      - is_created
+      - is_handled
+      - items
+      - member_email
+      - member_id
+      - member_name
+      - non_bidder_floor_per_month
+      - pickup_location_name
+      - previous_amount_per_month
+      - standard_amount_per_month
+      - standard_amount_per_year
+      - type
     ContractStatusFilterStateEnum:
       enum:
       - hidden
@@ -13049,6 +14305,8 @@ components:
           type: string
         member_name:
           type: string
+        product_name:
+          type: string
         error:
           type: string
       required:
@@ -13056,10 +14314,16 @@ components:
       - error
       - member_id
       - member_name
+      - product_name
     CreateContractsRequest:
       type: object
       properties:
         bid_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        auto_renewed_member_ids:
           type: array
           items:
             type: string
@@ -13220,6 +14484,19 @@ components:
       - file_name
       - name
       - separator
+    CurrentPickupLocation:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        yearly_delivery_charge:
+          type: string
+      required:
+      - id
+      - name
+      - yearly_delivery_charge
     CustomCycleDeliveryWeeksRequest:
       type: object
       properties:
@@ -14424,6 +15701,35 @@ components:
       required:
       - content
       - name
+    EvaluationLevel:
+      type: object
+      properties:
+        reached_per_year:
+          type: string
+        coverage_percent:
+          type: number
+          format: double
+        coverage_status:
+          type: string
+        bidder_average_per_month:
+          type: string
+      required:
+      - bidder_average_per_month
+      - coverage_percent
+      - coverage_status
+      - reached_per_year
+    EvaluationLevels:
+      type: object
+      properties:
+        green:
+          $ref: '#/components/schemas/EvaluationLevel'
+        yellow:
+          $ref: '#/components/schemas/EvaluationLevel'
+        red:
+          $ref: '#/components/schemas/EvaluationLevel'
+      required:
+      - green
+      - red
     ExistingMemberPurchasesSharesRequestRequest:
       type: object
       properties:
@@ -14492,23 +15798,6 @@ components:
       - description
       - display_name
       - id
-    ExtendedMemberCredit:
-      type: object
-      properties:
-        credit:
-          $ref: '#/components/schemas/MemberCredit'
-        member:
-          $ref: '#/components/schemas/Member'
-        member_url:
-          type: string
-          format: uri
-        mandate_ref:
-          type: string
-      required:
-      - credit
-      - mandate_ref
-      - member
-      - member_url
     ExtendedPayment:
       type: object
       properties:
@@ -14645,9 +15934,14 @@ components:
           type: integer
         notice_period_unit:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
-        tax_rate:
+        tax_category:
+          $ref: '#/components/schemas/TaxCategoryF2bEnum'
+        tax_rate_percent:
           type: number
           format: double
+          maximum: 100
+          minimum: 0
+          nullable: true
         tax_rate_change_date:
           type: string
           format: date
@@ -14687,7 +15981,7 @@ components:
       - name
       - order_in_bestellwizard
       - single_subscription_only
-      - tax_rate
+      - tax_category
       - tax_rate_change_date
       - title_bestellwizard_intro
       - title_bestellwizard_product_choice
@@ -14736,9 +16030,14 @@ components:
           type: integer
         notice_period_unit:
           $ref: '#/components/schemas/NoticePeriodUnitEnum'
-        tax_rate:
+        tax_category:
+          $ref: '#/components/schemas/TaxCategoryF2bEnum'
+        tax_rate_percent:
           type: number
           format: double
+          maximum: 100
+          minimum: 0
+          nullable: true
         tax_rate_change_date:
           type: string
           format: date
@@ -14778,10 +16077,93 @@ components:
       - name
       - order_in_bestellwizard
       - single_subscription_only
-      - tax_rate
+      - tax_category
       - tax_rate_change_date
       - title_bestellwizard_intro
       - title_bestellwizard_product_choice
+    ExtraPosition:
+      type: object
+      properties:
+        label:
+          type: string
+        reached_per_year:
+          type: string
+        applicable:
+          type: boolean
+      required:
+      - applicable
+      - label
+      - reached_per_year
+    ExtraPositions:
+      type: object
+      properties:
+        membership:
+          $ref: '#/components/schemas/ExtraPosition'
+        delivery_charge:
+          $ref: '#/components/schemas/ExtraPosition'
+      required:
+      - delivery_charge
+      - membership
+    FinancingProjection:
+      type: object
+      properties:
+        target_per_year:
+          type: string
+        capacity_shares:
+          type: string
+        bid_shares:
+          type: string
+        auto_shares:
+          type: string
+        remaining_shares:
+          type: string
+        fixed_per_year:
+          type: string
+        auto_renew_per_year:
+          type: string
+        membership_per_year:
+          type: string
+        delivery_charge_per_year:
+          type: string
+        membership_included_in_product_type:
+          type: boolean
+        levels:
+          $ref: '#/components/schemas/FinancingProjectionLevels'
+      required:
+      - auto_renew_per_year
+      - auto_shares
+      - bid_shares
+      - capacity_shares
+      - delivery_charge_per_year
+      - fixed_per_year
+      - levels
+      - membership_included_in_product_type
+      - membership_per_year
+      - remaining_shares
+      - target_per_year
+    FinancingProjectionLevel:
+      type: object
+      properties:
+        reached_per_year:
+          type: string
+        average_per_share_per_month:
+          type: string
+      required:
+      - average_per_share_per_month
+      - reached_per_year
+    FinancingProjectionLevels:
+      type: object
+      properties:
+        green:
+          $ref: '#/components/schemas/FinancingProjectionLevel'
+        yellow:
+          $ref: '#/components/schemas/FinancingProjectionLevel'
+        red:
+          $ref: '#/components/schemas/FinancingProjectionLevel'
+      required:
+      - green
+      - red
+      - yellow
     FuturePaymentsResponse:
       type: object
       properties:
@@ -15138,6 +16520,184 @@ components:
       - period_end
       - period_start
       - purpose
+    InvoiceAdminListConfig:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        can_manage:
+          type: boolean
+      required:
+      - can_manage
+      - members
+      - months
+      - periods
+      - statuses
+      - years
+    InvoiceAdminListContractLink:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+        url:
+          type: string
+      required:
+      - label
+      - url
+    InvoiceAdminListItem:
+      type: object
+      properties:
+        description:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        unit_price_gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payments_url:
+          type: string
+      required:
+      - description
+      - payments_url
+      - quantity
+      - unit_price_gross
+    InvoiceAdminListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceAdminListRow'
+        invoice_total_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        credit_note_total_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - count
+      - credit_note_total_sum
+      - invoice_total_sum
+      - results
+    InvoiceAdminListRow:
+      type: object
+      properties:
+        invoice_id:
+          type: string
+        number:
+          type: string
+          nullable: true
+        document_url:
+          type: string
+        member_display_name:
+          type: string
+        member_url:
+          type: string
+        invoice_date:
+          type: string
+          format: date
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+        status_label:
+          type: string
+        purpose:
+          type: string
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        is_credit_note:
+          type: boolean
+        deletable:
+          type: boolean
+        cancellable:
+          type: boolean
+        reissuable:
+          type: boolean
+        mailable:
+          type: boolean
+        has_credit_note:
+          type: boolean
+        invoice_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        credit_note_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceAdminListItem'
+        contract_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceAdminListContractLink'
+      required:
+      - cancellable
+      - contract_links
+      - credit_note_amount
+      - deletable
+      - document_url
+      - has_credit_note
+      - invoice_amount
+      - invoice_date
+      - invoice_id
+      - is_credit_note
+      - items
+      - mailable
+      - member_display_name
+      - member_url
+      - number
+      - period_end
+      - period_start
+      - purpose
+      - reissuable
+      - sent_at
+      - status
+      - status_label
+    InvoiceCancelRequestRequest:
+      type: object
+      properties:
+        create_credit_note:
+          type: boolean
+          default: false
+          description: Create the credit note that corrects the cancelled document.
     InvoiceItem:
       type: object
       properties:
@@ -15162,6 +16722,16 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        tax_category:
+          oneOf:
+          - $ref: '#/components/schemas/InvoiceItemTaxCategoryEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        tax_exemption_reason:
+          type: string
+          maxLength: 256
+        tax_exemption_reason_code:
+          type: string
+          maxLength: 64
         amount_net:
           type: string
           format: decimal
@@ -15177,6 +16747,29 @@ components:
       - quantity
       - tax_rate
       - unit_price_net
+    InvoiceItemTaxCategoryEnum:
+      enum:
+      - S
+      - Z
+      - E
+      - O
+      type: string
+      description: |-
+        * `S` - Regelsteuersatz
+        * `Z` - Nullsatz
+        * `E` - Steuerfrei
+        * `O` - Nicht steuerbar
+    InvoiceReissueResponse:
+      type: object
+      properties:
+        cancelled:
+          allOf:
+          - $ref: '#/components/schemas/Invoice'
+          nullable: true
+        replacement:
+          $ref: '#/components/schemas/Invoice'
+      required:
+      - replacement
     InvoiceStatusEnum:
       enum:
       - draft
@@ -15292,7 +16885,7 @@ components:
       description: |-
         * `association` - Verein
         * `coop` - Genossenschaft
-        * `company` - Einzelunternehmen
+        * `company` - Unternehmen (Einzel/GbR)
     LevelEnum:
       enum:
       - info
@@ -15396,6 +16989,33 @@ components:
           maxLength: 150
       required:
       - name
+    LockAverageBidRequest:
+      type: object
+      properties:
+        position:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+        surcharge_percent:
+          type: number
+          format: double
+          maximum: 100
+          minimum: 0
+          default: 0.0
+        surcharge_on_bids:
+          type: boolean
+          default: false
+        surcharge_on_average:
+          type: boolean
+          default: false
+        average_bid_rounding:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          default: '0.50'
+      required:
+      - position
     MailCategory:
       type: object
       properties:
@@ -15535,8 +17155,11 @@ components:
           format: date-time
         body:
           type: string
+        body_converted_from_html:
+          type: boolean
       required:
       - body
+      - body_converted_from_html
       - formatted_member_number
       - hold_date
       - link_to_member_profile
@@ -15978,13 +17601,11 @@ components:
       - purpose
     MemberCreditCreateRequest:
       type: object
+      description: Shared fields and validation for credit create and update requests.
       properties:
         due_date:
           type: string
           format: date
-        member_id:
-          type: string
-          minLength: 1
         amount:
           type: number
           format: double
@@ -15994,13 +17615,24 @@ components:
         comment:
           type: string
           minLength: 1
+        member_id:
+          type: string
+          minLength: 1
       required:
       - amount
       - comment
       - due_date
       - member_id
       - purpose
-    MemberCreditSettleRequest:
+    MemberCreditDeleteRequest:
+      type: object
+      properties:
+        credit_id:
+          type: string
+          minLength: 1
+      required:
+      - credit_id
+    MemberCreditMarkPaidRequest:
       type: object
       properties:
         credit_ids:
@@ -16010,6 +17642,31 @@ components:
             minLength: 1
       required:
       - credit_ids
+    MemberCreditUpdateRequest:
+      type: object
+      description: Shared fields and validation for credit create and update requests.
+      properties:
+        due_date:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+        purpose:
+          type: string
+          minLength: 1
+        comment:
+          type: string
+          minLength: 1
+        credit_id:
+          type: string
+          minLength: 1
+      required:
+      - amount
+      - comment
+      - credit_id
+      - due_date
+      - purpose
     MemberDataDisclosure:
       type: object
       properties:
@@ -16548,6 +18205,19 @@ components:
       - first_name
       - last_name
       - member_url
+    MemberOption:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - id
+      - name
     MemberPaymentRhythm:
       type: object
       properties:
@@ -17100,6 +18770,33 @@ components:
           type: boolean
         is_supporting_membership:
           type: boolean
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/AssociationMembershipTypeTaxCategoryEnum'
+          title: Steuerkategorie
+    PatchedBidAdminRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          minLength: 1
+        quantity:
+          type: integer
+          maximum: 5
+          minimum: 1
+        amount_1:
+          type: string
+          nullable: true
+        amount_2:
+          type: string
+          nullable: true
+        amount_3:
+          type: string
+          nullable: true
+        entered_by_admin:
+          type: boolean
+        admin_confirmed:
+          type: boolean
     PatchedBreadContentRequest:
       type: object
       properties:
@@ -17644,8 +19341,6 @@ components:
         name:
           type: string
           minLength: 1
-        comment:
-          type: string
         start_at:
           type: string
           format: date-time
@@ -17662,6 +19357,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoundProductPriceInputRequest'
+        bidding_procedure:
+          $ref: '#/components/schemas/BiddingProcedureEnum'
+        bid_levels:
+          type: integer
+          maximum: 3
+          minimum: 1
+        update_existing_contracts:
+          type: boolean
     PatchedSaveExtendedProductTypeRequest:
       type: object
       properties:
@@ -17869,6 +19572,10 @@ components:
           format: date
         status:
           $ref: '#/components/schemas/PaymentStatusEnum'
+        paid_on:
+          type: string
+          format: date
+          nullable: true
         excluded_from_export:
           type: boolean
         type:
@@ -18044,6 +19751,207 @@ components:
             $ref: '#/components/schemas/Payment'
       required:
       - payments
+    PaymentListConfig:
+      type: object
+      properties:
+        invoices_enabled:
+          type: boolean
+        today:
+          type: string
+          format: date
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        years:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
+      required:
+      - invoices_enabled
+      - members
+      - months
+      - periods
+      - statuses
+      - today
+      - types
+      - years
+    PaymentListContractLink:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+        url:
+          type: string
+      required:
+      - label
+      - url
+    PaymentListCredit:
+      type: object
+      properties:
+        id:
+          type: string
+        due_date:
+          type: string
+          format: date
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        purpose:
+          type: string
+        comment:
+          type: string
+      required:
+      - amount
+      - comment
+      - due_date
+      - id
+      - purpose
+    PaymentListDocumentReference:
+      type: object
+      description: A document that bills (invoice) or corrects (credit note) the listed
+        payment.
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+          nullable: true
+        url:
+          type: string
+      required:
+      - id
+      - number
+      - url
+    PaymentListPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListRow'
+        payment_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payout_sum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        invoices_enabled:
+          type: boolean
+      required:
+      - count
+      - invoices_enabled
+      - payment_sum
+      - payout_sum
+      - results
+    PaymentListRow:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        member_display_name:
+          type: string
+        member_url:
+          type: string
+        due_date:
+          type: string
+          format: date
+        export_month:
+          type: string
+          nullable: true
+        range_start:
+          type: string
+          format: date
+          nullable: true
+        range_end:
+          type: string
+          format: date
+          nullable: true
+        type_label:
+          type: string
+        purpose:
+          type: string
+        comment:
+          type: string
+        invoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListDocumentReference'
+        credit_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListDocumentReference'
+        invoice_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        credit_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          type: string
+        status_label:
+          type: string
+        mandate_reference:
+          type: string
+          nullable: true
+        contract_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentListContractLink'
+        exported:
+          type: boolean
+        has_credit_note:
+          type: boolean
+        credit:
+          allOf:
+          - $ref: '#/components/schemas/PaymentListCredit'
+          nullable: true
+      required:
+      - comment
+      - contract_links
+      - credit
+      - credit_notes
+      - credit_total
+      - due_date
+      - export_month
+      - exported
+      - has_credit_note
+      - invoice_total
+      - invoices
+      - mandate_reference
+      - member_display_name
+      - member_url
+      - payment_id
+      - purpose
+      - range_end
+      - range_start
+      - status
+      - status_label
+      - type_label
     PaymentRhythmEnum:
       enum:
       - monthly
@@ -18058,12 +19966,14 @@ components:
         * `yearly` - Jährlich
     PaymentStatusEnum:
       enum:
+      - OPEN
+      - EXPORTED
       - PAID
-      - DUE
       type: string
       description: |-
+        * `OPEN` - Offen
+        * `EXPORTED` - An Bank gemeldet
         * `PAID` - Bezahlt
-        * `DUE` - Offen
     PaymentTransaction:
       type: object
       properties:
@@ -18823,6 +20733,102 @@ components:
       - opening_times
       - postcode
       - street
+    PickupLocationUtilization:
+      type: object
+      properties:
+        capacity:
+          type: string
+        demand:
+          type: string
+        fill_percent:
+          type: number
+          format: double
+          nullable: true
+        is_full:
+          type: boolean
+      required:
+      - capacity
+      - demand
+      - fill_percent
+      - is_full
+    PickupLocationWithCharge:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,10})?$
+          readOnly: true
+          nullable: true
+          title: Breitengrad
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,10})?$
+          readOnly: true
+          nullable: true
+          title: Längengrad
+        street:
+          type: string
+          readOnly: true
+          title: Straße und Hausnummer
+        street_2:
+          type: string
+          readOnly: true
+          title: Adresszusatz
+        postcode:
+          type: string
+          readOnly: true
+          title: Postleitzahl
+        city:
+          type: string
+          readOnly: true
+          title: Ort
+        opening_times:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickupLocationOpeningTime'
+          readOnly: true
+        current_delivery_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        delivery_day:
+          type: integer
+          nullable: true
+          readOnly: true
+        is_home_delivery:
+          type: boolean
+          readOnly: true
+          title: Hauslieferung
+        yearly_delivery_charge:
+          type: string
+        utilization:
+          allOf:
+          - $ref: '#/components/schemas/PickupLocationUtilization'
+          nullable: true
+      required:
+      - city
+      - current_delivery_charge
+      - delivery_day
+      - id
+      - is_home_delivery
+      - latitude
+      - longitude
+      - name
+      - opening_times
+      - postcode
+      - street
+      - street_2
+      - utilization
+      - yearly_delivery_charge
     PickupLocationsByDeliveryDayResponse:
       type: object
       properties:
@@ -19176,6 +21182,10 @@ components:
         background_image_in_bestellwizard:
           type: string
           maxLength: 512
+        tax_category:
+          allOf:
+          - $ref: '#/components/schemas/TaxCategoryF2bEnum'
+          title: Steuerkategorie
       required:
       - created_at
       - name
@@ -19289,6 +21299,18 @@ components:
       - minimum
       - name
       - signup_text
+    PublicAssociationMembership:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+      required:
+      - name
+      - price
     PublicConfirmWaitingListEntryRequestRequest:
       type: object
       properties:
@@ -19368,12 +21390,90 @@ components:
           nullable: true
         is_authenticated:
           type: boolean
+        status_enabled:
+          type: boolean
+        status_public_enabled:
+          type: boolean
+        sepa_enabled:
+          type: boolean
+        feedback_enabled:
+          type: boolean
+        product_intro_enabled:
+          type: boolean
+        first_name:
+          type: string
+          nullable: true
+        association_membership:
+          allOf:
+          - $ref: '#/components/schemas/PublicAssociationMembership'
+          nullable: true
+        account_owner:
+          type: string
+          nullable: true
+        iban:
+          type: string
+          nullable: true
+        payment_rhythm:
+          type: string
+          nullable: true
+        current_pickup_location:
+          allOf:
+          - $ref: '#/components/schemas/CurrentPickupLocation'
+          nullable: true
         bid:
           allOf:
           - $ref: '#/components/schemas/Bid'
           nullable: true
+        bid_options:
+          $ref: '#/components/schemas/BidOptions'
       required:
       - enabled
+    PublicEvaluationResponse:
+      type: object
+      properties:
+        bidding_procedure:
+          type: string
+        bid_levels:
+          type: integer
+        recommended_level:
+          type: integer
+        bid_range_position:
+          type: number
+          format: double
+        coverage_status:
+          type: string
+        target_per_year:
+          type: string
+        coverage_percent:
+          type: number
+          format: double
+        bidder_average_per_month:
+          type: string
+        levels:
+          $ref: '#/components/schemas/EvaluationLevels'
+        capacity_shares:
+          type: string
+        current_shares:
+          type: string
+        utilization_percent:
+          type: number
+          format: double
+        bidder_average_factor:
+          type: string
+      required:
+      - bid_levels
+      - bid_range_position
+      - bidder_average_factor
+      - bidder_average_per_month
+      - bidding_procedure
+      - capacity_shares
+      - coverage_percent
+      - coverage_status
+      - current_shares
+      - levels
+      - recommended_level
+      - target_per_year
+      - utilization_percent
     PublicPickupLocation:
       type: object
       properties:
@@ -19538,6 +21638,9 @@ components:
         price_per_delivery:
           type: boolean
           readOnly: true
+        prices_include_vat:
+          type: boolean
+          readOnly: true
         tax_rate:
           type: number
           format: double
@@ -19553,6 +21656,7 @@ components:
       - name
       - no_delivery
       - price_per_delivery
+      - prices_include_vat
       - products
       - tax_rate
     PublicSubscription:
@@ -19696,13 +21800,19 @@ components:
     PurposeEnum:
       enum:
       - product_contracts
+      - product_contracts_out_of_scope
       - association_membership
       - coop_shares
+      - solidarity_without_product
+      - credits
       type: string
       description: |-
         * `product_contracts` - Produktverträge und laufende Beiträge
+        * `product_contracts_out_of_scope` - Produktverträge (nicht steuerbar)
         * `association_membership` - Vereinsbeiträge
         * `coop_shares` - Genossenschaftsanteile
+        * `solidarity_without_product` - Solidarbeitrag ohne Produktvertrag
+        * `credits` - Rechnungsgutschriften
     RecipientRequest:
       type: object
       properties:
@@ -19724,6 +21834,203 @@ components:
         * `available` - available
         * `before_notice_period_end` - before_notice_period_end
         * `not_available` - not_available
+    ResetMemberRequest:
+      type: object
+      properties:
+        member_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        all:
+          type: boolean
+          default: false
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
+    ResetMembersResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        display_name:
+          type: string
+          readOnly: true
+        status:
+          type: string
+        bidding_procedure:
+          type: string
+        bid_levels:
+          type: integer
+        include_auto_renewed:
+          type: boolean
+        update_existing_contracts:
+          type: boolean
+        average_bid_locked_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked_bid_range_position:
+          type: string
+          nullable: true
+        locked_bidder_average_factor:
+          type: string
+          nullable: true
+        locked_average_bid_rounding:
+          type: string
+        locked_surcharge_percent:
+          type: string
+        locked_surcharge_on_bids:
+          type: boolean
+        locked_surcharge_on_average:
+          type: boolean
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        contracts_created_at:
+          type: string
+          format: date-time
+          nullable: true
+        growing_period_id:
+          type: string
+        has_bids:
+          type: boolean
+          readOnly: true
+        product:
+          $ref: '#/components/schemas/RoundProduct'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResetResult'
+      required:
+      - average_bid_locked_at
+      - bid_levels
+      - bidding_procedure
+      - contracts_created_at
+      - display_name
+      - end_at
+      - growing_period_id
+      - has_bids
+      - id
+      - include_auto_renewed
+      - locked_average_bid_rounding
+      - locked_bid_range_position
+      - locked_bidder_average_factor
+      - locked_surcharge_on_average
+      - locked_surcharge_on_bids
+      - locked_surcharge_percent
+      - name
+      - product
+      - results
+      - start_at
+      - status
+      - update_existing_contracts
+    ResetResult:
+      type: object
+      properties:
+        member_id:
+          type: string
+        member_name:
+          type: string
+        state:
+          type: string
+        subscriptions_deleted:
+          type: integer
+        contribution_reverted:
+          type: boolean
+      required:
+      - contribution_reverted
+      - member_id
+      - member_name
+      - state
+      - subscriptions_deleted
+    ResultsTable:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultsTableMember'
+        pickup_locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultsTablePickupLocation'
+      required:
+      - members
+      - pickup_locations
+    ResultsTableMember:
+      type: object
+      properties:
+        member_id:
+          type: string
+        member_name:
+          type: string
+        member_email:
+          type: string
+        has_bid:
+          type: boolean
+        is_active_in_contract_period:
+          type: boolean
+        is_auto_renewed:
+          type: boolean
+        auto_renewed_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutoRenewedItem'
+        auto_renewed_pickup_location_name:
+          type: string
+          nullable: true
+        auto_renewed_amount_per_year:
+          type: string
+          nullable: true
+        auto_renewed_amount_per_month:
+          type: string
+          nullable: true
+        bid:
+          allOf:
+          - $ref: '#/components/schemas/Bid'
+          nullable: true
+      required:
+      - auto_renewed_amount_per_month
+      - auto_renewed_amount_per_year
+      - auto_renewed_items
+      - auto_renewed_pickup_location_name
+      - bid
+      - has_bid
+      - is_active_in_contract_period
+      - is_auto_renewed
+      - member_email
+      - member_id
+      - member_name
+    ResultsTablePickupLocation:
+      type: object
+      properties:
+        pickup_location_id:
+          type: string
+        pickup_location_name:
+          type: string
+        capacity:
+          type: string
+        demand:
+          type: string
+        fill_percent:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - capacity
+      - demand
+      - fill_percent
+      - pickup_location_id
+      - pickup_location_name
     RevokeMemberChangesRequestRequest:
       type: object
       properties:
@@ -19755,8 +22062,37 @@ components:
           type: string
         name:
           type: string
+        display_name:
+          type: string
+          readOnly: true
         status:
           type: string
+        bidding_procedure:
+          type: string
+        bid_levels:
+          type: integer
+        include_auto_renewed:
+          type: boolean
+        update_existing_contracts:
+          type: boolean
+        average_bid_locked_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked_bid_range_position:
+          type: string
+          nullable: true
+        locked_bidder_average_factor:
+          type: string
+          nullable: true
+        locked_average_bid_rounding:
+          type: string
+        locked_surcharge_percent:
+          type: string
+        locked_surcharge_on_bids:
+          type: boolean
+        locked_surcharge_on_average:
+          type: boolean
         start_at:
           type: string
           format: date-time
@@ -19769,24 +22105,33 @@ components:
           nullable: true
         growing_period_id:
           type: string
-        comment:
-          type: string
         has_bids:
           type: boolean
           readOnly: true
         product:
           $ref: '#/components/schemas/RoundProduct'
       required:
-      - comment
+      - average_bid_locked_at
+      - bid_levels
+      - bidding_procedure
       - contracts_created_at
+      - display_name
       - end_at
       - growing_period_id
       - has_bids
       - id
+      - include_auto_renewed
+      - locked_average_bid_rounding
+      - locked_bid_range_position
+      - locked_bidder_average_factor
+      - locked_surcharge_on_average
+      - locked_surcharge_on_bids
+      - locked_surcharge_percent
       - name
       - product
       - start_at
       - status
+      - update_existing_contracts
     RoundCreateRequest:
       type: object
       properties:
@@ -19803,8 +22148,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        comment:
-          type: string
         product_type_id:
           type: string
           minLength: 1
@@ -19815,6 +22158,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RoundProductPriceInputRequest'
+        bidding_procedure:
+          $ref: '#/components/schemas/BiddingProcedureEnum'
+        bid_levels:
+          type: integer
+          maximum: 3
+          minimum: 1
+        update_existing_contracts:
+          type: boolean
+          default: false
       required:
       - end_at
       - growing_period_id
@@ -19880,28 +22232,148 @@ components:
     RoundResultsResponse:
       type: object
       properties:
-        target_per_year:
+        bidding_procedure:
           type: string
-        reached_per_year:
+        bid_levels:
+          type: integer
+        recommended_level:
+          type: integer
+        bid_range_position:
+          type: number
+          format: double
+        coverage_status:
+          type: string
+        target_per_year:
           type: string
         coverage_percent:
           type: number
           format: double
-        bidder_count:
-          type: integer
         bidder_average_per_month:
           type: string
+        levels:
+          $ref: '#/components/schemas/EvaluationLevels'
+        display_name:
+          type: string
+        stats:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundStatsEntry'
+        totals:
+          $ref: '#/components/schemas/RoundStatsTotals'
+        average_bid:
+          $ref: '#/components/schemas/AverageBid'
+        auto_renewed_enabled:
+          type: boolean
+        financing_projection:
+          $ref: '#/components/schemas/FinancingProjection'
+        results_table:
+          $ref: '#/components/schemas/ResultsTable'
+        biddable_product:
+          allOf:
+          - $ref: '#/components/schemas/BiddableProduct'
+          nullable: true
+        pickup_locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickupLocationWithCharge'
+        bid_options:
+          $ref: '#/components/schemas/BidOptions'
+        contracts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractRow'
+        growing_period_id:
+          type: string
+          nullable: true
+        contracts_created_at:
+          type: string
+          format: date-time
+          nullable: true
+        round_product_type_id:
+          type: string
+          nullable: true
+        include_auto_renewed:
+          type: boolean
+        update_existing_contracts:
+          type: boolean
+        auto_renewed_per_year:
+          type: string
+        auto_renewed:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutoRenewedMember'
+        extra_positions:
+          $ref: '#/components/schemas/ExtraPositions'
+        non_bidder_factor:
+          type: string
+        reached_per_year:
+          type: string
+        bidder_count:
+          type: integer
+        unconfirmed_bid_count:
+          type: integer
+        average_bid_locked_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked_bid_range_position:
+          type: string
+          nullable: true
+        locked_average_bid_rounding:
+          type: string
+        standard_prices_aligned:
+          type: boolean
+        locked_surcharge_percent:
+          type: string
+        locked_surcharge_on_bids:
+          type: boolean
+        locked_surcharge_on_average:
+          type: boolean
         bids:
           type: array
           items:
             $ref: '#/components/schemas/RoundStatsBid'
       required:
+      - auto_renewed
+      - auto_renewed_enabled
+      - auto_renewed_per_year
+      - average_bid
+      - average_bid_locked_at
+      - bid_levels
+      - bid_options
+      - bid_range_position
+      - biddable_product
       - bidder_average_per_month
       - bidder_count
+      - bidding_procedure
       - bids
+      - contracts
+      - contracts_created_at
       - coverage_percent
+      - coverage_status
+      - display_name
+      - extra_positions
+      - financing_projection
+      - growing_period_id
+      - include_auto_renewed
+      - levels
+      - locked_average_bid_rounding
+      - locked_bid_range_position
+      - locked_surcharge_on_average
+      - locked_surcharge_on_bids
+      - locked_surcharge_percent
+      - non_bidder_factor
+      - pickup_locations
       - reached_per_year
+      - recommended_level
+      - results_table
+      - round_product_type_id
+      - standard_prices_aligned
+      - stats
       - target_per_year
+      - totals
+      - unconfirmed_bid_count
+      - update_existing_contracts
     RoundStatsBid:
       type: object
       properties:
@@ -19913,6 +22385,10 @@ components:
           type: string
         email:
           type: string
+        pickup_location_name:
+          type: string
+          nullable: true
+          readOnly: true
         product_id:
           type: string
         product_name:
@@ -19924,6 +22400,29 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        amount_2:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        amount_3:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+        entered_by_admin:
+          type: boolean
+        admin_confirmed:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        effective_amount:
+          type: string
+          readOnly: true
         amount_per_month:
           type: string
           readOnly: true
@@ -19931,16 +22430,121 @@ components:
           type: string
           readOnly: true
       required:
+      - admin_confirmed
       - amount_1
+      - amount_2
+      - amount_3
       - amount_per_month
       - amount_per_year
       - bid_id
+      - effective_amount
       - email
+      - entered_by_admin
       - member_id
       - member_name
+      - pickup_location_name
       - product_id
       - product_name
       - quantity
+      - updated_at
+    RoundStatsEntry:
+      type: object
+      properties:
+        target_per_year:
+          type: string
+          nullable: true
+        reached_per_year:
+          type: string
+          nullable: true
+        percent:
+          type: number
+          format: double
+          nullable: true
+        deficit:
+          type: string
+          nullable: true
+        coverage_status:
+          type: string
+          nullable: true
+        target_shares:
+          type: string
+          nullable: true
+        reached_shares:
+          type: string
+          nullable: true
+        shares_percent:
+          type: number
+          format: double
+          nullable: true
+        shares_deficit:
+          type: string
+          nullable: true
+        shares_coverage_status:
+          type: string
+          nullable: true
+        product_type_id:
+          type: string
+        product_type_name:
+          type: string
+      required:
+      - coverage_status
+      - deficit
+      - percent
+      - product_type_id
+      - product_type_name
+      - reached_per_year
+      - reached_shares
+      - shares_coverage_status
+      - shares_deficit
+      - shares_percent
+      - target_per_year
+      - target_shares
+    RoundStatsTotals:
+      type: object
+      properties:
+        target_per_year:
+          type: string
+          nullable: true
+        reached_per_year:
+          type: string
+          nullable: true
+        percent:
+          type: number
+          format: double
+          nullable: true
+        deficit:
+          type: string
+          nullable: true
+        coverage_status:
+          type: string
+          nullable: true
+        target_shares:
+          type: string
+          nullable: true
+        reached_shares:
+          type: string
+          nullable: true
+        shares_percent:
+          type: number
+          format: double
+          nullable: true
+        shares_deficit:
+          type: string
+          nullable: true
+        shares_coverage_status:
+          type: string
+          nullable: true
+      required:
+      - coverage_status
+      - deficit
+      - percent
+      - reached_per_year
+      - reached_shares
+      - shares_coverage_status
+      - shares_deficit
+      - shares_percent
+      - target_per_year
+      - target_shares
     RoundTexts:
       type: object
       properties:
@@ -19954,20 +22558,44 @@ components:
           type: string
         login_text:
           type: string
+        status_title:
+          type: string
         summary_title:
           type: string
-        submit_label:
+        privacy_title:
+          type: string
+        pickup_location_title:
+          type: string
+        pickup_location_hint:
+          type: string
+        price_note:
+          type: string
+        final_submit_label:
+          type: string
+        edit_bid_label:
+          type: string
+        delivery_charge_label:
+          type: string
+        membership_label:
           type: string
         bid:
           $ref: '#/components/schemas/BidTexts'
       required:
       - bid
+      - delivery_charge_label
+      - edit_bid_label
       - ended_text
+      - final_submit_label
       - intro_text
       - intro_title
       - login_text
       - login_title
-      - submit_label
+      - membership_label
+      - pickup_location_hint
+      - pickup_location_title
+      - price_note
+      - privacy_title
+      - status_title
       - summary_title
     SaveExtendedProductTypeRequest:
       type: object
@@ -20378,6 +23006,32 @@ components:
       - sessions_used
       - total_baked
       - total_remaining
+    StandardPriceAlignResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StandardPriceAlignResult'
+      required:
+      - results
+    StandardPriceAlignResult:
+      type: object
+      properties:
+        product_id:
+          type: string
+        product_name:
+          type: string
+        price:
+          type: string
+        valid_from:
+          type: string
+          format: date
+      required:
+      - price
+      - product_id
+      - product_name
+      - valid_from
     StaticSegment:
       type: object
       properties:
@@ -20911,6 +23565,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SelectOption'
+        price_modes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SelectOption'
         trial_period_enabled:
           type: boolean
       required:
@@ -20918,6 +23576,7 @@ components:
       - membership_types
       - periods
       - pickup_locations
+      - price_modes
       - product_types
       - products
       - trial_period_enabled
@@ -21169,6 +23828,14 @@ components:
       required:
       - subscription_id
       - trial_disabled
+    TaxCategoryF2bEnum:
+      enum:
+      - TAX_RATE
+      - O
+      type: string
+      description: |-
+        * `TAX_RATE` - Satz aus Steuersatz
+        * `O` - Nicht steuerbar
     TemplateTypeEnum:
       enum:
       - start

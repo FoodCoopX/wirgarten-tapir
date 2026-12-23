@@ -38,7 +38,79 @@ export interface Round {
    * @type {string}
    * @memberof Round
    */
+  readonly displayName: string;
+  /**
+   *
+   * @type {string}
+   * @memberof Round
+   */
   status: string;
+  /**
+   *
+   * @type {string}
+   * @memberof Round
+   */
+  biddingProcedure: string;
+  /**
+   *
+   * @type {number}
+   * @memberof Round
+   */
+  bidLevels: number;
+  /**
+   *
+   * @type {boolean}
+   * @memberof Round
+   */
+  includeAutoRenewed: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof Round
+   */
+  updateExistingContracts: boolean;
+  /**
+   *
+   * @type {Date}
+   * @memberof Round
+   */
+  averageBidLockedAt: Date | null;
+  /**
+   *
+   * @type {string}
+   * @memberof Round
+   */
+  lockedBidRangePosition: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof Round
+   */
+  lockedBidderAverageFactor: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof Round
+   */
+  lockedAverageBidRounding: string;
+  /**
+   *
+   * @type {string}
+   * @memberof Round
+   */
+  lockedSurchargePercent: string;
+  /**
+   *
+   * @type {boolean}
+   * @memberof Round
+   */
+  lockedSurchargeOnBids: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof Round
+   */
+  lockedSurchargeOnAverage: boolean;
   /**
    *
    * @type {Date}
@@ -65,12 +137,6 @@ export interface Round {
   growingPeriodId: string;
   /**
    *
-   * @type {string}
-   * @memberof Round
-   */
-  comment: string;
-  /**
-   *
    * @type {boolean}
    * @memberof Round
    */
@@ -89,7 +155,57 @@ export interface Round {
 export function instanceOfRound(value: object): value is Round {
   if (!("id" in value) || value["id"] === undefined) return false;
   if (!("name" in value) || value["name"] === undefined) return false;
+  if (!("displayName" in value) || value["displayName"] === undefined)
+    return false;
   if (!("status" in value) || value["status"] === undefined) return false;
+  if (!("biddingProcedure" in value) || value["biddingProcedure"] === undefined)
+    return false;
+  if (!("bidLevels" in value) || value["bidLevels"] === undefined) return false;
+  if (
+    !("includeAutoRenewed" in value) ||
+    value["includeAutoRenewed"] === undefined
+  )
+    return false;
+  if (
+    !("updateExistingContracts" in value) ||
+    value["updateExistingContracts"] === undefined
+  )
+    return false;
+  if (
+    !("averageBidLockedAt" in value) ||
+    value["averageBidLockedAt"] === undefined
+  )
+    return false;
+  if (
+    !("lockedBidRangePosition" in value) ||
+    value["lockedBidRangePosition"] === undefined
+  )
+    return false;
+  if (
+    !("lockedBidderAverageFactor" in value) ||
+    value["lockedBidderAverageFactor"] === undefined
+  )
+    return false;
+  if (
+    !("lockedAverageBidRounding" in value) ||
+    value["lockedAverageBidRounding"] === undefined
+  )
+    return false;
+  if (
+    !("lockedSurchargePercent" in value) ||
+    value["lockedSurchargePercent"] === undefined
+  )
+    return false;
+  if (
+    !("lockedSurchargeOnBids" in value) ||
+    value["lockedSurchargeOnBids"] === undefined
+  )
+    return false;
+  if (
+    !("lockedSurchargeOnAverage" in value) ||
+    value["lockedSurchargeOnAverage"] === undefined
+  )
+    return false;
   if (!("startAt" in value) || value["startAt"] === undefined) return false;
   if (!("endAt" in value) || value["endAt"] === undefined) return false;
   if (
@@ -99,7 +215,6 @@ export function instanceOfRound(value: object): value is Round {
     return false;
   if (!("growingPeriodId" in value) || value["growingPeriodId"] === undefined)
     return false;
-  if (!("comment" in value) || value["comment"] === undefined) return false;
   if (!("hasBids" in value) || value["hasBids"] === undefined) return false;
   if (!("product" in value) || value["product"] === undefined) return false;
   return true;
@@ -119,7 +234,22 @@ export function RoundFromJSONTyped(
   return {
     id: json["id"],
     name: json["name"],
+    displayName: json["display_name"],
     status: json["status"],
+    biddingProcedure: json["bidding_procedure"],
+    bidLevels: json["bid_levels"],
+    includeAutoRenewed: json["include_auto_renewed"],
+    updateExistingContracts: json["update_existing_contracts"],
+    averageBidLockedAt:
+      json["average_bid_locked_at"] == null
+        ? null
+        : new Date(json["average_bid_locked_at"]),
+    lockedBidRangePosition: json["locked_bid_range_position"],
+    lockedBidderAverageFactor: json["locked_bidder_average_factor"],
+    lockedAverageBidRounding: json["locked_average_bid_rounding"],
+    lockedSurchargePercent: json["locked_surcharge_percent"],
+    lockedSurchargeOnBids: json["locked_surcharge_on_bids"],
+    lockedSurchargeOnAverage: json["locked_surcharge_on_average"],
     startAt: new Date(json["start_at"]),
     endAt: new Date(json["end_at"]),
     contractsCreatedAt:
@@ -127,7 +257,6 @@ export function RoundFromJSONTyped(
         ? null
         : new Date(json["contracts_created_at"]),
     growingPeriodId: json["growing_period_id"],
-    comment: json["comment"],
     hasBids: json["has_bids"],
     product: RoundProductFromJSON(json["product"]),
   };
@@ -138,7 +267,7 @@ export function RoundToJSON(json: any): Round {
 }
 
 export function RoundToJSONTyped(
-  value?: Omit<Round, "has_bids"> | null,
+  value?: Omit<Round, "display_name" | "has_bids"> | null,
   ignoreDiscriminator: boolean = false,
 ): any {
   if (value == null) {
@@ -149,6 +278,20 @@ export function RoundToJSONTyped(
     id: value["id"],
     name: value["name"],
     status: value["status"],
+    bidding_procedure: value["biddingProcedure"],
+    bid_levels: value["bidLevels"],
+    include_auto_renewed: value["includeAutoRenewed"],
+    update_existing_contracts: value["updateExistingContracts"],
+    average_bid_locked_at:
+      value["averageBidLockedAt"] == null
+        ? null
+        : (value["averageBidLockedAt"] as any).toISOString(),
+    locked_bid_range_position: value["lockedBidRangePosition"],
+    locked_bidder_average_factor: value["lockedBidderAverageFactor"],
+    locked_average_bid_rounding: value["lockedAverageBidRounding"],
+    locked_surcharge_percent: value["lockedSurchargePercent"],
+    locked_surcharge_on_bids: value["lockedSurchargeOnBids"],
+    locked_surcharge_on_average: value["lockedSurchargeOnAverage"],
     start_at: value["startAt"].toISOString(),
     end_at: value["endAt"].toISOString(),
     contracts_created_at:
@@ -156,7 +299,6 @@ export function RoundToJSONTyped(
         ? null
         : (value["contractsCreatedAt"] as any).toISOString(),
     growing_period_id: value["growingPeriodId"],
-    comment: value["comment"],
     product: RoundProductToJSON(value["product"]),
   };
 }

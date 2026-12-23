@@ -4,6 +4,7 @@ from django.http import Http404
 from django.views.generic import TemplateView
 
 from tapir.configuration.parameter import get_parameter_value
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import check_permission_or_self
@@ -52,6 +53,7 @@ class ChooseBreadsView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        cache = {}
 
         member_id = self.request.GET.get("member_id", self.request.user.pk)
         # member_id comes from the query string, so it has to be checked.
@@ -64,5 +66,6 @@ class ChooseBreadsView(LoginRequiredMixin, TemplateView):
         context["members_can_choose_bread_sorts"] = get_parameter_value(
             ParameterKeys.BAKERY_MEMBERS_CAN_CHOOSE_BREAD_SORTS
         )
+        context["joker_wording"] = JokerWordingService.get_wording_as_json(cache=cache)
 
         return context

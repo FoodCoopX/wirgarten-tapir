@@ -4,6 +4,7 @@ import { PaymentsApi, PaymentTransaction } from "../api-client";
 import BootstrapPagination from "../components/pagination/BootstrapPagination.tsx";
 import PlaceholderTableRows from "../components/PlaceholderTableRows.tsx";
 import TapirButton from "../components/TapirButton.tsx";
+import TapirHelpButton from "../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../components/TapirToastContainer.tsx";
 import { useApi } from "../hooks/useApi.ts";
 import { ToastData } from "../types/ToastData.ts";
@@ -17,10 +18,16 @@ import RebuildSubscriptionPaymentsModal from "./RebuildSubscriptionPaymentsModal
 
 interface PaymentTransactionsBaseProps {
   paymentExportExclusionEnabled: boolean;
+  /** "direct_debit" (Lastschriften, PAIN 008) or "payout" (Überweisungen, PAIN 001). */
+  kind: string;
+  /** DEBUG mode: the rebuild action is a development tool and stays hidden in production. */
+  debug: boolean;
 }
 
 const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
   paymentExportExclusionEnabled,
+  kind,
+  debug,
 }) => {
   const api = useApi(PaymentsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -35,11 +42,12 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
 
   useEffect(() => {
     loadData();
-  }, [currentPage]);
+  }, [currentPage, kind]);
 
   function loadData() {
     api
       .paymentsPaymentTransactionsList({
+        kind,
         limit: DEFAULT_PAGE_SIZE,
         offset: currentPage * DEFAULT_PAGE_SIZE,
       })
@@ -50,12 +58,17 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
       .catch((error) =>
         handleRequestError(
           error,
-          "Fehler beim Laden der Lastschriften",
+          "Fehler beim Laden der Zahlungstransaktionen",
           setToastDatas,
         ),
       )
       .finally(() => setLoading(false));
   }
+
+  const isDirectDebit = kind === "direct_debit";
+  const helpText = isDirectDebit
+    ? "Die Liste zeigt die erstellten SEPA-Lastschrift-Exporte (PAIN 008), einen Eintrag pro Monat und Typ, mit Anzahl und Betrag der Zahlungen sowie den ausgeschlossenen Zahlungen. Pro Export lassen sich die Details sowie die CSV- und XML-Datei herunterladen. Das ist die Export-Ebene hinter den Zahlungen."
+    : "Die Liste zeigt die erstellten SEPA-Überweisungs-Exporte (PAIN 001) für die Auszahlungen von Gutschriften, einen Eintrag pro Monat und Typ, mit Anzahl und Betrag sowie den ausgeschlossenen Zahlungen. Pro Export lassen sich die Details sowie die CSV- und XML-Datei herunterladen. Das ist die Export-Ebene hinter den Auszahlungen.";
 
   return (
     <>
@@ -64,7 +77,19 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
           <div
             className={"d-flex justify-content-between align-items-center mb-0"}
           >
-            <h5 className={"mb-0"}>Zahlungseingang</h5>
+            <div className={"d-flex flex-column align-items-start"}>
+              <h5 className={"mb-0 d-flex align-items-center gap-2 flex-wrap"}>
+                {isDirectDebit ? "Lastschriften" : "Überweisungen"}
+                <TapirHelpButton
+                  text={helpText}
+                  icon={"help_outline"}
+                  buttonSize={"sm"}
+                />
+              </h5>
+              <small className={"text-muted"}>
+                {totalNumberOfTransactions} Transaktionen
+              </small>
+            </div>
             <div className={"d-flex gap-2"}>
               <MembersNeedingBankingDataButton setToastDatas={setToastDatas} />
               {paymentExportExclusionEnabled && (
@@ -72,12 +97,14 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
                   setToastDatas={setToastDatas}
                 />
               )}
-              <TapirButton
-                variant={"outline-primary"}
-                text={"Lastschriften neu erzeugen"}
-                icon={"redo"}
-                onClick={() => setShowRebuildModal(true)}
-              />
+              {debug && (
+                <TapirButton
+                  variant={"outline-primary"}
+                  text={"Zahlungen neu erzeugen"}
+                  icon={"redo"}
+                  onClick={() => setShowRebuildModal(true)}
+                />
+              )}
             </div>
           </div>
         </Card.Header>
@@ -116,12 +143,14 @@ const PaymentTransactionsBase: React.FC<PaymentTransactionsBaseProps> = ({
           setToastDatas={setToastDatas}
         />
       )}
-      <RebuildSubscriptionPaymentsModal
-        show={showRebuildModal}
-        onHide={() => setShowRebuildModal(false)}
-        setToastDatas={setToastDatas}
-        afterRebuild={loadData}
-      />
+      {debug && (
+        <RebuildSubscriptionPaymentsModal
+          show={showRebuildModal}
+          onHide={() => setShowRebuildModal(false)}
+          setToastDatas={setToastDatas}
+          afterRebuild={loadData}
+        />
+      )}
       <TapirToastContainer
         toastDatas={toastDatas}
         setToastDatas={setToastDatas}

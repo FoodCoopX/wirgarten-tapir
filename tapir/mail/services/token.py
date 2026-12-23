@@ -85,9 +85,8 @@ def find_tokens(mjml: str, token_type: str = TOKEN_TYPE_RECIPIENT) -> list[Any]:
     :param token_registry: A dictionary with the token types and keys.
     :return: A dict containing the resolved tokens and their corresponding keys.
     """
-    pattern = re.compile(r"\{\{\s*(.*?)\s*\}\}")
-    matches = pattern.findall(mjml)
-    unique_tokens = set(matches)
+    pattern = re.compile(r"\{\{([^}]*)}}")
+    unique_tokens = {match.strip() for match in pattern.findall(mjml)}
 
     result_tokens = []
     for token in unique_tokens:
@@ -196,8 +195,8 @@ def replace_tokens(
     for key, value in transactional_tokens.items():
         mjml = _do_replace(mjml, key, value)
 
-    pattern = re.compile(r"\{\{\s*(.*?)\s*\}\}")
-    matches = list(set(pattern.findall(mjml)))
+    pattern = re.compile(r"\{\{([^}]*)}}")
+    matches = list({match.strip() for match in pattern.findall(mjml)})
     if matches:
         if strict_token_validation:
             raise ValueError(

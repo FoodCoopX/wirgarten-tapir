@@ -33,17 +33,20 @@ flowchart LR
     associations -->|"CASCADE 2"| wirgarten
     bakery -->|"CASCADE 5"| wirgarten
     bestell_wizard -->|"CASCADE 1"| wirgarten
-    bidding_round -->|"CASCADE 6"| wirgarten
+    bidding_round -->|"inherits 1"| log
+    bidding_round -->|"CASCADE 1, SET_NULL 1"| solidarity_contribution
+    bidding_round -->|"CASCADE 7"| wirgarten
     coop -->|"inherits 4"| log
     deliveries -->|"inherits 4"| log
     deliveries -->|"CASCADE 5"| wirgarten
     generic_exports -->|"CASCADE 2"| wirgarten
-    invoice -->|"inherits 2"| log
-    invoice -->|"PROTECT 1, SET_NULL 3"| wirgarten
+    invoice -->|"inherits 3"| log
+    invoice -->|"SET_NULL 1"| payments
+    invoice -->|"PROTECT 1, SET_NULL 4"| wirgarten
     log -->|"CASCADE 1, PROTECT 1"| accounts
     payments -->|"PROTECT 1"| deliveries
     payments -->|"inherits 6"| log
-    payments -->|"CASCADE 3, PROTECT 1"| wirgarten
+    payments -->|"CASCADE 3, PROTECT 1, SET_NULL 1"| wirgarten
     pickup_locations -->|"inherits 2"| log
     pickup_locations -->|"CASCADE 3"| wirgarten
     solidarity_contribution -->|"inherits 1"| log
@@ -55,6 +58,7 @@ flowchart LR
     waiting_list -->|"inherits 1"| log
     wirgarten -->|"inherits 1"| accounts
     wirgarten -->|"SET_NULL 1"| associations
+    wirgarten -->|"CASCADE 1"| bidding_round
     wirgarten -->|"inherits 9"| log
     click accounts href "accounts/"
     click associations href "associations/"
@@ -102,6 +106,10 @@ erDiagram
     GrowingPeriod ||--o{ BiddingRound : "growing_period CASCADE"
     ProductType ||--o{ BiddingRound : "product_type CASCADE"
     Subscription ||--o{ BiddingRoundCreatedSubscription : "subscription CASCADE"
+    LogEntry ||--o| BiddingRoundMemberResetLogEntry : "logentry_ptr CASCADE"
+    Member ||--o{ BiddingRoundMemberSoliChange : "member CASCADE"
+    SolidarityContribution |o--o{ BiddingRoundMemberSoliChange : "previous_contribution SET_NULL"
+    SolidarityContribution ||--o{ BiddingRoundMemberSoliChange : "created_contribution CASCADE"
     Product ||--o{ BiddingRoundProductPrice : "product CASCADE"
     LogEntry ||--o| CoopSharesCancelledDuringTrialLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| CoopSharesCancelledLogEntry : "logentry_ptr CASCADE"
@@ -121,14 +129,18 @@ erDiagram
     Member ||--o{ Invoice : "member PROTECT"
     GrowingPeriod |o--o{ Invoice : "growing_period SET_NULL"
     ExportedFile |o--o{ Invoice : "pdf_file SET_NULL"
+    ExportedFile |o--o{ Invoice : "zugferd_file SET_NULL"
+    LogEntry ||--o| InvoiceCancelledLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| InvoiceDeletedLogEntry : "logentry_ptr CASCADE"
     Payment |o--o{ InvoiceItem : "payment SET_NULL"
+    MemberCredit |o--o{ InvoiceItem : "member_credit SET_NULL"
     TapirUser |o--o{ LogEntry : "actor CASCADE"
     TapirUser |o--o{ LogEntry : "user PROTECT"
     Member ||--o{ MemberCredit : "member CASCADE"
     PickupLocation |o--o{ MemberCredit : "pickup_location PROTECT"
     Joker |o--o| MemberCredit : "joker PROTECT"
+    Payment |o--o| MemberCredit : "payout_payment SET_NULL"
     LogEntry ||--o| MemberCreditCreatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberCreditSettledLogEntry : "logentry_ptr CASCADE"
     Member ||--o{ MemberPaymentRhythm : "member CASCADE"
@@ -169,6 +181,7 @@ erDiagram
     LogEntry ||--o| MemberExtraEmailSubscriptionsChangedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberExtraEmailUpdatedLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| MemberUnsubscribedFromMailingListsLogEntry : "logentry_ptr CASCADE"
+    BiddingRound |o--o{ OrderFeedback : "bidding_round CASCADE"
     AssociationDepositTransaction |o--o{ Payment : "association_deposit_transaction SET_NULL"
     LogEntry ||--o| SubscriptionChangeLogEntry : "logentry_ptr CASCADE"
     LogEntry ||--o| TransferCoopSharesLogEntry : "logentry_ptr CASCADE"
@@ -206,6 +219,8 @@ classDiagram
         class Bid
         class BiddingRound
         class BiddingRoundCreatedSubscription
+        class BiddingRoundMemberResetLogEntry
+        class BiddingRoundMemberSoliChange
         class BiddingRoundProductPrice
     }
     namespace coop {
@@ -230,6 +245,7 @@ classDiagram
     }
     namespace invoice {
         class Invoice
+        class InvoiceCancelledLogEntry
         class InvoiceCreatedLogEntry
         class InvoiceDeletedLogEntry
         class InvoiceItem
@@ -294,6 +310,7 @@ classDiagram
         class MemberExtraEmailSubscriptionsChangedLogEntry
         class MemberExtraEmailUpdatedLogEntry
         class MemberUnsubscribedFromMailingListsLogEntry
+        class OrderFeedback
         class Payment
         class PickupLocation
         class Product
@@ -320,6 +337,10 @@ classDiagram
     BiddingRound "*" --> "1" GrowingPeriod : growing_period CASCADE
     BiddingRound "*" --> "1" ProductType : product_type CASCADE
     BiddingRoundCreatedSubscription "*" --> "1" Subscription : subscription CASCADE
+    LogEntry <|-- BiddingRoundMemberResetLogEntry
+    BiddingRoundMemberSoliChange "*" --> "1" Member : member CASCADE
+    BiddingRoundMemberSoliChange "*" --> "0..1" SolidarityContribution : previous_contribution SET_NULL
+    BiddingRoundMemberSoliChange "*" --> "1" SolidarityContribution : created_contribution CASCADE
     BiddingRoundProductPrice "*" --> "1" Product : product CASCADE
     LogEntry <|-- CoopSharesCancelledDuringTrialLogEntry
     LogEntry <|-- CoopSharesCancelledLogEntry
@@ -339,14 +360,18 @@ classDiagram
     Invoice "*" --> "1" Member : member PROTECT
     Invoice "*" --> "0..1" GrowingPeriod : growing_period SET_NULL
     Invoice "*" --> "0..1" ExportedFile : pdf_file SET_NULL
+    Invoice "*" --> "0..1" ExportedFile : zugferd_file SET_NULL
+    LogEntry <|-- InvoiceCancelledLogEntry
     LogEntry <|-- InvoiceCreatedLogEntry
     LogEntry <|-- InvoiceDeletedLogEntry
     InvoiceItem "*" --> "0..1" Payment : payment SET_NULL
+    InvoiceItem "*" --> "0..1" MemberCredit : member_credit SET_NULL
     LogEntry "*" --> "0..1" TapirUser : actor CASCADE
     LogEntry "*" --> "0..1" TapirUser : user PROTECT
     MemberCredit "*" --> "1" Member : member CASCADE
     MemberCredit "*" --> "0..1" PickupLocation : pickup_location PROTECT
     MemberCredit "0..1" --> "0..1" Joker : joker PROTECT
+    MemberCredit "0..1" --> "0..1" Payment : payout_payment SET_NULL
     LogEntry <|-- MemberCreditCreatedLogEntry
     LogEntry <|-- MemberCreditSettledLogEntry
     MemberPaymentRhythm "*" --> "1" Member : member CASCADE
@@ -387,6 +412,7 @@ classDiagram
     LogEntry <|-- MemberExtraEmailSubscriptionsChangedLogEntry
     LogEntry <|-- MemberExtraEmailUpdatedLogEntry
     LogEntry <|-- MemberUnsubscribedFromMailingListsLogEntry
+    OrderFeedback "*" --> "0..1" BiddingRound : bidding_round CASCADE
     Payment "*" --> "0..1" AssociationDepositTransaction : association_deposit_transaction SET_NULL
     LogEntry <|-- SubscriptionChangeLogEntry
     LogEntry <|-- TransferCoopSharesLogEntry
@@ -401,6 +427,8 @@ classDiagram
     click Bid href "bidding_round/#bid"
     click BiddingRound href "bidding_round/#biddinground"
     click BiddingRoundCreatedSubscription href "bidding_round/#biddingroundcreatedsubscription"
+    click BiddingRoundMemberResetLogEntry href "bidding_round/#biddingroundmemberresetlogentry"
+    click BiddingRoundMemberSoliChange href "bidding_round/#biddingroundmembersolichange"
     click BiddingRoundProductPrice href "bidding_round/#biddingroundproductprice"
     click BreadCapacityPickupLocation href "bakery/#breadcapacitypickuplocation"
     click BreadDelivery href "bakery/#breaddelivery"
@@ -421,6 +449,7 @@ classDiagram
     click GrowingPeriod href "wirgarten/#growingperiod"
     click InternalRecipientCategoryRegistration href "tapir_mail/#internalrecipientcategoryregistration"
     click Invoice href "invoice/#invoice"
+    click InvoiceCancelledLogEntry href "invoice/#invoicecancelledlogentry"
     click InvoiceCreatedLogEntry href "invoice/#invoicecreatedlogentry"
     click InvoiceDeletedLogEntry href "invoice/#invoicedeletedlogentry"
     click InvoiceItem href "invoice/#invoiceitem"
@@ -445,6 +474,7 @@ classDiagram
     click MemberPaymentRhythmChangeLogEntry href "payments/#memberpaymentrhythmchangelogentry"
     click MemberUnsubscribedFromMailingListsLogEntry href "wirgarten/#memberunsubscribedfrommailinglistslogentry"
     click NoticePeriod href "subscriptions/#noticeperiod"
+    click OrderFeedback href "wirgarten/#orderfeedback"
     click Payment href "wirgarten/#payment"
     click PaymentExportExclusionPeriod href "payments/#paymentexportexclusionperiod"
     click PaymentExportExclusionPeriodCreatedLogEntry href "payments/#paymentexportexclusionperiodcreatedlogentry"
@@ -488,8 +518,8 @@ Code that runs when an object is saved or deleted: signal receivers and overridd
 
 Timestamps that Django sets automatically:
 
-- `auto_now`: updated_at (83 models)
-- `auto_now_add`: created_at (84 models), created_date (1 model), timestamp (2 models)
+- `auto_now`: updated_at (84 models)
+- `auto_now_add`: created_at (85 models), created_date (1 model), timestamp (2 models)
 
 ## Pages per app
 
@@ -499,13 +529,13 @@ All fields of each model; relations to models of other apps are drawn too.
 - [associations](associations.md): AssociationDepositAgreedLogEntry, AssociationDepositTransaction, AssociationMembership, AssociationMembershipCreatedLogEntry, AssociationMembershipDeletedLogEntry, AssociationMembershipType, AssociationMembershipTypePrice, AssociationMembershipUpdatedLogEntry
 - [bakery](bakery.md): AvailableBreadsForDeliveryDay, Bread, BreadCapacityPickupLocation, BreadContent, BreadDelivery, BreadGroup, BreadLabel, BreadSpecificsPerDeliveryDay, BreadsPerPickupLocationPerWeek, BreadsToBakePerWeek, Ingredient, PreferenceSatisfactionLogging, PreferredBread, StoveSession
 - [bestell_wizard](bestell_wizard.md): ProductTypeAccordionInBestellWizard
-- [bidding_round](bidding_round.md): Bid, BiddingRound, BiddingRoundCreatedSubscription, BiddingRoundProductPrice
+- [bidding_round](bidding_round.md): Bid, BiddingRound, BiddingRoundCreatedSubscription, BiddingRoundMemberResetLogEntry, BiddingRoundMemberSoliChange, BiddingRoundProductPrice
 - [configuration](configuration.md): TapirParameter
 - [coop](coop.md): CoopSharesCancelledDuringTrialLogEntry, CoopSharesCancelledLogEntry, CoopSharesPurchasedLogEntry, CoopSharesRevokedLogEntry
 - [core](core.md): DatabaseWriteTest, MailingListTemplate
 - [deliveries](deliveries.md): CustomCycleScheduledDeliveryWeek, DeliveryDayAdjustment, DeliveryDonation, DeliveryDonationCancelledLogEntry, DeliveryDonationUsedLogEntry, Joker, JokerCancelledLogEntry, JokerUsedLogEntry
 - [generic_exports](generic_exports.md): AutomatedCsvExportResult, AutomatedPdfExportResult, CsvExport, PdfExport
-- [invoice](invoice.md): Invoice, InvoiceCreatedLogEntry, InvoiceDeletedLogEntry, InvoiceItem, InvoiceNumberSequence
+- [invoice](invoice.md): Invoice, InvoiceCancelledLogEntry, InvoiceCreatedLogEntry, InvoiceDeletedLogEntry, InvoiceItem, InvoiceNumberSequence
 - [log](log.md): EmailLogEntry, LogEntry, TextLogEntry
 - [payments](payments.md): MemberCredit, MemberCreditCreatedLogEntry, MemberCreditSettledLogEntry, MemberPaymentRhythm, MemberPaymentRhythmChangeLogEntry, PaymentExportExclusionPeriod, PaymentExportExclusionPeriodCreatedLogEntry, PaymentExportExclusionPeriodDeletedLogEntry, PaymentExportExclusionPeriodUpdatedLogEntry
 - [pickup_locations](pickup_locations.md): MemberDeliveryAddressChangedLogEntry, PickupLocationBasketCapacity, PickupLocationChangedLogEntry, PickupLocationDeliveryCharge, ProductBasketSizeEquivalence

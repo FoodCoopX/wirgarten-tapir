@@ -6,7 +6,7 @@ from tapir.configuration.models import TapirParameterDatatype
 from tapir.configuration.parameter import ParameterMeta, get_parameter_value
 from tapir.wirgarten.constants import ParameterCategory, OPTIONS_WEEKDAYS
 from tapir.wirgarten.parameter_keys import ParameterKeys
-from tapir.wirgarten.validators import validate_html
+from tapir.wirgarten.validators import validate_html, validate_optional_url
 
 if typing.TYPE_CHECKING:
     from tapir.wirgarten.parameters import (
@@ -254,6 +254,106 @@ class ParameterDefinitionsMemberDashboard:
         )
 
         importer.parameter_definition(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_ENABLED,
+            label="Link-Karte anzeigen",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=False,
+            description=(
+                "Blendet im Mitgliederbereich eine Karte mit einem großen Button ein, der eine weitere Seite "
+                "eurer Solawi öffnet, z. B. euer Mitgliederforum, ein Wiki oder eine Seite mit Neuigkeiten. "
+                "Sinnvoll, wenn es neben Tapir eine zweite Seite für Infos und Austausch gibt. Die Karte steht "
+                "am Computer rechts ganz oben, auf dem Handy weiter unten direkt nach „Hilfe & Infos“. "
+                "Nach dem Aktivieren und Speichern erscheinen hier die Felder für Titel, Erklärungstext, "
+                "Button-Text, Link und Hilfetext."
+            ),
+            category=ParameterCategory.MEMBER_DASHBOARD,
+            order_priority=1105,
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_TITLE,
+            label="Link-Karte: Titel",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Mitgliederforum",
+            description=(
+                "Überschrift im Kopf der Karte, z. B. „Mitgliederforum“. Nennt die Seite so, wie eure Mitglieder "
+                "sie kennen. Nur reiner Text ohne Formatierung. Auf dem Handy passen etwa 25 Zeichen in eine "
+                "Zeile, längere Titel brechen um."
+            ),
+            category=ParameterCategory.MEMBER_DASHBOARD,
+            order_priority=1104,
+            meta=ParameterMeta(show_only_when=cls.is_link_card_enabled),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_TEXT,
+            label="Link-Karte: Erklärungstext",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description=(
+                "Ein bis drei kurze Sätze, was Mitglieder auf der verlinkten Seite finden, z. B. „Neuigkeiten, "
+                "Termine und den Austausch mit anderen Mitgliedern findest du in unserem Forum.“ Hilfreich ist "
+                "auch, ob man sich dort mit demselben Login anmeldet. Nur reiner Text: HTML wird nicht "
+                "umgesetzt, Zeilenumbrüche bleiben erhalten. Am besten höchstens etwa 250 Zeichen, damit die "
+                "Karte übersichtlich bleibt. Leer gelassen zeigt die Karte nur Titel und Button."
+            ),
+            category=ParameterCategory.MEMBER_DASHBOARD,
+            order_priority=1103,
+            meta=ParameterMeta(textarea=True, show_only_when=cls.is_link_card_enabled),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_BUTTON_TEXT,
+            label="Link-Karte: Button-Text",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="Zum Forum",
+            description=(
+                "Beschriftung des großen Buttons, z. B. „Zum Forum“ oder „Zum Wiki“. Kurz und als Aufforderung "
+                "formulieren. Ein Symbol neben dem Text zeigt automatisch, dass sich die Seite in einem neuen "
+                "Tab öffnet. Auf dem Handy passen etwa 20 Zeichen in eine Zeile."
+            ),
+            category=ParameterCategory.MEMBER_DASHBOARD,
+            order_priority=1102,
+            meta=ParameterMeta(show_only_when=cls.is_link_card_enabled),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_URL,
+            label="Link-Karte: Link",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description=(
+                "Vollständige Adresse der Seite, die der Button öffnet, beginnend mit https://, z. B. "
+                "https://forum.eure-solawi.de. Die Seite öffnet sich in einem neuen Tab, der Mitgliederbereich "
+                "bleibt offen. Solange hier kein Link steht, wird die Karte nicht angezeigt, auch wenn "
+                "„Link-Karte anzeigen“ aktiviert ist."
+            ),
+            category=ParameterCategory.MEMBER_DASHBOARD,
+            order_priority=1101,
+            meta=ParameterMeta(
+                validators=[validate_optional_url],
+                show_only_when=cls.is_link_card_enabled,
+            ),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_HELP_TEXT,
+            label="Link-Karte: Hilfetext",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="",
+            description=(
+                "Optionaler Text für Fragen, die nicht in die Karte selbst passen, z. B. wie man sich das erste "
+                "Mal anmeldet, was man bei Login-Problemen tun kann oder wer das Forum betreut. Wenn hier etwas "
+                "steht, zeigt die Karte oben rechts einen „?“-Button, der den Text beim Antippen aufklappt, wie "
+                "bei den anderen Karten. Nur reiner Text, Zeilenumbrüche bleiben erhalten. Am besten nicht mehr "
+                "als etwa 500 Zeichen. Leer gelassen gibt es keinen „?“-Button."
+            ),
+            category=ParameterCategory.MEMBER_DASHBOARD,
+            order_priority=1100,
+            meta=ParameterMeta(textarea=True, show_only_when=cls.is_link_card_enabled),
+        )
+
+        importer.parameter_definition(
             key=ParameterKeys.MEMBER_NUMBER_PREFIX,
             label="Mitgliedsnummer: Präfix",
             datatype=TapirParameterDatatype.STRING,
@@ -318,4 +418,10 @@ class ParameterDefinitionsMemberDashboard:
                     ParameterKeys.TRIAL_PERIOD_ENABLED, cache=cache
                 ),
             ),
+        )
+
+    @staticmethod
+    def is_link_card_enabled(cache: dict) -> bool:
+        return get_parameter_value(
+            ParameterKeys.MEMBER_DASHBOARD_LINK_CARD_ENABLED, cache=cache
         )

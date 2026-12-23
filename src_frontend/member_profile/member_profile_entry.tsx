@@ -1,4 +1,6 @@
 import { createRoot } from "react-dom/client";
+import TapirHelpButton from "../components/TapirHelpButton.tsx";
+import { mountHelpButtons } from "../components/mountHelpButtons.tsx";
 import AssociationMembershipCard from "./association_membership/AssociationMembershipCard.tsx";
 import MemberBankingDataBase from "./banking_data/MemberBankingDataBase.tsx";
 import CoopSharesCard from "./coop_shares/CoopSharesCard.tsx";
@@ -37,6 +39,7 @@ if (domNodeDeliveryListCard) {
       }
       contactEmail={domNodeDeliveryListCard.dataset.contactEmail!}
       pickupLocationLabel={domNodeDeliveryListCard.dataset.pickupLocationLabel!}
+      jokerWording={JSON.parse(domNodeDeliveryListCard.dataset.jokerWording!)}
     />,
   );
 } else {
@@ -237,3 +240,23 @@ if (domNodeMailingLists) {
     <MemberMailingListsCard memberId={domNodeMailingLists.dataset.memberId!} />,
   );
 }
+
+const domNodeLinkCardHelpButton = document.getElementById(
+  "member_link_card_help_button",
+);
+if (domNodeLinkCardHelpButton) {
+  const root = createRoot(domNodeLinkCardHelpButton);
+
+  root.render(
+    <TapirHelpButton
+      title={domNodeLinkCardHelpButton.dataset.title}
+      text={
+        <span style={{ whiteSpace: "pre-line" }}>
+          {domNodeLinkCardHelpButton.dataset.helpText}
+        </span>
+      }
+    />,
+  );
+}
+
+mountHelpButtons();

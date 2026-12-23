@@ -119,6 +119,7 @@ class TestMailingListHeldMessagesView(TapirIntegrationTest):
                     "reason": "The message is not from a list member",
                     "hold_date": "2026-10-21T10:30:00+02:00",
                     "body": "Plain body",
+                    "body_converted_from_html": False,
                 },
                 {
                     "request_id": 2,
@@ -130,6 +131,7 @@ class TestMailingListHeldMessagesView(TapirIntegrationTest):
                     "reason": "The message comes from a moderated member",
                     "hold_date": "2026-10-22T16:00:00+02:00",
                     "body": "Later body\n",
+                    "body_converted_from_html": False,
                 },
             ],
             response.json(),
@@ -202,6 +204,38 @@ class TestMailingListHeldMessagesView(TapirIntegrationTest):
         self.assertEqual("Out Sider", held_message["sender_name"])
         self.assertIsNone(held_message["formatted_member_number"])
         self.assertIsNone(held_message["link_to_member_profile"])
+
+    def test_get_mailHasOnlyAnHtmlBody_returnsConvertedText(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        MailmanTestHelper.mock_domain(
+            test=self,
+            mailing_list_datas=[
+                MockMailingListData(
+                    name="list_a",
+                    held_messages=[
+                        MockHeldMessageData(
+                            request_id=1,
+                            msg=(
+                                "Content-Type: text/html\n"
+                                "\n"
+                                "<html><head><style>p { margin: 0; }</style></head>"
+                                '<body><p>Infos <a href="https://example.com">hier</a></p>'
+                                "</body></html>\n"
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+
+        response = self.client.get(self.build_url("list_a@example.com"))
+
+        self.assertStatusCode(
+            response=response, expected_status_code=status.HTTP_200_OK
+        )
+        held_message = response.json()[0]
+        self.assertEqual("Infos hier (https://example.com)", held_message["body"])
+        self.assertTrue(held_message["body_converted_from_html"])
 
     def test_get_bodyHasUnknownCharset_returnsPlaceholderBody(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))

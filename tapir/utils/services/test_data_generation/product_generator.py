@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal, ROUND_CEILING
 
 from tapir.bestell_wizard.models import ProductTypeAccordionInBestellWizard
 from tapir.core.exceptions import TapirImproperlyConfigured
@@ -7,6 +8,7 @@ from tapir.utils.config import Organization
 from tapir.utils.services.test_data_generation.constants import (
     HARVEST_SHARE_PRODUCT_TYPE_NAME,
 )
+from tapir.utils.services.test_data_generation.survey_profile import SurveyProfile
 from tapir.utils.services.test_data_generation.vierlande_generator import (
     VierlandeGenerator,
 )
@@ -17,8 +19,10 @@ from tapir.wirgarten.models import (
     GrowingPeriod,
     ProductPrice,
     ProductCapacity,
+    Subscription,
     TaxRate,
 )
+from tapir.wirgarten.service.products import get_product_price
 from tapir.wirgarten.utils import get_today
 
 BREAD_PRODUCT_TYPE_NAME = "Brotanteil"
@@ -137,8 +141,7 @@ class ProductGenerator:
                 cls.generate_products_verein(product_type_ernteanteile=ernteanteile)
             case Organization.VIERLANDE:
                 VierlandeGenerator.generate_products(
-                    product_generator=cls,
-                    product_type_ernteanteile=ernteanteile,
+                    product_generator=cls, product_type_ernteanteile=ernteanteile
                 )
             case Organization.L2G:
                 cls.generate_products_l2g(product_type_ernteanteile=ernteanteile)
@@ -510,8 +513,17 @@ class ProductGenerator:
             min_coop_shares=0,
         )
 
+    REALISTIC_CAPACITIES_BY_PRODUCT_TYPE_NAME = {
+        HARVEST_SHARE_PRODUCT_TYPE_NAME: 230,
+    }
+
     @classmethod
-    def generate_product_capacities(cls):
+    def generate_product_capacities(cls, organization: Organization):
+        capacities_by_product_type = (
+            cls.REALISTIC_CAPACITIES_BY_PRODUCT_TYPE_NAME
+            if organization == Organization.VIERLANDE
+            else {}
+        )
         capacities = []
         for growing_period in GrowingPeriod.objects.all():
             for product_type in ProductType.objects.all():
@@ -519,17 +531,63 @@ class ProductGenerator:
                     ProductCapacity(
                         product_type=product_type,
                         period=growing_period,
-                        capacity=1000,
+                        capacity=capacities_by_product_type.get(
+                            product_type.name, 1000
+                        ),
                     )
                 )
         ProductCapacity.objects.bulk_create(capacities)
 
     @classmethod
     def generate_product_data(cls, organization: Organization):
-        cls.generate_products(organization)
-        cls.generate_product_capacities()
+        profile = SurveyProfile.get(organization)
+        base = profile.base_organization if profile is not None else organization
+        cls.generate_products(base)
+        cls.generate_product_capacities(base)
+
+    @classmethod
+    def update_harvest_share_capacities(cls, organization: Organization):
         if organization is Organization.VIERLANDE:
-            VierlandeGenerator.update_product_capacities()
+            return
+        cache = {}
+        product_type = ProductType.objects.filter(
+            name=HARVEST_SHARE_PRODUCT_TYPE_NAME
+        ).first()
+        if product_type is None:
+            return
+        today = get_today(cache=cache)
+        current_period = (
+            GrowingPeriod.objects.filter(start_date__lte=today, end_date__gte=today)
+            .order_by("start_date")
+            .first()
+        )
+        if current_period is None:
+            return
+        subscriptions = Subscription.objects.filter(
+            period=current_period,
+            product__type=product_type,
+            cancellation_ts__isnull=True,
+        ).select_related("product")
+        total_shares = Decimal("0")
+        for subscription in subscriptions:
+            product_price = get_product_price(
+                product=subscription.product,
+                reference_date=current_period.start_date,
+                cache=cache,
+            )
+            size = (
+                Decimal(str(product_price.size))
+                if product_price is not None and product_price.size
+                else Decimal("1")
+            )
+            total_shares += size * subscription.quantity
+        if total_shares <= 0:
+            return
+        capacity = total_shares.to_integral_value(rounding=ROUND_CEILING)
+        ProductCapacity.objects.filter(
+            product_type=product_type,
+            period__start_date__gte=current_period.start_date,
+        ).update(capacity=capacity)
 
     @classmethod
     def generate_products_mm(cls, product_type_ernteanteile: ProductType):

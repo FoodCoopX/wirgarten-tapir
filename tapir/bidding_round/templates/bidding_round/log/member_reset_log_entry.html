@@ -1,0 +1,4 @@
+Beitragsrunde „{{ entry.round_name }}“ für dieses Mitglied zurückgesetzt. Der Vertrag für die nächste Saison muss neu erstellt werden.<br/>
+Verträge gelöscht: {{ entry.subscriptions_deleted }}<br/>
+Solidaritätsbeitrag zurückgesetzt: {{ entry.contribution_reverted|yesno:"ja,nein" }}<br/>
+{% if entry.reason %}Begründung: {{ entry.reason }}<br/>{% endif %}

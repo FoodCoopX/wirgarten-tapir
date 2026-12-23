@@ -64,6 +64,11 @@ class SubscriptionListApiView(APIView):
             OpenApiParameter(name="member", type=str),
             OpenApiParameter(name="pickup_location", type=str),
             OpenApiParameter(name="product__type", type=str),
+            OpenApiParameter(
+                name="price_mode",
+                type=str,
+                enum=[value for value, _ in Subscription.PriceMode.choices],
+            ),
             OpenApiParameter(name="product", type=str),
             OpenApiParameter(
                 name="membership_type",
@@ -179,6 +184,10 @@ class SubscriptionListConfigApiView(APIView):
             membership_types=[
                 SelectOption(id=value, label=label)
                 for value, label in SubscriptionListFilter.MEMBERSHIP_TYPE_CHOICES
+            ],
+            price_modes=[
+                SelectOption(id=value, label=label)
+                for value, label in Subscription.PriceMode.choices
             ],
             trial_period_enabled=get_parameter_value(
                 ParameterKeys.TRIAL_PERIOD_ENABLED, cache=self.cache

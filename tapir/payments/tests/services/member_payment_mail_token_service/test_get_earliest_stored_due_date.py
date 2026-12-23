@@ -20,7 +20,7 @@ class TestGetEarliestStoredDueDate(TapirIntegrationTest):
     def _create_payment(
         mandate_reference: MandateReference,
         due_date: datetime.date,
-        status: str = Payment.PaymentStatus.DUE,
+        status: str = Payment.PaymentStatus.OPEN,
     ) -> Payment:
         return PaymentFactory.create(
             mandate_ref=mandate_reference,

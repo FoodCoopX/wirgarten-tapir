@@ -83,7 +83,12 @@ const MailingListTable: React.FC<MailingListsTableProps> = ({
         </thead>
         <tbody>
           {mailingLists.map((mailingList) => (
-            <tr key={mailingList.name}>
+            <tr
+              key={mailingList.name}
+              className={
+                mailingList.nbHeldMessages > 0 ? "table-warning" : undefined
+              }
+            >
               <td>
                 <div className={"fw-bold"}>{mailingList.displayName}</div>
                 <div className={"text-muted small"}>{mailingList.name}</div>

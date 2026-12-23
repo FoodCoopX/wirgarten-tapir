@@ -10,6 +10,9 @@ from tapir.coop.services.coop_share_instalment_config_validator import (
 )
 from tapir.wirgarten.constants import ParameterCategory
 from tapir.wirgarten.is_debug_instance import is_debug_instance
+from tapir.wirgarten.parameter_definitions.parameter_definitions_invoice import (
+    ParameterDefinitionsInvoice,
+)
 from tapir.wirgarten.parameter_keys import ParameterKeys
 from tapir.wirgarten.utils import (
     legal_status_is_cooperative,
@@ -20,6 +23,11 @@ if typing.TYPE_CHECKING:
     from tapir.wirgarten.parameters import (
         ParameterDefinitions,
     )
+
+
+OPTIONS_COOP_SHARE_TAX_CATEGORY = [
+    ("O", "O – nicht steuerbar (Einlage)"),
+]
 
 
 class ParameterDefinitionsBusiness:
@@ -54,6 +62,22 @@ class ParameterDefinitionsBusiness:
                 show_only_when=legal_status_is_cooperative,
             ),
             enabled=is_debug_instance(),
+        )
+        order_priority -= 1
+        importer.parameter_definition(
+            key=ParameterKeys.INVOICE_COOP_SHARES_TAX_CATEGORY,
+            label="Steuerkategorie der Genossenschaftsanteile",
+            datatype=TapirParameterDatatype.STRING,
+            initial_value="O",
+            description="O = nicht steuerbar (Einlage/Geschäftsguthaben); keine USt. "
+            "Weitere Kategorien können später ergänzt werden.",
+            category=ParameterCategory.BUSINESS,
+            order_priority=order_priority,
+            meta=ParameterMeta(
+                options=OPTIONS_COOP_SHARE_TAX_CATEGORY,
+                show_only_when=lambda cache: legal_status_is_cooperative(cache)
+                and ParameterDefinitionsInvoice.show_only_when_invoices_enabled(cache),
+            ),
         )
         order_priority -= 1
 
@@ -170,6 +194,18 @@ class ParameterDefinitionsBusiness:
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=True,
             description="",
+            category=ParameterCategory.BUSINESS,
+            meta=ParameterMeta(show_only_when=legal_status_is_association),
+            order_priority=order_priority,
+        )
+        order_priority -= 1
+
+        importer.parameter_definition(
+            key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS,
+            label="Vereinsbeiträge mit Produkten verrechnen",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=False,
+            description="Wenn aktiv, zahlen Mitglieder mit Produkten keine Vereinsbeiträge. Es werden keine Zahlungen und Rechnungen für den Vereinsbeitrag erzeugt.",
             category=ParameterCategory.BUSINESS,
             meta=ParameterMeta(show_only_when=legal_status_is_association),
             order_priority=order_priority,

@@ -7,7 +7,11 @@ const domNodeEditButtons = document.getElementById(
   "pickup_location_edit_buttons",
 );
 if (domNodeEditButtons) {
-  createRoot(domNodeEditButtons).render(<PickupLocationEditBase />);
+  createRoot(domNodeEditButtons).render(
+    <PickupLocationEditBase
+      pickingEnabled={domNodeEditButtons.dataset.pickingEnabled === "True"}
+    />,
+  );
 } else {
   console.error("Failed to render pickup location edit buttons from React");
 }

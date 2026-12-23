@@ -1,7 +1,10 @@
 import datetime
 from decimal import Decimal
 
-from tapir.bidding_round.config import BIDDING_ROUND_STATUS_ACTIVE
+from tapir.bidding_round.config import (
+    BIDDING_ROUND_PROCEDURE_SIMPLE,
+    BIDDING_ROUND_STATUS_ACTIVE,
+)
 from tapir.bidding_round.models import BiddingRound, BiddingRoundProductPrice
 from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
@@ -65,12 +68,14 @@ def build_config_changes(
     ]
     values = {
         "name": bidding_round.name,
-        "comment": bidding_round.comment,
         "start_at": bidding_round.start_at,
         "end_at": bidding_round.end_at,
         "product_type_id": bidding_round.product_type_id,
         "target_amount_per_year": bidding_round.target_amount_per_year,
         "prices": prices,
+        "bidding_procedure": bidding_round.bidding_procedure,
+        "bid_levels": bidding_round.bid_levels,
+        "update_existing_contracts": bidding_round.update_existing_contracts,
     }
     values.update(overrides)
     return BiddingRoundConfigChanges(**values)
@@ -78,9 +83,13 @@ def build_config_changes(
 
 def create_open_round(
     target_amount_per_year: Decimal = Decimal("1000.00"),
+    bidding_procedure: str = BIDDING_ROUND_PROCEDURE_SIMPLE,
+    bid_levels: int = 1,
 ) -> BiddingRound:
     bidding_round = BiddingRoundFactory.create(
         status=BIDDING_ROUND_STATUS_ACTIVE,
+        bidding_procedure=bidding_procedure,
+        bid_levels=bid_levels,
         start_at=get_now(cache={}) - datetime.timedelta(hours=1),
         end_at=get_now(cache={}) + datetime.timedelta(days=1),
         growing_period=GrowingPeriodFactory.create(),
@@ -100,6 +109,23 @@ def get_product_for_round(bidding_round: BiddingRound) -> Product:
     return Product.objects.filter(type_id=bidding_round.product_type_id).first()
 
 
+def bid_range_payload(
+    bidding_round: BiddingRound,
+    amounts: tuple[str, str] = ("70.00", "90.00"),
+    quantity: int = 1,
+) -> dict[str, object]:
+    product = get_product_for_round(bidding_round)
+    return {
+        "product_id": product.id,
+        "quantity": quantity,
+        "amount_1": amounts[0],
+        "amount_2": amounts[1],
+        "cancellation_policy_read": True,
+        "contract_accepted": True,
+        "privacy_policy_read": True,
+    }
+
+
 def bid_payload(
     bidding_round: BiddingRound, amount: str = "80.00", quantity: int = 1
 ) -> dict[str, object]:
@@ -108,4 +134,7 @@ def bid_payload(
         "product_id": product.id,
         "quantity": quantity,
         "amount_1": amount,
+        "cancellation_policy_read": True,
+        "contract_accepted": True,
+        "privacy_policy_read": True,
     }

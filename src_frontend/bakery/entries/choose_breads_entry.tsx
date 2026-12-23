@@ -16,6 +16,7 @@ if (container) {
       chooseStationPerBread={chooseStationPerBread}
       membersCanChooseBreadSorts={membersCanChooseBreadSorts}
       memberId={memberId}
+      jokerWording={JSON.parse(container.dataset.jokerWording!)}
     />,
   );
 }

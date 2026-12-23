@@ -10,6 +10,7 @@ from tapir.bidding_round.services.bidding_round_reference_value_service import (
 )
 from tapir.bidding_round.services.bidding_round_service import BiddingRoundService
 from tapir.bidding_round.services.bidding_round_validator import BiddingRoundValidator
+from tapir.bidding_round.services.member_reset_service import MemberResetService
 from tapir.bidding_round.services.round_config import (
     BiddingRoundConfigChanges,
     price_signature,
@@ -26,6 +27,12 @@ class BiddingRoundConfigService:
         cache: dict,
     ) -> BiddingRound:
         if bidding_round.contracts_created_at is not None:
+            raise ValidationError(
+                _(
+                    "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."
+                )
+            )
+        if MemberResetService.round_has_applied_state(bidding_round):
             raise ValidationError(
                 _(
                     "Die Beitragsrunde kann nach der Vertragserstellung nicht mehr geändert werden."
@@ -59,9 +66,11 @@ class BiddingRoundConfigService:
         if changes.product_type_id != bidding_round.product_type_id:
             bidding_round.prices.all().delete()
         bidding_round.name = changes.name
-        bidding_round.comment = changes.comment
         bidding_round.start_at = changes.start_at
         bidding_round.end_at = changes.end_at
+        bidding_round.bidding_procedure = changes.bidding_procedure
+        bidding_round.bid_levels = changes.bid_levels
+        bidding_round.update_existing_contracts = changes.update_existing_contracts
         bidding_round.product_type_id = changes.product_type_id
         bidding_round.target_amount_per_year = changes.target_amount_per_year
         bidding_round.save()

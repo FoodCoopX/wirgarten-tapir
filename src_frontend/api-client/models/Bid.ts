@@ -32,10 +32,28 @@ export interface Bid {
   memberId: string;
   /**
    *
+   * @type {boolean}
+   * @memberof Bid
+   */
+  enteredByAdmin: boolean;
+  /**
+   *
+   * @type {Date}
+   * @memberof Bid
+   */
+  adminConfirmed: Date | null;
+  /**
+   *
    * @type {string}
    * @memberof Bid
    */
   readonly pickupLocationId: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof Bid
+   */
+  readonly pickupLocationName: string | null;
   /**
    *
    * @type {Date}
@@ -71,6 +89,24 @@ export interface Bid {
    * @type {string}
    * @memberof Bid
    */
+  amount2: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof Bid
+   */
+  amount3: string | null;
+  /**
+   *
+   * @type {string}
+   * @memberof Bid
+   */
+  readonly effectiveAmount: string;
+  /**
+   *
+   * @type {string}
+   * @memberof Bid
+   */
   readonly amountPerYear: string;
   /**
    *
@@ -86,7 +122,16 @@ export interface Bid {
 export function instanceOfBid(value: object): value is Bid {
   if (!("id" in value) || value["id"] === undefined) return false;
   if (!("memberId" in value) || value["memberId"] === undefined) return false;
+  if (!("enteredByAdmin" in value) || value["enteredByAdmin"] === undefined)
+    return false;
+  if (!("adminConfirmed" in value) || value["adminConfirmed"] === undefined)
+    return false;
   if (!("pickupLocationId" in value) || value["pickupLocationId"] === undefined)
+    return false;
+  if (
+    !("pickupLocationName" in value) ||
+    value["pickupLocationName"] === undefined
+  )
     return false;
   if (!("updatedAt" in value) || value["updatedAt"] === undefined) return false;
   if (!("productId" in value) || value["productId"] === undefined) return false;
@@ -94,6 +139,10 @@ export function instanceOfBid(value: object): value is Bid {
     return false;
   if (!("quantity" in value) || value["quantity"] === undefined) return false;
   if (!("amount1" in value) || value["amount1"] === undefined) return false;
+  if (!("amount2" in value) || value["amount2"] === undefined) return false;
+  if (!("amount3" in value) || value["amount3"] === undefined) return false;
+  if (!("effectiveAmount" in value) || value["effectiveAmount"] === undefined)
+    return false;
   if (!("amountPerYear" in value) || value["amountPerYear"] === undefined)
     return false;
   if (!("totalPerYear" in value) || value["totalPerYear"] === undefined)
@@ -112,12 +161,21 @@ export function BidFromJSONTyped(json: any, ignoreDiscriminator: boolean): Bid {
   return {
     id: json["id"],
     memberId: json["member_id"],
+    enteredByAdmin: json["entered_by_admin"],
+    adminConfirmed:
+      json["admin_confirmed"] == null
+        ? null
+        : new Date(json["admin_confirmed"]),
     pickupLocationId: json["pickup_location_id"],
+    pickupLocationName: json["pickup_location_name"],
     updatedAt: new Date(json["updated_at"]),
     productId: json["product_id"],
     productName: json["product_name"],
     quantity: json["quantity"],
     amount1: json["amount_1"],
+    amount2: json["amount_2"],
+    amount3: json["amount_3"],
+    effectiveAmount: json["effective_amount"],
     amountPerYear: json["amount_per_year"],
     totalPerYear: json["total_per_year"],
   };
@@ -130,7 +188,11 @@ export function BidToJSON(json: any): Bid {
 export function BidToJSONTyped(
   value?: Omit<
     Bid,
-    "pickup_location_id" | "amount_per_year" | "total_per_year"
+    | "pickup_location_id"
+    | "pickup_location_name"
+    | "effective_amount"
+    | "amount_per_year"
+    | "total_per_year"
   > | null,
   ignoreDiscriminator: boolean = false,
 ): any {
@@ -141,10 +203,17 @@ export function BidToJSONTyped(
   return {
     id: value["id"],
     member_id: value["memberId"],
+    entered_by_admin: value["enteredByAdmin"],
+    admin_confirmed:
+      value["adminConfirmed"] == null
+        ? null
+        : (value["adminConfirmed"] as any).toISOString(),
     updated_at: value["updatedAt"].toISOString(),
     product_id: value["productId"],
     product_name: value["productName"],
     quantity: value["quantity"],
     amount_1: value["amount1"],
+    amount_2: value["amount2"],
+    amount_3: value["amount3"],
   };
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowDown } from "react-bootstrap-icons";
+import { JokerWording } from "../../types/JokerWording";
 import {
   ChooseBreadsCard,
   ChoosePreferredBreadsCard,
@@ -10,12 +11,14 @@ interface ChooseBreadsProps {
   memberId: string;
   chooseStationPerBread: boolean;
   membersCanChooseBreadSorts: boolean;
+  jokerWording: JokerWording;
 }
 
 export const ChooseBreads: React.FC<ChooseBreadsProps> = ({
   memberId,
   chooseStationPerBread,
   membersCanChooseBreadSorts,
+  jokerWording,
 }) => {
   return (
     <div className="container-fluid mt-4 px-5">
@@ -52,6 +55,7 @@ export const ChooseBreads: React.FC<ChooseBreadsProps> = ({
               chooseStationPerBread={chooseStationPerBread}
               membersCanChooseBreadSorts={membersCanChooseBreadSorts}
               memberId={memberId}
+              jokerWording={jokerWording}
             />
           </div>
         </div>
