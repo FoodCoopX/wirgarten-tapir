@@ -17,10 +17,12 @@ class ContractUpdatesView(PermissionRequiredMixin, TemplateView):
     template_name = "wirgarten/subscription/contract_updates.html"
 
 
-class ExportSubscriptionList(View):
+class ExportSubscriptionList(PermissionRequiredMixin, View):
     """
     Exports the filtered subscriptions to csv
     """
+
+    permission_required = Permission.Accounts.VIEW
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
