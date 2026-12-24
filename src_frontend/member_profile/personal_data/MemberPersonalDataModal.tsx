@@ -84,9 +84,8 @@ const MemberPersonalDataModal: React.FC<MemberPersonalDataModalProps> = ({
     <>
       <p>
         Das Pseudonym ist freiwillig. Wenn du eines angibst, steht es auf der
-        Abholliste für die Brote an deiner Verteilstation anstelle deines
-        Namens. Die Abholliste können auch andere Mitglieder sehen, die dort
-        ihre Brote abholen.
+        Abholliste für die Brote anstelle deines Namens. Die Abholliste können
+        auch andere Mitglieder sehen, die ihre Brote am selben Ort abholen.
       </p>
       <p>
         Ohne Pseudonym steht dort dein Vorname mit dem Anfangsbuchstaben deines

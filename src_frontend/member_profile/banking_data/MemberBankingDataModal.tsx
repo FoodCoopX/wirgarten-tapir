@@ -10,7 +10,7 @@ import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 interface MemberBankingDataModalProps {
   memberId: string;
-  readonly showCoopShares: boolean;
+  readonly adminVersion: boolean;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   show: boolean;
   onHide: () => void;
@@ -18,7 +18,7 @@ interface MemberBankingDataModalProps {
 
 const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   memberId,
-  showCoopShares,
+  adminVersion,
   setToastDatas,
   show,
   onHide,
@@ -31,9 +31,6 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [organisationName, setOrganisationName] = useState("");
-  const coopSharesText = showCoopShares
-    ? "die gezeichneten Geschäftsanteile sowie "
-    : "";
 
   useEffect(() => {
     if (!show) return;
@@ -130,11 +127,9 @@ const MemberBankingDataModal: React.FC<MemberBankingDataModalProps> = ({
                 isInvalid={showValidation && !sepaConsent}
                 isValid={showValidation && sepaConsent}
                 label={
-                  "Ich ermächtige die " +
-                  organisationName +
-                  ", " +
-                  coopSharesText +
-                  "die monatlichen Beträge für den Ernteanteil und ggf. weitere Produkte mittels Lastschrift von meinem Bankkonto einzuziehen. Zugleich weise ich mein Kreditinstitut an, die gezogene Lastschrift einzulösen."
+                  adminVersion
+                    ? "Ein unterschriebenes SEPA-Mandat liegt vor."
+                    : `Ich ermächtige ${organisationName}, alle Zahlungen aus meiner Mitgliedschaft und meinen Verträgen mittels Lastschrift von meinem Konto einzuziehen. Zugleich weise ich mein Kreditinstitut an, diese Lastschriften einzulösen.`
                 }
               />
             </Form.Group>

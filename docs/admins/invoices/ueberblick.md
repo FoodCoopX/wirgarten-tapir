@@ -173,7 +173,7 @@ Rechnungen](steuern.md).
 
 | Bereich                   | Einstellungen (Bezeichnung in Tapir)                                                                                                                              |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Schalter                  | Rechnungsstellung aktivieren · Zahlungskontrolle aktivieren · Vereinsbeiträge als Einzelrechnung                                                                  |
+| Schalter                  | Rechnungsstellung aktivieren · Zahlungskontrolle aktivieren                                                                                                       |
 | Mailversand               | Rechnungsversand aktivieren (Standard: an) · Rechnungsversand ab Tag des Monats (0 = ab dem 1.) · Uhrzeit des Rechnungsversands (Standard `07:00`)                |
 | Nummernkreis              | Rechnungsnummer-Muster (Standard `RE-{YEAR}-{MONTH}-{INVOICE_NUMBER}`) · Gutschriftsnummer-Muster (`GU-…`) · Stellenzahl der laufenden Nummer · Startwert · jährlich zurücksetzen |
 | Zahlung                   | Zahlungsziel der Rechnungen (Tage), Standard 14                                                                                                                   |

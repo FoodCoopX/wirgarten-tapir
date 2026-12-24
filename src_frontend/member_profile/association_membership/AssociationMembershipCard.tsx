@@ -15,10 +15,12 @@ import { getPastMemberships } from "./getPastMemberships.tsx";
 
 interface AssociationMembershipCardProps {
   memberId: string;
+  adminVersion: boolean;
 }
 
 const AssociationMembershipCard: React.FC<AssociationMembershipCardProps> = ({
   memberId,
+  adminVersion,
 }) => {
   const api = useApi(AssociationsApi);
   const [loading, setLoading] = useState(true);
@@ -55,22 +57,51 @@ const AssociationMembershipCard: React.FC<AssociationMembershipCardProps> = ({
       .finally(() => setLoading(false));
   }
 
+  function buildHelpText() {
+    if (adminVersion) {
+      return (
+        <>
+          <p>
+            Das Mitglied kann seine Vereinsmitgliedschaft nicht selbst kündigen.
+            Das machst du in der Mitgliederliste: Wähle das Mitglied aus und
+            klicke oben auf „Vereinsmitgliedschaft kündigen“.
+          </p>
+          <p className={orderWizardUrl ? undefined : "mb-0"}>
+            Die Verträge des Mitglieds laufen dadurch weiter.
+          </p>
+          {orderWizardUrl && (
+            <p className={"mb-0"}>
+              Den Typ der Mitgliedschaft kann das Mitglied mit „+“ selbst
+              wechseln.
+            </p>
+          )}
+        </>
+      );
+    }
+
+    return (
+      <>
+        <p className={orderWizardUrl ? undefined : "mb-0"}>
+          Deine Vereinsmitgliedschaft kannst du nicht selbst kündigen. Wenn du
+          kündigen möchtest, wende dich bitte an die Verwaltung (
+          <a href={`mailto:${contactEmail}`}>{contactEmail}</a>).
+        </p>
+        {orderWizardUrl && (
+          <p className={"mb-0"}>
+            Den Typ deiner Mitgliedschaft kannst du mit „+“ selbst wechseln.
+          </p>
+        )}
+      </>
+    );
+  }
+
   return (
     <>
       <Card>
         <Card.Header>
           <div className={"d-flex justify-content-between align-items-center"}>
             <Card.Title className={"mb-0"}>Vereinsmitgliedschaft</Card.Title>
-            <TapirHelpButton
-              title={"Kündigung"}
-              text={
-                <>
-                  Deine Vereinsmitgliedschaft kannst du nicht selbst kündigen.
-                  Wenn du kündigen möchtest, wende dich bitte an die Verwaltung
-                  (<a href={`mailto:${contactEmail}`}>{contactEmail}</a>).
-                </>
-              }
-            />
+            <TapirHelpButton title={"Kündigung"} text={buildHelpText()} />
           </div>
         </Card.Header>
         <Card.Body>

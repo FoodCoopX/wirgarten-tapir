@@ -39,6 +39,9 @@ from tapir.deliveries.services.custom_cycle_delivery_date_calculator import (
 )
 from tapir.deliveries.services.delivery_donation_manager import DeliveryDonationManager
 from tapir.deliveries.services.get_deliveries_service import GetDeliveriesService
+from tapir.deliveries.services.joker_explanation_settings_builder import (
+    JokerExplanationSettingsBuilder,
+)
 from tapir.deliveries.services.joker_management_service import (
     JokerManagementService,
 )
@@ -158,6 +161,9 @@ class GetMemberJokerInformationView(APIView):
             "explanation_text": get_parameter_value(
                 key=ParameterKeys.EXPLANATION_TEXT_FOR_JOKERS_AND_DONATIONS,
                 cache=cache,
+            ),
+            "explanation_settings": JokerExplanationSettingsBuilder.build_settings(
+                cache=cache
             ),
         }
 

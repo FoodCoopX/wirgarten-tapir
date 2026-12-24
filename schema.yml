@@ -13543,9 +13543,12 @@ components:
           type: integer
         trial_period_is_flexible:
           type: boolean
+        contact_email:
+          type: string
       required:
       - can_cancel_association_membership
       - can_cancel_coop_membership
+      - contact_email
       - default_cancellation_reasons
       - legal_status
       - show_trial_period_help_text
@@ -16842,6 +16845,21 @@ components:
       - previews_old
       - tokens
       - warning
+    JokerExplanationSettings:
+      type: object
+      properties:
+        joker_credits_enabled:
+          type: boolean
+        donations_only_after_jokers:
+          type: boolean
+        limited_to_product_types:
+          type: array
+          items:
+            type: string
+      required:
+      - donations_only_after_jokers
+      - joker_credits_enabled
+      - limited_to_product_types
     JokerRestriction:
       type: object
       properties:
@@ -16876,6 +16894,22 @@ components:
       - cancellation_limit
       - delivery_date
       - joker
+    JokerWording:
+      type: object
+      properties:
+        singular:
+          type: string
+        plural:
+          type: string
+        infinitive:
+          type: string
+        participle:
+          type: string
+      required:
+      - infinitive
+      - participle
+      - plural
+      - singular
     LegalStatusEnum:
       enum:
       - association
@@ -18000,7 +18034,10 @@ components:
             $ref: '#/components/schemas/UsedJokerInGrowingPeriod'
         explanation_text:
           type: string
+        explanation_settings:
+          $ref: '#/components/schemas/JokerExplanationSettings'
       required:
+      - explanation_settings
       - explanation_text
       - used_donations
       - used_joker_in_growing_period
@@ -18264,9 +18301,12 @@ components:
           format: date
         takes_effect_immediately:
           type: boolean
+        weekday_limit:
+          type: integer
       required:
       - takes_effect_immediately
       - valid_from
+      - weekday_limit
     MemberProfilePersonalDataResponse:
       type: object
       properties:
@@ -20068,10 +20108,18 @@ components:
           format: date
         joker_credits_enabled:
           type: boolean
+        joker_wording:
+          $ref: '#/components/schemas/JokerWording'
         delivery_donation_enabled:
           type: boolean
+        export_exclusion_enabled:
+          type: boolean
+        contact_email:
+          type: string
         legal_status:
           $ref: '#/components/schemas/LegalStatusEnum'
+        association_fee_waived_with_products:
+          type: boolean
         coop_share_instalment_amount:
           type: number
           format: double
@@ -20085,9 +20133,13 @@ components:
           items:
             type: string
       required:
+      - association_fee_waived_with_products
+      - contact_email
       - coop_share_instalment_amount
       - delivery_donation_enabled
+      - export_exclusion_enabled
       - joker_credits_enabled
+      - joker_wording
       - legal_status
       - partial_month_proportional_mode_active
       - partial_month_proportional_start_date

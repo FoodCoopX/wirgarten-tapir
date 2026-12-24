@@ -21,6 +21,7 @@ import {
   DeliveryDonation,
   type DeliveryDonationWithCancellationLimit,
   Joker,
+  JokerExplanationSettings,
   JokerWithCancellationLimit,
   UsedJokerInGrowingPeriod,
 } from "../../api-client";
@@ -36,6 +37,7 @@ import {
 } from "../../types/JokerWording.ts";
 import { ToastData } from "../../types/ToastData.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
+import JokerExplanation from "./JokerExplanation.tsx";
 import UsedDonationsTable from "./UsedDonationsTable.tsx";
 import UsedJokersTable from "./UsedJokersTable.tsx";
 
@@ -50,6 +52,7 @@ interface ManageJokersAndDonationsModalProps {
   areJokersEnabled: boolean;
   areDonationsEnabled: boolean;
   jokerWording: JokerWording;
+  adminVersion: boolean;
 }
 
 const NB_DELIVERIES_SHOWN_BY_DEFAULT = 8;
@@ -83,6 +86,7 @@ const ManageJokersAndDonationsModal: React.FC<
   areJokersEnabled,
   areDonationsEnabled,
   jokerWording,
+  adminVersion,
 }) => {
   const api = useApi(DeliveriesApi);
   const [jokers, setJokers] = useState<JokerWithCancellationLimit[]>([]);
@@ -104,6 +108,8 @@ const ManageJokersAndDonationsModal: React.FC<
     UsedJokerInGrowingPeriod[]
   >([]);
   const [explanationText, setExplanationText] = useState("");
+  const [explanationSettings, setExplanationSettings] =
+    useState<JokerExplanationSettings>();
   const [showAllDeliveries, setShowAllDeliveries] = useState(false);
 
   dayjs.extend(Weekday);
@@ -126,6 +132,7 @@ const ManageJokersAndDonationsModal: React.FC<
         setWeekdayLimit(info.weekdayLimit);
         setUsedJokerInGrowingPeriods(info.usedJokerInGrowingPeriod);
         setExplanationText(info.explanationText);
+        setExplanationSettings(info.explanationSettings);
       })
       .catch((error) =>
         handleRequestError(error, "Fehler beim Laden der Daten", setToastDatas),
@@ -155,15 +162,14 @@ const ManageJokersAndDonationsModal: React.FC<
     if (!delivery.canJokerBeUsedRelativeToDateLimit) {
       return (
         <span>
-          {jokerWording.singular} kann nicht mehr {jokerWording.participle}{" "}
-          werden{" "}
+          Frist abgelaufen{" "}
           <OverlayTrigger
             overlay={
               <Tooltip
                 id={"tooltip-joker-" + formatDateNumeric(delivery.deliveryDate)}
               >
-                {capitalize(jokerWording.infinitive)} ist nur bis zum{" "}
-                {getWeekdayLimitDisplay()} Mitternacht möglich.
+                Änderungen sind nur bis {getWeekdayLimitDisplay()}, 23:59 Uhr
+                vor dem Liefertag möglich.
               </Tooltip>
             }
           >
@@ -345,6 +351,23 @@ const ManageJokersAndDonationsModal: React.FC<
     );
   }
 
+  function buildDeadlineText() {
+    const deadline = `${getWeekdayLimitDisplay()}, 23:59 Uhr vor dem Liefertag`;
+    const adminHint = adminVersion
+      ? " Danach kannst auch du als Admin nichts mehr ändern."
+      : "";
+    if (!areJokersEnabled) {
+      const beneficiary = adminVersion ? " für das Mitglied" : "";
+      return `Du kannst eine Lieferung bis ${deadline}${beneficiary} spenden oder die Spende wieder absagen.${adminHint}`;
+    }
+
+    let text = `${jokerWording.plural} können bis ${deadline} ${jokerWording.participle} oder abgesagt werden.`;
+    if (areDonationsEnabled) {
+      text += " Dieselbe Frist gilt für Spenden.";
+    }
+    return text + adminHint;
+  }
+
   function buildRelevantNames() {
     let relevant: string[] = [];
     if (areJokersEnabled) {
@@ -371,14 +394,29 @@ const ManageJokersAndDonationsModal: React.FC<
         </Modal.Body>
       ) : (
         <ListGroup variant="flush">
-          {explanationText && (
+          {explanationText ? (
             <ListGroup.Item>
               <p dangerouslySetInnerHTML={{ __html: explanationText }}></p>
             </ListGroup.Item>
+          ) : (
+            explanationSettings && (
+              <ListGroup.Item>
+                <JokerExplanation
+                  settings={explanationSettings}
+                  areJokersEnabled={areJokersEnabled}
+                  areDonationsEnabled={areDonationsEnabled}
+                  jokerWording={jokerWording}
+                  adminVersion={adminVersion}
+                />
+              </ListGroup.Item>
+            )
           )}
           {areJokersEnabled && (
             <ListGroup.Item>
-              <p>Übersicht deiner {jokerWording.plural}:</p>
+              <p>
+                Übersicht {adminVersion ? "der" : "deiner"}{" "}
+                {jokerWording.plural}:
+              </p>
               <ul>
                 {usedJokerInGrowingPeriods.map((usedJokerInGrowingPeriod) => {
                   return (
@@ -410,11 +448,7 @@ const ManageJokersAndDonationsModal: React.FC<
             </ListGroup.Item>
           )}
           <ListGroup.Item>
-            <p>
-              {buildRelevantNames()} können bis {getWeekdayLimitDisplay()} 23:59
-              Uhr vor dem Liefertag {jokerWording.participle} oder abgesagt
-              werden.{" "}
-            </p>
+            <p>{buildDeadlineText()}</p>
             {areJokersEnabled && buildJokerRestrictions()}
           </ListGroup.Item>
           <ListGroup.Item>

@@ -34,6 +34,7 @@ interface FuturePaymentsModalProps {
   trialPeriodEnabled: boolean;
   deliveryChargeEnabled: boolean;
   helpTextSettings: PaymentsHelpTextSettings | undefined;
+  adminVersion: boolean;
 }
 
 const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
@@ -46,6 +47,7 @@ const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
   trialPeriodEnabled,
   deliveryChargeEnabled,
   helpTextSettings,
+  adminVersion,
 }) => {
   dayjs.extend(RelativeTime);
   const api = useApi(PaymentsApi);
@@ -105,13 +107,13 @@ const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
   ) {
     return (
       <tr key={dueDateAsString}>
-        <td style={{ textAlign: "center" }}>
+        <td className={"text-wrap text-center"}>
           <div className={"d-flex flex-column"}>
             <strong>{formatDateText(dueDateAsString)}</strong>
             <span>{dayjs().to(fromApiDate(dueDateAsString))}</span>
           </div>
         </td>
-        <td>
+        <td className={"text-wrap text-center"}>
           <div className={"d-flex flex-column"}>
             {objects.map((object) =>
               "payment" in object ? (
@@ -156,6 +158,7 @@ const FuturePaymentsModal: React.FC<FuturePaymentsModalProps> = ({
                   settings={helpTextSettings}
                   trialPeriodEnabled={trialPeriodEnabled}
                   deliveryChargeEnabled={deliveryChargeEnabled}
+                  adminVersion={adminVersion}
                 />
               }
               width={"700px"}

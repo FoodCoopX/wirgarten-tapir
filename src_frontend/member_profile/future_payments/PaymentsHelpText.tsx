@@ -13,6 +13,7 @@ interface PaymentsHelpTextProps {
   settings: PaymentsHelpTextSettings;
   trialPeriodEnabled: boolean;
   deliveryChargeEnabled: boolean;
+  adminVersion: boolean;
 }
 
 const PROPORTIONAL_RULE_TEXT =
@@ -94,10 +95,9 @@ function buildPartialMonthText(settings: PaymentsHelpTextSettings) {
 
 function buildDeliveryChargeText(settings: PaymentsHelpTextSettings) {
   let text =
-    "Erhebt dein Abholort einen Lieferzuschlag, zahlst du ihn pro Lieferung, z. B. 1,50 € × 4 Lieferungen = 6,00 €.";
+    "Fällt für deine Lieferungen ein Lieferzuschlag an, zahlst du ihn pro Lieferung, z. B. 1,50 € × 4 Lieferungen = 6,00 €.";
   if (settings.jokerCreditsEnabled) {
-    text +=
-      " Setzt du einen Joker ein, bekommst du den Zuschlag mit der Joker-Gutschrift zurück.";
+    text += ` Für ${settings.jokerWording.participle}e ${settings.jokerWording.plural} bekommst du den Zuschlag mit der Gutschrift zurück.`;
   }
   if (settings.deliveryDonationEnabled) {
     text +=
@@ -114,31 +114,48 @@ function buildCoopSharesText(settings: PaymentsHelpTextSettings) {
   return text;
 }
 
-function buildAssociationFeeText(trialPeriodEnabled: boolean) {
-  const text =
+function buildAssociationFeeText(
+  settings: PaymentsHelpTextSettings,
+  trialPeriodEnabled: boolean,
+) {
+  let text =
     "Den Vereinsbeitrag zahlst du ab deinem Eintritt in den Verein, für den Eintrittsmonat tagesgenau. Er wird wie deine anderen regelmäßigen Beiträge im Voraus abgebucht";
-  if (!trialPeriodEnabled) {
-    return text + ".";
+  text += trialPeriodEnabled
+    ? ", auch während der Probezeit. Trittst du während der Probezeit ein, wird der Beitrag für den Eintrittsmonat erst im Folgemonat abgebucht."
+    : ".";
+  if (settings.associationFeeWaivedWithProducts) {
+    text += " Solange du einen Vertrag hast, zahlst du keinen Vereinsbeitrag.";
   }
-  return (
-    text +
-    ", auch während der Probezeit. Trittst du während der Probezeit ein, wird der Beitrag für den Eintrittsmonat erst im Folgemonat abgebucht."
-  );
+  return text;
 }
 
 const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
   settings,
   trialPeriodEnabled,
   deliveryChargeEnabled,
+  adminVersion,
 }) => {
   return (
     <div>
-      <p>
-        Hier siehst du, welche Beträge wann von deinem Konto abgebucht werden
-        und wofür. Unter „Berechnung anzeigen“ siehst du, wie sich ein Betrag
-        zusammensetzt. Wenn sich an deinen Verträgen etwas ändert (z. B. weil du
-        weitere Anteile zeichnest), passt sich die Liste automatisch an.
-      </p>
+      {adminVersion ? (
+        <>
+          <p>
+            Hier siehst du, welche Beträge wann vom Konto des Mitglieds
+            abgebucht werden und wofür. Unter „Berechnung anzeigen“ siehst du,
+            wie sich ein Betrag zusammensetzt. Wenn sich an den Verträgen des
+            Mitglieds etwas ändert (z. B. weil es weitere Anteile zeichnet),
+            passt sich die Liste automatisch an.
+          </p>
+          <p>Ab hier ist mit „du“ das Mitglied gemeint.</p>
+        </>
+      ) : (
+        <p>
+          Hier siehst du, welche Beträge wann von deinem Konto abgebucht werden
+          und wofür. Unter „Berechnung anzeigen“ siehst du, wie sich ein Betrag
+          zusammensetzt. Wenn sich an deinen Verträgen etwas ändert (z. B. weil
+          du weitere Anteile zeichnest), passt sich die Liste automatisch an.
+        </p>
+      )}
       <h6>Wann wird abgebucht?</h6>
       <p>{buildRhythmText(settings)}</p>
       {trialPeriodEnabled && (
@@ -164,13 +181,14 @@ const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
       {settings.legalStatus === LegalStatusEnum.Association && (
         <>
           <h6>Vereinsbeitrag</h6>
-          <p>{buildAssociationFeeText(trialPeriodEnabled)}</p>
+          <p>{buildAssociationFeeText(settings, trialPeriodEnabled)}</p>
         </>
       )}
       <h6>Gutschriften</h6>
       <p>
         Grün markierte Gutschriften sind Beträge, die du zurückbekommst
-        {settings.jokerCreditsEnabled && ", z. B. für einen eingesetzten Joker"}
+        {settings.jokerCreditsEnabled &&
+          `, z. B. für ${settings.jokerWording.participle}e ${settings.jokerWording.plural}`}
         . Sie werden dir überwiesen. Bereits überwiesene Gutschriften findest du
         unter „Vergangene Zahlungen anzeigen“.
       </p>
@@ -178,10 +196,30 @@ const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
       <p className={"mb-0"}>
         <strong>Geplant:</strong> Die Abbuchung steht noch bevor.
         <br />
-        <strong>Offen:</strong> Der Betrag ist fällig, aber noch nicht
-        eingezogen.
+        <strong>Offen:</strong> Der Betrag ist fällig, wurde aber noch nicht an
+        die Bank gemeldet.
         <br />
-        <strong>Bezahlt:</strong> Der Betrag wurde eingezogen.
+        <strong>An Bank gemeldet:</strong> Der Betrag wurde der Bank zur
+        Abbuchung gemeldet. Der Status bleibt auch nach der Abbuchung so stehen.
+        {settings.exportExclusionEnabled && (
+          <>
+            <br />
+            <strong>Kein Einzug per Lastschrift:</strong>{" "}
+            {adminVersion ? (
+              "Dieser Betrag wird nicht vom Konto des Mitglieds abgebucht, egal welcher Status darunter steht. Einstellen lässt sich das im Mitgliederbereich unter „Bankverbindung“ bei „Vom Zahlungsexport ausgeschlossen“."
+            ) : (
+              <>
+                Dieser Betrag wird nicht von deinem Konto abgebucht, egal
+                welcher Status darunter steht. Bei Fragen wende dich bitte an
+                die Verwaltung (
+                <a href={`mailto:${settings.contactEmail}`}>
+                  {settings.contactEmail}
+                </a>
+                ).
+              </>
+            )}
+          </>
+        )}
       </p>
     </div>
   );

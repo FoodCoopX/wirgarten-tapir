@@ -230,6 +230,7 @@ class ChangeMemberPickupLocationRequestSerializer(serializers.Serializer):
 class MemberPickupLocationChangeDateSerializer(serializers.Serializer):
     valid_from = serializers.DateField()
     takes_effect_immediately = serializers.BooleanField()
+    weekday_limit = serializers.IntegerField()
 
 
 class StoredDeliveryAddressSerializer(serializers.Serializer):

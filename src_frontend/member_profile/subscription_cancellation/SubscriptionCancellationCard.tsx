@@ -8,11 +8,12 @@ import SubscriptionCancellationModal from "./SubscriptionCancellationModal.tsx";
 
 interface SubscriptionCancellationCardProps {
   memberId: string;
+  adminVersion: boolean;
 }
 
 const SubscriptionCancellationCard: React.FC<
   SubscriptionCancellationCardProps
-> = ({ memberId }) => {
+> = ({ memberId, adminVersion }) => {
   const [showModal, setShowModal] = useState(false);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
@@ -39,6 +40,7 @@ const SubscriptionCancellationCard: React.FC<
       <SubscriptionCancellationModal
         show={showModal}
         memberId={memberId}
+        adminVersion={adminVersion}
         onHide={() => setShowModal(false)}
         setToastDatas={setToastDatas}
       />

@@ -258,3 +258,26 @@ class TestGetMemberJokerInformationView(TapirIntegrationTest):
         self.assertEqual(
             "2023-07-20", response_content["used_donations"][0]["delivery_date"]
         )
+
+    def test_getMemberJokerInformationView_noOwnExplanationText_returnsEmptyTextAndExplanationSettings(
+        self,
+    ):
+        user = MemberFactory.create(is_superuser=False)
+        self.client.force_login(user)
+        GrowingPeriodFactory.create()
+
+        response = self.client.get(
+            reverse("deliveries:member_joker_information") + "?member_id=" + user.id
+        )
+
+        self.assertEqual(status.HTTP_200_OK, response.status_code)
+        response_content = json.loads(response.content)
+        self.assertEqual("", response_content["explanation_text"])
+        self.assertEqual(
+            {
+                "joker_credits_enabled": True,
+                "donations_only_after_jokers": False,
+                "limited_to_product_types": [],
+            },
+            response_content["explanation_settings"],
+        )

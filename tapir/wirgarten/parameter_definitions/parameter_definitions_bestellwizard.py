@@ -333,7 +333,7 @@ class ParameterDefinitionsBestellwizard:
             key=ParameterKeys.BESTELL_WIZARD_STEP4B_WAITING_LIST_MODAL_TEXT,
             label="Seite 4B: Produkt-Typ Bestellung - Popup zu Warteliste - Text",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Diese standard Text zu Warteliste soll in der Konfig unter 'Seite 4B: Produkt-Typ Bestellung - Popup zu Warteliste - Text' angepasst werden",
+            initial_value="Davon ist gerade nichts mehr frei. Wählst du es trotzdem aus, kommst du damit auf die Warteliste. Sobald freie Kapazitäten vorliegen, schickt dir die Verwaltung einen Link. Erst wenn du dort bestätigst, wird deine Bestellung übernommen.",
             description="",
             category=ParameterCategory.BESTELLWIZARD,
             order_priority=bestellwizard_parameter_order,
@@ -647,7 +647,7 @@ class ParameterDefinitionsBestellwizard:
             key=ParameterKeys.BESTELLWIZARD_STEP6C_TEXT,
             label="Seite 6C: Sofort oder später Mitglied werden - Text",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Die wirst auf die Warteliste für deine Bestellung / deinen Ernteanteil eingetragen. Als Mitglied der Genossenschaft/Verein (Fördermitglied) hast du Vorrang bei freiwerdenden Kapazitäten und du erhältst schneller deinen Anteil.",
+            initial_value="Du wirst auf die Warteliste für deine Bestellung / deinen Ernteanteil eingetragen. Als Mitglied der Genossenschaft/Verein (Fördermitglied) hast du Vorrang bei freiwerdenden Kapazitäten und du erhältst schneller deinen Anteil.",
             description=HTML_ALLOWED_TEXT,
             category=ParameterCategory.BESTELLWIZARD,
             meta=ParameterMeta(

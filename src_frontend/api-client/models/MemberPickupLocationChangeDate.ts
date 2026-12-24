@@ -30,6 +30,12 @@ export interface MemberPickupLocationChangeDate {
    * @memberof MemberPickupLocationChangeDate
    */
   takesEffectImmediately: boolean;
+  /**
+   *
+   * @type {number}
+   * @memberof MemberPickupLocationChangeDate
+   */
+  weekdayLimit: number;
 }
 
 /**
@@ -43,6 +49,8 @@ export function instanceOfMemberPickupLocationChangeDate(
     !("takesEffectImmediately" in value) ||
     value["takesEffectImmediately"] === undefined
   )
+    return false;
+  if (!("weekdayLimit" in value) || value["weekdayLimit"] === undefined)
     return false;
   return true;
 }
@@ -63,6 +71,7 @@ export function MemberPickupLocationChangeDateFromJSONTyped(
   return {
     validFrom: json["valid_from"],
     takesEffectImmediately: json["takes_effect_immediately"],
+    weekdayLimit: json["weekday_limit"],
   };
 }
 
@@ -83,5 +92,6 @@ export function MemberPickupLocationChangeDateToJSONTyped(
   return {
     valid_from: value["validFrom"],
     takes_effect_immediately: value["takesEffectImmediately"],
+    weekday_limit: value["weekdayLimit"],
   };
 }

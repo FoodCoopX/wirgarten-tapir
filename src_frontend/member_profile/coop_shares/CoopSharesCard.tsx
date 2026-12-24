@@ -140,11 +140,16 @@ const CoopSharesCard: React.FC<CoopSharesCardProps> = ({
             <TapirHelpButton
               title={"Kündigung"}
               text={
-                <>
-                  Deine Genossenschaftsanteile kannst du nicht selbst kündigen.
-                  Wenn du kündigen möchtest, wende dich bitte an die Verwaltung
-                  (<a href={`mailto:${contactEmail}`}>{contactEmail}</a>).
-                </>
+                adminVersion ? (
+                  "Das Mitglied kann seine Genossenschaftsanteile nicht selbst kündigen. Das machst du in der Mitgliederliste: Wähle das Mitglied aus und klicke oben auf „Genossenschaftsanteile kündigen“."
+                ) : (
+                  <>
+                    Deine Genossenschaftsanteile kannst du nicht selbst
+                    kündigen. Wenn du kündigen möchtest, wende dich bitte an die
+                    Verwaltung (
+                    <a href={`mailto:${contactEmail}`}>{contactEmail}</a>).
+                  </>
+                )
               }
             />
             <TapirButton
@@ -158,7 +163,9 @@ const CoopSharesCard: React.FC<CoopSharesCardProps> = ({
 
                 if (!canBuyMoreShares()) {
                   alert(
-                    "Du kannst weitere Genossenschaftsanteile erst zeichnen, wenn du formal Mitglied der Genossenschaft geworden bist.",
+                    adminVersion
+                      ? "Das Mitglied kann weitere Genossenschaftsanteile erst zeichnen, wenn es formal Mitglied der Genossenschaft geworden ist."
+                      : "Du kannst weitere Genossenschaftsanteile erst zeichnen, wenn du formal Mitglied der Genossenschaft geworden bist.",
                   );
                   return;
                 }

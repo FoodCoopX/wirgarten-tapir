@@ -22,6 +22,9 @@ from tapir.invoice.services.member_invoice_overview_service import (
 from tapir.coop.services.membership_text_service import MembershipTextService
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
 from tapir.deliveries.services.joker_wording_service import JokerWordingService
+from tapir.coop.services.member_number_help_text_builder import (
+    MemberNumberHelpTextBuilder,
+)
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.pickup_locations.services.home_delivery_address_validator import (
     HomeDeliveryAddressValidator,
@@ -229,6 +232,10 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             )
         )
 
+        context["several_payment_rhythms_allowed"] = (
+            len(MemberPaymentRhythmService.get_allowed_rhythms(cache=cache)) > 1
+        )
+
         future_rhythm = (
             MemberPaymentRhythm.objects.filter(member=self.object, valid_from__gt=today)
             .order_by("valid_from")
@@ -241,6 +248,15 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
 
         self.add_payment_export_exclusion_context(
             context=context, today=today, cache=cache
+        )
+
+        context["member_number_help_text"] = (
+            MemberNumberHelpTextBuilder.build_help_text(
+                member=self.object,
+                reference_date=today,
+                is_admin=self.request.user.has_perm(Permission.Accounts.MANAGE),
+                cache=cache,
+            )
         )
 
         context["show_mail_category_content"] = MailCategory.objects.exists()
@@ -268,10 +284,12 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             or members_can_see_own_payments
         )
 
-        context["show_contract_edit"] = self.request.user.has_perm(
-            Permission.Coop.MANAGE
-        ) or get_parameter_value(
+        context["members_can_update_contracts"] = get_parameter_value(
             key=ParameterKeys.MEMBERS_CAN_UPDATE_THEIR_CONTRACTS, cache=cache
+        )
+        context["show_contract_edit"] = (
+            self.request.user.has_perm(Permission.Coop.MANAGE)
+            or context["members_can_update_contracts"]
         )
 
         context["delivery_charge_enabled"] = get_parameter_value(

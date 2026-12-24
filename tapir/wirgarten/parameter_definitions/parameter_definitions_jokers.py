@@ -47,7 +47,7 @@ class ParameterDefinitionsJokers:
             datatype=TapirParameterDatatype.STRING,
             initial_value=JOKER_TERM_JOKER,
             description="Wie Joker für Mitglieder heißen: 'Joker einsetzen' oder 'Pause einlegen'. "
-            "Gilt im Mitgliederbereich (Kachel 'Abholung' und Joker-Verwaltung) "
+            "Gilt im Mitgliederbereich (Kachel 'Abholung', Joker-Verwaltung und Hilfe zu den Zahlungen) "
             "und in der Berechnung neuer Joker-Gutschriften. "
             "Admin-Bereich, Exporte und Datenauskunft bleiben bei 'Joker', "
             "die Texte der Joker-Mails werden im Mail-Modul angepasst.",
@@ -157,8 +157,10 @@ class ParameterDefinitionsJokers:
             key=ParameterKeys.EXPLANATION_TEXT_FOR_JOKERS_AND_DONATIONS,
             label="Erklärungstext zu Joker und/oder Spende",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Standard Erklärungstext zu Joker und Spende, in der Konfig anzupassen unter 'Erklärungstext zu Joker und/oder Spende'",
-            description=HTML_ALLOWED_TEXT,
+            initial_value="",
+            description=HTML_ALLOWED_TEXT
+            + ". Wird oben in der Joker- und Spenden-Verwaltung im Mitgliederbereich angezeigt. "
+            "Leer lassen, um die automatische Erklärung anzuzeigen, die sich nach der Konfiguration richtet.",
             category=ParameterCategory.JOKERS,
             order_priority=order_priority,
             meta=ParameterMeta(textarea=True),

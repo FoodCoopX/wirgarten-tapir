@@ -125,7 +125,7 @@ function getBadgeBackground(payment: Payment) {
 
 function getBadgeText(payment: Payment) {
   if (payment.dueDate > toApiDate(new Date())) {
-    return "Ausstehend";
+    return "Geplant";
   }
 
   switch (payment.status) {

@@ -111,6 +111,9 @@ class GetCancellationDataView(APIView):
             "trial_period_is_flexible": get_parameter_value(
                 key=ParameterKeys.TRIAL_PERIOD_CAN_BE_CANCELLED_BEFORE_END, cache=cache
             ),
+            "contact_email": get_parameter_value(
+                key=ParameterKeys.SITE_EMAIL, cache=cache
+            ),
         }
 
         return Response(

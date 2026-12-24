@@ -12,6 +12,8 @@
  * Do not edit the class manually.
  */
 
+import type { JokerWording } from "./JokerWording";
+import { JokerWordingFromJSON, JokerWordingToJSON } from "./JokerWording";
 import type { LegalStatusEnum } from "./LegalStatusEnum";
 import {
   LegalStatusEnumFromJSON,
@@ -61,16 +63,40 @@ export interface PaymentsHelpTextSettings {
   jokerCreditsEnabled: boolean;
   /**
    *
+   * @type {JokerWording}
+   * @memberof PaymentsHelpTextSettings
+   */
+  jokerWording: JokerWording;
+  /**
+   *
    * @type {boolean}
    * @memberof PaymentsHelpTextSettings
    */
   deliveryDonationEnabled: boolean;
   /**
    *
+   * @type {boolean}
+   * @memberof PaymentsHelpTextSettings
+   */
+  exportExclusionEnabled: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof PaymentsHelpTextSettings
+   */
+  contactEmail: string;
+  /**
+   *
    * @type {LegalStatusEnum}
    * @memberof PaymentsHelpTextSettings
    */
   legalStatus: LegalStatusEnum;
+  /**
+   *
+   * @type {boolean}
+   * @memberof PaymentsHelpTextSettings
+   */
+  associationFeeWaivedWithProducts: boolean;
   /**
    *
    * @type {number}
@@ -116,12 +142,26 @@ export function instanceOfPaymentsHelpTextSettings(
     value["jokerCreditsEnabled"] === undefined
   )
     return false;
+  if (!("jokerWording" in value) || value["jokerWording"] === undefined)
+    return false;
   if (
     !("deliveryDonationEnabled" in value) ||
     value["deliveryDonationEnabled"] === undefined
   )
     return false;
+  if (
+    !("exportExclusionEnabled" in value) ||
+    value["exportExclusionEnabled"] === undefined
+  )
+    return false;
+  if (!("contactEmail" in value) || value["contactEmail"] === undefined)
+    return false;
   if (!("legalStatus" in value) || value["legalStatus"] === undefined)
+    return false;
+  if (
+    !("associationFeeWaivedWithProducts" in value) ||
+    value["associationFeeWaivedWithProducts"] === undefined
+  )
     return false;
   if (
     !("coopShareInstalmentAmount" in value) ||
@@ -162,8 +202,13 @@ export function PaymentsHelpTextSettingsFromJSONTyped(
     partialMonthProportionalStartDate:
       json["partial_month_proportional_start_date"],
     jokerCreditsEnabled: json["joker_credits_enabled"],
+    jokerWording: JokerWordingFromJSON(json["joker_wording"]),
     deliveryDonationEnabled: json["delivery_donation_enabled"],
+    exportExclusionEnabled: json["export_exclusion_enabled"],
+    contactEmail: json["contact_email"],
     legalStatus: LegalStatusEnumFromJSON(json["legal_status"]),
+    associationFeeWaivedWithProducts:
+      json["association_fee_waived_with_products"],
     coopShareInstalmentAmount: json["coop_share_instalment_amount"],
     productTypesPricedPerDelivery: json["product_types_priced_per_delivery"],
     productTypesWithoutDelivery: json["product_types_without_delivery"],
@@ -192,8 +237,13 @@ export function PaymentsHelpTextSettingsToJSONTyped(
     partial_month_proportional_start_date:
       value["partialMonthProportionalStartDate"],
     joker_credits_enabled: value["jokerCreditsEnabled"],
+    joker_wording: JokerWordingToJSON(value["jokerWording"]),
     delivery_donation_enabled: value["deliveryDonationEnabled"],
+    export_exclusion_enabled: value["exportExclusionEnabled"],
+    contact_email: value["contactEmail"],
     legal_status: LegalStatusEnumToJSON(value["legalStatus"]),
+    association_fee_waived_with_products:
+      value["associationFeeWaivedWithProducts"],
     coop_share_instalment_amount: value["coopShareInstalmentAmount"],
     product_types_priced_per_delivery: value["productTypesPricedPerDelivery"],
     product_types_without_delivery: value["productTypesWithoutDelivery"],

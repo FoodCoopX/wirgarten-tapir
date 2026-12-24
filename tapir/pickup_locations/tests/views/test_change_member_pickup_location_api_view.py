@@ -157,13 +157,64 @@ class TestChangeMemberPickupLocationApiView(TapirIntegrationTest):
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assert_response_content_is_correct(
             response,
-            error_message="Du bist schon für diese Verteilstation eingetragen.",
+            error_message="Du bist dort eingetragen.",
         )
 
         self.assertEqual(1, MemberPickupLocation.objects.count())
         self.assertFalse(PickupLocationChangedLogEntry.objects.exists())
 
         mock_fire_action.assert_not_called()
+
+    def test_post_newLocationIsSameAsOldLocationAndLoggedInAsAdmin_errorTalksAboutTheMember(
+        self,
+    ):
+        old_member_pickup_location = MemberPickupLocationFactory.create(
+            valid_from=datetime.datetime(year=1998, month=1, day=1)
+        )
+
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        response = self._post(
+            member_id=old_member_pickup_location.member.id,
+            pickup_location_id=old_member_pickup_location.pickup_location.id,
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assert_response_content_is_correct(
+            response,
+            error_message="Das Mitglied ist dort eingetragen.",
+        )
+
+    def test_post_newLocationDoesntHaveEnoughCapacityAndLoggedInAsAdmin_errorTalksAboutTheMember(
+        self,
+    ):
+        old_member_pickup_location = MemberPickupLocationFactory.create(
+            valid_from=datetime.datetime(year=1998, month=1, day=1)
+        )
+        new_pickup_location = PickupLocationFactory.create()
+        subscription = SubscriptionFactory.create(
+            member=old_member_pickup_location.member,
+            start_date=datetime.datetime(year=1998, month=1, day=1),
+            product__type__delivery_cycle=WEEKLY[0],
+            quantity=1,
+        )
+        PickupLocationCapabilityFactory.create(
+            pickup_location=new_pickup_location,
+            product_type=subscription.product.type,
+            max_capacity=1,
+        )
+        ProductPriceFactory.create(product=subscription.product, size=2)
+
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        response = self._post(
+            member_id=old_member_pickup_location.member.id,
+            pickup_location_id=new_pickup_location.id,
+        )
+
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        self.assert_response_content_is_correct(
+            response,
+            error_message="Dieser Abholort hat nicht genug Kapazitäten für die Verträge des Mitglieds.",
+        )
 
     def test_post_goingBackToPreviousLocation_applyChanges(self):
         # regression test for # 906
@@ -263,7 +314,7 @@ class TestChangeMemberPickupLocationApiView(TapirIntegrationTest):
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assert_response_content_is_correct(
             response,
-            error_message="Deine Verträge brauchen keine Verteilstation.",
+            error_message="Für diese Verträge ist keine Abholung nötig.",
         )
 
         self.assertEqual(1, MemberPickupLocation.objects.count())
@@ -763,7 +814,11 @@ class TestChangeMemberPickupLocationApiView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertEqual(
-            {"valid_from": "1998-06-18", "takes_effect_immediately": False},
+            {
+                "valid_from": "1998-06-18",
+                "takes_effect_immediately": False,
+                "weekday_limit": 6,
+            },
             response.json(),
         )
 
@@ -779,7 +834,11 @@ class TestChangeMemberPickupLocationApiView(TapirIntegrationTest):
 
         self.assertStatusCode(response, status.HTTP_200_OK)
         self.assertEqual(
-            {"valid_from": "1998-06-15", "takes_effect_immediately": True},
+            {
+                "valid_from": "1998-06-15",
+                "takes_effect_immediately": True,
+                "weekday_limit": 1,
+            },
             response.json(),
         )
 

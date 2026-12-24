@@ -88,6 +88,12 @@ export interface CancellationData {
    * @memberof CancellationData
    */
   trialPeriodIsFlexible: boolean;
+  /**
+   *
+   * @type {string}
+   * @memberof CancellationData
+   */
+  contactEmail: string;
 }
 
 /**
@@ -138,6 +144,8 @@ export function instanceOfCancellationData(
     value["trialPeriodIsFlexible"] === undefined
   )
     return false;
+  if (!("contactEmail" in value) || value["contactEmail"] === undefined)
+    return false;
   return true;
 }
 
@@ -166,6 +174,7 @@ export function CancellationDataFromJSONTyped(
     showTrialPeriodHelpText: json["show_trial_period_help_text"],
     trialPeriodDuration: json["trial_period_duration"],
     trialPeriodIsFlexible: json["trial_period_is_flexible"],
+    contactEmail: json["contact_email"],
   };
 }
 
@@ -195,5 +204,6 @@ export function CancellationDataToJSONTyped(
     show_trial_period_help_text: value["showTrialPeriodHelpText"],
     trial_period_duration: value["trialPeriodDuration"],
     trial_period_is_flexible: value["trialPeriodIsFlexible"],
+    contact_email: value["contactEmail"],
   };
 }

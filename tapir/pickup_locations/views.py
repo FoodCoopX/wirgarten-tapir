@@ -453,6 +453,10 @@ class ChangeMemberPickupLocationApiView(APIView):
                     "valid_from": valid_from,
                     "takes_effect_immediately": valid_from
                     <= get_today(cache=self.cache),
+                    "weekday_limit": get_parameter_value(
+                        ParameterKeys.MEMBER_PICKUP_LOCATION_CHANGE_UNTIL,
+                        cache=self.cache,
+                    ),
                 }
             ).data
         )
@@ -534,7 +538,11 @@ class ChangeMemberPickupLocationApiView(APIView):
             )
         )
         if old_pickup_location_id == new_pickup_location.id:
-            raise ValidationError("Du bist schon für diese Verteilstation eingetragen.")
+            raise ValidationError(
+                "Das Mitglied ist dort eingetragen."
+                if actor_can_manage_accounts
+                else "Du bist dort eingetragen."
+            )
 
         if new_pickup_location.id == get_parameter_value(
             key=ParameterKeys.DELIVERY_DONATION_FORWARD_TO_PICKUP_LOCATION,
@@ -571,7 +579,7 @@ class ChangeMemberPickupLocationApiView(APIView):
         if not OrderValidator.does_order_need_a_pickup_location(
             order=order, cache=self.cache
         ):
-            raise ValidationError("Deine Verträge brauchen keine Verteilstation.")
+            raise ValidationError("Für diese Verträge ist keine Abholung nötig.")
 
         change_date = (
             calculate_pickup_location_change_date(cache=self.cache)
@@ -587,7 +595,9 @@ class ChangeMemberPickupLocationApiView(APIView):
             cache=self.cache,
         ):
             raise ValidationError(
-                "Dieser Abholort hat nicht genug Kapazitäten für deine Verträge."
+                "Dieser Abholort hat nicht genug Kapazitäten für die Verträge des Mitglieds."
+                if actor_can_manage_accounts
+                else "Dieser Abholort hat nicht genug Kapazitäten für deine Verträge."
             )
 
         HomeDeliveryAddressValidator.validate(

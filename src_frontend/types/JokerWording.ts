@@ -1,9 +1,6 @@
-export interface JokerWording {
-  singular: string;
-  plural: string;
-  infinitive: string;
-  participle: string;
-}
+import { JokerWording } from "../api-client";
+
+export type { JokerWording };
 
 export const DEFAULT_JOKER_WORDING: JokerWording = {
   singular: "Joker",

@@ -34,6 +34,7 @@ import { ToastData } from "../../types/ToastData.ts";
 import { addToast } from "../../utils/addToast.ts";
 import { formatDateText } from "../../utils/formatDateText.ts";
 import { getUniqueDeliveryDays } from "../../utils/getUniqueDeliveryDays.ts";
+import { getWeekdayDisplay } from "../../utils/getWeekdayDisplay.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 interface PickupLocationChangeModalProps {
@@ -44,6 +45,7 @@ interface PickupLocationChangeModalProps {
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
   membersCanChangePickupLocationThemselves: boolean;
   pickupLocationLabel?: string;
+  adminVersion: boolean;
 }
 
 const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
@@ -54,6 +56,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
   setToastDatas,
   membersCanChangePickupLocationThemselves,
   pickupLocationLabel = "Abholort",
+  adminVersion,
 }) => {
   const pickupLocationsApi = useApi(PickupLocationsApi);
   const subscriptionsApi = useApi(SubscriptionsApi);
@@ -132,7 +135,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
       .catch((error) =>
         handleRequestError(
           error,
-          "Fehler beim Laden der Verteilstationen",
+          "Fehler beim Laden der Auswahl",
           setToastDatas,
         ),
       );
@@ -148,7 +151,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
       .catch((error) =>
         handleRequestError(
           error,
-          "Fehler beim Laden der aktuellen Verteilstation",
+          "Fehler beim Laden der aktuellen Auswahl",
           setToastDatas,
         ),
       );
@@ -265,7 +268,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
     ) {
       if (hasWaitingListEntry) {
         alert(
-          "Du stehst schon auf der Warteliste, deswegen kannst du keine ausgelastete Verteilstation auswählen.",
+          `${adminVersion ? "Das Mitglied steht" : "Du stehst"} schon auf der Warteliste. Deshalb kannst du hier nur wählen, wo noch Platz ist.`,
         );
         setSelectedPickupLocations([]);
       } else {
@@ -319,8 +322,9 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
               {
                 id: uuidv4(),
                 variant: "danger",
-                message:
-                  "Es gibt schon einen Wartelisteneintrag für dich. Wenn du ihn ändern willst, wende dich bitte an die Verwaltung.",
+                message: adminVersion
+                  ? "Es gibt schon einen Wartelisteneintrag für das Mitglied. Du kannst ihn unter „Mitglieder“ > „Warteliste“ ändern."
+                  : "Es gibt schon einen Wartelisteneintrag für dich. Wenn du ihn ändern willst, wende dich bitte an die Verwaltung.",
                 title: "Wartelisteneintrag nicht erzeugt",
               },
               setToastDatas,
@@ -353,7 +357,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
               {
                 id: uuidv4(),
                 variant: "success",
-                title: "Verteilstation-Wechsel bestätigt",
+                title: "Wechsel bestätigt",
                 message: getChangeDateText(),
               },
               setToastDatas,
@@ -371,11 +375,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
           }
         })
         .catch((error) =>
-          handleRequestError(
-            error,
-            "Fehler beim Wechsel der Verteilstation",
-            setToastDatas,
-          ),
+          handleRequestError(error, "Fehler beim Wechsel", setToastDatas),
         )
         .finally(() => {
           setConfirmLoading(false);
@@ -407,15 +407,25 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
             <Modal.Title>
               <h4 className={"mb-0"}>{pickupLocationLabel} ändern</h4>
             </Modal.Title>
-            {!membersCanChangePickupLocationThemselves && (
+            {changeDate && (
               <TapirHelpButton
                 text={
                   <>
-                    Mitglieder können nicht selbstständig ihren Abholort ändern.
-                    Sie müssen sich dazu an die Verwaltung wenden. Wenn Sie es
-                    selbstständig ändern können sollen, muss die Checkbox
-                    "Mitglieder können deren Abholort selber ändern" in der
-                    allgemeinen Konfiguration aktiviert werden.
+                    {!membersCanChangePickupLocationThemselves && (
+                      <p>
+                        Mitglieder können das nicht selbst ändern, sie müssen
+                        sich an die Verwaltung wenden. Sollen sie es selbst
+                        können, schalte in der Konfiguration „Mitglieder können
+                        deren Abholort selber ändern“ ein.
+                      </p>
+                    )}
+                    <p className={"mb-0"}>
+                      Trägst du den Wechsel bis{" "}
+                      {getWeekdayDisplay(changeDate.weekdayLimit)}, 23:59 Uhr
+                      vor dem Liefertag ein, gilt er schon für diese Lieferung.
+                      Trägst du ihn später ein, gilt er erst ab der Woche
+                      darauf.
+                    </p>
                   </>
                 }
               />
@@ -427,9 +437,8 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
             !changeDate.takesEffectImmediately &&
             !waitingListModeEnabled && (
               <Alert variant={"warning"}>
-                Die Kommissionierlisten für diese Woche sind schon erstellt.
-                Dein Wechsel gilt deshalb erst ab{" "}
-                {formatDateText(changeDate.validFrom)}.
+                Die Lieferungen für diese Woche sind schon geplant. Der Wechsel
+                gilt deshalb erst ab {formatDateText(changeDate.validFrom)}.
               </Alert>
             )}
           {homeDeliveryAvailable && (
@@ -446,7 +455,7 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
                   onChange={() => onDeliveryModeChange(mode)}
                 >
                   {mode === "pickup"
-                    ? "Abholung an einer Verteilstation"
+                    ? `Abholung (${pickupLocationLabel})`
                     : "Hauslieferung"}
                 </ToggleButton>
               ))}
@@ -514,14 +523,17 @@ const PickupLocationChangeModal: React.FC<PickupLocationChangeModalProps> = ({
       </Modal>
       <ConfirmModal
         message={
-          "Die ausgewählte Verteilstation ist derzeit ausgelastet (" +
+          "„" +
           (selectedPickupLocations.length > 0
             ? selectedPickupLocations[0].name
             : "") +
-          "). Du kannst eine andere Station wählen oder dich auf die Warteliste setzen lassen. " +
-          "Du kannst dich auch auf die Warteliste von bis zu drei Verteilstationen setzen lassen."
+          "“ ist derzeit ausgelastet. Du kannst etwas anderes wählen oder " +
+          (adminVersion
+            ? "das Mitglied auf die Warteliste setzen. "
+            : "dich auf die Warteliste setzen lassen. ") +
+          "Dort kannst du bis zu drei Wünsche angeben."
         }
-        title={"Verteilstation ausgelastet"}
+        title={`${pickupLocationLabel} ausgelastet`}
         open={showWaitingListConfirmationModal}
         confirmButtonText={"Weiter mit Wartelisteneintrag"}
         confirmButtonVariant={"outline-primary"}

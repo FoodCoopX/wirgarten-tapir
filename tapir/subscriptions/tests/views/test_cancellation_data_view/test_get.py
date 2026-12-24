@@ -64,6 +64,9 @@ class TestGet(TapirIntegrationTest):
         TapirParameter.objects.filter(key=ParameterKeys.TRIAL_PERIOD_DURATION).update(
             value=7
         )
+        TapirParameter.objects.filter(key=ParameterKeys.SITE_EMAIL).update(
+            value="kontakt@example.com"
+        )
         member = MemberFactory.create(is_superuser=False)
         self.client.force_login(member)
         SubscriptionFactory.create(
@@ -80,6 +83,7 @@ class TestGet(TapirIntegrationTest):
         self.assertTrue(response_content["show_trial_period_help_text"])
         self.assertEqual(7, response_content["trial_period_duration"])
         self.assertTrue(response_content["trial_period_is_flexible"])
+        self.assertEqual("kontakt@example.com", response_content["contact_email"])
 
     def test_get_trialPeriodDisabled_showTrialPeriodHelpTextIsFalse(
         self,
