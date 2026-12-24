@@ -4,12 +4,14 @@ import type {
   PickupListForLocation,
   PickupLocation,
   SolverPreviewDetailResponse,
+  SolverSettings,
 } from "../../api-client/models";
 import { useApi } from "../../hooks/useApi";
 import { handleRequestError } from "../../utils/handleRequestError";
 import {
   MetricsCard,
   RunSolverCard,
+  SolverSettingsCard,
   YearWeekSelectorCard,
 } from "../components/cards";
 import {
@@ -80,6 +82,9 @@ export const Reports: React.FC = () => {
     Record<number, Record<string, boolean>>
   >({});
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [solverSettings, setSolverSettings] = useState<SolverSettings | null>(
+    null,
+  );
 
   const toggleSection = (key: string) =>
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -120,6 +125,12 @@ export const Reports: React.FC = () => {
 
   useEffect(() => {
     loadInitialData();
+    bakeryApi
+      .bakeryApiBakerySolverSettingsRetrieve()
+      .then(setSolverSettings)
+      .catch((error) =>
+        handleRequestError(error, "Fehler beim Laden der Solver-Einstellungen"),
+      );
   }, []);
 
   useEffect(() => {
@@ -466,6 +477,13 @@ export const Reports: React.FC = () => {
         </div>
       </div>
 
+      <div className="mb-4">
+        <SolverSettingsCard
+          settings={solverSettings}
+          onSaved={setSolverSettings}
+        />
+      </div>
+
       <div className="row">
         {loading ? (
           <div className="col-12 text-center py-5">
@@ -502,6 +520,7 @@ export const Reports: React.FC = () => {
                       year={year}
                       deliveryWeek={week}
                       deliveryDay={day}
+                      timeLimitSeconds={solverSettings?.timeLimitSeconds}
                       hasSavedPlan={
                         d.daySessions.length > 0 || d.dayCounts.length > 0
                       }

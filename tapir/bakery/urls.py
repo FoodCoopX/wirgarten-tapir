@@ -13,6 +13,7 @@ from tapir.bakery.views import (
     SolverApplyView,
     SolverPreviewDetailView,
     SolverPreviewView,
+    SolverSettingsView,
 )
 from tapir.bakery.views_pdfs import (
     baking_list_pdf,
@@ -72,6 +73,11 @@ urlpatterns = [
         name="solver-preview-detail",
     ),
     path("api/bakery/solver/apply/", SolverApplyView.as_view(), name="solver-apply"),
+    path(
+        "api/bakery/solver/settings/",
+        SolverSettingsView.as_view(),
+        name="solver-settings",
+    ),
     path(
         "metrics/satisfaction/",
         PreferenceSatisfactionMetricsView.as_view(),

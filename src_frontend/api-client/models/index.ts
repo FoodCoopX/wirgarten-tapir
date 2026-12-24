@@ -404,6 +404,8 @@ export * from "./SolverPreviewDetailStoveSession";
 export * from "./SolverPreviewRequestRequest";
 export * from "./SolverPreviewResponse";
 export * from "./SolverPreviewSolutionSummary";
+export * from "./SolverSettings";
+export * from "./SolverSettingsRequest";
 export * from "./StandardPriceAlignResponse";
 export * from "./StandardPriceAlignResult";
 export * from "./StaticSegment";

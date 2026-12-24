@@ -54,6 +54,8 @@ import type {
   SolverPreviewDetailResponse,
   SolverPreviewRequestRequest,
   SolverPreviewResponse,
+  SolverSettings,
+  SolverSettingsRequest,
   StoveSession,
   ToggleBreadRequestRequest,
   ToggleBreadResponse,
@@ -101,6 +103,8 @@ import {
   SolverPreviewDetailResponseFromJSON,
   SolverPreviewRequestRequestToJSON,
   SolverPreviewResponseFromJSON,
+  SolverSettingsFromJSON,
+  SolverSettingsRequestToJSON,
   StoveSessionFromJSON,
   ToggleBreadRequestRequestToJSON,
   ToggleBreadResponseFromJSON,
@@ -121,6 +125,10 @@ export interface BakeryApiBakerySolverPreviewDetailRetrieveRequest {
   deliveryWeek: number;
   solutionIndex?: number;
   year: number;
+}
+
+export interface BakeryApiBakerySolverSettingsUpdateRequest {
+  solverSettingsRequest: SolverSettingsRequest;
 }
 
 export interface BakeryApiCopyWeekSettingsCreateRequest {
@@ -624,6 +632,126 @@ export class BakeryApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<SolverPreviewDetailResponse> {
     const response = await this.bakeryApiBakerySolverPreviewDetailRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * How the solver shares the breads out over the pickup locations, and how long a preview runs at most.
+   * Get the solver settings
+   */
+  async bakeryApiBakerySolverSettingsRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<SolverSettings>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bakery/api/bakery/solver/settings/`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      SolverSettingsFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * How the solver shares the breads out over the pickup locations, and how long a preview runs at most.
+   * Get the solver settings
+   */
+  async bakeryApiBakerySolverSettingsRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<SolverSettings> {
+    const response =
+      await this.bakeryApiBakerySolverSettingsRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   * They apply from the next solver run on.
+   * Save the solver settings
+   */
+  async bakeryApiBakerySolverSettingsUpdateRaw(
+    requestParameters: BakeryApiBakerySolverSettingsUpdateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<SolverSettings>> {
+    if (requestParameters["solverSettingsRequest"] == null) {
+      throw new runtime.RequiredError(
+        "solverSettingsRequest",
+        'Required parameter "solverSettingsRequest" was null or undefined when calling bakeryApiBakerySolverSettingsUpdate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bakery/api/bakery/solver/settings/`,
+        method: "PUT",
+        headers: headerParameters,
+        query: queryParameters,
+        body: SolverSettingsRequestToJSON(
+          requestParameters["solverSettingsRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      SolverSettingsFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * They apply from the next solver run on.
+   * Save the solver settings
+   */
+  async bakeryApiBakerySolverSettingsUpdate(
+    requestParameters: BakeryApiBakerySolverSettingsUpdateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<SolverSettings> {
+    const response = await this.bakeryApiBakerySolverSettingsUpdateRaw(
       requestParameters,
       initOverrides,
     );

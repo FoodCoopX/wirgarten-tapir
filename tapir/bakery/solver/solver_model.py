@@ -9,6 +9,12 @@ from tapir.bakery.solver.groups import (
     stove_groups,
 )
 
+# In points of the objective, see the comment at the end of build_model.
+PREFERENCE_W = 10_000
+# Per loaf away from an even distribution and per point of the even
+# distribution weight (0 to 100): at 100 it costs two members' favourites.
+EVEN_DISTRIBUTION_W = 2 * PREFERENCE_W // 100
+
 
 def build_model(
     available_breads: list[BreadInfo],
@@ -20,7 +26,9 @@ def build_model(
     member_preferences: list[dict] | None = None,
 ) -> tuple[cp_model.CpModel, dict]:
     """
-    member_preferences: dicts of member_id, location_id, preferred_bread_ids.
+    member_preferences: one dict per open slot, of member_id, location_id,
+    preferred_bread_ids and extrapolated (assumed favourites count half as
+    much as given ones).
     """
     model = cp_model.CpModel()
 
@@ -105,22 +113,32 @@ def build_model(
                             )
                 model.add(sum(pieces[sess, lay, b_id] for b_id in unit) == unit_pieces)
 
-    total_baked = {}
+    # What the oven holds of a bread in the sessions C10 and C11 leave it, or
+    # its maximum. For a grouped bread that is its setting for the day; C15
+    # bounds the group's total.
+    most_baked = {}
     for b_id in bread_ids:
         bread = bread_map[b_id]
         if bread.fixed_pieces is not None:
-            lb = bread.fixed_pieces
-            ub = bread.fixed_pieces
-        else:
-            # For a grouped bread these are its settings for the day; C15
-            # bounds the group's total.
-            lb = bread.min_pieces if bread.min_pieces is not None else 0
-            ub = (
-                bread.max_pieces
-                if bread.max_pieces is not None
-                else total_deliveries * stove_layers
-            )
-        total_baked[b_id] = model.new_int_var(lb, ub, f"total_{b_id}")
+            most_baked[b_id] = bread.fixed_pieces
+            continue
+        sessions = min(max_sessions, 2 if bread.can_span_sessions else 1)
+        most_baked[b_id] = (
+            sessions * stove_layers * max(bread.pieces_per_stove_layer, default=0)
+        )
+        if bread.max_pieces is not None:
+            most_baked[b_id] = min(most_baked[b_id], bread.max_pieces)
+
+    total_baked = {}
+    for b_id in bread_ids:
+        bread = bread_map[b_id]
+        total_baked[b_id] = model.new_int_var(0, most_baked[b_id], f"total_{b_id}")
+        # Constraints, not the variable's lower bound: above the upper one that
+        # would make the model invalid rather than infeasible.
+        if bread.fixed_pieces is not None:
+            model.add(total_baked[b_id] == bread.fixed_pieces)
+        elif bread.min_pieces is not None:
+            model.add(total_baked[b_id] >= bread.min_pieces)
 
     bread_is_baked = {}
     for b_id in bread_ids:
@@ -135,23 +153,12 @@ def build_model(
                 fixed, max_at_location, f"dist_{b_id}_{loc.location_id}"
             )
 
-    remaining = {}
-    for b_id in bread_ids:
-        bread = bread_map[b_id]
-        if bread.fixed_pieces is not None:
-            # Pinning this to zero would force total_distributed ==
-            # fixed_pieces exactly, which is infeasible unless the number
-            # ordered happens to match the number baked.
-            remaining[b_id] = model.new_int_var(
-                0, bread.fixed_pieces, f"remaining_{b_id}"
-            )
-        else:
-            ub = (
-                bread.max_pieces
-                if bread.max_pieces is not None
-                else total_deliveries * stove_layers
-            )
-            remaining[b_id] = model.new_int_var(0, ub, f"remaining_{b_id}")
+    # Also for a fixed amount: without leftovers it would have to match the
+    # number shared out exactly.
+    remaining = {
+        b_id: model.new_int_var(0, most_baked[b_id], f"remaining_{b_id}")
+        for b_id in bread_ids
+    }
 
     bread_in_session = {}
     sessions_per_bread = {}
@@ -178,8 +185,8 @@ def build_model(
                 f"bread_at_loc_{b_id}_{loc.location_id}"
             )
 
-    # A member is satisfied when one loaf of a bread they prefer is set aside
-    # for them; a member with three favourites counts once, not three times.
+    # An open slot is satisfied when one loaf of a bread its member prefers is
+    # set aside for it; three favourites count once, not three times.
     member_satisfied = {}
     member_gets_bread = {}
     valid_member_prefs = []
@@ -241,12 +248,8 @@ def build_model(
             )
         )
 
-    # C5: Link bread_is_baked to total_baked
+    # C5: Link bread_is_baked to total_baked. A fixed amount can be 0.
     for b_id in bread_ids:
-        bread = bread_map[b_id]
-        if bread.fixed_pieces is not None:
-            model.add(bread_is_baked[b_id] == 1)
-            continue
         model.add(total_baked[b_id] >= 1).only_enforce_if(bread_is_baked[b_id])
         model.add(total_baked[b_id] == 0).only_enforce_if(
             bread_is_baked[b_id].negated()
@@ -334,7 +337,7 @@ def build_model(
             == sum(bread_at_location[b_id, loc.location_id] for b_id in bread_ids)
         )
 
-    # C14: One loaf per satisfied member, the same rule
+    # C14: One loaf per satisfied slot, the same rule
     #      PreferenceSatisfactionService applies when it simulates the pickup.
     for i, mp, valid_breads in valid_member_prefs:
         model.add(
@@ -342,7 +345,7 @@ def build_model(
             == member_satisfied[i]
         )
 
-    # C14b: a bread cannot be claimed more often than it is distributed
+    # C14b: only the loaves the direct orders leave over can be claimed
     for loc in pickup_locations:
         for b_id in bread_ids:
             claims = [
@@ -352,7 +355,11 @@ def build_model(
                 and (i, b_id) in member_gets_bread
             ]
             if claims:
-                model.add(sum(claims) <= distribution_vars[b_id, loc.location_id])
+                model.add(
+                    sum(claims)
+                    <= distribution_vars[b_id, loc.location_id]
+                    - loc.fixed_demand.get(b_id, 0)
+                )
 
     # C15: Every grouped bread's own min/max (not the day's) bounds its
     #      group's total, a fixed amount outside the oven included
@@ -367,23 +374,24 @@ def build_model(
 
     # Objective terms, by weight: fewest stove sessions, least session
     # spanning, most members getting a preferred bread, least waste, fewest
-    # shared layers, most variety at the stations. The weights are exchange
-    # rates, not a strict priority: one session is worth 1000 satisfied
-    # members, one spanning bread 100 members, one member 100 loaves of waste,
-    # and one loaf of waste 10 points of variety. Splitting a bread is intended
-    # once it satisfies more than 100 additional members. A bread sharing a
-    # layer costs less than a loaf of waste and more than variety at 5
-    # stations: a group's layer is shared to save waste or to give members
-    # their favourite, but variety alone only pays for it when the extra bread
-    # reaches more than 5 stations, so the bakers don't get single-loaf splits.
+    # shared layers, most variety at the pickup locations. The weights are
+    # exchange rates, not a strict priority: one session is worth 1000
+    # satisfied members, one spanning bread 100 members, one member 100 loaves
+    # of waste, and one loaf of waste 10 points of variety. Splitting a bread
+    # is intended once it satisfies more than 100 additional members. A bread
+    # sharing a layer costs less than a loaf of waste and more than variety at
+    # 5 pickup locations: a group's layer is shared to save waste or to give
+    # members their favourite, but variety alone only pays for it when the
+    # extra bread reaches more than 5 pickup locations, so the bakers don't
+    # get single-loaf splits. An assumed favourite (extrapolated) is worth
+    # half a given one, so given favourites come first.
     #
-    # The spread is not part of it: _run_solver minimises it in a second solve
-    # that keeps this objective at its best value, so it only chooses among
-    # otherwise equal plans.
+    # The deviation from an even distribution (below) is no part of it: here it
+    # would also decide which breads are baked, because a few loaves can never
+    # reach every pickup location evenly. _spread_evenly weighs it afterwards.
 
     SESSIONS_W = 10_000_000
     SPANNING_W = 1_000_000
-    PREFERENCE_W = 10_000
     WASTE_W = 100
     SHARING_W = 55
     VARIETY_W = 10
@@ -398,7 +406,11 @@ def build_model(
     )
     total_waste = sum(remaining[b_id] for b_id in bread_ids)
     total_variety = sum(variety_count[loc.location_id] for loc in pickup_locations)
-    total_members_satisfied = sum(member_satisfied.values()) if member_satisfied else 0
+    # In half members: a given favourite counts 2, an assumed one 1.
+    total_preference_halves = sum(
+        (1 if mp.get("extrapolated") else 2) * member_satisfied[i]
+        for i, mp, valid_breads in valid_member_prefs
+    )
     # Breads beyond the first on a layer, which only a group's layer can have.
     # The group's own use of the layer, not layer_used: that is also 1 when
     # another unit holds the layer, and would turn the penalty into a reward.
@@ -410,28 +422,35 @@ def build_model(
         for sess in range(max_sessions)
         for lay in range(stove_layers)
     )
-    # The spread: every station's count of every bread, squared. With a
-    # station's total fixed it is smallest when its loaves are shared out
-    # evenly, so middle counts win over 15 of one bread and 1 of the rest.
-    # count² is the line through (k, k²) and (k + 1, (k + 1)²) for every k:
-    # minimised, the square sits on the highest of them, which is count²
-    # exactly at whole counts, and the LP relaxation stays tight.
-    deliveries = {loc.location_id: loc.total_deliveries for loc in pickup_locations}
-    squares = []
-    for (b_id, loc_id), count in distribution_vars.items():
-        # C7 caps a count at the station's deliveries, and a capacity can be
-        # far larger.
-        max_count = min(capacities.get((b_id, loc_id), 0), deliveries[loc_id])
-        square = model.new_int_var(0, max_count * max_count, f"sq_{b_id}_{loc_id}")
-        for k in range(max_count):
-            model.add(square >= (2 * k + 1) * count - k * (k + 1))
-        squares.append(square)
-    total_spread = sum(squares)
+    # The deviation from an even distribution: a pickup location gets each
+    # bread evenly when its share of the bread's loaves shared out equals its
+    # share of all deliveries (60, 40 and 20 loaves: 3 : 2 : 1 everywhere).
+    # Per pickup location and bread, the loaves away from that target,
+    # rounded to whole loaves: D × deviation ≥ |D × count − deliveries ×
+    # shared out| − D / 2, with D all deliveries of the day.
+    deviations = []
+    if total_deliveries > 0:
+        for b_id in bread_ids:
+            shared_out = sum(
+                distribution_vars[b_id, loc.location_id] for loc in pickup_locations
+            )
+            for loc in pickup_locations:
+                gap = (
+                    total_deliveries * distribution_vars[b_id, loc.location_id]
+                    - loc.total_deliveries * shared_out
+                )
+                deviation = model.new_int_var(
+                    0, loc.total_deliveries, f"dev_{b_id}_{loc.location_id}"
+                )
+                model.add(total_deliveries * deviation >= gap - total_deliveries // 2)
+                model.add(total_deliveries * deviation >= -gap - total_deliveries // 2)
+                deviations.append(deviation)
+    total_deviation = sum(deviations)
 
     main_objective = (
         -SESSIONS_W * total_sessions
         - SPANNING_W * total_spanning
-        + PREFERENCE_W * total_members_satisfied
+        + PREFERENCE_W // 2 * total_preference_halves
         - WASTE_W * total_waste
         + VARIETY_W * total_variety
         - SHARING_W * total_sharing
@@ -444,6 +463,7 @@ def build_model(
         "pickup_locations": pickup_locations,
         "total_deliveries": total_deliveries,
         "distribution_vars": distribution_vars,
+        "layer": layer,
         "pieces": pieces,
         "layer_used": layer_used,
         "session_used": session_used,
@@ -453,11 +473,20 @@ def build_model(
         "sessions_per_bread": sessions_per_bread,
         "max_sessions": max_sessions,
         "stove_layers": stove_layers,
-        "member_satisfied": member_satisfied,
+        # Only given favourites: the assumed ones are no member's wish.
+        "member_satisfied": {
+            i: member_satisfied[i]
+            for i, mp, valid_breads in valid_member_prefs
+            if not mp.get("extrapolated")
+        },
         "valid_member_prefs": valid_member_prefs,
-        "total_member_prefs": len(valid_member_prefs),
+        "total_member_prefs": sum(
+            1
+            for i, mp, valid_breads in valid_member_prefs
+            if not mp.get("extrapolated")
+        ),
         "main_objective": main_objective,
-        "spread": total_spread,
+        "deviation": total_deviation,
     }
     return model, vars_dict
 

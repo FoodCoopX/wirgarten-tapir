@@ -131,6 +131,24 @@ def diagnose_infeasibility(
                     )
                 )
 
+        # Baked for certain, but in an amount below what has to be left over.
+        remaining = b.min_remaining_pieces or 0
+        most = _day_max(b)
+        if _day_min(b) > 0 and most is not None and most < remaining:
+            diagnostics.append(
+                SolverDiagnostic(
+                    level="error",
+                    category="amount_below_min_remaining",
+                    bread_name=b.name,
+                    location_name=None,
+                    message=(
+                        f"Brot '{b.name}': höchstens {most} Stück werden gebacken, "
+                        f"aber mindestens {remaining} sollen übrig bleiben "
+                        f"(Min. Rest). Bitte Min. Rest senken oder mehr backen."
+                    ),
+                )
+            )
+
     for members in groups.values():
         label = group_label(members)
         group_min = group_min_pieces(members)
@@ -467,7 +485,7 @@ def diagnose_infeasibility(
             (
                 max(b.pieces_per_stove_layer)
                 for b in valid_breads
-                if b.pieces_per_stove_layer
+                if b.fixed_pieces is None
             ),
             default=0,
         )
@@ -478,7 +496,7 @@ def diagnose_infeasibility(
             for b in valid_breads
             if b.fixed_pieces is None and b.bread_id not in grouped_ids
         )
-        # What a group needs in the oven; its fixed amounts are in the last sum.
+        # A fixed amount is baked outside the oven, also a group's.
         + sum(
             max(
                 (group_min_pieces(members) or 0)
@@ -488,7 +506,6 @@ def diagnose_infeasibility(
             )
             for members in groups.values()
         )
-        + sum(b.fixed_pieces or 0 for b in valid_breads if b.fixed_pieces is not None)
     )
 
     if total_min_required > 0 and max_stove_capacity > 0:
@@ -500,35 +517,12 @@ def diagnose_infeasibility(
                     bread_name=None,
                     location_name=None,
                     message=(
-                        f"Mindest-Gesamtproduktion ({total_min_required} Stück) "
+                        f"Mindest-Gesamtproduktion im Ofen ({total_min_required} Stück) "
                         f"übersteigt die Ofenkapazität ({max_stove_capacity} Stück "
                         f"bei {max_sessions} Ofengängen à {stove_layers} Lagen)."
                     ),
                 )
             )
-
-    for b in valid_breads:
-        if b.fixed_pieces is not None or b.bread_id in grouped_ids:
-            continue
-        total_cap = sum(
-            capacities.get((b.bread_id, loc.location_id), 0) for loc in pickup_locations
-        )
-        if b.min_pieces is not None and b.min_pieces > 0:
-            min_to_deliver = b.min_pieces - (b.min_remaining_pieces or 0)
-            if min_to_deliver > total_cap:
-                diagnostics.append(
-                    SolverDiagnostic(
-                        level="error",
-                        category="capacity_too_low",
-                        bread_name=b.name,
-                        location_name=None,
-                        message=(
-                            f"Brot '{b.name}': min. {min_to_deliver} zu verteilen "
-                            f"(min_pieces={b.min_pieces}, min_remaining={b.min_remaining_pieces or 0}), "
-                            f"aber Gesamtkapazität an allen Stationen ist nur {total_cap}."
-                        ),
-                    )
-                )
 
     total_capacity_all = sum(capacities.values())
     if total_deliveries > total_capacity_all:
@@ -595,6 +589,32 @@ def diagnose_infeasibility(
                     f"{total_deliveries} Lieferungen, aber maximal {total_max_deliverable} Brote lieferbar.\n"
                     f"  {detail_str}\n"
                     f"Lösungen: {', '.join(remedies)} oder Lieferungen reduzieren."
+                ),
+            )
+        )
+
+    # Every bread for itself may reach enough, but they share the oven.
+    max_outside_oven = sum(
+        max(0, b.fixed_pieces - (b.min_remaining_pieces or 0))
+        for b in valid_breads
+        if b.fixed_pieces is not None
+    )
+    oven_is_too_small = total_deliveries > max_stove_capacity + max_outside_oven
+    if oven_is_too_small and total_deliveries <= total_max_deliverable:
+        outside = (
+            f" und {max_outside_oven} Stück mit fixer Menge" if max_outside_oven else ""
+        )
+        diagnostics.append(
+            SolverDiagnostic(
+                level="error",
+                category="deliveries_exceed_oven",
+                bread_name=None,
+                location_name=None,
+                message=(
+                    f"Der Ofen reicht nicht für alle Lieferungen: "
+                    f"{total_deliveries} Lieferungen, aber höchstens "
+                    f"{max_stove_capacity} Stück aus dem Ofen ({max_sessions} "
+                    f"Ofengänge à {stove_layers} Lagen){outside}."
                 ),
             )
         )

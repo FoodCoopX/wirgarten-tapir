@@ -423,6 +423,8 @@ models/SolverPreviewDetailStoveSession.ts
 models/SolverPreviewRequestRequest.ts
 models/SolverPreviewResponse.ts
 models/SolverPreviewSolutionSummary.ts
+models/SolverSettings.ts
+models/SolverSettingsRequest.ts
 models/StandardPriceAlignResponse.ts
 models/StandardPriceAlignResult.ts
 models/StaticSegment.ts

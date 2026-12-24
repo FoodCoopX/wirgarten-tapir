@@ -11,4 +11,5 @@ export { MetricsCard } from "./MetricsCard";
 export { PreferredBreadStatisticsCard } from "./PreferredBreadStatisticsCard";
 export { RunSolverCard } from "./RunSolverCard";
 export { SingleBreadCard } from "./SingleBreadCard";
+export { SolverSettingsCard } from "./SolverSettingsCard";
 export { YearWeekSelectorCard } from "./YearWeekSelectorCard";

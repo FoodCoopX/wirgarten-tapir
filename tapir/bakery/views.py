@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from drf_spectacular.utils import (
@@ -33,6 +35,7 @@ from tapir.bakery.serializers import (
     SolverPreviewDetailResponseSerializer,
     SolverPreviewRequestSerializer,
     SolverPreviewResponseSerializer,
+    SolverSettingsSerializer,
     ToggleBreadRequestSerializer,
     ToggleBreadResponseSerializer,
     WeekSettingsSourcesResponseSerializer,
@@ -53,6 +56,11 @@ from tapir.bakery.services.preference_satisfaction_service import (
 )
 from tapir.bakery.services.preferred_bread_statistics_service import (
     PreferredBreadStatisticsService,
+)
+from tapir.bakery.services.solver_settings_service import (
+    PREVIEW_TIME_LIMIT_SECONDS,
+    SolverSettings,
+    SolverSettingsService,
 )
 from tapir.bakery.services.weekly_plan_service import WeeklyPlanService
 from tapir.bakery.services.weekly_plan_validator import WeeklyPlanValidator
@@ -262,9 +270,9 @@ def _bread_names(bread_ids) -> dict:
 
 
 def _solver_cache_key(year, delivery_week, delivery_day) -> str:
-    # v2: a stove layer is a list of (bread_id, pieces) since breads of a
-    # group can share one, so solutions cached in the old shape are not read.
-    return f"solver_solutions_v2_{year}_{delivery_week}_{delivery_day}"
+    # The version changes with the shape of the entry, so that one cached in an
+    # old shape is not read. v3: a dict of solutions and input_fingerprint.
+    return f"solver_solutions_v3_{year}_{delivery_week}_{delivery_day}"
 
 
 class SolverPreviewView(APIView):
@@ -293,7 +301,11 @@ class SolverPreviewView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        from tapir.bakery.solver import collect_solver_input, solve_bread_planning_all
+        from tapir.bakery.solver import (
+            collect_solver_input,
+            solve_bread_planning_all,
+            solver_input_fingerprint,
+        )
 
         serializer = SolverPreviewRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -303,6 +315,10 @@ class SolverPreviewView(APIView):
         delivery_week = data["delivery_week"]
         delivery_day = data.get("delivery_day")
         max_solutions = min(data.get("max_solutions", 5), 20)
+
+        # A run without a result must not leave an earlier one to be applied.
+        cache_key = _solver_cache_key(year, delivery_week, delivery_day)
+        cache.delete(cache_key)
 
         solver_input = collect_solver_input(year, delivery_week, delivery_day)
         if solver_input is None:
@@ -331,8 +347,14 @@ class SolverPreviewView(APIView):
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
 
-        cache_key = _solver_cache_key(year, delivery_week, delivery_day)
-        cache.set(cache_key, results, timeout=SOLVER_CACHE_TIMEOUT_SECONDS)
+        cache.set(
+            cache_key,
+            {
+                "solutions": results,
+                "input_fingerprint": solver_input_fingerprint(solver_input),
+            },
+            timeout=SOLVER_CACHE_TIMEOUT_SECONDS,
+        )
 
         all_bread_ids: set = set()
         for r in results:
@@ -376,6 +398,61 @@ class SolverPreviewView(APIView):
         return Response(response_serializer.data)
 
 
+class SolverSettingsView(APIView):
+    """How the solver shares the breads out, see SolverSettingsService."""
+
+    permission_classes = [IsAuthenticated, HasCoopManagePermission]
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.cache = {}
+
+    def _response(self, settings: SolverSettings) -> Response:
+        return Response(
+            SolverSettingsSerializer(
+                {
+                    **asdict(settings),
+                    "time_limit_seconds": PREVIEW_TIME_LIMIT_SECONDS,
+                }
+            ).data
+        )
+
+    @extend_schema(
+        summary="Get the solver settings",
+        description=(
+            "How the solver shares the breads out over the pickup locations, "
+            "and how long a preview runs at most."
+        ),
+        responses={200: SolverSettingsSerializer},
+        tags=["bakery"],
+    )
+    def get(self, request: Request) -> Response:
+        return self._response(SolverSettingsService.get_settings(cache=self.cache))
+
+    @extend_schema(
+        summary="Save the solver settings",
+        description="They apply from the next solver run on.",
+        request=SolverSettingsSerializer,
+        responses={
+            200: SolverSettingsSerializer,
+            400: OpenApiResponse(description="Validation errors"),
+        },
+        tags=["bakery"],
+    )
+    def put(self, request: Request) -> Response:
+        serializer = SolverSettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        settings = SolverSettings(
+            extrapolate_preferences=data["extrapolate_preferences"],
+            extrapolation_threshold_percent=data["extrapolation_threshold_percent"],
+            even_distribution_weight=data["even_distribution_weight"],
+        )
+        SolverSettingsService.save_settings(settings)
+        return self._response(settings)
+
+
 class SolverPreviewDetailView(APIView):
     """Return full details of a cached solution (stove plan, distribution)."""
 
@@ -417,14 +494,15 @@ class SolverPreviewDetailView(APIView):
             )
 
         cache_key = _solver_cache_key(year, delivery_week, delivery_day)
-        results = cache.get(cache_key)
+        cached = cache.get(cache_key)
 
-        if not results:
+        if not cached:
             return Response(
                 {"error": "Keine gecachten Lösungen. Bitte Solver neu starten."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        results = cached["solutions"]
         solution_index = max(0, min(solution_index, len(results) - 1))
         result = results[solution_index]
 
@@ -527,7 +605,11 @@ class SolverApplyView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        from tapir.bakery.solver import save_solution_to_db
+        from tapir.bakery.solver import (
+            collect_solver_input,
+            save_solution_to_db,
+            solver_input_fingerprint,
+        )
 
         serializer = SolverApplyRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -539,14 +621,32 @@ class SolverApplyView(APIView):
         solution_index = data.get("solution_index", 0)
 
         cache_key = _solver_cache_key(year, delivery_week, delivery_day)
-        results = cache.get(cache_key)
+        cached = cache.get(cache_key)
 
-        if not results:
+        if not cached:
             return Response(
                 {"error": "Keine gecachten Lösungen. Bitte Solver neu starten."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        solver_input = collect_solver_input(year, delivery_week, delivery_day)
+        if (
+            solver_input is None
+            or solver_input_fingerprint(solver_input) != cached["input_fingerprint"]
+        ):
+            cache.delete(cache_key)
+            return Response(
+                {
+                    "error": (
+                        "Seit der Berechnung haben sich Lieferungen, Bestellungen "
+                        "oder Broteinstellungen geändert. Bitte den Backplan neu "
+                        "berechnen."
+                    )
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        results = cached["solutions"]
         solution_index = max(0, min(solution_index, len(results) - 1))
         chosen = results[solution_index]
 

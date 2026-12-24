@@ -529,6 +529,35 @@ class SolverErrorSerializer(serializers.Serializer):
     diagnostics = SolverDiagnosticSerializer(many=True, required=False, default=[])
 
 
+class SolverSettingsSerializer(serializers.Serializer):
+    extrapolate_preferences = serializers.BooleanField(
+        help_text=(
+            "Members without favourites get assumed ones in the ratio of the "
+            "favourites at their pickup location."
+        )
+    )
+    extrapolation_threshold_percent = serializers.IntegerField(
+        min_value=0,
+        max_value=100,
+        help_text=(
+            "Favourites are only extrapolated at a pickup location where at "
+            "least this share of the members gave some."
+        ),
+    )
+    even_distribution_weight = serializers.IntegerField(
+        min_value=0,
+        max_value=100,
+        help_text=(
+            "0: breads are shared out by favourites only. 100: every pickup "
+            "location gets them in the ratio of the totals first."
+        ),
+    )
+    time_limit_seconds = serializers.IntegerField(
+        read_only=True,
+        help_text="How long a solver preview runs at most.",
+    )
+
+
 class SolverPreviewRequestSerializer(serializers.Serializer):
     year = serializers.IntegerField()
     delivery_week = serializers.IntegerField()

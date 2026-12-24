@@ -1,6 +1,7 @@
 import typing
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 from tapir.configuration.models import TapirParameterDatatype
 from tapir.configuration.parameter import ParameterMeta
@@ -73,6 +74,63 @@ class ParameterDefinitionsBakery:
             category=ParameterCategory.BAKERY,
             order_priority=6,
             meta=ParameterMeta(show_only_when=bakery_enabled),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.BAKERY_SOLVER_EXTRAPOLATE_PREFERENCES,
+            label="Backplan: Präferenzen extrapolieren",
+            datatype=TapirParameterDatatype.BOOLEAN,
+            initial_value=False,
+            description=(
+                "Mitglieder ohne Lieblingsbrote bekommen bei der Brotverteilung "
+                "angenommene Lieblingsbrote im Verhältnis der Lieblingsbrote an "
+                "ihrem Abholort. Echte Lieblingsbrote haben Vorrang."
+            ),
+            category=ParameterCategory.BAKERY,
+            order_priority=8,
+            meta=ParameterMeta(show_only_when=bakery_enabled),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.BAKERY_SOLVER_EXTRAPOLATION_THRESHOLD_PERCENT,
+            label="Backplan: Mindestanteil für das Extrapolieren (%)",
+            datatype=TapirParameterDatatype.INTEGER,
+            initial_value=33,
+            description=(
+                "Präferenzen werden an einem Abholort nur extrapoliert, wenn "
+                "mindestens dieser Anteil ihrer Mitglieder Lieblingsbrote "
+                "angegeben hat."
+            ),
+            category=ParameterCategory.BAKERY,
+            order_priority=9,
+            meta=ParameterMeta(
+                show_only_when=bakery_enabled,
+                validators=[
+                    MinValueValidator(limit_value=0),
+                    MaxValueValidator(limit_value=100),
+                ],
+            ),
+        )
+
+        importer.parameter_definition(
+            key=ParameterKeys.BAKERY_SOLVER_EVEN_DISTRIBUTION_WEIGHT,
+            label="Backplan: Gleichmäßige Verteilung bevorzugen (0–100)",
+            datatype=TapirParameterDatatype.INTEGER,
+            initial_value=0,
+            description=(
+                "0: Die Brote werden nur nach den Lieblingsbroten verteilt. 100: "
+                "Jeder Abholort bekommt die Brote möglichst im Verhältnis der "
+                "Gesamtmengen, Lieblingsbrote verschieben das nur leicht."
+            ),
+            category=ParameterCategory.BAKERY,
+            order_priority=10,
+            meta=ParameterMeta(
+                show_only_when=bakery_enabled,
+                validators=[
+                    MinValueValidator(limit_value=0),
+                    MaxValueValidator(limit_value=100),
+                ],
+            ),
         )
 
         importer.parameter_definition(

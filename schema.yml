@@ -809,6 +809,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/SolverError'
           description: ''
+  /bakery/api/bakery/solver/settings/:
+    get:
+      operationId: bakery_api_bakery_solver_settings_retrieve
+      description: How the solver shares the breads out over the pickup locations,
+        and how long a preview runs at most.
+      summary: Get the solver settings
+      tags:
+      - bakery
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverSettings'
+          description: ''
+    put:
+      operationId: bakery_api_bakery_solver_settings_update
+      description: They apply from the next solver run on.
+      summary: Save the solver settings
+      tags:
+      - bakery
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolverSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolverSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolverSettingsRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverSettings'
+          description: ''
+        '400':
+          description: Validation errors
   /bakery/api/copy-week-settings/:
     get:
       operationId: bakery_api_copy_week_settings_retrieve
@@ -23006,6 +23056,57 @@ components:
       - sessions_used
       - total_baked
       - total_remaining
+    SolverSettings:
+      type: object
+      properties:
+        extrapolate_preferences:
+          type: boolean
+          description: Members without favourites get assumed ones in the ratio of
+            the favourites at their pickup location.
+        extrapolation_threshold_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: Favourites are only extrapolated at a pickup location where
+            at least this share of the members gave some.
+        even_distribution_weight:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: '0: breads are shared out by favourites only. 100: every pickup
+            location gets them in the ratio of the totals first.'
+        time_limit_seconds:
+          type: integer
+          readOnly: true
+          description: How long a solver preview runs at most.
+      required:
+      - even_distribution_weight
+      - extrapolate_preferences
+      - extrapolation_threshold_percent
+      - time_limit_seconds
+    SolverSettingsRequest:
+      type: object
+      properties:
+        extrapolate_preferences:
+          type: boolean
+          description: Members without favourites get assumed ones in the ratio of
+            the favourites at their pickup location.
+        extrapolation_threshold_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: Favourites are only extrapolated at a pickup location where
+            at least this share of the members gave some.
+        even_distribution_weight:
+          type: integer
+          maximum: 100
+          minimum: 0
+          description: '0: breads are shared out by favourites only. 100: every pickup
+            location gets them in the ratio of the totals first.'
+      required:
+      - even_distribution_weight
+      - extrapolate_preferences
+      - extrapolation_threshold_percent
     StandardPriceAlignResponse:
       type: object
       properties:

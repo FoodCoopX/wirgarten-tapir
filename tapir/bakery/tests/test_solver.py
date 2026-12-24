@@ -16,6 +16,11 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from tapir.bakery.models import BreadDelivery, PreferredBread
+from tapir.bakery.services.solver_settings_service import (
+    PREVIEW_TIME_LIMIT_SECONDS,
+    SolverSettings,
+    SolverSettingsService,
+)
 from tapir.bakery.solver.collector import _solution_fingerprint
 from tapir.bakery.solver.dataclasses import (
     BreadInfo,
@@ -23,7 +28,6 @@ from tapir.bakery.solver.dataclasses import (
     SolverResult,
 )
 from tapir.bakery.solver.solve import (
-    PREVIEW_TIME_LIMIT_SECONDS,
     solve_bread_planning,
     solve_bread_planning_all,
 )
@@ -1172,6 +1176,44 @@ class TestCollectSolverInput(TapirIntegrationTest):
 
         self.assertIsNone(result)
 
+    def test_collectSolverInput_savedSolverSettings_extrapolatesAndPassesTheWeight(
+        self,
+    ):
+        from tapir.bakery.solver.django_integration import collect_solver_input
+
+        bread = BreadFactory.create(name="Roggen", pieces_per_stove_layer=[10])
+        loc = create_pickup_location_with_opening_times([2], name="Markt")
+        AvailableBreadsForDeliveryDayFactory.create(
+            year=2026, delivery_week=42, delivery_day=2, bread=bread
+        )
+        members = [
+            BreadDeliveryFactory.create(
+                year=2026, delivery_week=42, pickup_location=loc, bread=None
+            ).subscription.member
+            for _ in range(3)
+        ]
+        for member in members[:2]:
+            PreferredBread.objects.create(member=member).breads.set([bread])
+        SolverSettingsService.save_settings(
+            SolverSettings(
+                extrapolate_preferences=True,
+                extrapolation_threshold_percent=50,
+                even_distribution_weight=70,
+            )
+        )
+
+        result = collect_solver_input(year=2026, delivery_week=42, delivery_day=2)
+
+        self.assertEqual(result["even_distribution_weight"], 70)
+        self.assertEqual(
+            [
+                (entry["member_id"], entry["preferred_bread_ids"])
+                for entry in result["member_preferences"]
+                if entry["extrapolated"]
+            ],
+            [(members[2].id, [bread.id])],
+        )
+
     def test_collectSolverInput_withData_returnsCorrectStructure(self):
         from tapir.bakery.solver.django_integration import collect_solver_input
 
@@ -1979,6 +2021,22 @@ class TestGetMemberPreferences(TapirIntegrationTest):
             sorted(result[0]["preferred_bread_ids"]),
             sorted([self.bread_a.id, self.bread_b.id]),
         )
+
+    def test_getMemberPreferences_memberWithTwoOpenSlots_returnsARowForEach(self):
+        from tapir.bakery.solver.preferences import get_member_preferences
+
+        member = self._member_with_unassigned_delivery([self.bread_a])
+        BreadDeliveryFactory.create(
+            year=self.YEAR,
+            delivery_week=self.WEEK,
+            subscription=BreadSubscriptionFactory.create(member=member),
+            pickup_location=self.location,
+            bread=None,
+        )
+
+        result = get_member_preferences(self.YEAR, self.WEEK, self.DAY)
+
+        self.assertEqual([row["member_id"] for row in result], [member.id, member.id])
 
     def test_membersWithoutFavourites_areLeftOut(self):
         from tapir.bakery.solver.preferences import get_member_preferences

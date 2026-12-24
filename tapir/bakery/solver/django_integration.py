@@ -1,3 +1,4 @@
+import hashlib
 import logging
 
 from tapir.bakery.solver.dataclasses import SolverResult
@@ -21,6 +22,9 @@ def collect_solver_input(
     )
     from tapir.bakery.services.bread_delivery_context_service import (
         BreadDeliveryContextService,
+    )
+    from tapir.bakery.services.solver_settings_service import (
+        SolverSettingsService,
     )
     from tapir.bakery.solver.dataclasses import BreadInfo, PickupLocationInfo
     from tapir.utils.services.tapir_cache import TapirCache
@@ -175,8 +179,18 @@ def collect_solver_input(
         for loc in pickup_locations
     }
 
+    solver_settings = SolverSettingsService.get_settings(cache=tapir_cache)
     member_preferences = get_member_preferences(
-        year, delivery_week, delivery_day, cache=tapir_cache
+        year,
+        delivery_week,
+        delivery_day,
+        cache=tapir_cache,
+        extrapolation_threshold_percent=(
+            solver_settings.extrapolation_threshold_percent
+            if solver_settings.extrapolate_preferences
+            else None
+        ),
+        available_bread_ids=[bread.bread_id for bread in available_breads],
     )
 
     if member_preferences:
@@ -195,7 +209,29 @@ def collect_solver_input(
         "capacities": capacities,
         "stove_layers": stove_layers,
         "member_preferences": member_preferences,
+        "even_distribution_weight": solver_settings.even_distribution_weight,
     }
+
+
+def solver_input_fingerprint(solver_input: dict) -> str:
+    """
+    Changes when a plan computed from solver_input no longer fits: other
+    breads or limits, deliveries, direct orders or stove layers. Favourites and
+    the solver settings are left out: a plan made with other ones still holds.
+    """
+    breads = sorted(repr(bread) for bread in solver_input["available_breads"])
+    locations = sorted(
+        repr(
+            (
+                location.location_id,
+                location.total_deliveries,
+                sorted(location.fixed_demand.items()),
+            )
+        )
+        for location in solver_input["pickup_locations"]
+    )
+    content = repr((breads, locations, solver_input["stove_layers"]))
+    return hashlib.sha256(content.encode()).hexdigest()
 
 
 def save_solution_to_db(
@@ -346,6 +382,7 @@ def solve_and_save(
         max_solutions=max_solutions,
         solution_index=solution_index,
         member_preferences=solver_input.get("member_preferences"),
+        even_distribution_weight=solver_input["even_distribution_weight"],
     )
 
     if result.is_ok:

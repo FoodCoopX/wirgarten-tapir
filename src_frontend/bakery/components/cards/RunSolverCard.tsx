@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   CheckCircleFill,
   ExclamationTriangleFill,
@@ -25,6 +25,8 @@ interface RunSolverCardProps {
   year: number;
   deliveryWeek: number;
   deliveryDay: number;
+  // How long a run takes at most, for the progress bar; none without it.
+  timeLimitSeconds?: number;
   hasSavedPlan?: boolean;
   onPreviewDetail?: (detail: SolverPreviewDetailResponse) => void;
   onApplied?: () => void;
@@ -39,6 +41,53 @@ const DiagnosticIcon: React.FC<{ level: string }> = ({ level }) => {
     default:
       return <InfoCircleFill className="text-info me-1" />;
   }
+};
+
+const formatSeconds = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+// The solver gives no progress of its own: the bar shows the time against
+// its time limit, so a long run doesn't look stuck.
+const SolverProgress: React.FC<{ timeLimitSeconds: number }> = ({
+  timeLimitSeconds,
+}) => {
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = window.setInterval(
+      () => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000)),
+      500,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const remainingSeconds = Math.max(timeLimitSeconds - elapsedSeconds, 0);
+  const percent = Math.min((elapsedSeconds / timeLimitSeconds) * 100, 100);
+
+  return (
+    <div className="mt-2">
+      <div
+        className="progress"
+        style={{ height: "6px" }}
+        role="progressbar"
+        aria-label="Fortschritt der Berechnung"
+        aria-valuenow={Math.round(percent)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="progress-bar bg-light"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <small className="text-white-50">
+        {remainingSeconds > 0
+          ? `Höchstens noch etwa ${formatSeconds(remainingSeconds)} (Zeitlimit ${formatSeconds(timeLimitSeconds)})`
+          : "Zeitlimit erreicht, die Lösungen werden gleich angezeigt …"}
+      </small>
+    </div>
+  );
 };
 
 const DiagnosticsList: React.FC<{ diagnostics: SolverDiagnostic[] }> = ({
@@ -83,6 +132,7 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
   year,
   deliveryWeek,
   deliveryDay,
+  timeLimitSeconds,
   hasSavedPlan = false,
   onPreviewDetail,
   onApplied,
@@ -208,6 +258,10 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
             ? "Backplan erneut berechnen"
             : "Backplan berechnen (Vorschau)"}
       </button>
+
+      {running && timeLimitSeconds !== undefined && (
+        <SolverProgress timeLimitSeconds={timeLimitSeconds} />
+      )}
 
       {previewResponse && previewResponse.totalSolutions > 0 && (
         <div className="mt-2">
