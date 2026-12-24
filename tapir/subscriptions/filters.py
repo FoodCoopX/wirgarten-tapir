@@ -41,8 +41,8 @@ class SubscriptionListFilter(FilterSet):
     )
     MEMBERSHIP_TYPE_CHOICES = (
         ("mitglied", "Reguläre Mitglieder"),
-        ("student", "Befreit (u.a. Student*innen)"),
-        ("nicht-mitglied", "Weder Mitglied noch befreit"),
+        ("student", "Befreit (ohne Genossenschaftsanteile)"),
+        ("nicht-mitglied", "Nicht befreit (ohne Genossenschaftsanteile)"),
     )
 
     period = ModelChoiceFilter(

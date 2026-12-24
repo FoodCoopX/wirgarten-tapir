@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { ReactNode, useEffect, useState } from "react";
 import { Alert, Form } from "react-bootstrap";
 import {
   AdminSubscriptionChangeMemberSummary,
@@ -7,6 +7,7 @@ import {
 } from "../api-client";
 import FilterCard from "../components/FilterCard.tsx";
 import MemberSearchHelpButton from "../components/MemberSearchHelpButton.tsx";
+import MembershipTypeFilterHelpButton from "../components/MembershipTypeFilterHelpButton.tsx";
 import { UrlQueryParamChanges } from "../hooks/useUrlQueryParams.ts";
 
 const SEARCH_DELAY_MS = 300;
@@ -78,10 +79,14 @@ const SubscriptionListFilterCard: React.FC<SubscriptionListFilterCardProps> = ({
     label: string,
     options: SelectOption[],
     buildChanges = (value: string): UrlQueryParamChanges => ({ [name]: value }),
+    helpButton?: ReactNode,
   ) {
     return (
       <Form.Group className={"mb-3"} controlId={`filter_${name}`}>
-        <Form.Label>{label}</Form.Label>
+        <div className={"d-flex align-items-center gap-2 mb-2"}>
+          <Form.Label className={"mb-0"}>{label}</Form.Label>
+          {helpButton}
+        </div>
         <Form.Select
           value={params.get(name) ?? ""}
           onChange={(event) => updateFilters(buildChanges(event.target.value))}
@@ -162,6 +167,8 @@ const SubscriptionListFilterCard: React.FC<SubscriptionListFilterCardProps> = ({
         "membership_type",
         "Mitgliedschafts-Typ",
         config.membershipTypes,
+        undefined,
+        <MembershipTypeFilterHelpButton options={config.membershipTypes} />,
       )}
       {CHECKBOX_FILTERS.map((filter) => (
         <Form.Check

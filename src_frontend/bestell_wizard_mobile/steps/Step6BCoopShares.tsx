@@ -136,7 +136,7 @@ const Step6BCoopShares: React.FC<Step6BCoopSharesProps> = ({
 
   function buildInstalmentsNotPossibleExplanation() {
     if (studentStatusEnabled) {
-      return "Mit dem Studenten-Status werden keine Genossenschaftsanteile gezeichnet, es gibt daher nichts in Raten zu zahlen.";
+      return "Du zeichnest keine Genossenschaftsanteile, es gibt daher nichts in Raten zu zahlen.";
     }
     return (
       "Die Ratenzahlung ist nur für den Pflichtanteil möglich, also für genau " +

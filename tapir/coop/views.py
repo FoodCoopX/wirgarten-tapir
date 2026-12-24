@@ -566,7 +566,7 @@ class MemberPersonalDataApiView(APIView):
                 and not self.user_can_edit_student_status(request.user)
             ):
                 raise DjangoValidationError(
-                    "Nur Admins dürfen den Studenten-Status ändern."
+                    "Nur Admins dürfen die Befreiung von Genossenschaftsanteilen ändern."
                 )
             if (
                 self.user_can_edit_country(request.user)

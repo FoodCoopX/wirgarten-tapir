@@ -62,10 +62,10 @@ class ParameterDefinitionsOrganization:
 
         importer.parameter_definition(
             key=ParameterKeys.ALLOW_STUDENT_TO_ORDER_WITHOUT_COOP_SHARES,
-            label="Studenten dürfen ohne Genossenschaft-Anteile Produkte bestellen",
+            label="Bestellung ohne Genossenschaftsanteile erlauben (Befreiung)",
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=True,
-            description="Wenn aktiviert kommt ein extra Checkbox im Bestellwizard, die wenn angekreuzt erlaubt Studentinnen eine Bestellung abzuschliessen ohne Genossenschaft-Anteile.",
+            description="Wenn aktiviert, erscheint im Bestellformular eine zusätzliche Checkbox. Wer sie ankreuzt, kann Produkte bestellen, ohne Genossenschaftsanteile zu zeichnen, und wird nicht Mitglied der Genossenschaft.",
             category=ParameterCategory.ORGANIZATION,
             order_priority=parameter_order,
             meta=ParameterMeta(show_only_when=legal_status_is_cooperative),
@@ -74,10 +74,10 @@ class ParameterDefinitionsOrganization:
 
         importer.parameter_definition(
             key=ParameterKeys.LABEL_STUDENT_CHECKBOX,
-            label="Label für die Checkbox 'Student*in'",
+            label="Text der Checkbox für die Bestellung ohne Genossenschaftsanteile",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Ich bin Student*in und kann keine Genossenschaftsanteile zeichnen",
-            description="Text neben der Checkbox zu Studentenstatus im Bestellwizard und Mitgliederbereich",
+            initial_value="Ich zeichne keine Genossenschaftsanteile",
+            description="Text neben der Checkbox im Bestellformular und bei den persönlichen Daten im Mitgliederbereich",
             category=ParameterCategory.ORGANIZATION,
             order_priority=parameter_order,
             meta=ParameterMeta(
@@ -92,9 +92,9 @@ class ParameterDefinitionsOrganization:
 
         importer.parameter_definition(
             key=ParameterKeys.STUDENT_CHECKBOX_EXPLANATION_TEXT,
-            label="Erklärungstext zu Student-Status im BestellWizard",
+            label="Erklärungstext zur Bestellung ohne Genossenschaftsanteile im Bestellformular",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Die Immatrikulationsbescheinigung muss per Mail an {{kontakt_mail}} gesendet werden.",
+            initial_value="Das ist nur in Ausnahmefällen möglich, z. B. als Student:in. Bitte sende einen Nachweis per E-Mail an {{kontakt_mail}}.",
             description="",
             category=ParameterCategory.ORGANIZATION,
             order_priority=parameter_order,
@@ -111,9 +111,9 @@ class ParameterDefinitionsOrganization:
 
         importer.parameter_definition(
             key=ParameterKeys.BESTELLWIZARD_STEP10_FLAG_STUDENT,
-            label="Im BestellWizard bei der Zusammenfassung-Seite, Titel wenn kein Geno-Anteil gezeichnet weil Student",
+            label="Titel in der Zusammenfassung des Bestellformulars, wenn keine Genossenschaftsanteile gezeichnet werden",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Keine Mitgliedschaft in der Genossenschaft (Student)",
+            initial_value="Keine Mitgliedschaft in der Genossenschaft",
             description="",
             category=ParameterCategory.ORGANIZATION,
             order_priority=parameter_order,
@@ -129,9 +129,9 @@ class ParameterDefinitionsOrganization:
 
         importer.parameter_definition(
             key=ParameterKeys.BESTELLWIZARD_STEP10_TEXT_STUDENT,
-            label="Im BestellWizard bei der Zusammenfassung-Seite, Text wenn kein Geno-Anteil gezeichnet weil Student",
+            label="Text in der Zusammenfassung des Bestellformulars, wenn keine Genossenschaftsanteile gezeichnet werden",
             datatype=TapirParameterDatatype.STRING,
-            initial_value="Keine Anteile gezeichnet da Student.",
+            initial_value="Du zeichnest keine Genossenschaftsanteile.",
             description="",
             category=ParameterCategory.ORGANIZATION,
             order_priority=parameter_order,

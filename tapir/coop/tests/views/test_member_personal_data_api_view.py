@@ -631,7 +631,7 @@ class TestMemberPersonalDataApiView(TapirIntegrationTest):
         response_content = response.json()
         self.assertFalse(response_content["order_confirmed"])
         self.assertEqual(
-            "Nur Admins dürfen den Studenten-Status ändern.",
+            "Nur Admins dürfen die Befreiung von Genossenschaftsanteilen ändern.",
             response_content["error"],
         )
 
