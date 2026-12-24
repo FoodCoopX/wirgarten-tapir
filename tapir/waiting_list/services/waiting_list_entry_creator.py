@@ -18,6 +18,7 @@ from tapir.subscriptions.services.contract_start_date_calculator import (
 )
 from tapir.subscriptions.types import TapirOrder
 from tapir.wirgarten.models import (
+    GrowingPeriod,
     WaitingListEntry,
     WaitingListProductWish,
     WaitingListPickupLocationWish,
@@ -77,6 +78,27 @@ class WaitingListEntryCreator:
             member=member,
             desired_start_date=cls.get_desired_start_date(
                 growing_period_id=growing_period_id, cache=cache
+            ),
+            cache=cache,
+        )
+
+    @classmethod
+    def create_entry_for_renewal(
+        cls,
+        order: TapirOrder,
+        growing_period: GrowingPeriod,
+        member: Member,
+        cache: dict,
+    ):
+        return cls._create_entry(
+            order=order,
+            pickup_location_ids_in_priority_order=[],
+            number_of_coop_shares=0,
+            personal_data=None,
+            delivery_address_input=None,
+            member=member,
+            desired_start_date=ContractStartDateCalculator.get_next_contract_start_date_in_growing_period(
+                growing_period=growing_period, apply_buffer_time=True, cache=cache
             ),
             cache=cache,
         )

@@ -5,9 +5,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import QuerySet, Subquery, OuterRef
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, View
 from drf_spectacular.utils import extend_schema, OpenApiParameter, inline_serializer
 from rest_framework import permissions, viewsets, status, serializers
 from rest_framework.pagination import LimitOffsetPagination
@@ -58,6 +58,9 @@ from tapir.waiting_list.serializers import (
     WaitingListLegalStatusSerializer,
 )
 from tapir.waiting_list.services.can_be_fulfilled_checker import CanBeFulFilledChecker
+from tapir.waiting_list.services.renewal_waiting_list_service import (
+    RenewalWaitingListService,
+)
 from tapir.waiting_list.services.waiting_list_categories_service import (
     WaitingListCategoriesService,
 )
@@ -683,6 +686,28 @@ class WaitingListCreateEntryExistingMemberView(APIView):
                 }
             ).data
         )
+
+
+class JoinWaitingListForRenewalView(LoginRequiredMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, member_id: str):
+        check_permission_or_self(member_id, request)
+        member = get_object_or_404(Member, id=member_id)
+
+        cache = {}
+        growing_period = TapirCache.get_first_growing_period_starting_after(
+            reference_date=get_today(cache=cache), cache=cache
+        )
+        if growing_period is not None and RenewalWaitingListService.can_member_join(
+            member=member, growing_period=growing_period, cache=cache
+        ):
+            RenewalWaitingListService.join(
+                member=member, growing_period=growing_period, cache=cache
+            )
+
+        # If the member can't join (anymore), the member profile shows why
+        return redirect(member.get_absolute_url())
 
 
 class SendWaitingListLinkApiView(APIView):

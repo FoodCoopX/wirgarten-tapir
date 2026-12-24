@@ -103,6 +103,63 @@
             <h4 class="alert-heading">Wir geben dir Bescheid!</h4>
             <p>Du stehst auf der Warteliste für neue Ernteanteile.</p>
         </div>
+    {% elif renewal_status == 'no_capacity' %}
+        <div class="alert alert-info">
+            <h4 class="alert-heading">{{ renewal_alert.no_capacity.header|safe }}</h4>
+            <p>{{ renewal_alert.no_capacity.content|safe }}</p>
+            {% if waiting_list_order %}
+                <hr>
+                <div style="float:right">
+                    <button type="button"
+                            class="btn btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#waiting-list-modal">Ja, ich möchte auf die Warteliste!</button>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if waiting_list_order %}
+        <div class="modal fade"
+             id="waiting-list-modal"
+             tabindex="-1"
+             aria-labelledby="waitingListLabel"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form class="modal-content"
+                      method="post"
+                      action="{% url 'waiting_list:join_for_renewal' member.id %}"
+                      onsubmit="document.getElementById('joinWaitingListBtn').disabled = true">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="waitingListLabel">Auf die Warteliste</h1>
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Schließen"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            Wir setzen dich mit deinen jetzigen Anteilen für die Vertragsperiode ab dem
+                            <strong>{{ next_period.start_date|format_date }}</strong> auf die Warteliste:
+                        </p>
+                        <ul>
+                            {% for product, quantity in waiting_list_order.items %}
+                                <li>{{ quantity }} × {{ product.name }} ({{ product.type.name }})</li>
+                            {% endfor %}
+                        </ul>
+                        <p class="mb-0">
+                            Das ist noch keine verbindliche Bestellung. Wir melden uns per E-Mail bei dir, sobald wieder Anteile frei sind.
+                        </p>
+                    </div>
+                    <div class="modal-footer"
+                         style="display:flex;
+                                justify-content:space-between">
+                        <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Abbrechen</button>
+                        <button id="joinWaitingListBtn" type="submit" class="btn btn-primary">Auf die Warteliste setzen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     {% endif %}
     <div class="modal fade"
          id="renew-modal"
@@ -225,16 +282,8 @@
     }
 
     const handleRenewal = () => {
-        {% if next_available_product_types %}
-            const renewalModal = new bootstrap.Modal(document.getElementById("renew-modal"));
-            if ({{next_available_product_types|safe}}.includes("{{base_product_type_name}}")) {
-                renewalModal.show()
-            }
-            else {
-                handleShowWaitlist();
-            }
-        {% endif %}
-
+        const renewalModal = new bootstrap.Modal(document.getElementById("renew-modal"));
+        renewalModal.show();
     }
 
     const handleRenewSameConditions = () => {

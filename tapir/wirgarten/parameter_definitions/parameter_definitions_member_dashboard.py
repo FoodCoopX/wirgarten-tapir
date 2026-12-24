@@ -75,7 +75,7 @@ class ParameterDefinitionsMemberDashboard:
             label="Überschrift: Hinweis zur Vertragsverlängerung -> Mitglied hat explizit gekündigt",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Schade, dass du gehst, {member.first_name}!",
-            description="Überschrift der Hinweisbox. Dieser Hinweis wird angezeigt, wenn das Mitglied seine Verträge explizit zum Ende der Saison gekündigt hat (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
+            description="Überschrift der Hinweisbox. Dieser Hinweis wird angezeigt, wenn das Mitglied seine Verträge explizit zum Ende der Saison gekündigt hat und es noch freie Ernteanteile für die nächste Vertragsperiode gibt (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
             category=ParameterCategory.MEMBER_DASHBOARD,
             order_priority=701,
             meta=ParameterMeta(
@@ -91,7 +91,7 @@ class ParameterDefinitionsMemberDashboard:
             label="Text: Hinweis zur Vertragsverlängerung -> Mitglied hat explizit gekündigt",
             datatype=TapirParameterDatatype.STRING,
             initial_value="""Du wolltest keine neuen Ernteanteile für den Zeitraum <strong>{next_period_start_date} - {next_period_end_date}</strong> zeichnen. Hast du es dir anders überlegt? Dann verlängere jetzt hier deinen Erntevertrag.""",
-            description="Inhalt der Hinweisbox (HTML). Dieser Hinweis wird angezeigt, wenn das Mitglied seine Verträge explizit zum Ende der Saison gekündigt hat (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
+            description="Inhalt der Hinweisbox (HTML). Dieser Hinweis wird angezeigt, wenn das Mitglied seine Verträge explizit zum Ende der Saison gekündigt hat und es noch freie Ernteanteile für die nächste Vertragsperiode gibt (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
             category=ParameterCategory.MEMBER_DASHBOARD,
             order_priority=700,
             meta=ParameterMeta(
@@ -147,7 +147,7 @@ class ParameterDefinitionsMemberDashboard:
             label="Überschrift: Hinweis zur Vertragsverlängerung -> Keine Kapazität (Warteliste)",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Wir haben keine Ernteanteile mehr, {member.first_name}!",
-            description="Überschrift der Hinweisbox. Dieser Hinweis wird angezeigt, wenn das Mitglied weder gekündigt noch verlängert hat, aber die Kapazität für Ernteanteile aufgebraucht ist (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
+            description="Überschrift der Hinweisbox. Dieser Hinweis wird angezeigt, wenn das Mitglied nicht verlängert hat (auch nach einer Kündigung) und die Kapazität für Ernteanteile in der nächsten Vertragsperiode aufgebraucht ist. Über den Knopf darunter kommt das Mitglied auf die Warteliste (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
             category=ParameterCategory.MEMBER_DASHBOARD,
             order_priority=501,
             meta=ParameterMeta(
@@ -163,7 +163,7 @@ class ParameterDefinitionsMemberDashboard:
             label="Text: Hinweis zur Vertragsverlängerung -> Keine Kapazität (Warteliste)",
             datatype=TapirParameterDatatype.STRING,
             initial_value="Deine Verträge enden am <strong>{contract_end_date}</strong>. Leider gibt es keine freien Ernteanteile mehr für die nächste Anbausaison. Wenn du möchtest, benachrichtigen wir dich, sobald wir wieder freie Ernteanteile haben.",
-            description="Inhalt der Hinweisbox (HTML). Dieser Hinweis wird angezeigt, wenn das Mitglied weder gekündigt noch verlängert hat, aber die Kapazität für Ernteanteile aufgebraucht ist (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
+            description="Inhalt der Hinweisbox (HTML). Dieser Hinweis wird angezeigt, wenn das Mitglied nicht verlängert hat (auch nach einer Kündigung) und die Kapazität für Ernteanteile in der nächsten Vertragsperiode aufgebraucht ist. Über den Knopf darunter kommt das Mitglied auf die Warteliste (erscheint 3 Monate vor Beginn der nächsten Vertragsperiode im Mitgliederbereich).",
             category=ParameterCategory.MEMBER_DASHBOARD,
             order_priority=500,
             meta=ParameterMeta(
