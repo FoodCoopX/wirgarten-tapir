@@ -47,6 +47,19 @@ class TestDiagnoseInfeasibility(SimpleTestCase):
 
         self.assertEqual(self._error_categories(breads, total_deliveries=605), [])
 
+    def test_diagnoseInfeasibility_leftoversTakeTheLastRoomInTheOven_reportsTheOven(
+        self,
+    ):
+        breads = [
+            bread(f"Brot{i}", pieces_per_layer=14, min_remaining=2) for i in range(8)
+        ]
+
+        self.assertEqual(
+            self._error_categories(breads, total_deliveries=560),
+            ["deliveries_exceed_oven"],
+        )
+        self.assertEqual(self._error_categories(breads, total_deliveries=540), [])
+
     def test_diagnoseInfeasibility_fixedAmountBelowTheLeftovers_isReported(self):
         breads = [bread("Roggen", fixed_pieces=3, min_remaining=5), bread("Dinkel")]
 

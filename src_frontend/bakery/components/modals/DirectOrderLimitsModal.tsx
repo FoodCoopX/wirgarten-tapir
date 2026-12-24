@@ -30,6 +30,11 @@ const CAPACITY_SOURCE_LABELS: Record<TotalCapacitySourceEnum, string> = {
   bread_max: "Max. Stück des Brots",
 };
 
+// Without a source, whole oven layers bound the capacity rather than a setting.
+function capacityLabel(source: TotalCapacitySourceEnum | null): string {
+  return source ? CAPACITY_SOURCE_LABELS[source] : "in ganzen Ofenlagen";
+}
+
 // The same rounding as DirectOrderLimitService.compute_limit: down to whole
 // loaves, so the limit is never exceeded.
 function computeLimit(
@@ -179,6 +184,25 @@ export const DirectOrderLimitsModal: React.FC<DirectOrderLimitsModalProps> = ({
     );
   }
 
+  // For a bread bounded by its group: how much of the group's max its other
+  // breads get in any case, which is why the capacity is below that max.
+  function renderReservedForGroup(bread: BreadDirectOrderLimit) {
+    if (bread.totalCapacitySource !== "group_max") return null;
+    const group = groups.find((g) => g.groupId === bread.groupId);
+    if (group?.maxPieces == null || bread.totalCapacity == null) return null;
+    const reserved = group.maxPieces - bread.totalCapacity;
+    if (reserved <= 0) return null;
+    const losesToLayers =
+      group.totalCapacity != null &&
+      group.maxPieces - group.fixedPieces > group.totalCapacity;
+    return (
+      <small className="text-muted d-block">
+        ({group.maxPieces} abzüglich {reserved} für andere Brote der Gruppe
+        {losesToLayers && " und nicht füllbare Ofenlagen"})
+      </small>
+    );
+  }
+
   function renderBreadRow(bread: BreadDirectOrderLimit) {
     const percent = percents[bread.breadId] ?? bread.percent;
     const limit = computeLimit(
@@ -206,8 +230,9 @@ export const DirectOrderLimitsModal: React.FC<DirectOrderLimitsModalProps> = ({
             <>
               {bread.totalCapacity}
               <small className="text-muted d-block">
-                {CAPACITY_SOURCE_LABELS[bread.totalCapacitySource!]}
+                {capacityLabel(bread.totalCapacitySource)}
               </small>
+              {renderReservedForGroup(bread)}
             </>
           )}
         </td>
@@ -254,7 +279,9 @@ export const DirectOrderLimitsModal: React.FC<DirectOrderLimitsModalProps> = ({
               bread.ordered,
               limit,
               bakeable,
-              CAPACITY_SOURCE_LABELS[bread.totalCapacitySource!],
+              bread.totalCapacitySource
+                ? CAPACITY_SOURCE_LABELS[bread.totalCapacitySource]
+                : "Stück pro Ofenlage",
             )}
         </td>
       </tr>
@@ -274,11 +301,19 @@ export const DirectOrderLimitsModal: React.FC<DirectOrderLimitsModalProps> = ({
     const limit = computeLimit(percent, group.totalCapacity, heldBack);
     // The percentage applies to what is left after the deductions.
     const bakeable = computeLimit(100, group.totalCapacity, heldBack);
+    // What the group's max allows, but whole oven layers do not reach.
+    const beyondOven =
+      group.maxPieces != null && group.totalCapacity != null
+        ? Math.max(group.maxPieces - group.fixedPieces - group.totalCapacity, 0)
+        : 0;
     const deductions = [
       group.fixedPieces > 0 ? `${group.fixedPieces} Fixe Stück` : null,
       `${group.minRemaining} Min. Rest`,
       group.openMinPieces > 0
-        ? `${group.openMinPieces} noch nicht bestellte Min. Stück`
+        ? `${group.openMinPieces} ohnehin gebackene, noch nicht bestellte Stück`
+        : null,
+      beyondOven > 0
+        ? `${beyondOven} Stück, die nicht in ganze Ofenlagen passen`
         : null,
     ].filter((text): text is string => text !== null);
     const deductionText =
@@ -295,8 +330,9 @@ export const DirectOrderLimitsModal: React.FC<DirectOrderLimitsModalProps> = ({
         ) : (
           <>
             höchstens <strong>{limit}</strong> ({percent} % von {bakeable}:{" "}
-            {group.maxPieces} abzüglich {deductionText}), bereits bestellt{" "}
-            {group.ordered}
+            {group.maxPieces ??
+              `${group.totalCapacity! + group.fixedPieces} in ganzen Ofenlagen`}{" "}
+            abzüglich {deductionText}), bereits bestellt {group.ordered}
           </>
         )}
         {renderOrderedWarning(

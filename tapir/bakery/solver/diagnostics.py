@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from tapir.bakery.services.oven_capacity_service import OvenCapacityService
 from tapir.bakery.solver.dataclasses import (
     BreadInfo,
     PickupLocationInfo,
@@ -11,6 +12,7 @@ from tapir.bakery.solver.groups import (
     can_share_a_layer,
     group_min_pieces,
     limit_groups,
+    required_remaining,
     resolve_groups,
 )
 
@@ -131,10 +133,10 @@ def diagnose_infeasibility(
                     )
                 )
 
-        # Baked for certain, but in an amount below what has to be left over.
-        remaining = b.min_remaining_pieces or 0
-        most = _day_max(b)
-        if _day_min(b) > 0 and most is not None and most < remaining:
+        # What has to be left over is always baked, so it has to be reachable.
+        remaining = required_remaining(b)
+        most = reach(b)
+        if most < remaining:
             diagnostics.append(
                 SolverDiagnostic(
                     level="error",
@@ -142,7 +144,7 @@ def diagnose_infeasibility(
                     bread_name=b.name,
                     location_name=None,
                     message=(
-                        f"Brot '{b.name}': höchstens {most} Stück werden gebacken, "
+                        f"Brot '{b.name}': höchstens {most} Stück können gebacken werden, "
                         f"aber mindestens {remaining} sollen übrig bleiben "
                         f"(Min. Rest). Bitte Min. Rest senken oder mehr backen."
                     ),
@@ -199,7 +201,7 @@ def diagnose_infeasibility(
                     bread_name=None,
                     location_name=None,
                     message=(
-                        f"Gruppe '{label}': die Tageseinstellungen verlangen "
+                        f"Gruppe '{label}': Tageseinstellungen und Min. Rest verlangen "
                         f"zusammen mindestens {day_mins} Stück, die Gruppe darf "
                         f"aber höchstens {group_max} Stück backen."
                     ),
@@ -308,7 +310,7 @@ def diagnose_infeasibility(
         if b is None:
             continue
         max_baked = reach(b)
-        remaining = b.min_remaining_pieces or 0
+        remaining = required_remaining(b)
         max_deliverable = max(0, max_baked - remaining)
         if demand > max_deliverable:
             kept_back = f", davon mindestens {remaining} als Rest" if remaining else ""
@@ -333,15 +335,14 @@ def diagnose_infeasibility(
         if not chosen:
             continue
         demand = sum(total_fixed_demand[b.bread_id] for b in chosen)
-        # A chosen bread is baked, so it also keeps its minimum behind.
-        remaining = sum(b.min_remaining_pieces or 0 for b in chosen)
+        remaining = sum(required_remaining(b) for b in members)
         # What the day's minimums and fixed amounts ask of the group beyond
         # the orders: baked whether ordered or not.
         baked_anyway = sum(
             max(
                 _day_min(b)
                 - total_fixed_demand.get(b.bread_id, 0)
-                - (b.min_remaining_pieces or 0 if b in chosen else 0),
+                - required_remaining(b),
                 0,
             )
             for b in members
@@ -390,7 +391,9 @@ def diagnose_infeasibility(
             continue
         ceiling = _group_max_baked(members, max_sessions, stove_layers)
         if required > ceiling:
-            source = " nach den Tageseinstellungen" if day_mins > group_min else ""
+            source = (
+                " nach Tageseinstellungen und Min. Rest" if day_mins > group_min else ""
+            )
             limit = f", Max. {group_max}" if group_max is not None else ""
             diagnostics.append(
                 SolverDiagnostic(
@@ -492,7 +495,7 @@ def diagnose_infeasibility(
     )
     total_min_required = (
         sum(
-            b.min_pieces or 0
+            _day_min(b)
             for b in valid_breads
             if b.fixed_pieces is None and b.bread_id not in grouped_ids
         )
@@ -501,7 +504,7 @@ def diagnose_infeasibility(
             max(
                 (group_min_pieces(members) or 0)
                 - sum(b.fixed_pieces or 0 for b in members),
-                sum(b.min_pieces or 0 for b in members if b.fixed_pieces is None),
+                sum(_day_min(b) for b in members if b.fixed_pieces is None),
                 0,
             )
             for members in groups.values()
@@ -561,11 +564,10 @@ def diagnose_infeasibility(
             max_baked = min(
                 max_baked, _group_max_baked(members, max_sessions, stove_layers)
             )
-            # Something baked leaves at least the smallest minimum behind.
-            remaining = min(b.min_remaining_pieces or 0 for b in members)
+            remaining = sum(required_remaining(b) for b in members)
             name = f"Gruppe '{group_label(members)}'"
         else:
-            remaining = members[0].min_remaining_pieces or 0
+            remaining = required_remaining(members[0])
             name = f"'{members[0].name}'"
         max_deliverable = max(0, max_baked - remaining)
         total_max_deliverable += max_deliverable
@@ -595,14 +597,24 @@ def diagnose_infeasibility(
 
     # Every bread for itself may reach enough, but they share the oven.
     max_outside_oven = sum(
-        max(0, b.fixed_pieces - (b.min_remaining_pieces or 0))
+        max(0, b.fixed_pieces - required_remaining(b))
         for b in valid_breads
         if b.fixed_pieces is not None
     )
-    oven_is_too_small = total_deliveries > max_stove_capacity + max_outside_oven
+    kept_back_from_oven = sum(
+        required_remaining(b) for b in valid_breads if b.fixed_pieces is None
+    )
+    oven_is_too_small = (
+        total_deliveries > max_stove_capacity - kept_back_from_oven + max_outside_oven
+    )
     if oven_is_too_small and total_deliveries <= total_max_deliverable:
         outside = (
             f" und {max_outside_oven} Stück mit fixer Menge" if max_outside_oven else ""
+        )
+        kept_back = (
+            f", davon {kept_back_from_oven} als Min. Rest"
+            if kept_back_from_oven
+            else ""
         )
         diagnostics.append(
             SolverDiagnostic(
@@ -614,7 +626,7 @@ def diagnose_infeasibility(
                     f"Der Ofen reicht nicht für alle Lieferungen: "
                     f"{total_deliveries} Lieferungen, aber höchstens "
                     f"{max_stove_capacity} Stück aus dem Ofen ({max_sessions} "
-                    f"Ofengänge à {stove_layers} Lagen){outside}."
+                    f"Ofengänge à {stove_layers} Lagen{kept_back}){outside}."
                 ),
             )
         )
@@ -671,10 +683,13 @@ def _max_baked(bread: BreadInfo, max_sessions: int, stove_layers: int) -> int:
 
 
 def _day_min(bread: BreadInfo) -> int:
-    """What the day's settings ask of a bread at least, a fixed amount too."""
+    """
+    What is baked of a bread at least: a fixed amount, or the day's minimum
+    and what has to be left over, whichever is more.
+    """
     if bread.fixed_pieces is not None:
         return bread.fixed_pieces
-    return bread.min_pieces or 0
+    return max(bread.min_pieces or 0, required_remaining(bread))
 
 
 def _day_max(bread: BreadInfo) -> int | None:
@@ -745,7 +760,7 @@ def _group_max_baked(
     )
     # The oven part is a sum of whole layers, within both bounds.
     cap = _min_known(room, by_bread)
-    reachable = _layer_sums(options, sessions * stove_layers)
+    reachable = OvenCapacityService.layer_sums(options, sessions * stove_layers)
     return fixed + max((q for q in reachable if q <= cap), default=0)
 
 
@@ -757,19 +772,6 @@ def _get_achievable_quantities(
 
     # C10 caps a non-spanning bread at one session, C11 a spanning one at two.
     sessions_for_bread = min(max_sessions, 2 if bread.can_span_sessions else 1)
-    return _layer_sums(bread.pieces_per_stove_layer, sessions_for_bread * stove_layers)
-
-
-def _layer_sums(options, total_layers: int) -> set[int]:
-    """The totals that up to total_layers layers, each holding one of options, add up to."""
-    options = [0] + list(options)
-    achievable = {0}
-    for _ in range(total_layers):
-        new_achievable = set()
-        for current in achievable:
-            for opt in options:
-                new_achievable.add(current + opt)
-        achievable = new_achievable
-
-    achievable.discard(0)
-    return achievable
+    return OvenCapacityService.layer_sums(
+        bread.pieces_per_stove_layer, sessions_for_bread * stove_layers
+    )

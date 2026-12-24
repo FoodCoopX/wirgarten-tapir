@@ -2718,7 +2718,7 @@ class TestGroupDiagnostics:
             for d in diagnostics
             if d.category == "min_not_achievable" and d.bread_name is None
         )
-        assert "mindestens 5 Stück nach den Tageseinstellungen" in error.message
+        assert "mindestens 5 Stück nach Tageseinstellungen" in error.message
         assert "höchstens 0 Stück erreichbar" in error.message
 
     def test_exactlyFourOfOneBreadForTheDay_isNoProblemInItsGroup(self):

@@ -1,6 +1,7 @@
 from django.conf import settings
 from ortools.sat.python import cp_model
 
+from tapir.bakery.services.oven_capacity_service import OvenCapacityService
 from tapir.bakery.services.solver_settings_service import (
     PREVIEW_TIME_LIMIT_SECONDS,
 )
@@ -28,7 +29,7 @@ def _run_solver(
     available_breads: list[BreadInfo],
     pickup_locations: list[PickupLocationInfo],
     capacities: dict[tuple[int, int], int],
-    max_sessions: int = 10,
+    max_sessions: int = OvenCapacityService.MAX_SESSIONS,
     stove_layers: int = 4,
     time_limit_seconds: int = 120,
     max_solutions: int = 10,
@@ -269,7 +270,7 @@ def solve_bread_planning(
     available_breads: list[BreadInfo],
     pickup_locations: list[PickupLocationInfo],
     capacities: dict[tuple[int, int], int],
-    max_sessions: int = 10,
+    max_sessions: int = OvenCapacityService.MAX_SESSIONS,
     stove_layers: int = 4,
     time_limit_seconds: int = 120,
     max_solutions: int = 1,
@@ -312,7 +313,7 @@ def solve_bread_planning_all(
     available_breads: list[BreadInfo],
     pickup_locations: list[PickupLocationInfo],
     capacities: dict[tuple[int, int], int],
-    max_sessions: int = 10,
+    max_sessions: int = OvenCapacityService.MAX_SESSIONS,
     stove_layers: int = 4,
     time_limit_seconds: int = PREVIEW_TIME_LIMIT_SECONDS,
     max_solutions: int = 10,

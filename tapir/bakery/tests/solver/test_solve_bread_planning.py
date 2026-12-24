@@ -156,6 +156,27 @@ class TestSolveBreadPlanning(SimpleTestCase):
         self.assertIsNotNone(result.plan, result.diagnostics)
         self.assertEqual(result.plan.bread_quantities, {"Roggen": 30})
 
+    def test_solveBreadPlanning_breadNobodyOrders_stillBakesItsLeftovers(self):
+        result = self._solve(
+            0,
+            [],
+            [oven_bread("Dinkel", min_remaining=4), oven_bread("Roggen")],
+            [location("Markt", 20, {"Roggen": 20})],
+        )
+
+        self.assertIsNotNone(result.plan, result.diagnostics)
+        self.assertGreaterEqual(result.plan.remaining_quantities["Dinkel"], 4)
+
+    def test_solveBreadPlanning_maximumZeroForTheDay_needsNoLeftovers(self):
+        not_today = replace(oven_bread("Dinkel", min_remaining=2), max_pieces=0)
+
+        result = self._solve(
+            0, [], [not_today, oven_bread("Roggen")], [location("Markt", 10)]
+        )
+
+        self.assertIsNotNone(result.plan, result.diagnostics)
+        self.assertEqual(result.plan.bread_quantities["Dinkel"], 0)
+
     def test_solveBreadPlanning_fixedAmountZeroForTheDay_needsNoLeftovers(self):
         not_today = replace(fixed_bread("Dinkel", 0), min_remaining_pieces=2)
 

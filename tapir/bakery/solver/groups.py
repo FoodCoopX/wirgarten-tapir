@@ -32,6 +32,16 @@ def stove_groups(breads: list[BreadInfo]) -> dict[str, list[BreadInfo]]:
     }
 
 
+def required_remaining(bread: BreadInfo) -> int:
+    """
+    What has to be left over of the bread (Min. Rest). It is baked even when
+    no member gets the bread, unless the bread is set to an amount of 0.
+    """
+    if bread.fixed_pieces == 0 or bread.max_pieces == 0:
+        return 0
+    return bread.min_remaining_pieces or 0
+
+
 def can_share_a_layer(bread: BreadInfo, others: list[BreadInfo]) -> bool:
     """Whether another of these breads allows one of its counts per layer."""
     counts = set(bread.pieces_per_stove_layer)

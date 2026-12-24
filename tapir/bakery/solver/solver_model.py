@@ -5,6 +5,7 @@ from tapir.bakery.solver.groups import (
     group_max_pieces,
     group_min_pieces,
     limit_groups,
+    required_remaining,
     resolve_groups,
     stove_groups,
 )
@@ -262,9 +263,7 @@ def build_model(
             distribution_vars[b_id, loc.location_id] for loc in pickup_locations
         )
         model.add(total_baked[b_id] == total_distributed + remaining[b_id])
-        model.add(remaining[b_id] >= bread.min_remaining_pieces).only_enforce_if(
-            bread_is_baked[b_id]
-        )
+        model.add(remaining[b_id] >= required_remaining(bread))
 
     # C7: Each location distributes exactly its total deliveries
     for loc in pickup_locations:

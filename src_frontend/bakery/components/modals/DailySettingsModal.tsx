@@ -42,7 +42,7 @@ const FIELDS = [
   {
     key: "minRemainingPieces" as const,
     label: "Min. Rest",
-    help: "Direkte Bestellungen von Cafés etc.",
+    help: "Direkte Bestellungen von Cafés etc. (wird immer gebacken, auch wenn kein Mitglied das Brot bekommt)",
   },
   {
     key: "fixedPieces" as const,
