@@ -188,6 +188,8 @@ Services: `web` (8000), `vite` (5173), `keycloak` (8080), `db` (5432), `redis` (
   (`tapir/utils/services/test_data_generation/`, `populate` command) should be updated. Never write automated tests for
   test data generation.
 - **Vocabulary**: name domain concepts in code, frontend texts and docs as in [docs/dev/glossary.md](docs/dev/glossary.md).
+- **German texts**: follow the binding rules in
+  [Spelling and wording of German texts](docs/dev/glossary.md#spelling-and-wording-of-german-texts).
 - **Docs language**: admin documentation (`docs/admins/`) is written in German, developer documentation (`docs/dev/`) in
   English.
 - **Formatting**: Black / Prettier / DjHTML, enforced by pre-commit (`poetry run pre-commit install`).
