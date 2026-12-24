@@ -146,8 +146,8 @@ class MemberListFilter(FilterSet):
     COOPERATIVE_MEMBERSHIP_TYPE_CHOICES = (
         ("mitglied", "Reguläre Mitglieder"),
         ("foerdermitglied", "Fördermitglieder (ohne Produktverträge)"),
-        ("student", "Befreit (u.a. Student*innen)"),
-        ("nicht-mitglied", "Weder Mitglied noch befreit"),
+        ("student", "Befreit (ohne Genossenschaftsanteile)"),
+        ("nicht-mitglied", "Nicht befreit (ohne Genossenschaftsanteile)"),
     )
     DEPOSIT_STATUS_CHOICES = (
         ("outstanding", "Vereinbarte Einlage noch offen"),

@@ -258,18 +258,20 @@ class BestellWizardOrderValidator:
         if student_status_enabled and not get_parameter_value(
             ParameterKeys.ALLOW_STUDENT_TO_ORDER_WITHOUT_COOP_SHARES, cache=cache
         ):
-            raise ValidationError("Studenten-Status ist nicht erlaubt")
+            raise ValidationError(
+                "Bestellungen ohne Genossenschaftsanteile sind nicht erlaubt."
+            )
 
         nb_ordered_coop_shares = validated_data["number_of_coop_shares"]
         pay_in_instalments = validated_data["pay_coop_shares_in_instalments"]
         if student_status_enabled:
             if nb_ordered_coop_shares > 0:
                 raise ValidationError(
-                    "Studenten-Status aktiviert, es sollen keine Genossenschaftsanteilen bestellt werden."
+                    "Bei einer Bestellung ohne Genossenschaftsanteile können keine Genossenschaftsanteile gezeichnet werden."
                 )
             if pay_in_instalments:
                 raise ValidationError(
-                    "Studenten-Status aktiviert, Ratenzahlung ist nicht möglich."
+                    "Bei einer Bestellung ohne Genossenschaftsanteile ist keine Ratenzahlung möglich."
                 )
         else:
             if not validated_data["statute_accepted"]:
