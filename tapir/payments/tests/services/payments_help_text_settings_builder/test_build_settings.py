@@ -102,6 +102,7 @@ class TestBuildSettings(TapirIntegrationTest):
                 "export_exclusion_enabled": False,
                 "contact_email": "kontakt@example.com",
                 "legal_status": LEGAL_STATUS_COOPERATIVE,
+                "association_fee_waived_with_products": False,
                 "coop_share_instalment_amount": None,
                 "product_types_priced_per_delivery": [],
                 "product_types_without_delivery": [],
@@ -256,3 +257,14 @@ class TestBuildSettings(TapirIntegrationTest):
                 "export_exclusion_enabled"
             ]
         )
+
+    def test_buildSettings_associationFeeWaivedWithProducts_returnsFeeWaived(self):
+        self.set_parameter(
+            ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS, True
+        )
+
+        settings = PaymentsHelpTextSettingsBuilder.build_settings(
+            member=MemberFactory.create(), cache={}
+        )
+
+        self.assertTrue(settings["association_fee_waived_with_products"])

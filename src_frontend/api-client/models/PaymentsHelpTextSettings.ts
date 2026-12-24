@@ -93,6 +93,12 @@ export interface PaymentsHelpTextSettings {
   legalStatus: LegalStatusEnum;
   /**
    *
+   * @type {boolean}
+   * @memberof PaymentsHelpTextSettings
+   */
+  associationFeeWaivedWithProducts: boolean;
+  /**
+   *
    * @type {number}
    * @memberof PaymentsHelpTextSettings
    */
@@ -153,6 +159,11 @@ export function instanceOfPaymentsHelpTextSettings(
   if (!("legalStatus" in value) || value["legalStatus"] === undefined)
     return false;
   if (
+    !("associationFeeWaivedWithProducts" in value) ||
+    value["associationFeeWaivedWithProducts"] === undefined
+  )
+    return false;
+  if (
     !("coopShareInstalmentAmount" in value) ||
     value["coopShareInstalmentAmount"] === undefined
   )
@@ -196,6 +207,8 @@ export function PaymentsHelpTextSettingsFromJSONTyped(
     exportExclusionEnabled: json["export_exclusion_enabled"],
     contactEmail: json["contact_email"],
     legalStatus: LegalStatusEnumFromJSON(json["legal_status"]),
+    associationFeeWaivedWithProducts:
+      json["association_fee_waived_with_products"],
     coopShareInstalmentAmount: json["coop_share_instalment_amount"],
     productTypesPricedPerDelivery: json["product_types_priced_per_delivery"],
     productTypesWithoutDelivery: json["product_types_without_delivery"],
@@ -229,6 +242,8 @@ export function PaymentsHelpTextSettingsToJSONTyped(
     export_exclusion_enabled: value["exportExclusionEnabled"],
     contact_email: value["contactEmail"],
     legal_status: LegalStatusEnumToJSON(value["legalStatus"]),
+    association_fee_waived_with_products:
+      value["associationFeeWaivedWithProducts"],
     coop_share_instalment_amount: value["coopShareInstalmentAmount"],
     product_types_priced_per_delivery: value["productTypesPricedPerDelivery"],
     product_types_without_delivery: value["productTypesWithoutDelivery"],

@@ -114,16 +114,19 @@ function buildCoopSharesText(settings: PaymentsHelpTextSettings) {
   return text;
 }
 
-function buildAssociationFeeText(trialPeriodEnabled: boolean) {
-  const text =
+function buildAssociationFeeText(
+  settings: PaymentsHelpTextSettings,
+  trialPeriodEnabled: boolean,
+) {
+  let text =
     "Den Vereinsbeitrag zahlst du ab deinem Eintritt in den Verein, für den Eintrittsmonat tagesgenau. Er wird wie deine anderen regelmäßigen Beiträge im Voraus abgebucht";
-  if (!trialPeriodEnabled) {
-    return text + ".";
+  text += trialPeriodEnabled
+    ? ", auch während der Probezeit. Trittst du während der Probezeit ein, wird der Beitrag für den Eintrittsmonat erst im Folgemonat abgebucht."
+    : ".";
+  if (settings.associationFeeWaivedWithProducts) {
+    text += " Solange du einen Vertrag hast, zahlst du keinen Vereinsbeitrag.";
   }
-  return (
-    text +
-    ", auch während der Probezeit. Trittst du während der Probezeit ein, wird der Beitrag für den Eintrittsmonat erst im Folgemonat abgebucht."
-  );
+  return text;
 }
 
 const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
@@ -178,7 +181,7 @@ const PaymentsHelpText: React.FC<PaymentsHelpTextProps> = ({
       {settings.legalStatus === LegalStatusEnum.Association && (
         <>
           <h6>Vereinsbeitrag</h6>
-          <p>{buildAssociationFeeText(trialPeriodEnabled)}</p>
+          <p>{buildAssociationFeeText(settings, trialPeriodEnabled)}</p>
         </>
       )}
       <h6>Gutschriften</h6>

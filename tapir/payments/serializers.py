@@ -86,6 +86,7 @@ class PaymentsHelpTextSettingsSerializer(serializers.Serializer):
     export_exclusion_enabled = serializers.BooleanField()
     contact_email = serializers.CharField()
     legal_status = serializers.ChoiceField(choices=LEGAL_STATUS_OPTIONS)
+    association_fee_waived_with_products = serializers.BooleanField()
     coop_share_instalment_amount = serializers.FloatField(allow_null=True)
     product_types_priced_per_delivery = serializers.ListField(
         child=serializers.CharField()

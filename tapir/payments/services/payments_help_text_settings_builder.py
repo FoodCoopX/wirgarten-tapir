@@ -57,6 +57,10 @@ class PaymentsHelpTextSettingsBuilder:
             "legal_status": get_parameter_value(
                 key=ParameterKeys.ORGANISATION_LEGAL_STATUS, cache=cache
             ),
+            "association_fee_waived_with_products": get_parameter_value(
+                key=ParameterKeys.ASSOCIATIONS_MEMBERSHIP_FEE_WAIVED_WITH_PRODUCTS,
+                cache=cache,
+            ),
             "coop_share_instalment_amount": cls._get_coop_share_instalment_amount(
                 cache=cache
             ),

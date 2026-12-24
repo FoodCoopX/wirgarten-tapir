@@ -20118,6 +20118,8 @@ components:
           type: string
         legal_status:
           $ref: '#/components/schemas/LegalStatusEnum'
+        association_fee_waived_with_products:
+          type: boolean
         coop_share_instalment_amount:
           type: number
           format: double
@@ -20131,6 +20133,7 @@ components:
           items:
             type: string
       required:
+      - association_fee_waived_with_products
       - contact_email
       - coop_share_instalment_amount
       - delivery_donation_enabled
