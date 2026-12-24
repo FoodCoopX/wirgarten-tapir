@@ -5,7 +5,10 @@ from rest_framework import serializers
 from tapir.associations.serializers import AssociationMembershipSerializer
 from tapir.core.config import LEGAL_STATUS_OPTIONS
 from tapir.core.serializers import SelectOptionSerializer
-from tapir.deliveries.serializers import SubscriptionSerializer
+from tapir.deliveries.serializers import (
+    JokerWordingSerializer,
+    SubscriptionSerializer,
+)
 from tapir.payments.models import (
     MemberPaymentRhythm,
     MemberCredit,
@@ -78,7 +81,10 @@ class PaymentsHelpTextSettingsSerializer(serializers.Serializer):
     partial_month_proportional_mode_active = serializers.BooleanField()
     partial_month_proportional_start_date = serializers.DateField()
     joker_credits_enabled = serializers.BooleanField()
+    joker_wording = JokerWordingSerializer()
     delivery_donation_enabled = serializers.BooleanField()
+    export_exclusion_enabled = serializers.BooleanField()
+    contact_email = serializers.CharField()
     legal_status = serializers.ChoiceField(choices=LEGAL_STATUS_OPTIONS)
     coop_share_instalment_amount = serializers.FloatField(allow_null=True)
     product_types_priced_per_delivery = serializers.ListField(

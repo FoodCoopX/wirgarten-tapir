@@ -64,12 +64,14 @@
       {% endif %}
       {% if show_association_membership %}
         <div id="association_membership_card"
-             data-member-id="{{ object.id }}"></div>
+             data-member-id="{{ object.id }}"
+             data-user-is-admin="{{ perms.accounts.manage }}"></div>
       {% endif %}
       <div id="contract-tiles"
            data-show-cancellation-card="{{ subscriptionAutomaticRenewal }}"
            data-member-id="{{ object.pk }}"
            data-show-contract-edit="{{ show_contract_edit }}"
+           data-members-can-update-contracts="{{ members_can_update_contracts }}"
            data-contact-email="{{ contactEmail }}"
            data-user-is-admin="{{ perms.accounts.manage }}">
         <div id="subscription_cards" data-member-id="{{ object.pk }}">
@@ -83,7 +85,8 @@
       </div>
       {% if show_payments_card %}
         <div id="future_payments_card" data-member-id="{{ object.pk }}"
-             data-delivery-charge-enabled="{{ delivery_charge_enabled }}">
+             data-delivery-charge-enabled="{{ delivery_charge_enabled }}"
+             data-user-is-admin="{{ perms.accounts.manage }}">
           {% include "wirgarten/member/loading_spinner.html" %}
         </div>
       {% endif %}
@@ -171,7 +174,8 @@
            data-members-can-change-pickup-location-themselves="{{ membersCanChangePickupLocationThemselves }}"
            data-contact-email="{{ contactEmail }}"
            data-pickup-location-label="{{ pickupLocationLabel }}"
-           data-joker-wording="{{ jokerWording }}">
+           data-joker-wording="{{ jokerWording }}"
+           data-user-is-admin="{{ perms.accounts.manage }}">
         {% include "wirgarten/member/loading_spinner.html" %}
       </div>
       <div id="member-personal-data" class="card">
@@ -190,7 +194,15 @@
         <div class="card-body">
           <dl class="mb-0">
             <dt>{% translate "Mitgliedsnummer" %}</dt>
-            <dd id="tapir_user_member_number">{% formatted_member_number object cache %}</dd>
+            <dd id="tapir_user_member_number">
+              <div class="d-flex gap-2">
+                {% formatted_member_number object cache %}
+                {% if member_number_help_text %}
+                  <span class="tapir-help-button"
+                        data-help-text="{{ member_number_help_text }}"></span>
+                {% endif %}
+              </div>
+            </dd>
             <dt>{% translate "Name" %}</dt>
             <dd id="tapir_user_display_name">{{ object.get_display_name }}</dd>
             <dt>{% translate "E-Mail" %}</dt>
@@ -357,7 +369,9 @@
       </div>
       <div id="member_profile_waiting_list_entry"
            data-member-id="{{ object.pk }}"
-           data-contact-email="{% get_parameter_value_tag 'wirgarten.site.email' cache %}">
+           data-contact-email="{% get_parameter_value_tag 'wirgarten.site.email' cache %}"
+           data-pickup-location-label="{{ pickupLocationLabel }}"
+           data-user-is-admin="{{ perms.accounts.manage }}">
         {% include "wirgarten/member/loading_card.html" with title="Wartelisteneintrag" %}
       </div>
       <div id="member_profile_solidarity_contribution"
@@ -368,7 +382,9 @@
         {% include "wirgarten/member/loading_card.html" with title="Solidarbeitrag" %}
       </div>
       {% if show_mail_category_content %}
-        <div id="member_mail_category" data-member-id="{{ object.pk }}">
+        <div id="member_mail_category"
+             data-member-id="{{ object.pk }}"
+             data-user-is-admin="{{ perms.accounts.manage }}">
           {% include "wirgarten/member/loading_card.html" with title="Mail-Abos" %}
         </div>
       {% endif %}
@@ -382,7 +398,7 @@
           {% translate "Bankverbindung" %}
           <span id="bank_data_button"
                 data-member-id="{{ object.id }}"
-                data-show-coop-shares="{{ show_coop_shares }}"></span>
+                data-user-is-admin="{{ perms.accounts.manage }}"></span>
         </h5>
         <div class="card-body">
           <dl class="mb-0">
@@ -407,7 +423,11 @@
               <div class="d-flex gap-2">
                 {{ payment_rhythm }}
                 {% if perms.accounts.manage %}<span id="payment_rhythm_button"
-                                                    data-member-id="{{ object.id }}"></span>{% endif %}
+                                                    data-member-id="{{ object.id }}"></span>
+                {% elif several_payment_rhythms_allowed %}
+                  <span id="payment_rhythm_help_button"
+                        data-contact-email="{{ contactEmail }}"></span>
+                {% endif %}
               </div>
             </dd>
             {% if perms.accounts.manage and payment_export_exclusion_enabled %}

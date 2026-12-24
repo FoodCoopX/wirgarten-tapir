@@ -21,13 +21,14 @@ interface SubscriptionCancellationModalProps {
   show: boolean;
   memberId: string;
   setToastDatas: React.Dispatch<React.SetStateAction<ToastData[]>>;
+  adminVersion: boolean;
 }
 
 type CancellationStep = "subscriptions" | "reasons" | "confirmation";
 
 const SubscriptionCancellationModal: React.FC<
   SubscriptionCancellationModalProps
-> = ({ onHide, show, memberId, setToastDatas }) => {
+> = ({ onHide, show, memberId, setToastDatas, adminVersion }) => {
   const api = useApi(SubscriptionsApi);
   const [subscribedProducts, setSubscribedProducts] = useState<
     ProductForCancellation[]
@@ -66,6 +67,7 @@ const SubscriptionCancellationModal: React.FC<
   >();
   const [trialPeriodDuration, setTrialPeriodDuration] = useState<number>();
   const [trialPeriodIsFlexible, setTrialPeriodIsFlexible] = useState(false);
+  const [contactEmail, setContactEmail] = useState("");
   const solidarityContributionWillBeCancelled =
     cancelSolidarityContribution ||
     negativeSolidarityCancellationIsRequired(
@@ -96,6 +98,7 @@ const SubscriptionCancellationModal: React.FC<
         setDefaultCancellationReasons(data.defaultCancellationReasons);
         setSolidarityContributionData(data.solidarityContributionData);
         setTrialPeriodIsFlexible(data.trialPeriodIsFlexible);
+        setContactEmail(data.contactEmail);
         if (data.showTrialPeriodHelpText) {
           setTrialPeriodDuration(data.trialPeriodDuration);
         }
@@ -208,6 +211,8 @@ const SubscriptionCancellationModal: React.FC<
               cancelSolidarityContribution={cancelSolidarityContribution}
               setCancelSolidarityContribution={setCancelSolidarityContribution}
               trialPeriodIsFlexible={trialPeriodIsFlexible}
+              contactEmail={contactEmail}
+              adminVersion={adminVersion}
             />
           )}
           {currentStep === "reasons" && (
@@ -219,6 +224,7 @@ const SubscriptionCancellationModal: React.FC<
               customCancellationReason={customCancellationReason}
               setCustomCancellationReason={setCustomCancellationReason}
               goToPreviousStep={() => setCurrentStep("subscriptions")}
+              adminVersion={adminVersion}
             />
           )}
           {currentStep === "confirmation" && (
@@ -237,6 +243,7 @@ const SubscriptionCancellationModal: React.FC<
               customCancellationReasons={customCancellationReason}
               goToPreviousStep={() => setCurrentStep("reasons")}
               confirmationLoading={confirmationLoading}
+              adminVersion={adminVersion}
             />
           )}
         </>

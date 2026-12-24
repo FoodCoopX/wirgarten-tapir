@@ -29,6 +29,8 @@ interface CancellationStepSubscriptionsProps {
   cancelSolidarityContribution: boolean;
   setCancelSolidarityContribution: (cancel: boolean) => void;
   trialPeriodIsFlexible: boolean;
+  contactEmail: string;
+  adminVersion: boolean;
 }
 
 function getCheckboxLabelProduct(subscribedProduct: ProductForCancellation) {
@@ -58,13 +60,29 @@ function getCheckboxLabelSolidarityContribution(
   return result;
 }
 
-function buildNoticePeriodText(subscribedProduct: ProductForCancellation) {
+function buildNoticePeriodText(
+  subscribedProduct: ProductForCancellation,
+  adminVersion: boolean,
+) {
   let unit;
   if (subscribedProduct.noticePeriodUnit === "months") {
     unit = subscribedProduct.noticePeriodDuration <= 1 ? "Monat" : "Monate";
   } else {
     unit = subscribedProduct.noticePeriodDuration <= 1 ? "Woche" : "Wochen";
   }
+
+  if (adminVersion) {
+    return (
+      <p>
+        Beachte: Nach Ablauf der Probezeit kann der Vertrag erst wieder unter
+        Berücksichtigung der regulären Kündigungsfrist (
+        {subscribedProduct.noticePeriodDuration} {unit}) zum{" "}
+        {formatDateNumeric(subscribedProduct.postTrialSubscriptionEndDate)}{" "}
+        gekündigt werden.
+      </p>
+    );
+  }
+
   return (
     <p>
       Beachte: Nach Ablauf der Probezeit kannst du erst wieder unter
@@ -76,18 +94,70 @@ function buildNoticePeriodText(subscribedProduct: ProductForCancellation) {
   );
 }
 
-function buildHelpText(
+function getWeekdayOfTrialLimit(subscribedProduct: ProductForCancellation) {
+  if (!subscribedProduct.dateLimitForTrialCancellation) {
+    return "Kein Datum";
+  }
+  return fromApiDate(
+    subscribedProduct.dateLimitForTrialCancellation,
+  ).toLocaleDateString("de-DE", { weekday: "long" });
+}
+
+function buildHelpTextAdmin(
   subscribedProduct: ProductForCancellation,
   trialPeriodIsFlexible: boolean,
 ) {
   if (!subscribedProduct.isInTrial) {
     return (
       <p>
-        Du kannst deinen Vertrag bis zum{" "}
-        {formatDateNumeric(subscribedProduct.lastDayToGiveNotice)} zum{" "}
-        {formatDateNumeric(subscribedProduct.cancellationDate)} kündigen. Nach
-        Ablauf der Kündigungsfrist verlängert sich dein Vertrag automatisch um
-        ein weiteres Jahr.
+        Der Vertrag des Mitglieds läuft bis zum{" "}
+        {formatDateNumeric(subscribedProduct.cancellationDate)}. Soll er sich
+        nicht verlängern, muss er spätestens am{" "}
+        {formatDateNumeric(subscribedProduct.lastDayToGiveNotice)} gekündigt
+        werden. Sonst verlängert er sich automatisch um die nächste
+        Vertragsperiode.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      {trialPeriodIsFlexible ? (
+        <p>
+          Der Vertrag des Mitglieds kann frühestens am{" "}
+          {formatDateTextLong(subscribedProduct.cancellationDate)} enden. Dafür
+          muss er spätestens am{" "}
+          {formatDateTextLong(subscribedProduct.dateLimitForTrialCancellation)}{" "}
+          um 23:59 Uhr gekündigt werden. Soll das Mitglied seine komplette
+          Probezeit nutzen können, kündige in der letzten Lieferwoche bis zum{" "}
+          {getWeekdayOfTrialLimit(subscribedProduct)} um 23:59 Uhr.
+        </p>
+      ) : (
+        <p>
+          Der Vertrag des Mitglieds kann bis zum Ende der Probezeit am{" "}
+          {formatDateTextLong(subscribedProduct.dateLimitForTrialCancellation)}{" "}
+          um 23:59 Uhr gekündigt werden. Er endet dann am{" "}
+          {formatDateTextLong(subscribedProduct.cancellationDate)}.
+        </p>
+      )}
+
+      {buildNoticePeriodText(subscribedProduct, true)}
+    </>
+  );
+}
+
+function buildHelpTextMember(
+  subscribedProduct: ProductForCancellation,
+  trialPeriodIsFlexible: boolean,
+) {
+  if (!subscribedProduct.isInTrial) {
+    return (
+      <p>
+        Dein Vertrag läuft bis zum{" "}
+        {formatDateNumeric(subscribedProduct.cancellationDate)}. Möchtest du ihn
+        nicht verlängern, kündige bitte spätestens am{" "}
+        {formatDateNumeric(subscribedProduct.lastDayToGiveNotice)}. Sonst
+        verlängert er sich automatisch um die nächste Vertragsperiode.
       </p>
     );
   }
@@ -96,21 +166,16 @@ function buildHelpText(
     return (
       <>
         <p>
-          Du kannst deinen Vertrag bis zum{" "}
+          Dein Vertrag kann frühestens am{" "}
+          {formatDateTextLong(subscribedProduct.cancellationDate)} enden.
+          Kündige dafür bitte spätestens am{" "}
           {formatDateTextLong(subscribedProduct.dateLimitForTrialCancellation)}{" "}
-          um 23:59 Uhr kündigen, damit dein Vertrag am{" "}
-          {formatDateTextLong(subscribedProduct.cancellationDate)} beendet wird.
-          Wenn du deine komplette Probezeit nutzen willst, dann kündige in der
-          letzten Lieferwoche bis zum{" "}
-          {subscribedProduct.dateLimitForTrialCancellation
-            ? fromApiDate(
-                subscribedProduct.dateLimitForTrialCancellation,
-              ).toLocaleDateString("de-DE", { weekday: "long" })
-            : "Kein Datum"}{" "}
-          um 23:59 Uhr.
+          um 23:59 Uhr. Wenn du deine komplette Probezeit nutzen willst, dann
+          kündige in der letzten Lieferwoche bis zum{" "}
+          {getWeekdayOfTrialLimit(subscribedProduct)} um 23:59 Uhr.
         </p>
 
-        {buildNoticePeriodText(subscribedProduct)}
+        {buildNoticePeriodText(subscribedProduct, false)}
       </>
     );
   }
@@ -124,7 +189,7 @@ function buildHelpText(
         {formatDateTextLong(subscribedProduct.cancellationDate)}.
       </p>
 
-      {buildNoticePeriodText(subscribedProduct)}
+      {buildNoticePeriodText(subscribedProduct, false)}
     </>
   );
 }
@@ -147,6 +212,8 @@ const CancellationStepSubscriptions: React.FC<
   cancelSolidarityContribution,
   setCancelSolidarityContribution,
   trialPeriodIsFlexible,
+  contactEmail,
+  adminVersion,
 }) => {
   function changeSelection(product: ProductForCancellation, selected: boolean) {
     if (selected && !selectedProducts.includes(product)) {
@@ -189,8 +256,16 @@ const CancellationStepSubscriptions: React.FC<
           <div>Welche Verträge möchtest du kündigen?</div>
 
           <Form.Text>
-            Wenn du früher kündigen möchtest, wende dich bitte an die
-            Verwaltung.
+            {adminVersion ? (
+              "Soll ein Vertrag früher enden, kannst du das unter „Mitglieder“ > „Verträge“ mit „Vertragsstart-anpassen/Sonderkündigung“ einstellen."
+            ) : (
+              <>
+                Wenn du früher kündigen möchtest, wende dich bitte an die
+                Verwaltung (
+                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+                ).
+              </>
+            )}
           </Form.Text>
 
           {subscribedProducts.map(
@@ -211,10 +286,17 @@ const CancellationStepSubscriptions: React.FC<
                     className={"mb-0"}
                   />
                   <TapirHelpButton
-                    text={buildHelpText(
-                      subscribedProduct,
-                      trialPeriodIsFlexible,
-                    )}
+                    text={
+                      adminVersion
+                        ? buildHelpTextAdmin(
+                            subscribedProduct,
+                            trialPeriodIsFlexible,
+                          )
+                        : buildHelpTextMember(
+                            subscribedProduct,
+                            trialPeriodIsFlexible,
+                          )
+                    }
                     buttonSize={"sm"}
                   />
                 </Form.Group>

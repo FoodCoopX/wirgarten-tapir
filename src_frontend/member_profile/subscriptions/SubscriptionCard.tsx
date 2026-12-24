@@ -15,6 +15,7 @@ interface SubscriptionCardProps {
   showContractEdit: boolean;
   contactEmail: string;
   adminVersion: boolean;
+  membersCanUpdateContracts: boolean;
   isSupportingMemberAtNextContractStart: boolean;
   nextContractStartDate?: string;
   nextNonSupportingMembershipStartDate?: string;
@@ -27,6 +28,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   showContractEdit,
   contactEmail,
   adminVersion,
+  membersCanUpdateContracts,
   isSupportingMemberAtNextContractStart,
   nextContractStartDate,
   nextNonSupportingMembershipStartDate,
@@ -35,6 +37,16 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
     useState(false);
 
   function buildHelpText() {
+    if (adminVersion && !membersCanUpdateContracts) {
+      return (
+        <p className={"mb-0"}>
+          Beachte: Das Mitglied kann seine Verträge nicht selbst ändern, weil
+          das in der Konfiguration ausgeschaltet ist („Mitglieder können deren
+          eigene Verträge anpassen“). Nur du als Admin kannst die Anteile
+          ändern.
+        </p>
+      );
+    }
     if (adminVersion) {
       return (
         <p className={"mb-0"}>
@@ -47,6 +59,14 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
     const contactEmailLink = (
       <a href={"mailto:" + contactEmail}>{contactEmail}</a>
     );
+    if (!showContractEdit) {
+      return (
+        <p className={"mb-0"}>
+          Wenn du hier etwas bestellen oder ändern möchtest, wende dich bitte an
+          die Verwaltung ({contactEmailLink}).
+        </p>
+      );
+    }
     return (
       <p className={"mb-0"}>
         Beachte: Du kannst deine Vertragskonstellation ändern, solange sie
@@ -178,18 +198,18 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
                 / {productType.pricePerDelivery ? "Lieferung" : "Monat"}
               </small>
             </span>
-            {showContractEdit && (
-              <div className={"d-flex flex-row gap-2"}>
-                {subscriptions.length > 0 && (
-                  <TapirHelpButton text={buildHelpText()} />
-                )}
+            <div className={"d-flex flex-row gap-2"}>
+              {(subscriptions.length > 0 || !showContractEdit) && (
+                <TapirHelpButton text={buildHelpText()} />
+              )}
+              {showContractEdit && (
                 <TapirButton
                   variant={"outline-primary"}
                   icon={subscriptions.length == 0 ? "add" : "contract_edit"}
                   onClick={onContractButtonClicked}
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </Card.Footer>
       </Card>

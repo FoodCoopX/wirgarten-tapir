@@ -21,11 +21,13 @@ import { groupTransactionsByDueDate } from "./groupTransactionsByDueDate.ts";
 interface FuturePaymentsCardProps {
   memberId: string;
   deliveryChargeEnabled: boolean;
+  adminVersion: boolean;
 }
 
 const FuturePaymentsCard: React.FC<FuturePaymentsCardProps> = ({
   memberId,
   deliveryChargeEnabled,
+  adminVersion,
 }) => {
   const api = useApi(PaymentsApi);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
@@ -148,6 +150,7 @@ const FuturePaymentsCard: React.FC<FuturePaymentsCardProps> = ({
         trialPeriodEnabled={trialPeriodEnabled}
         deliveryChargeEnabled={deliveryChargeEnabled}
         helpTextSettings={helpTextSettings}
+        adminVersion={adminVersion}
       />
       <TapirToastContainer
         toastDatas={toastDatas}

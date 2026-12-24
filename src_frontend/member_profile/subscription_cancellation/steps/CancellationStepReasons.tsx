@@ -13,6 +13,7 @@ interface CancellationStepReasonsProps {
   ) => void;
   goToNextStep: () => void;
   goToPreviousStep: () => void;
+  adminVersion: boolean;
 }
 
 const CancellationStepReasons: React.FC<CancellationStepReasonsProps> = ({
@@ -23,6 +24,7 @@ const CancellationStepReasons: React.FC<CancellationStepReasonsProps> = ({
   setCustomCancellationReason,
   goToNextStep,
   goToPreviousStep,
+  adminVersion,
 }) => {
   const [customCancellationReasonEnabled, setCustomCancellationReasonEnabled] =
     useState(false);
@@ -47,7 +49,11 @@ const CancellationStepReasons: React.FC<CancellationStepReasonsProps> = ({
     <>
       <Modal.Body>
         <Form className={"d-flex flex-column gap-2"}>
-          <div>Warum möchtest du deinen Vertrag kündigen?</div>
+          <div>
+            {adminVersion
+              ? "Warum möchte das Mitglied kündigen?"
+              : "Warum möchtest du deinen Vertrag kündigen?"}
+          </div>
 
           {defaultCancellationReasons.map((reason) => {
             return (

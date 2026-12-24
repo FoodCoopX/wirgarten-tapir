@@ -19,6 +19,7 @@ interface CancellationStepConfirmationProps {
   customCancellationReasons: string | undefined;
   goToPreviousStep: () => void;
   confirmationLoading: boolean;
+  adminVersion: boolean;
 }
 
 const CancellationStepConfirmation: React.FC<
@@ -34,6 +35,7 @@ const CancellationStepConfirmation: React.FC<
   customCancellationReasons,
   goToPreviousStep,
   confirmationLoading,
+  adminVersion,
 }) => {
   return (
     <>
@@ -65,7 +67,11 @@ const CancellationStepConfirmation: React.FC<
               </li>
             )}
         </ul>
-        <p>Du hast folgende Gründe für die Kündigung genannt:</p>
+        <p>
+          {adminVersion
+            ? "Angegebene Gründe für die Kündigung:"
+            : "Du hast folgende Gründe für die Kündigung genannt:"}
+        </p>
         <ul>
           {selectedCancellationReasons.map((reason) => (
             <li key={reason}>{reason}</li>

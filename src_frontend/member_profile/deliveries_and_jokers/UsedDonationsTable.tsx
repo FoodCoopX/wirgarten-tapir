@@ -51,7 +51,7 @@ const UsedDonationsTable: React.FC<UsedDonationsTableProps> = ({
                     KW{dayjs(donationWithCancellation.deliveryDate).week()}
                   </small>
                 </td>
-                <td>
+                <td className={"text-wrap"}>
                   {donationWithCancellation.cancellationLimit >=
                   toApiDate(new Date()) ? (
                     <TapirButton
@@ -77,8 +77,8 @@ const UsedDonationsTable: React.FC<UsedDonationsTableProps> = ({
                             donationWithCancellation.donation.id
                           }
                         >
-                          Du musst bis zum {getWeekdayDisplay(weekdayLimit)}{" "}
-                          Mitternacht die Spende absagen.
+                          Absagen ist nur bis {getWeekdayDisplay(weekdayLimit)},
+                          23:59 Uhr vor dem Liefertag möglich.
                         </Tooltip>
                       }
                     >

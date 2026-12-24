@@ -21,7 +21,10 @@ const TapirHelpButton: React.FC<TapirHelpButtonProps> = ({
 }) => {
   function buildTooltip() {
     return (
-      <Popover id="popover-basic" style={{ maxWidth: width ?? "500px" }}>
+      <Popover
+        id="popover-basic"
+        style={{ maxWidth: `min(${width ?? "500px"}, calc(100vw - 2rem))` }}
+      >
         <Popover.Header as="h3">{title ?? "Erklärung"}</Popover.Header>
         <Popover.Body
           style={{ maxHeight: "calc(50dvh - 5rem)", overflowY: "auto" }}

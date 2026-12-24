@@ -18,6 +18,7 @@ interface SubscriptionCardsProps {
   showContractEdit: boolean;
   contactEmail: string;
   adminVersion: boolean;
+  membersCanUpdateContracts: boolean;
 }
 
 const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
@@ -25,6 +26,7 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   showContractEdit,
   contactEmail,
   adminVersion,
+  membersCanUpdateContracts,
 }) => {
   const api = useApi(SubscriptionsApi);
   const [subscriptions, setSubscriptions] = useState<PublicSubscription[]>([]);
@@ -90,6 +92,7 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
             showContractEdit={showContractEdit}
             contactEmail={contactEmail}
             adminVersion={adminVersion}
+            membersCanUpdateContracts={membersCanUpdateContracts}
             isSupportingMemberAtNextContractStart={
               isSupportingMemberAtNextContractStart
             }

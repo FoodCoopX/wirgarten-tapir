@@ -64,6 +64,13 @@ class DeliveryDonationWithCancellationLimitSerializer(serializers.Serializer):
     delivery_date = serializers.DateField()
 
 
+class JokerWordingSerializer(serializers.Serializer):
+    singular = serializers.CharField()
+    plural = serializers.CharField()
+    infinitive = serializers.CharField()
+    participle = serializers.CharField()
+
+
 class JokerRestrictionSerializer(serializers.Serializer):
     start_day = serializers.IntegerField()
     start_month = serializers.IntegerField()
@@ -80,12 +87,19 @@ class UsedJokerInGrowingPeriodSerializer(serializers.Serializer):
     max_jokers = serializers.IntegerField()
 
 
+class JokerExplanationSettingsSerializer(serializers.Serializer):
+    joker_credits_enabled = serializers.BooleanField()
+    donations_only_after_jokers = serializers.BooleanField()
+    limited_to_product_types = serializers.ListField(child=serializers.CharField())
+
+
 class MemberJokerInformationSerializer(serializers.Serializer):
     used_jokers = JokerWithCancellationLimitSerializer(many=True)
     used_donations = DeliveryDonationWithCancellationLimitSerializer(many=True)
     weekday_limit = serializers.IntegerField()
     used_joker_in_growing_period = UsedJokerInGrowingPeriodSerializer(many=True)
-    explanation_text = serializers.CharField()
+    explanation_text = serializers.CharField(allow_blank=True)
+    explanation_settings = JokerExplanationSettingsSerializer()
 
 
 class DeliveryDayAdjustmentSerializer(serializers.Serializer):

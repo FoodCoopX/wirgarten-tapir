@@ -113,7 +113,8 @@ const MemberProfilePaymentRhythmModal: React.FC<
             text={
               <>
                 <p>
-                  Nur du als Admin kannst das Zahlungsintervall ändern. Das
+                  Hier kannst nur du als Admin das Zahlungsintervall ändern. Das
+                  Mitglied wählt es selbst, z. B. bei der ersten Bestellung. Das
                   Datum, zu dem die Änderung gilt, wird dir angezeigt.
                 </p>
                 <ul>

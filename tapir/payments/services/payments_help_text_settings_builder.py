@@ -1,9 +1,11 @@
 import datetime
+from dataclasses import asdict
 from decimal import Decimal
 
 from tapir.configuration.parameter import get_parameter_value
 from tapir.core.config import LEGAL_STATUS_COOPERATIVE
 from tapir.deliveries.config import DELIVERY_DONATION_MODE_DISABLED
+from tapir.deliveries.services.joker_wording_service import JokerWordingService
 from tapir.deliveries.services.partial_month_calculation_mode_decider import (
     PartialMonthCalculationModeDecider,
 )
@@ -41,10 +43,17 @@ class PaymentsHelpTextSettingsBuilder:
             and get_parameter_value(
                 key=ParameterKeys.JOKERS_CREATE_MEMBER_CREDITS, cache=cache
             ),
+            "joker_wording": asdict(JokerWordingService.get_wording(cache=cache)),
             "delivery_donation_enabled": get_parameter_value(
                 key=ParameterKeys.DELIVERY_DONATION_MODE, cache=cache
             )
             != DELIVERY_DONATION_MODE_DISABLED,
+            "export_exclusion_enabled": get_parameter_value(
+                key=ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, cache=cache
+            ),
+            "contact_email": get_parameter_value(
+                key=ParameterKeys.SITE_EMAIL, cache=cache
+            ),
             "legal_status": get_parameter_value(
                 key=ParameterKeys.ORGANISATION_LEGAL_STATUS, cache=cache
             ),

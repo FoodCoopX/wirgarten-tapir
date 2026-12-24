@@ -181,8 +181,10 @@ models/InvoiceReissueResponse.ts
 models/InvoiceStatusEnum.ts
 models/Joker.ts
 models/JokerCreditIntendedUsePreviewResponse.ts
+models/JokerExplanationSettings.ts
 models/JokerRestriction.ts
 models/JokerWithCancellationLimit.ts
+models/JokerWording.ts
 models/Land.ts
 models/LegalStatusEnum.ts
 models/LevelEnum.ts

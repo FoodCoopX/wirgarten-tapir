@@ -17,6 +17,11 @@ import {
   DeliveryDonationWithCancellationLimitFromJSON,
   DeliveryDonationWithCancellationLimitToJSON,
 } from "./DeliveryDonationWithCancellationLimit";
+import type { JokerExplanationSettings } from "./JokerExplanationSettings";
+import {
+  JokerExplanationSettingsFromJSON,
+  JokerExplanationSettingsToJSON,
+} from "./JokerExplanationSettings";
 import type { JokerWithCancellationLimit } from "./JokerWithCancellationLimit";
 import {
   JokerWithCancellationLimitFromJSON,
@@ -64,6 +69,12 @@ export interface MemberJokerInformation {
    * @memberof MemberJokerInformation
    */
   explanationText: string;
+  /**
+   *
+   * @type {JokerExplanationSettings}
+   * @memberof MemberJokerInformation
+   */
+  explanationSettings: JokerExplanationSettings;
 }
 
 /**
@@ -84,6 +95,11 @@ export function instanceOfMemberJokerInformation(
   )
     return false;
   if (!("explanationText" in value) || value["explanationText"] === undefined)
+    return false;
+  if (
+    !("explanationSettings" in value) ||
+    value["explanationSettings"] === undefined
+  )
     return false;
   return true;
 }
@@ -113,6 +129,9 @@ export function MemberJokerInformationFromJSONTyped(
       json["used_joker_in_growing_period"] as Array<any>
     ).map(UsedJokerInGrowingPeriodFromJSON),
     explanationText: json["explanation_text"],
+    explanationSettings: JokerExplanationSettingsFromJSON(
+      json["explanation_settings"],
+    ),
   };
 }
 
@@ -142,5 +161,8 @@ export function MemberJokerInformationToJSONTyped(
       value["usedJokerInGrowingPeriod"] as Array<any>
     ).map(UsedJokerInGrowingPeriodToJSON),
     explanation_text: value["explanationText"],
+    explanation_settings: JokerExplanationSettingsToJSON(
+      value["explanationSettings"],
+    ),
   };
 }

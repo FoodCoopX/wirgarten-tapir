@@ -53,7 +53,7 @@ const UsedJokersTable: React.FC<UsedJokersTableProps> = ({
                     KW{dayjs(jokerWithCancellation.deliveryDate).week()}
                   </small>
                 </td>
-                <td>
+                <td className={"text-wrap"}>
                   {dayjs(jokerWithCancellation.cancellationLimit).isSameOrAfter(
                     new Date(),
                     "day",
@@ -76,8 +76,8 @@ const UsedJokersTable: React.FC<UsedJokersTableProps> = ({
                         <Tooltip
                           id={"tooltip-" + jokerWithCancellation.joker.id}
                         >
-                          Absagen ist nur bis zum{" "}
-                          {getWeekdayDisplay(weekdayLimit)} Mitternacht möglich.
+                          Absagen ist nur bis {getWeekdayDisplay(weekdayLimit)},
+                          23:59 Uhr vor dem Liefertag möglich.
                         </Tooltip>
                       }
                     >

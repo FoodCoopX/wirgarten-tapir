@@ -6,6 +6,7 @@ from tapir.core.config import LEGAL_STATUS_ASSOCIATION, LEGAL_STATUS_COOPERATIVE
 from tapir.deliveries.config import (
     DELIVERY_DONATION_MODE_ALWAYS_POSSIBLE,
     DELIVERY_DONATION_MODE_DISABLED,
+    JOKER_TERM_PAUSE,
 )
 from tapir.payments.models import MemberPaymentRhythm
 from tapir.payments.services.payments_help_text_settings_builder import (
@@ -75,6 +76,8 @@ class TestBuildSettings(TapirIntegrationTest):
             ParameterKeys.ORGANISATION_LEGAL_STATUS, LEGAL_STATUS_COOPERATIVE
         )
         self.set_parameter(ParameterKeys.COOP_SHARES_INSTALMENTS_ENABLED, False)
+        self.set_parameter(ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, False)
+        self.set_parameter(ParameterKeys.SITE_EMAIL, "kontakt@example.com")
 
         settings = PaymentsHelpTextSettingsBuilder.build_settings(
             member=MemberFactory.create(), cache={}
@@ -89,7 +92,15 @@ class TestBuildSettings(TapirIntegrationTest):
                     year=2027, month=3, day=1
                 ),
                 "joker_credits_enabled": True,
+                "joker_wording": {
+                    "singular": "Joker",
+                    "plural": "Joker",
+                    "infinitive": "einsetzen",
+                    "participle": "eingesetzt",
+                },
                 "delivery_donation_enabled": False,
+                "export_exclusion_enabled": False,
+                "contact_email": "kontakt@example.com",
                 "legal_status": LEGAL_STATUS_COOPERATIVE,
                 "coop_share_instalment_amount": None,
                 "product_types_priced_per_delivery": [],
@@ -148,6 +159,16 @@ class TestBuildSettings(TapirIntegrationTest):
         )
 
         self.assertFalse(settings["joker_credits_enabled"])
+
+    def test_buildSettings_jokerTermPause_returnsPauseWording(self):
+        self.set_parameter(ParameterKeys.JOKERS_TERM, JOKER_TERM_PAUSE)
+
+        settings = PaymentsHelpTextSettingsBuilder.build_settings(
+            member=MemberFactory.create(), cache={}
+        )
+
+        self.assertEqual("Pausen", settings["joker_wording"]["plural"])
+        self.assertEqual("eingelegt", settings["joker_wording"]["participle"])
 
     def test_buildSettings_donationPossible_donationEnabled(self):
         self.set_parameter(
@@ -215,4 +236,23 @@ class TestBuildSettings(TapirIntegrationTest):
         )
         self.assertEqual(
             ["Fördermitgliedschaft"], settings["product_types_without_delivery"]
+        )
+
+    def test_buildSettings_paymentExportExclusionEnabled_returnsExportExclusionEnabled(
+        self,
+    ):
+        member = MemberFactory.create()
+
+        self.assertFalse(
+            PaymentsHelpTextSettingsBuilder.build_settings(member=member, cache={})[
+                "export_exclusion_enabled"
+            ]
+        )
+
+        self.set_parameter(ParameterKeys.PAYMENT_EXPORT_EXCLUSION_ENABLED, True)
+
+        self.assertTrue(
+            PaymentsHelpTextSettingsBuilder.build_settings(member=member, cache={})[
+                "export_exclusion_enabled"
+            ]
         )

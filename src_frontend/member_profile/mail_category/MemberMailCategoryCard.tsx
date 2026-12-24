@@ -1,21 +1,26 @@
 import "dayjs/locale/de";
 import React, { useEffect, useState } from "react";
 import { Card, Spinner } from "react-bootstrap";
-import { CoreApi, type MailCategory } from "../../api-client";
+import { v4 as uuidv4 } from "uuid";
+import { CoreApi, type MailCategory, ModeEnum } from "../../api-client";
 import TapirButton from "../../components/TapirButton.tsx";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import TapirToastContainer from "../../components/TapirToastContainer.tsx";
 import { useApi } from "../../hooks/useApi.ts";
 import { ToastData } from "../../types/ToastData.ts";
+import { addToast } from "../../utils/addToast.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 import MemberExtraEmailsModal from "../personal_data/MemberExtraEmailsModal.tsx";
 import MailCategoryCheckboxes from "./MailCategoryCheckboxes.tsx";
 
 interface MemberMailCategoryModalProps {
   memberId: string;
+  adminVersion: boolean;
 }
 
 const MemberMailCategoryCard: React.FC<MemberMailCategoryModalProps> = ({
   memberId,
+  adminVersion,
 }) => {
   const api = useApi(CoreApi);
   const [categories, setCategories] = useState<MailCategory[]>([]);
@@ -59,6 +64,19 @@ const MemberMailCategoryCard: React.FC<MemberMailCategoryModalProps> = ({
           categoriesRegisteredTo: categoriesRegisteredTo,
         },
       })
+      .then(() =>
+        addToast(
+          {
+            id: uuidv4(),
+            variant: "success",
+            title: "Gespeichert",
+            message: adminVersion
+              ? "Die Mail-Abos des Mitglieds wurden aktualisiert."
+              : "Deine Mail-Abos wurden aktualisiert.",
+          },
+          setToastDatas,
+        ),
+      )
       .catch((error) =>
         handleRequestError(
           error,
@@ -72,6 +90,48 @@ const MemberMailCategoryCard: React.FC<MemberMailCategoryModalProps> = ({
       });
   }
 
+  function buildHelpText() {
+    const hasLockedCategory = categories.some(
+      (category) => category.mode === ModeEnum.AlwaysOn,
+    );
+
+    if (adminVersion) {
+      return (
+        <>
+          <p>Hier stellst du ein, welche Mails das Mitglied bekommt.</p>
+          {hasLockedCategory && (
+            <p>
+              Graue Häkchen sind Pflicht-Kategorien. Das kannst du unter
+              „E-Mail“ {">"} „Kategorien verwalten“ ändern.
+            </p>
+          )}
+          <p className={"mb-0"}>
+            Persönliche Mails, z. B. zu Verträgen, bekommt das Mitglied
+            unabhängig von dieser Auswahl.
+          </p>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <p>
+          Wähle aus, welche Mails du bekommen möchtest, und klicke dann auf
+          „Speichern“.
+        </p>
+        {hasLockedCategory && (
+          <p>
+            Graue Häkchen kannst du nicht ändern, diese Mails bekommst du immer.
+          </p>
+        )}
+        <p className={"mb-0"}>
+          Persönliche Mails, z. B. zu deinen Verträgen, bekommst du unabhängig
+          von dieser Auswahl.
+        </p>
+      </>
+    );
+  }
+
   return (
     <>
       <Card>
@@ -82,6 +142,9 @@ const MemberMailCategoryCard: React.FC<MemberMailCategoryModalProps> = ({
             }
           >
             <h5 className={"mb-0"}>Mail-Abos</h5>
+            {categories.length > 0 && (
+              <TapirHelpButton text={buildHelpText()} />
+            )}
           </span>
         </Card.Header>
         <Card.Body>
@@ -104,6 +167,7 @@ const MemberMailCategoryCard: React.FC<MemberMailCategoryModalProps> = ({
               icon={"save"}
               onClick={onSave}
               loading={saveLoading}
+              disabled={categories.length === 0}
             />
           </span>
         </Card.Footer>

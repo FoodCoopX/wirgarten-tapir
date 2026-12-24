@@ -31,6 +31,7 @@ interface DeliveryListCardProps {
   contactEmail: string;
   pickupLocationLabel: string;
   jokerWording: JokerWording;
+  adminVersion: boolean;
 }
 
 const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
@@ -42,6 +43,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
   contactEmail,
   pickupLocationLabel,
   jokerWording,
+  adminVersion,
 }) => {
   const api = useApi(DeliveriesApi);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -129,7 +131,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
             title={`${pickupLocationLabel} ändern`}
             text={
               <>
-                Für eine Änderung deines Abholorts wende dich bitte an die
+                Wenn du hier etwas ändern möchtest, wende dich bitte an die
                 Verwaltung (
                 <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
                 ).
@@ -184,6 +186,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
           areDonationsEnabled={areDonationsEnabled}
           areJokersEnabled={areJokersEnabled}
           jokerWording={jokerWording}
+          adminVersion={adminVersion}
         />
       )}
       <PickupLocationChangeModal
@@ -196,6 +199,7 @@ const DeliveryListCard: React.FC<DeliveryListCardProps> = ({
           membersCanChangePickupLocationThemselves
         }
         pickupLocationLabel={pickupLocationLabel}
+        adminVersion={adminVersion}
       />
       <TapirToastContainer
         toastDatas={toastDatas}

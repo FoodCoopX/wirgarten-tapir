@@ -79,6 +79,7 @@ const PaymentsButton: React.FC<PaymentsButtonProps> = ({
           transactionsByDueDate={transactionsByDueDate}
           deliveryChargeEnabled={deliveryChargeEnabled}
           helpTextSettings={helpTextSettings}
+          adminVersion={true}
         />
       )}
     </>

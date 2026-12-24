@@ -72,6 +72,7 @@ class CancellationDataSerializer(serializers.Serializer):
     show_trial_period_help_text = serializers.BooleanField()
     trial_period_duration = serializers.IntegerField()
     trial_period_is_flexible = serializers.BooleanField()
+    contact_email = serializers.CharField()
 
 
 class CancelSubscriptionsViewResponseSerializer(serializers.Serializer):

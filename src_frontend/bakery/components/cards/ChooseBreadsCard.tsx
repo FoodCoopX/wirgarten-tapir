@@ -390,6 +390,7 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
         reloadDeliveries={handlePickupLocationChanged}
         setToastDatas={setToastDatas}
         membersCanChangePickupLocationThemselves={true}
+        adminVersion={false}
       />
       <TapirToastContainer
         toastDatas={toastDatas}

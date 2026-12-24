@@ -2,17 +2,20 @@ import "dayjs/locale/de";
 import React, { useEffect, useState } from "react";
 import { Card, Col, Row, Spinner } from "react-bootstrap";
 import { WaitingListApi, WaitingListEntryDetails } from "../../api-client";
+import TapirHelpButton from "../../components/TapirHelpButton.tsx";
 import { useApi } from "../../hooks/useApi.ts";
 import { handleRequestError } from "../../utils/handleRequestError.ts";
 
 interface MemberProfileWaitingListCardProps {
   memberId: string;
   contactEmail: string;
+  pickupLocationLabel: string;
+  adminVersion: boolean;
 }
 
 const MemberProfileWaitingListCard: React.FC<
   MemberProfileWaitingListCardProps
-> = ({ memberId, contactEmail }) => {
+> = ({ memberId, contactEmail, pickupLocationLabel, adminVersion }) => {
   const [waitingListEntry, setWaitingListEntry] =
     useState<WaitingListEntryDetails>();
   const [loading, setLoading] = useState(true);
@@ -33,6 +36,38 @@ const MemberProfileWaitingListCard: React.FC<
       .finally(() => setLoading(false));
   }, [memberId]);
 
+  function buildHelpText() {
+    if (adminVersion) {
+      return (
+        <>
+          <p>
+            Das Mitglied rückt nicht automatisch nach. Unter „Mitglieder“ {">"}{" "}
+            „Warteliste“ kannst du den Eintrag öffnen und im Reiter „Link“ die
+            Mail zum Bestätigen schicken.
+          </p>
+          <p className={"mb-0"}>
+            Erst wenn das Mitglied dort bestätigt, wird die Bestellung oder der
+            Wechsel übernommen. Auch die Wünsche kannst du in dem Eintrag
+            ändern.
+          </p>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <p>
+          Sobald freie Kapazitäten vorliegen, schickt dir die Verwaltung einen
+          Link.
+        </p>
+        <p className={"mb-0"}>
+          Erst wenn du dort bestätigst, wird deine Bestellung oder dein Wechsel
+          übernommen. Bis dahin bleibt alles, wie es ist.
+        </p>
+      </>
+    );
+  }
+
   function buildContent() {
     if (loading)
       return (
@@ -51,7 +86,14 @@ const MemberProfileWaitingListCard: React.FC<
     return (
       <Card>
         <Card.Header>
-          <h5 className={"mb-0"}>Wartelisteneintrag</h5>
+          <span
+            className={
+              "d-flex flex-row justify-content-between align-items-center"
+            }
+          >
+            <h5 className={"mb-0"}>Wartelisteneintrag</h5>
+            <TapirHelpButton text={buildHelpText()} />
+          </span>
         </Card.Header>
         <Card.Body>
           <Row>
@@ -61,7 +103,7 @@ const MemberProfileWaitingListCard: React.FC<
             {waitingListEntry.pickupLocationWishes &&
               waitingListEntry.pickupLocationWishes.length > 0 && (
                 <Col>
-                  Verteilstationswünsche
+                  {pickupLocationLabel}-Wünsche
                   <ol>
                     {waitingListEntry.pickupLocationWishes
                       .sort((w1, w2) => w1.priority - w2.priority)

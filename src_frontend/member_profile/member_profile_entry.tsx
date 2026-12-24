@@ -40,6 +40,7 @@ if (domNodeDeliveryListCard) {
       contactEmail={domNodeDeliveryListCard.dataset.contactEmail!}
       pickupLocationLabel={domNodeDeliveryListCard.dataset.pickupLocationLabel!}
       jokerWording={JSON.parse(domNodeDeliveryListCard.dataset.jokerWording!)}
+      adminVersion={domNodeDeliveryListCard.dataset.userIsAdmin === "True"}
     />,
   );
 } else {
@@ -60,10 +61,14 @@ if (contractTilesElement) {
         }
         contactEmail={contractTilesElement.dataset.contactEmail!}
         adminVersion={contractTilesElement.dataset.userIsAdmin === "True"}
+        membersCanUpdateContracts={
+          contractTilesElement.dataset.membersCanUpdateContracts === "True"
+        }
       />
       {showCancellationCard && (
         <SubscriptionCancellationCard
           memberId={contractTilesElement.dataset.memberId!}
+          adminVersion={contractTilesElement.dataset.userIsAdmin === "True"}
         />
       )}
     </>,
@@ -80,6 +85,8 @@ if (domNodeWaitingListCard) {
     <MemberProfileWaitingListCard
       memberId={domNodeWaitingListCard.dataset.memberId!}
       contactEmail={domNodeWaitingListCard.dataset.contactEmail!}
+      pickupLocationLabel={domNodeWaitingListCard.dataset.pickupLocationLabel!}
+      adminVersion={domNodeWaitingListCard.dataset.userIsAdmin === "True"}
     />,
   );
 } else {
@@ -118,6 +125,28 @@ if (domNodeFuturePaymentsCard) {
     <FuturePaymentsCard
       memberId={domNodeFuturePaymentsCard.dataset.memberId!}
       deliveryChargeEnabled={deliveryChargeEnabled}
+      adminVersion={domNodeFuturePaymentsCard.dataset.userIsAdmin === "True"}
+    />,
+  );
+}
+
+const domNodePaymentRhythmHelpButton = document.getElementById(
+  "payment_rhythm_help_button",
+);
+if (domNodePaymentRhythmHelpButton) {
+  const root = createRoot(domNodePaymentRhythmHelpButton);
+  const contactEmail = domNodePaymentRhythmHelpButton.dataset.contactEmail!;
+
+  root.render(
+    <TapirHelpButton
+      buttonSize={"sm"}
+      text={
+        <>
+          Wenn du dein Zahlungsintervall ändern möchtest, wende dich bitte an
+          die Verwaltung (<a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+          ).
+        </>
+      }
     />,
   );
 }
@@ -171,6 +200,7 @@ if (domNodeMemberMailCategory) {
   root.render(
     <MemberMailCategoryCard
       memberId={domNodeMemberMailCategory.dataset.memberId!}
+      adminVersion={domNodeMemberMailCategory.dataset.userIsAdmin === "True"}
     />,
   );
 }
@@ -214,7 +244,7 @@ if (domNodeBankData) {
   root.render(
     <MemberBankingDataBase
       memberId={domNodeBankData.dataset.memberId!}
-      showCoopShares={domNodeBankData.dataset.showCoopShares === "True"}
+      adminVersion={domNodeBankData.dataset.userIsAdmin === "True"}
     />,
   );
 }
@@ -228,6 +258,9 @@ if (domNodeAssociationMembershipCard) {
   root.render(
     <AssociationMembershipCard
       memberId={domNodeAssociationMembershipCard.dataset.memberId!}
+      adminVersion={
+        domNodeAssociationMembershipCard.dataset.userIsAdmin === "True"
+      }
     />,
   );
 }

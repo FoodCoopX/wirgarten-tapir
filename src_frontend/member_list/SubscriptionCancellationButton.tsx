@@ -29,6 +29,7 @@ const SubscriptionCancellationButton: React.FC<
           memberId={memberId}
           onHide={() => setShowModal(false)}
           setToastDatas={setToastDatas}
+          adminVersion={true}
         />
       )}
     </>

@@ -203,10 +203,10 @@ class ParameterDefinitionsMemberDashboard:
             label="Mitglieder können deren eigene Verträge anpassen",
             datatype=TapirParameterDatatype.BOOLEAN,
             initial_value=True,
-            description="Im Mitgliederbereich können Mitglieder deren Verträge (z.B. Ernteanteil) und Solidarbeitrag selber anpassen. "
-            "Wenn dieses Parameter ausgeschaltet ist, können die Mitglieder selber nichts anpassen. "
-            "Admins können weiterhin alle Anpassungen ausführen. "
-            "Wenn es eingeschaltet ist, können die Mitglieder deren Verträge selber anpassen, dafür nur 'nach Oben' (Höhere Solidarbeitrag, größere Anteil-Größe...)'",
+            description="Wenn eingeschaltet, können Mitglieder ihre Verträge (z. B. Ernteanteil) im Mitgliederbereich selbst ändern und neue bestellen, insgesamt aber nicht verkleinern. "
+            "Wenn ausgeschaltet, können das nur Admins. "
+            "Kündigen ist davon nicht betroffen. "
+            "Für den Solidarbeitrag gibt es eine eigene Einstellung: „Mitglieder dürfen den Solibeitrag laufend ändern“.",
             category=ParameterCategory.MEMBER_DASHBOARD,
             order_priority=200,
         )
@@ -231,8 +231,8 @@ class ParameterDefinitionsMemberDashboard:
             datatype=TapirParameterDatatype.STRING,
             initial_value="Abholort",
             description="Wie der Abholort im Mitgliederbereich und im Bestellwizard genannt wird, z.B. 'Abholort', 'Verteilstation' oder 'Depot'. "
-            "Im Mitgliederbereich wird die Bezeichnung in der Kachel 'Abholung' als Spaltenüberschrift in der Tabelle der Abholungen und "
-            "im Button zum Ändern des Abholorts verwendet (z.B. 'Abholort ändern'). "
+            "Im Mitgliederbereich steht die Bezeichnung in den Kacheln 'Abholung' und 'Wartelisteneintrag' "
+            "und im Dialog zum Ändern des Abholorts (z.B. 'Abholort ändern'). "
             "Im Bestellwizard erscheint sie überall, wo der Abholort genannt wird (z.B. Fortschrittsanzeige, Warenkorb, Zusammenfassung). "
             "Andere Seiten (z.B. E-Mails, Admin-Bereich) sind davon nicht betroffen.",
             category=ParameterCategory.MEMBER_DASHBOARD,
