@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Star, StarFill } from "react-bootstrap-icons";
 import { BakeryApi } from "../../../api-client";
-import type {
-  BreadContent,
-  BreadLabel,
-  BreadList,
-} from "../../../api-client/models";
+import type { BreadList } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import {
+  ContentsByBreadId,
+  getBreadLabels,
+  indexContentsByBreadId,
+  indexLabelsById,
+  LabelsById,
+} from "../../utils/breadDetails";
+import { BakerySpinner } from "../BakerySpinner";
 import { PreferredBreadsModal } from "../modals/PreferredBreadsModal";
 import { CompactBreadCard } from "./CompactBreadCard";
 
@@ -26,12 +30,8 @@ export const ChoosePreferredBreadsCard: React.FC<
   const [preferredBreadIds, setPreferredBreadIds] = useState<Set<string>>(
     new Set(),
   );
-  const [contentsMap, setContentsMap] = useState<{
-    [breadId: string]: BreadContent[];
-  }>({});
-  const [labelsMap, setLabelsMap] = useState<{ [labelId: string]: BreadLabel }>(
-    {},
-  );
+  const [contentsMap, setContentsMap] = useState<ContentsByBreadId>({});
+  const [labelsMap, setLabelsMap] = useState<LabelsById>({});
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -52,28 +52,8 @@ export const ChoosePreferredBreadsCard: React.FC<
         ] as const);
       })
       .then(([labels, preferredData, breadsData]) => {
-        const contentsResults = breadsData.map((bread) => ({
-          breadId: bread.id,
-          contents: bread.contents ?? [],
-        }));
-        const labelMapping = labels.reduce(
-          (acc, label) => {
-            if (label.id) {
-              acc[label.id] = label;
-            }
-            return acc;
-          },
-          {} as { [labelId: string]: BreadLabel },
-        );
-        setLabelsMap(labelMapping);
-
-        const map: { [breadId: string]: BreadContent[] } = {};
-        contentsResults.forEach(({ breadId, contents }) => {
-          map[breadId!] = [...contents].sort(
-            (a, b) => Number(b.amount) - Number(a.amount),
-          );
-        });
-        setContentsMap(map);
+        setLabelsMap(indexLabelsById(labels));
+        setContentsMap(indexContentsByBreadId(breadsData));
 
         if (preferredData.length > 0 && preferredData[0].breads) {
           setPreferredBreadIds(new Set(preferredData[0].breads));
@@ -124,9 +104,7 @@ export const ChoosePreferredBreadsCard: React.FC<
         <div className="card-body">
           {loading ? (
             <div className="text-center py-4">
-              <div className="spinner-border spinner-bakery-primary">
-                <span className="visually-hidden">Loading...</span>
-              </div>
+              <BakerySpinner className="spinner-bakery-primary" />
             </div>
           ) : preferredBreads.length === 0 ? (
             <div className="text-center py-4">
@@ -145,9 +123,7 @@ export const ChoosePreferredBreadsCard: React.FC<
           ) : (
             <div className="row g-3">
               {preferredBreads.map((bread) => {
-                const breadLabels = (bread.labels || [])
-                  .map((labelId) => labelsMap[labelId])
-                  .filter(Boolean);
+                const breadLabels = getBreadLabels(bread, labelsMap);
                 const contents = contentsMap[bread.id!] || [];
 
                 return (

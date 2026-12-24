@@ -49,6 +49,18 @@ export interface SolverPreviewSolutionSummary {
    */
   sessionsUsed: number;
   /**
+   * Open slots that get one of their member's favourites
+   * @type {number}
+   * @memberof SolverPreviewSolutionSummary
+   */
+  membersSatisfied: number;
+  /**
+   * Open slots whose member has a favourite that is baked
+   * @type {number}
+   * @memberof SolverPreviewSolutionSummary
+   */
+  membersWithPreferences: number;
+  /**
    *
    * @type {Array<SolverPreviewBreadQuantity>}
    * @memberof SolverPreviewSolutionSummary
@@ -68,6 +80,13 @@ export function instanceOfSolverPreviewSolutionSummary(
   if (!("totalRemaining" in value) || value["totalRemaining"] === undefined)
     return false;
   if (!("sessionsUsed" in value) || value["sessionsUsed"] === undefined)
+    return false;
+  if (!("membersSatisfied" in value) || value["membersSatisfied"] === undefined)
+    return false;
+  if (
+    !("membersWithPreferences" in value) ||
+    value["membersWithPreferences"] === undefined
+  )
     return false;
   if (!("quantities" in value) || value["quantities"] === undefined)
     return false;
@@ -92,6 +111,8 @@ export function SolverPreviewSolutionSummaryFromJSONTyped(
     totalBaked: json["total_baked"],
     totalRemaining: json["total_remaining"],
     sessionsUsed: json["sessions_used"],
+    membersSatisfied: json["members_satisfied"],
+    membersWithPreferences: json["members_with_preferences"],
     quantities: (json["quantities"] as Array<any>).map(
       SolverPreviewBreadQuantityFromJSON,
     ),
@@ -117,6 +138,8 @@ export function SolverPreviewSolutionSummaryToJSONTyped(
     total_baked: value["totalBaked"],
     total_remaining: value["totalRemaining"],
     sessions_used: value["sessionsUsed"],
+    members_satisfied: value["membersSatisfied"],
+    members_with_preferences: value["membersWithPreferences"],
     quantities: (value["quantities"] as Array<any>).map(
       SolverPreviewBreadQuantityToJSON,
     ),

@@ -5,6 +5,7 @@ import type { SolverSettings } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface SolverSettingsCardProps {
   settings: SolverSettings | null;
@@ -69,7 +70,7 @@ export const SolverSettingsCard: React.FC<SolverSettingsCardProps> = ({
       </div>
       <div className="card-body small">
         {settings === null ? (
-          <div className="spinner-border spinner-border-sm spinner-bakery-primary" />
+          <BakerySpinner className="spinner-border-sm spinner-bakery-primary" />
         ) : (
           <div className="row g-4 align-items-start">
             <div className="col-md-5">

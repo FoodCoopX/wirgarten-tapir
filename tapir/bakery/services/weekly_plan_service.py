@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.db.models import Count, Q
 
+from tapir.accounts.models import TapirUser
 from tapir.bakery.models import (
     AvailableBreadsForDeliveryDay,
     BreadSpecificsPerDeliveryDay,
@@ -82,6 +83,7 @@ class WeeklyPlanService:
         delivery_week: int,
         delivery_day: int,
         is_baked: bool,
+        actor: TapirUser | None,
         cache: dict,
         dry_run: bool = False,
     ) -> BreadBakedResult:
@@ -117,7 +119,7 @@ class WeeklyPlanService:
             created=False,
             deleted=deleted_count > 0,
             cleared_choices=cls._clear_choices(
-                removed_breads, year, delivery_week, cache=cache
+                removed_breads, year, delivery_week, actor=actor, cache=cache
             ),
         )
 
@@ -142,6 +144,7 @@ class WeeklyPlanService:
         source_week: int,
         target_year: int,
         target_week: int,
+        actor: TapirUser | None,
         cache: dict,
         dry_run: bool = False,
     ) -> WeekCopyResult:
@@ -190,7 +193,11 @@ class WeeklyPlanService:
             plan.copied_days,
             plan.kept_days,
             cls._clear_choices(
-                plan.removed_breads, target_year, target_week, cache=cache
+                plan.removed_breads,
+                target_year,
+                target_week,
+                actor=actor,
+                cache=cache,
             ),
         )
 
@@ -245,12 +252,17 @@ class WeeklyPlanService:
 
     @classmethod
     def _clear_choices(
-        cls, removed_breads: dict[int, set], year: int, delivery_week: int, cache: dict
+        cls,
+        removed_breads: dict[int, set],
+        year: int,
+        delivery_week: int,
+        actor: TapirUser | None,
+        cache: dict,
     ) -> int:
         """Call once the entries are deleted and committed, see the class docstring."""
         return sum(
             BreadDeliveryService.clear_choices_of_breads_for_delivery_day(
-                list(bread_ids), year, delivery_week, day, cache=cache
+                list(bread_ids), year, delivery_week, day, actor=actor, cache=cache
             )
             for day, bread_ids in removed_breads.items()
         )

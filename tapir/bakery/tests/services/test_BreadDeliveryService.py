@@ -408,6 +408,72 @@ class TestEnsureBreadDeliveries(TapirIntegrationTest):
         )
         self.assertEqual(future.count(), 0)
 
+    def test_contractReplacedOnMonday_currentWeekCountsOnce(self, mock_dt, mock_kc):
+        monday = FROZEN_DATE - datetime.timedelta(days=FROZEN_DATE.weekday())
+        mock_dt.now.return_value.date.return_value = monday
+        year, week, _ = monday.isocalendar()
+        member, pl = self._create_member_with_pickup()
+        pt = self._create_weekly_product_type()
+        ended = self._create_subscription(
+            member,
+            pt,
+            monday - datetime.timedelta(weeks=4),
+            monday - datetime.timedelta(days=1),
+            quantity=1,
+        )
+        BreadDeliveryFactory.create(
+            subscription=ended,
+            year=year,
+            delivery_week=week,
+            slot_number=1,
+            pickup_location=pl,
+            bread=None,
+        )
+        replacing = self._create_subscription(
+            member, pt, monday, monday + datetime.timedelta(weeks=4), quantity=2
+        )
+
+        BreadDeliveryService.ensure_bread_deliveries_for_member(member)
+
+        self.assertEqual(
+            list(
+                BreadDelivery.objects.filter(year=year, delivery_week=week).values_list(
+                    "subscription_id", flat=True
+                )
+            ),
+            [replacing.id, replacing.id],
+        )
+
+    def test_contractEndedAfterTheDelivery_currentWeekKept(self, mock_dt, mock_kc):
+        monday = FROZEN_DATE - datetime.timedelta(days=FROZEN_DATE.weekday())
+        mock_dt.now.return_value.date.return_value = monday + datetime.timedelta(days=6)
+        year, week, _ = monday.isocalendar()
+        member, pl = self._create_member_with_pickup()
+        pt = self._create_weekly_product_type()
+        ended = self._create_subscription(
+            member,
+            pt,
+            monday - datetime.timedelta(weeks=4),
+            monday + datetime.timedelta(days=5),
+            quantity=1,
+        )
+        BreadDeliveryFactory.create(
+            subscription=ended,
+            year=year,
+            delivery_week=week,
+            slot_number=1,
+            pickup_location=pl,
+            bread=None,
+        )
+
+        BreadDeliveryService.ensure_bread_deliveries_for_member(member)
+
+        self.assertTrue(
+            BreadDelivery.objects.filter(
+                subscription=ended, year=year, delivery_week=week
+            ).exists()
+        )
+
     def test_expiredSubscription_pastDeliveriesKept(self, mock_dt, mock_kc):
         self._freeze_date(mock_dt)
         member, pl = self._create_member_with_pickup()

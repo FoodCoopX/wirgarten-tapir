@@ -1,9 +1,7 @@
 import hashlib
 import logging
 
-from tapir.bakery.solver.dataclasses import SolverResult
 from tapir.bakery.solver.preferences import get_member_preferences
-from tapir.bakery.solver.solve import solve_bread_planning
 
 logger = logging.getLogger(__name__)
 
@@ -342,68 +340,3 @@ def save_solution_to_db(
             delivery_day=delivery_day,
             cache={},
         )
-
-
-def solve_and_save(
-    year: int,
-    delivery_week: int,
-    delivery_day: int | None = None,
-    max_solutions: int = 1,
-    solution_index: int = 0,
-) -> SolverResult:
-    from tapir.bakery.solver.dataclasses import SolverDiagnostic
-
-    solver_input = collect_solver_input(year, delivery_week, delivery_day)
-    if solver_input is None:
-        return SolverResult(
-            plan=None,
-            status="no_data",
-            diagnostics=[
-                SolverDiagnostic(
-                    level="error",
-                    category="no_data",
-                    bread_name=None,
-                    location_name=None,
-                    message=(
-                        f"No solver input data found for "
-                        f"year={year}, week={delivery_week}, day={delivery_day}. "
-                        f"Check that breads are available, deliveries exist, "
-                        f"and pickup locations are configured."
-                    ),
-                )
-            ],
-        )
-
-    result = solve_bread_planning(
-        available_breads=solver_input["available_breads"],
-        pickup_locations=solver_input["pickup_locations"],
-        capacities=solver_input["capacities"],
-        stove_layers=solver_input["stove_layers"],
-        max_solutions=max_solutions,
-        solution_index=solution_index,
-        member_preferences=solver_input.get("member_preferences"),
-        even_distribution_weight=solver_input["even_distribution_weight"],
-    )
-
-    if result.is_ok:
-        solution_dict = {
-            "bread_quantities": result.plan.bread_quantities,
-            "remaining_quantities": result.plan.remaining_quantities,
-            "stove_sessions": result.plan.stove_sessions,
-            "distribution": result.plan.distribution,
-            "diagnostics": [
-                {
-                    "level": d.level,
-                    "category": d.category,
-                    "bread_name": d.bread_name,
-                    "location_name": d.location_name,
-                    "message": d.message,
-                }
-                for d in result.diagnostics
-            ],
-        }
-        save_solution_to_db(year, delivery_week, delivery_day, solution_dict)
-
-    logger.debug(result.summary())
-
-    return result

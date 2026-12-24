@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircleFill,
   ExclamationTriangleFill,
@@ -10,8 +10,10 @@ import { BakeryApi, ResponseError } from "../../../api-client";
 import type {
   SolverPreviewDetailResponse,
   SolverPreviewResponse,
+  SolverPreviewSolutionSummary,
 } from "../../../api-client/models";
 import { useApi } from "../../../hooks/useApi";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface SolverDiagnostic {
   level: "info" | "warning" | "error";
@@ -128,6 +130,19 @@ const DiagnosticsList: React.FC<{ diagnostics: SolverDiagnostic[] }> = ({
   );
 };
 
+const describeSolution = (solution: SolverPreviewSolutionSummary): string => {
+  const parts = [
+    `${solution.totalBaked} Brote`,
+    `${solution.sessionsUsed} ${solution.sessionsUsed === 1 ? "Ofengang" : "Ofengänge"}`,
+  ];
+  if (solution.membersWithPreferences > 0) {
+    parts.push(
+      `${solution.membersSatisfied} von ${solution.membersWithPreferences} Lieblingsbrot-Wünschen erfüllt`,
+    );
+  }
+  return parts.join(", ");
+};
+
 export const RunSolverCard: React.FC<RunSolverCardProps> = ({
   year,
   deliveryWeek,
@@ -146,10 +161,27 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
 
   const [previewResponse, setPreviewResponse] =
     useState<SolverPreviewResponse | null>(null);
-  const [selectedIndex, setSelectedIndex] = useState<number>(0);
+  const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
   const [detail, setDetail] = useState<SolverPreviewDetailResponse | null>(
     null,
   );
+
+  // The plan on screen, which is the one that gets applied.
+  const selectedIndex = detail?.solutionIndex ?? null;
+  const selectedSolution =
+    selectedIndex === null
+      ? undefined
+      : previewResponse?.solutions[selectedIndex];
+
+  // The card is mounted anew for another week, while a run started before may
+  // still be going: its result must not reach the page.
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // The API reports solver failures as 400 or 503 with {error, diagnostics}.
   const showSolverError = (error: unknown, fallback: string) => {
@@ -176,7 +208,6 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
     setDiagnostics([]);
     setPreviewResponse(null);
     setDetail(null);
-    setSelectedIndex(0);
 
     bakeryApi
       .bakeryApiBakerySolverPreviewCreate({
@@ -188,6 +219,7 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
         },
       })
       .then((response) => {
+        if (!isMountedRef.current) return;
         setPreviewResponse(response);
         setDiagnostics(response.diagnostics ?? []);
 
@@ -202,7 +234,8 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
   };
 
   const loadDetail = (index: number) => {
-    setSelectedIndex(index);
+    setLoadingIndex(index);
+    setError(null);
     bakeryApi
       .bakeryApiBakerySolverPreviewDetailRetrieve({
         year,
@@ -211,15 +244,20 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
         solutionIndex: index,
       })
       .then((detailResponse) => {
+        if (!isMountedRef.current) return;
         setDetail(detailResponse);
         onPreviewDetail?.(detailResponse);
       })
       .catch((error) =>
         showSolverError(error, `Fehler beim Laden von Lösung ${index + 1}`),
-      );
+      )
+      .finally(() => {
+        setLoadingIndex(null);
+      });
   };
 
   const handleApply = () => {
+    if (selectedIndex === null) return;
     setApplying(true);
     setError(null);
     bakeryApi
@@ -232,7 +270,7 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
         },
       })
       .then(() => {
-        onApplied?.();
+        if (isMountedRef.current) onApplied?.();
       })
       .catch((error) => showSolverError(error, "Anwenden fehlgeschlagen"))
       .finally(() => {
@@ -248,7 +286,7 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
         disabled={running}
       >
         {running ? (
-          <span className="spinner-border spinner-border-sm me-1" />
+          <BakerySpinner className="spinner-border-sm me-1" />
         ) : (
           <Lightning className="me-1" />
         )}
@@ -280,25 +318,33 @@ export const RunSolverCard: React.FC<RunSolverCardProps> = ({
                   fontSize: "0.75rem",
                 }}
                 onClick={() => loadDetail(i)}
-                disabled={running}
-                title={`Lösung ${i + 1}: ${sol.totalBaked} Brote, ${sol.sessionsUsed} Ofengänge`}
+                disabled={running || applying || loadingIndex !== null}
+                title={`Lösung ${i + 1}: ${describeSolution(sol)}`}
               >
                 {i + 1}
               </button>
             ))}
           </div>
 
+          {selectedSolution && (
+            <small className="text-white d-block mt-1">
+              {describeSolution(selectedSolution)}
+            </small>
+          )}
+
           <button
             className="btn btn-sm btn-success w-100 mt-2"
             onClick={handleApply}
-            disabled={applying || !detail}
+            disabled={applying || loadingIndex !== null || !detail}
           >
             {applying ? (
-              <span className="spinner-border spinner-border-sm me-1" />
+              <BakerySpinner className="spinner-border-sm me-1" />
             ) : (
               <CheckCircleFill className="me-1" />
             )}
-            Lösung {selectedIndex + 1} anwenden
+            {selectedIndex === null
+              ? "Lösung anwenden"
+              : `Lösung ${selectedIndex + 1} anwenden`}
           </button>
         </div>
       )}

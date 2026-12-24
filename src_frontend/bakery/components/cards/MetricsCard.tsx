@@ -4,6 +4,7 @@ import type { PreferenceSatisfactionResponse } from "../../../api-client/models"
 import { useApi } from "../../../hooks/useApi";
 import { onEnterOrSpace } from "../../../utils/onEnterOrSpace";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface MetricsCardProps {
   year: number;
@@ -72,12 +73,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
   if (loading) {
     return (
       <div className="text-center py-3">
-        <div
-          className="spinner-border spinner-border-sm text-primary"
-          role="status"
-        >
-          <span className="visually-hidden">Lädt...</span>
-        </div>
+        <BakerySpinner className="spinner-border-sm text-primary" />
       </div>
     );
   }

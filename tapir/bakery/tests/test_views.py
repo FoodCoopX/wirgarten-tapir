@@ -622,6 +622,8 @@ class TestSolverPreviewView(TapirIntegrationTest):
                     "remaining_quantities": {bread.id: 2},
                     "stove_sessions": [[[(bread.id, 10)]]],
                     "distribution": {},
+                    "members_satisfied": 7,
+                    "members_with_preferences": 9,
                 }
             ],
             "diagnostics": [],

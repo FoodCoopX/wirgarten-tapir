@@ -27,6 +27,7 @@ import type {
   BreadSpecificsPerDeliveryDay,
   BreadSpecificsPerDeliveryDayBulkUpdateRequest,
   BreadSpecificsPerDeliveryDayRequest,
+  BreadUpcomingChoices,
   BreadsPerPickupLocationPerWeek,
   BreadsToBakePerWeek,
   CopyWeekSettingsRequestRequest,
@@ -76,6 +77,7 @@ import {
   BreadSpecificsPerDeliveryDayBulkUpdateRequestToJSON,
   BreadSpecificsPerDeliveryDayFromJSON,
   BreadSpecificsPerDeliveryDayRequestToJSON,
+  BreadUpcomingChoicesFromJSON,
   BreadsPerPickupLocationPerWeekFromJSON,
   BreadsToBakePerWeekFromJSON,
   CopyWeekSettingsRequestRequestToJSON,
@@ -299,6 +301,10 @@ export interface BakeryBreadsListPartialUpdateRequest {
 }
 
 export interface BakeryBreadsListRetrieveRequest {
+  id: string;
+}
+
+export interface BakeryBreadsListUpcomingChoicesRetrieveRequest {
   id: string;
 }
 
@@ -3302,6 +3308,72 @@ export class BakeryApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<BreadDetail> {
     const response = await this.bakeryBreadsListRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * One TapirCache for the whole request, shared with the serializer.
+   * Count the choices that deactivating the bread would clear
+   */
+  async bakeryBreadsListUpcomingChoicesRetrieveRaw(
+    requestParameters: BakeryBreadsListUpcomingChoicesRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<BreadUpcomingChoices>> {
+    if (requestParameters["id"] == null) {
+      throw new runtime.RequiredError(
+        "id",
+        'Required parameter "id" was null or undefined when calling bakeryBreadsListUpcomingChoicesRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bakery/breads-list/{id}/upcoming-choices/`.replace(
+          `{${"id"}}`,
+          encodeURIComponent(String(requestParameters["id"])),
+        ),
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      BreadUpcomingChoicesFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * One TapirCache for the whole request, shared with the serializer.
+   * Count the choices that deactivating the bread would clear
+   */
+  async bakeryBreadsListUpcomingChoicesRetrieve(
+    requestParameters: BakeryBreadsListUpcomingChoicesRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<BreadUpcomingChoices> {
+    const response = await this.bakeryBreadsListUpcomingChoicesRetrieveRaw(
       requestParameters,
       initOverrides,
     );

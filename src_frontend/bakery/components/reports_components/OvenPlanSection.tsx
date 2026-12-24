@@ -1,5 +1,6 @@
 import React from "react";
 import "../../styles/bakery_styles.css";
+import { LoadFailedAlert } from "./LoadFailedAlert";
 import { SectionToggle } from "./SectionToggle";
 
 interface StoveLayer {
@@ -8,7 +9,7 @@ interface StoveLayer {
   quantity: number;
 }
 
-interface StoveSessionGrouped {
+export interface StoveSessionGrouped {
   session: number;
   layers: StoveLayer[];
 }
@@ -26,12 +27,14 @@ const byLayerNumber = (layers: StoveLayer[]): [number, StoveLayer[]][] => {
 interface OvenPlanSectionProps {
   isOpen: boolean;
   onToggle: () => void;
+  loadFailed: boolean;
   displaySessions: StoveSessionGrouped[];
 }
 
 export const OvenPlanSection: React.FC<OvenPlanSectionProps> = ({
   isOpen,
   onToggle,
+  loadFailed,
   displaySessions,
 }) => (
   <div className="mb-3">
@@ -45,7 +48,9 @@ export const OvenPlanSection: React.FC<OvenPlanSectionProps> = ({
 
     {isOpen && (
       <>
-        {displaySessions.length > 0 ? (
+        {loadFailed ? (
+          <LoadFailedAlert name="Ofengänge" />
+        ) : displaySessions.length > 0 ? (
           <div className="d-flex flex-column gap-2 mb-3">
             {displaySessions.map((session) => (
               <div key={session.session} className="card">

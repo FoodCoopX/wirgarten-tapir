@@ -185,6 +185,15 @@ class BreadListSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
 
+class BreadUpcomingChoicesSerializer(serializers.Serializer):
+    count = serializers.IntegerField(
+        help_text=(
+            "Slots on delivery days that are not over for which members chose "
+            "the bread"
+        )
+    )
+
+
 class BreadDetailSerializer(serializers.ModelSerializer):
     serializer_field_mapping = BREAD_PICTURE_FIELD_MAPPING
     labels = BreadLabelSerializer(many=True, read_only=True)
@@ -578,6 +587,12 @@ class SolverPreviewSolutionSummarySerializer(serializers.Serializer):
     total_baked = serializers.IntegerField()
     total_remaining = serializers.IntegerField()
     sessions_used = serializers.IntegerField()
+    members_satisfied = serializers.IntegerField(
+        help_text="Open slots that get one of their member's favourites"
+    )
+    members_with_preferences = serializers.IntegerField(
+        help_text="Open slots whose member has a favourite that is baked"
+    )
     quantities = SolverPreviewBreadQuantitySerializer(many=True)
 
 

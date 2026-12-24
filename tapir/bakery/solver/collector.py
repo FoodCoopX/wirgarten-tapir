@@ -1,5 +1,8 @@
 from ortools.sat.python import cp_model
 
+# How much worse than the best plan an offered alternative may be.
+ALTERNATIVE_TOLERANCE_PERCENT = 5
+
 
 class BreadSolutionCollector(cp_model.CpSolverSolutionCallback):
     def __init__(self, max_solutions, extract_fn):
@@ -20,26 +23,19 @@ class BreadSolutionCollector(cp_model.CpSolverSolutionCallback):
     def get_best_solutions(self):
         """Return the N best DISTINCT solutions sorted by objective (descending).
 
-        Only includes solutions within 5% of the best objective to filter out
-        the poor intermediate solutions the solver finds early on.
+        Leaves out the poor intermediate solutions the solver finds early on,
+        see _is_good_alternative.
         """
         if not self._solutions:
             return []
 
         self._solutions.sort(key=lambda s: s["_objective"], reverse=True)
-        best_obj = self._solutions[0]["_objective"]
-
-        # Objectives are negative (costs are minimized), so "close" means not
-        # much worse, i.e. more negative.
-        if best_obj < 0:
-            threshold = best_obj * 1.05  # allow 5% worse
-        else:
-            threshold = best_obj * 0.95
+        best = self._solutions[0]
 
         good = []
         seen_fingerprints = set()
         for sol in self._solutions:
-            if sol["_objective"] < threshold:
+            if not _is_good_alternative(sol, best):
                 continue
 
             fp = _solution_fingerprint(sol)
@@ -56,6 +52,22 @@ class BreadSolutionCollector(cp_model.CpSolverSolutionCallback):
     @property
     def solutions(self) -> list[dict]:
         return self._solutions
+
+
+def _is_good_alternative(sol: dict, best: dict) -> bool:
+    """
+    Compares what matters in a plan rather than the objective: an oven session
+    weighs as much there as 1000 favourites, so a few percent of it would allow
+    any number of unmet favourites.
+    """
+    if len(sol["stove_sessions"]) > len(best["stove_sessions"]):
+        return False
+
+    baked = sum(sol["bread_quantities"].values())
+    best_baked = sum(best["bread_quantities"].values())
+    return baked * 100 <= best_baked * (100 + ALTERNATIVE_TOLERANCE_PERCENT) and sol[
+        "members_satisfied"
+    ] * 100 >= best["members_satisfied"] * (100 - ALTERNATIVE_TOLERANCE_PERCENT)
 
 
 def _solution_fingerprint(sol: dict) -> str:

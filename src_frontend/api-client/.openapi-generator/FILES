@@ -80,6 +80,7 @@ models/BreadSpecificsPerDeliveryDay.ts
 models/BreadSpecificsPerDeliveryDayBulkUpdateItemRequest.ts
 models/BreadSpecificsPerDeliveryDayBulkUpdateRequest.ts
 models/BreadSpecificsPerDeliveryDayRequest.ts
+models/BreadUpcomingChoices.ts
 models/BreadsPerPickupLocationPerWeek.ts
 models/BreadsToBakePerWeek.ts
 models/BuildCsvExportResponse.ts

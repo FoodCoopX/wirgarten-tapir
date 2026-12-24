@@ -2,6 +2,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from tapir.core.models import TapirModel
+from tapir.log.models import LogEntry
 from tapir.wirgarten.models import (
     Member,
     PickupLocation,
@@ -402,3 +403,45 @@ class BreadSpecificsPerDeliveryDay(TapirModel):
 
     def __str__(self):
         return f"{self.bread.name} specifics for Day {self.delivery_day} (Week {self.delivery_week}/{self.year})"
+
+
+class BreadChoiceChangedLogEntry(LogEntry):
+    template_name = "bakery/log/bread_choice_changed_log_entry.html"
+
+    year = models.PositiveIntegerField()
+    delivery_week = models.PositiveIntegerField()
+    # Names, so that the entry outlives the breads. Empty without a choice.
+    old_bread_name = models.CharField(max_length=200, blank=True)
+    new_bread_name = models.CharField(max_length=200, blank=True)
+
+    def populate_choice(
+        self,
+        delivery: BreadDelivery,
+        old_bread: Bread | None,
+        new_bread: Bread | None,
+        actor,
+    ):
+        self.populate(actor=actor, user=delivery.subscription.member)
+        self.year = delivery.year
+        self.delivery_week = delivery.delivery_week
+        self.old_bread_name = old_bread.name if old_bread else ""
+        self.new_bread_name = new_bread.name if new_bread else ""
+        return self
+
+
+class PreferredBreadsChangedLogEntry(LogEntry):
+    template_name = "bakery/log/preferred_breads_changed_log_entry.html"
+
+    # Comma-separated names, so that the entry outlives the breads.
+    old_bread_names = models.TextField(blank=True)
+    new_bread_names = models.TextField(blank=True)
+
+    def populate_breads(self, old_breads, new_breads, actor, user):
+        self.populate(actor=actor, user=user)
+        self.old_bread_names = self._join_names(old_breads)
+        self.new_bread_names = self._join_names(new_breads)
+        return self
+
+    @staticmethod
+    def _join_names(breads) -> str:
+        return ", ".join(sorted(bread.name for bread in breads))

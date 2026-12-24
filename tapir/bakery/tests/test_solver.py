@@ -27,6 +27,10 @@ from tapir.bakery.solver.dataclasses import (
     PickupLocationInfo,
     SolverResult,
 )
+from tapir.bakery.solver.django_integration import (
+    collect_solver_input,
+    save_solution_to_db,
+)
 from tapir.bakery.solver.solve import (
     solve_bread_planning,
     solve_bread_planning_all,
@@ -2066,14 +2070,23 @@ class TestGetMemberPreferences(TapirIntegrationTest):
         )
 
 
-class TestSolveAndSave(TapirIntegrationTest):
+class TestSolverPipeline(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
 
-    def test_solveAndSave_fullPipeline_savesResults(self):
+    @staticmethod
+    def _solve_and_save(year, week, day):
+        """The steps of the preview and of applying its first plan."""
+        solver_output = solve_bread_planning_all(
+            **collect_solver_input(year, week, day)
+        )
+        plan = solver_output["solutions"][0]
+        save_solution_to_db(year, week, day, plan)
+        return plan
+
+    def test_solverPipeline_fullPipeline_savesResults(self):
         from tapir.bakery.models import BreadsPerPickupLocationPerWeek, StoveSession
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year = 2026
         week = 47
@@ -2094,14 +2107,10 @@ class TestSolveAndSave(TapirIntegrationTest):
                 year=year, delivery_week=week, pickup_location=loc, bread=None
             )
 
-        result = solve_and_save(year=year, delivery_week=week, delivery_day=2)
+        plan = self._solve_and_save(year, week, 2)
 
-        self.assertIsNotNone(result)
-        self.assertIsInstance(result, SolverResult)
-        self.assertEqual(result.status, "optimal")
-        self.assertIsNotNone(result.plan)
-        self.assertEqual(result.plan.total_deliveries, 5)
-        self.assertGreaterEqual(result.plan.sessions_used, 1)
+        self.assertEqual(sum(plan["distribution"].values()), 5)
+        self.assertGreaterEqual(len(plan["stove_sessions"]), 1)
 
         self.assertTrue(
             BreadsPerPickupLocationPerWeek.objects.filter(
@@ -2134,31 +2143,29 @@ class TestSolveAndSave(TapirIntegrationTest):
             )
         return bread
 
-    def test_solveAndSave_persistsWhatToBake(self):
+    def test_solverPipeline_persistsWhatToBake(self):
         from tapir.bakery.models import BreadsToBakePerWeek
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week = 2026, 46
         bread = self._minimal_week(year, week)
 
-        result = solve_and_save(year=year, delivery_week=week, delivery_day=2)
+        plan = self._solve_and_save(year, week, 2)
 
         row = BreadsToBakePerWeek.objects.get(
             year=year, delivery_week=week, bread=bread
         )
-        self.assertEqual(row.quantity, result.plan.bread_quantities[bread.id])
+        self.assertEqual(row.quantity, plan["bread_quantities"][bread.id])
 
-    def test_solveAndSave_fixedPiecesBread_appearsOnTheBakingList(self):
+    def test_solverPipeline_fixedPiecesBread_appearsOnTheBakingList(self):
         # A fixed_pieces bread occupies no stove layers.
         from tapir.bakery.services.baking_list_service import BakingListService
-        from tapir.bakery.solver.django_integration import solve_and_save
         from tapir.bakery.models import StoveSession
 
         year, week = 2026, 45
         # More than the 5 deliveries the helper creates.
         bread = self._minimal_week(year, week, fixed_pieces=10)
 
-        solve_and_save(year=year, delivery_week=week, delivery_day=2)
+        self._solve_and_save(year, week, 2)
 
         self.assertFalse(
             StoveSession.objects.filter(
@@ -2173,16 +2180,15 @@ class TestSolveAndSave(TapirIntegrationTest):
         self.assertEqual(row["baked"], 10)
         self.assertEqual(row["extra"], 5)
 
-    def test_solveAndSave_wholeWeekWithoutADeliveryDay_saves(self):
+    def test_solverPipeline_wholeWeekWithoutADeliveryDay_saves(self):
         from tapir.bakery.models import BreadsToBakePerWeek, StoveSession
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week = 2026, 44
         self._minimal_week(year, week)
 
-        result = solve_and_save(year=year, delivery_week=week, delivery_day=None)
+        plan = self._solve_and_save(year, week, None)
 
-        self.assertEqual(result.status, "optimal")
+        self.assertEqual(sum(plan["distribution"].values()), 5)
         self.assertTrue(
             StoveSession.objects.filter(
                 year=year, delivery_week=week, delivery_day__isnull=True
@@ -2192,39 +2198,30 @@ class TestSolveAndSave(TapirIntegrationTest):
             BreadsToBakePerWeek.objects.filter(year=year, delivery_week=week).exists()
         )
 
-    def test_solveAndSave_noData_returnsNone(self):
-        from tapir.bakery.solver.django_integration import solve_and_save
+    def test_solverPipeline_noData_returnsNone(self):
+        self.assertIsNone(collect_solver_input(2099, 1, 1))
 
-        result = solve_and_save(year=2099, delivery_week=1, delivery_day=1)
-
-        self.assertIsNotNone(result)
-        self.assertIsInstance(result, SolverResult)
-        self.assertEqual(result.status, "no_data")
-        self.assertIsNone(result.plan)
-
-    def test_solveAndSave_logsPreferenceSatisfactionPerLocation(self):
+    def test_solverPipeline_logsPreferenceSatisfactionPerLocation(self):
         from tapir.bakery.models import PreferenceSatisfactionLogging
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week, day = 2026, 43, 2
         self._minimal_week(year, week, day=day)
 
-        solve_and_save(year=year, delivery_week=week, delivery_day=day)
+        self._solve_and_save(year, week, day)
 
         row = PreferenceSatisfactionLogging.objects.get(year=year, delivery_week=week)
         self.assertEqual(row.delivery_day, day)
         # Nobody set favourites, so everyone is happy with whatever they get.
         self.assertEqual(row.percentage_satisfied, Decimal("100.00"))
 
-    def test_solveAndSave_runTwice_replacesTheSatisfactionLog(self):
+    def test_solverPipeline_runTwice_replacesTheSatisfactionLog(self):
         from tapir.bakery.models import PreferenceSatisfactionLogging
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week, day = 2026, 42, 2
         self._minimal_week(year, week, day=day)
 
-        solve_and_save(year=year, delivery_week=week, delivery_day=day)
-        solve_and_save(year=year, delivery_week=week, delivery_day=day)
+        self._solve_and_save(year, week, day)
+        self._solve_and_save(year, week, day)
 
         self.assertEqual(
             PreferenceSatisfactionLogging.objects.filter(

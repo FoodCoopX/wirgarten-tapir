@@ -16,6 +16,7 @@ class TestSetBreadBaked(WeeklyPlanServiceTestCase):
             delivery_week=week,
             delivery_day=day,
             is_baked=is_baked,
+            actor=None,
             cache={},
             dry_run=dry_run,
         )

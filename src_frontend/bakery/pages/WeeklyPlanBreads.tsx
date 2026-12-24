@@ -12,6 +12,7 @@ import { useApi } from "../../hooks/useApi";
 import { ToastData } from "../../types/ToastData";
 import { addToast } from "../../utils/addToast";
 import { handleRequestError } from "../../utils/handleRequestError";
+import { BakerySpinner } from "../components/BakerySpinner";
 import {
   CopyWeekSettingsSelector,
   YearWeekSelectorCard,
@@ -368,7 +369,7 @@ export const WeeklyPlanBreads: React.FC = () => {
         <h2 className="mb-0">Wochenplan Brote</h2>
         {saving && (
           <span className="badge bg-warning">
-            <span className="spinner-border spinner-border-sm me-1" />
+            <BakerySpinner className="spinner-border-sm me-1" />
             <span>Speichert...</span>
           </span>
         )}
@@ -401,7 +402,7 @@ export const WeeklyPlanBreads: React.FC = () => {
       <div className="row">
         {loading && days.length === 0 ? (
           <div className="col-12 text-center py-5">
-            <div className="spinner-border spinner-bakery-primary" />
+            <BakerySpinner className="spinner-bakery-primary" />
             <p className="mt-2 text-muted">Lade Liefertage...</p>
           </div>
         ) : days.length === 0 ? (
@@ -428,7 +429,7 @@ export const WeeklyPlanBreads: React.FC = () => {
                 >
                   {loading ? (
                     <div className="text-center py-4">
-                      <div className="spinner-border spinner-bakery-primary" />
+                      <BakerySpinner className="spinner-bakery-primary" />
                     </div>
                   ) : dayConfig.failed ? (
                     <p className="text-danger text-center">

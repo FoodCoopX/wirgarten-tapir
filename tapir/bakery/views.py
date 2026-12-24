@@ -179,6 +179,7 @@ class AvailableBreadsForDeliveryListView(APIView):
             delivery_week=delivery_week,
             delivery_day=delivery_day,
             is_baked=is_active,
+            actor=request.user,
             cache=cache,
             dry_run=data["dry_run"],
         )
@@ -383,6 +384,8 @@ class SolverPreviewView(APIView):
                     "total_baked": sum(result["bread_quantities"].values()),
                     "total_remaining": sum(result["remaining_quantities"].values()),
                     "sessions_used": len(result["stove_sessions"]),
+                    "members_satisfied": result["members_satisfied"],
+                    "members_with_preferences": result["members_with_preferences"],
                     "quantities": quantities,
                 }
             )
@@ -903,6 +906,7 @@ class CopyWeekSettingsView(APIView):
             source_week=data["source_week"],
             target_year=data["target_year"],
             target_week=data["target_week"],
+            actor=request.user,
             cache={},
             dry_run=data["dry_run"],
         )

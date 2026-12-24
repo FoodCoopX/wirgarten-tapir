@@ -12,6 +12,7 @@ import { useApi } from "../../../hooks/useApi";
 import { ToastData } from "../../../types/ToastData";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface DirectOrderLimitsModalProps {
   isOpen: boolean;
@@ -349,7 +350,7 @@ export const DirectOrderLimitsModal: React.FC<DirectOrderLimitsModalProps> = ({
     if (loading) {
       return (
         <div className="text-center py-5">
-          <div className="spinner-border spinner-bakery-primary" />
+          <BakerySpinner className="spinner-bakery-primary" />
           <p className="mt-2 text-muted">Lade Daten...</p>
         </div>
       );

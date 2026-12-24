@@ -6,6 +6,7 @@ import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 import { IngredientModal } from "../modals/IngredientModal";
 
 export const IngredientsCard: React.FC = () => {
@@ -122,9 +123,7 @@ export const IngredientsCard: React.FC = () => {
         <div className="card-body card-body-ingredients">
           {loading ? (
             <div className="text-center py-4">
-              <div className="spinner-border spinner-ingredients" role="status">
-                <span className="visually-hidden">Lädt...</span>
-              </div>
+              <BakerySpinner className="spinner-ingredients" />
             </div>
           ) : filteredIngredients.length === 0 ? (
             <div className="text-center py-4 text-muted">

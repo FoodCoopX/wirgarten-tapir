@@ -10,6 +10,7 @@ import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface DailySettingsModalProps {
   year: number;
@@ -62,6 +63,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
 
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [specifics, setSpecifics] = useState<SpecificsData>({});
   const [initialSpecifics, setInitialSpecifics] = useState<SpecificsData>({});
@@ -72,25 +74,25 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     }
   }, [show, year, week, day]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !saving) {
-        e.preventDefault();
-        handleSaveAndClose();
-      }
-    };
+  const cannotSave = loading || loadFailed || saving;
 
-    if (show) {
-      window.addEventListener("keydown", handleKeyDown);
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Only in a field: on a button, Enter presses that button.
+    if (
+      e.key === "Enter" &&
+      e.target instanceof HTMLInputElement &&
+      !cannotSave
+    ) {
+      e.preventDefault();
+      handleSaveAndClose();
     }
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [show, saving, specifics, initialSpecifics]);
+  };
 
   const loadData = () => {
     setLoading(true);
+    setLoadFailed(false);
+    setSpecifics({});
+    setInitialSpecifics({});
     bakeryApi
       .bakeryBreadSpecificsList({
         year,
@@ -119,6 +121,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         setInitialSpecifics(structuredClone(initial));
       })
       .catch((error) => {
+        setLoadFailed(true);
         handleRequestError(error, "Fehler beim Laden der Tageseinstellungen");
       })
       .finally(() => {
@@ -186,7 +189,8 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     value: string,
   ) => {
     const sanitized = value.trim();
-    if (sanitized !== "" && Number.isNaN(Number(sanitized))) return;
+    // Whole numbers only, as the API expects.
+    if (!/^\d*$/.test(sanitized)) return;
 
     setSpecifics((prev) => ({
       ...prev,
@@ -274,7 +278,10 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
 
       <Modal
         show={show}
-        onHide={() => setShow(false)}
+        onHide={() => {
+          if (!saving) setShow(false);
+        }}
+        onKeyDown={handleKeyDown}
         size={activeBreads.length > 6 ? undefined : "xl"}
         centered
         scrollable
@@ -303,8 +310,13 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         <Modal.Body className="p-3">
           {loading ? (
             <div className="text-center py-5">
-              <div className="spinner-border spinner-bakery-primary" />
+              <BakerySpinner className="spinner-bakery-primary" />
               <p className="mt-2 text-muted">Lade Daten...</p>
+            </div>
+          ) : loadFailed ? (
+            <div className="alert alert-danger mb-0" role="alert">
+              Die Tageseinstellungen konnten nicht geladen werden. Bitte
+              schließe das Fenster und versuche es erneut.
             </div>
           ) : activeBreads.length === 0 ? (
             <div
@@ -425,6 +437,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
             icon="save"
             onClick={handleSaveAndClose}
             loading={saving}
+            disabled={loading || loadFailed}
           />
         </Modal.Footer>
       </Modal>

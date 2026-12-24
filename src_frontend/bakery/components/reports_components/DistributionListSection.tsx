@@ -1,7 +1,9 @@
 import React from "react";
 import { Table } from "react-bootstrap";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 import { ActionButtons } from "./ActionButtons";
+import { LoadFailedAlert } from "./LoadFailedAlert";
 import { SectionToggle } from "./SectionToggle";
 
 interface LocationTotals {
@@ -14,6 +16,7 @@ interface DistributionListSectionProps {
   isOpen: boolean;
   onToggle: () => void;
   isLoading: boolean;
+  loadFailed: boolean;
   hasPreview: boolean;
   hasSolverResults: boolean;
   locationBreads: Record<
@@ -32,6 +35,7 @@ export const DistributionListSection: React.FC<
   isOpen,
   onToggle,
   isLoading,
+  loadFailed,
   hasPreview,
   hasSolverResults,
   locationBreads,
@@ -60,9 +64,11 @@ export const DistributionListSection: React.FC<
         <>
           {isLoading ? (
             <div className="text-center py-3">
-              <div className="spinner-border spinner-border-sm spinner-bakery-primary" />
+              <BakerySpinner className="spinner-border-sm spinner-bakery-primary" />
               <p className="mt-1 text-muted small">Lade Daten...</p>
             </div>
+          ) : loadFailed ? (
+            <LoadFailedAlert name="Bestellungen" />
           ) : Object.keys(locationBreads).length > 0 ? (
             <>
               {!hasSolverResults && (

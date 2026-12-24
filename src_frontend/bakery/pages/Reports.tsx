@@ -8,6 +8,7 @@ import type {
 } from "../../api-client/models";
 import { useApi } from "../../hooks/useApi";
 import { handleRequestError } from "../../utils/handleRequestError";
+import { BakerySpinner } from "../components/BakerySpinner";
 import {
   MetricsCard,
   RunSolverCard,
@@ -21,6 +22,7 @@ import {
   PickupListSection,
   SectionToggle,
 } from "../components/reports_components";
+import type { StoveSessionGrouped } from "../components/reports_components/OvenPlanSection";
 import "../styles/bakery_styles.css";
 import {
   DAY_LABELS,
@@ -38,11 +40,6 @@ interface BreadCount {
   pickupLocationId: string;
   pickupLocationName: string;
   count: number;
-}
-
-interface StoveSessionGrouped {
-  session: number;
-  layers: { layer: number; breadName: string | null; quantity: number }[];
 }
 
 export const Reports: React.FC = () => {
@@ -78,6 +75,13 @@ export const Reports: React.FC = () => {
   const [pickupListLoadingByDay, setPickupListLoadingByDay] = useState<
     Record<number, boolean>
   >({});
+  // Days whose lists or oven plan could not be loaded: they must not look empty.
+  const [pickupListFailedDays, setPickupListFailedDays] = useState<number[]>(
+    [],
+  );
+  const [ovenPlanFailedDays, setOvenPlanFailedDays] = useState<number[]>([]);
+  // Reloads the satisfaction of a plan once another one is saved.
+  const [appliedPlans, setAppliedPlans] = useState(0);
   const [checkedByDay, setCheckedByDay] = useState<
     Record<number, Record<string, boolean>>
   >({});
@@ -101,10 +105,15 @@ export const Reports: React.FC = () => {
     setPreviewByDay((prev) => ({ ...prev, [day]: detail }));
   };
 
-  const handleApplied = () => {
+  const handleApplied = (day: number) => {
+    const requestedFor = `${year}/${week}`;
     // Keep the preview until the applied plan has loaded, otherwise the old plan flashes up.
-    void loadSolverResults().then(() => setPreviewByDay({}));
+    void loadSolverResults().then(() => {
+      if (isStale(requestedFor)) return;
+      setPreviewByDay(({ [day]: _applied, ...otherDays }) => otherDays);
+    });
     loadAllPickupLists();
+    setAppliedPlans((count) => count + 1);
   };
 
   const handlePickupLocationChange = (day: number, id: string) => {
@@ -141,6 +150,8 @@ export const Reports: React.FC = () => {
     setStoveSessionsByDay({});
     setBreadsToBakeByDay({});
     setPickupListByDayByLocation({});
+    setPickupListFailedDays([]);
+    setOvenPlanFailedDays([]);
     setSelectedPickupLocationByDay({});
     setCheckedByDay({});
     void loadSolverResults();
@@ -218,9 +229,16 @@ export const Reports: React.FC = () => {
                 for (const s of sorted) {
                   s.layers.sort((a, b) => a.layer - b.layer);
                 }
-                return { day, sessions: sorted };
+                return { day, sessions: sorted, failed: false };
               })
-              .catch(() => ({ day, sessions: [] as StoveSessionGrouped[] })),
+              .catch((error) => {
+                console.error(error);
+                return {
+                  day,
+                  sessions: [] as StoveSessionGrouped[],
+                  failed: true,
+                };
+              }),
           ),
         );
       })
@@ -232,6 +250,9 @@ export const Reports: React.FC = () => {
             if (sessions.length > 0) sessionsByDay[day] = sessions;
           });
           setStoveSessionsByDay(sessionsByDay);
+          setOvenPlanFailedDays(
+            sessionResults.filter((r) => r.failed).map((r) => r.day),
+          );
         }
       })
       .catch((error) => {
@@ -281,15 +302,19 @@ export const Reports: React.FC = () => {
     Promise.all(
       deliveryDays.map((day) => {
         const stationIds = getPickupLocationsForDay(day).map((pl) => pl.id!);
-        if (stationIds.length === 0) return Promise.resolve({ day, lists: [] });
+        if (stationIds.length === 0)
+          return Promise.resolve({ day, lists: [], failed: false });
         return bakeryApi
           .bakeryPickupListRetrieve({
             year,
             deliveryWeek: week,
             pickupLocationIds: stationIds,
           })
-          .then((response) => ({ day, lists: response.lists }))
-          .catch(() => ({ day, lists: [] }));
+          .then((response) => ({ day, lists: response.lists, failed: false }))
+          .catch((error) => {
+            console.error(error);
+            return { day, lists: [], failed: true };
+          });
       }),
     ).then((allResults) => {
       if (isStale(requestedFor)) return;
@@ -301,6 +326,9 @@ export const Reports: React.FC = () => {
         }
       }
       setPickupListByDayByLocation(data);
+      setPickupListFailedDays(
+        allResults.filter((r) => r.failed).map((r) => r.day),
+      );
       setPickupListLoadingByDay(
         deliveryDays.reduce((acc, day) => ({ ...acc, [day]: false }), {}),
       );
@@ -383,10 +411,7 @@ export const Reports: React.FC = () => {
         if (!pickupListData) return;
         const location = allPickupLocations.find((pl) => pl.id === locationId);
         if (!location) return;
-        const bt = pickupListData.breadTotals as unknown as Record<
-          string,
-          number
-        >;
+        const bt = pickupListData.breadTotals;
         if (bt) orderedByLoc[location.name] = { ...bt };
       });
 
@@ -415,10 +440,7 @@ export const Reports: React.FC = () => {
         if (!pickupListData) return;
         const location = allPickupLocations.find((pl) => pl.id === locationId);
         if (!location) return;
-        const bt = pickupListData.breadTotals as unknown as Record<
-          string,
-          number
-        >;
+        const bt = pickupListData.breadTotals;
         const grandTotal = pickupListData.grandTotal ?? 0;
         locationBreads[location.name] = {};
         let locTotalOrdered = 0;
@@ -487,7 +509,7 @@ export const Reports: React.FC = () => {
       <div className="row">
         {loading ? (
           <div className="col-12 text-center py-5">
-            <div className="spinner-border spinner-bakery-primary" />
+            <BakerySpinner className="spinner-bakery-primary" />
             <p className="mt-2 text-muted">Lade Liefertage...</p>
           </div>
         ) : deliveryDays.length === 0 ? (
@@ -527,7 +549,7 @@ export const Reports: React.FC = () => {
                       onPreviewDetail={(detail) =>
                         handlePreviewDetail(day, detail)
                       }
-                      onApplied={handleApplied}
+                      onApplied={() => handleApplied(day)}
                     />
                   </div>
 
@@ -551,6 +573,7 @@ export const Reports: React.FC = () => {
                       isOpen={isSectionOpen(`distribution-list-${day}`)}
                       onToggle={() => toggleSection(`distribution-list-${day}`)}
                       isLoading={pickupListLoadingByDay[day] || false}
+                      loadFailed={pickupListFailedDays.includes(day)}
                       hasPreview={hasPreview}
                       hasSolverResults={d.hasSolverResults}
                       locationBreads={d.locationBreads}
@@ -565,6 +588,7 @@ export const Reports: React.FC = () => {
                       isOpen={isSectionOpen(`pickup-list-${day}`)}
                       onToggle={() => toggleSection(`pickup-list-${day}`)}
                       isLoading={pickupListLoadingByDay[day] || false}
+                      loadFailed={pickupListFailedDays.includes(day)}
                       hasPreview={hasPreview}
                       dayPickupLocations={getPickupLocationsForDay(day)}
                       selectedLocation={selectedLocation}
@@ -602,6 +626,7 @@ export const Reports: React.FC = () => {
                       {isSectionOpen(`metrics-${day}`) &&
                         (d.displaySessions.length > 0 ? (
                           <MetricsCard
+                            key={appliedPlans}
                             year={year}
                             week={week}
                             deliveryDay={day}
@@ -617,6 +642,9 @@ export const Reports: React.FC = () => {
                     <OvenPlanSection
                       isOpen={isSectionOpen(`oven-plan-${day}`)}
                       onToggle={() => toggleSection(`oven-plan-${day}`)}
+                      loadFailed={
+                        !hasPreview && ovenPlanFailedDays.includes(day)
+                      }
                       displaySessions={d.displaySessions}
                     />
                   </div>

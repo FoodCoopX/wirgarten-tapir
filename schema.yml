@@ -1980,6 +1980,31 @@ paths:
                 items:
                   $ref: '#/components/schemas/BreadContent'
           description: ''
+  /bakery/breads-list/{id}/upcoming-choices/:
+    get:
+      operationId: bakery_breads_list_upcoming_choices_retrieve
+      description: One TapirCache for the whole request, shared with the serializer.
+      summary: Count the choices that deactivating the bread would clear
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der bread identifiziert.
+        required: true
+      tags:
+      - bakery
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - DrfForwardAuthentication: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BreadUpcomingChoices'
+          description: ''
   /bakery/breads-list/by-labels/:
     get:
       operationId: bakery_breads_list_by_labels_list
@@ -13331,6 +13356,15 @@ components:
       - delivery_day
       - delivery_week
       - year
+    BreadUpcomingChoices:
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Slots on delivery days that are not over for which members
+            chose the bread
+      required:
+      - count
     BreadsPerPickupLocationPerWeek:
       type: object
       properties:
@@ -23046,12 +23080,20 @@ components:
           type: integer
         sessions_used:
           type: integer
+        members_satisfied:
+          type: integer
+          description: Open slots that get one of their member's favourites
+        members_with_preferences:
+          type: integer
+          description: Open slots whose member has a favourite that is baked
         quantities:
           type: array
           items:
             $ref: '#/components/schemas/SolverPreviewBreadQuantity'
       required:
       - index
+      - members_satisfied
+      - members_with_preferences
       - quantities
       - sessions_used
       - total_baked

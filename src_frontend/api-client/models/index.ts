@@ -63,6 +63,7 @@ export * from "./BreadSpecificsPerDeliveryDayBulkUpdateRequest";
 export * from "./BreadSpecificsPerDeliveryDayRequest";
 export * from "./BreadsPerPickupLocationPerWeek";
 export * from "./BreadsToBakePerWeek";
+export * from "./BreadUpcomingChoices";
 export * from "./BuildCsvExportResponse";
 export * from "./BundledEmailConfiguration";
 export * from "./BundledEmailConfigurationRequest";

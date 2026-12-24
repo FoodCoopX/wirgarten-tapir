@@ -4,7 +4,11 @@ from datetime import date, datetime, timedelta
 from django.conf import settings
 from django.db import models
 
+from tapir.accounts.models import TapirUser
 from tapir.bakery.models import AvailableBreadsForDeliveryDay, BreadDelivery
+from tapir.bakery.services.bread_choice_clearing_service import (
+    BreadChoiceClearingService,
+)
 from tapir.bakery.services.bread_choice_deadline_service import (
     BreadChoiceDeadlineService,
 )
@@ -161,10 +165,7 @@ class BreadDeliveryService:
                 )
             )
 
-        for delivery in to_clear:
-            delivery.bread = None
-        if to_clear:
-            BreadDelivery.objects.bulk_update(to_clear, ["bread"])
+        BreadChoiceClearingService.clear(to_clear, actor=None)
 
     @classmethod
     def _is_moved_to_another_day(
@@ -259,21 +260,17 @@ class BreadDeliveryService:
         year: int,
         delivery_week: int,
         delivery_day: int,
+        actor: TapirUser | None,
         cache: dict,
     ) -> int:
         """
         For breads no longer baked on that delivery day: drops the choices
         get_choices_of_breads_for_delivery_day finds and returns how many.
-        The update checks the bread again: a member who switched to another
-        bread since the read keeps that choice.
         """
         deliveries = cls.get_choices_of_breads_for_delivery_day(
             bread_ids, year, delivery_week, delivery_day, cache=cache
         )
-        return BreadDelivery.objects.filter(
-            id__in=[delivery.id for delivery in deliveries],
-            bread_id__in=bread_ids,
-        ).update(bread=None)
+        return BreadChoiceClearingService.clear(deliveries, actor=actor)
 
     @classmethod
     def _sync_deliveries(cls, member: Member, cache: dict):
@@ -282,7 +279,9 @@ class BreadDeliveryService:
         current_year, current_week = current_iso[0], current_iso[1]
 
         cls._sync_relevant_subscriptions(member, now, cache=cache)
-        cls._cleanup_expired_subscriptions(member, now, current_year, current_week)
+        cls._cleanup_expired_subscriptions(
+            member, now, current_year, current_week, cache=cache
+        )
 
     @classmethod
     def _sync_relevant_subscriptions(cls, member, now, cache: dict):
@@ -388,11 +387,32 @@ class BreadDeliveryService:
             BreadDelivery.objects.bulk_create(to_create)
 
     @classmethod
-    def _cleanup_expired_subscriptions(cls, member, now, current_year, current_week):
+    def _cleanup_expired_subscriptions(
+        cls, member, now, current_year, current_week, cache: dict
+    ):
+        """
+        From the current week on, an ended contract keeps only the deliveries
+        up to its end: a contract that replaces it on a Monday has slots of its
+        own for that week.
+        """
+        deliveries = (
+            BreadDelivery.objects.filter(
+                subscription__member=member,
+                subscription__end_date__lt=now,
+            )
+            .filter(
+                models.Q(year__gt=current_year)
+                | models.Q(year=current_year, delivery_week__gte=current_week)
+            )
+            .select_related("subscription")
+        )
         BreadDelivery.objects.filter(
-            subscription__member=member,
-            subscription__end_date__lt=now,
-        ).filter(
-            models.Q(year__gt=current_year)
-            | models.Q(year=current_year, delivery_week__gt=current_week)
+            id__in=[
+                delivery.id
+                for delivery in deliveries
+                if BreadDeliveryContextService.get_reference_date(
+                    delivery.year, delivery.delivery_week, cache=cache
+                )
+                > delivery.subscription.end_date
+            ]
         ).delete()

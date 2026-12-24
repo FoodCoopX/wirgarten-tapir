@@ -24,6 +24,7 @@ class TestCopyWeek(WeeklyPlanServiceTestCase):
             source_week=SOURCE_WEEK,
             target_year=YEAR,
             target_week=target_week,
+            actor=None,
             cache={},
             dry_run=dry_run,
         )

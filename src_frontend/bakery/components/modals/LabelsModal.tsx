@@ -5,6 +5,7 @@ import type { BreadLabel, BreadList } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface BreadLabelsModalProps {
   bread: BreadList;
@@ -87,12 +88,7 @@ export const LabelsModal: React.FC<BreadLabelsModalProps> = ({
       <Modal.Body>
         {loading ? (
           <div className="text-center py-4">
-            <div
-              className="spinner-border text-bakery-primary-dark"
-              role="status"
-            >
-              <span className="visually-hidden">Lädt...</span>
-            </div>
+            <BakerySpinner />
           </div>
         ) : (
           <>

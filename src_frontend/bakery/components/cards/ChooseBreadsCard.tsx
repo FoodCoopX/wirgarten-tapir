@@ -3,22 +3,24 @@ import isoWeek from "dayjs/plugin/isoWeek";
 import React, { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { BakeryApi, ResponseError } from "../../../api-client";
-import type {
-  BreadContent,
-  BreadDelivery,
-  BreadLabel,
-  BreadList,
-} from "../../../api-client/models";
+import type { BreadDelivery, BreadList } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import TapirToastContainer from "../../../components/TapirToastContainer";
 import { useApi } from "../../../hooks/useApi";
-import PickupLocationChangeModal from "../../../member_profile/deliveries_and_jokers/PickupLocationChangeModal";
 import { JokerWording } from "../../../types/JokerWording";
 import { ToastData } from "../../../types/ToastData";
 import { addToast } from "../../../utils/addToast";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import {
+  ContentsByBreadId,
+  getBreadLabels,
+  indexContentsByBreadId,
+  indexLabelsById,
+  LabelsById,
+} from "../../utils/breadDetails";
 import { currentIsoWeek, currentIsoYear } from "../../utils/weekdays";
+import { BakerySpinner } from "../BakerySpinner";
 import { BreadSelectionModal } from "../modals/BreadSelectionModal";
 import { CompactBreadCard } from "./CompactBreadCard";
 import { YearWeekSelectorCard } from "./YearWeekSelectorCard";
@@ -44,20 +46,15 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
   const bakeryApi = useApi(BakeryApi);
 
   const [breads, setBreads] = useState<BreadList[]>([]);
-  const [contentsMap, setContentsMap] = useState<{
-    [breadId: string]: BreadContent[];
-  }>({});
+  const [contentsMap, setContentsMap] = useState<ContentsByBreadId>({});
   const [deliveries, setDeliveries] = useState<BreadDelivery[]>([]);
-  const [labelsMap, setLabelsMap] = useState<{ [labelId: string]: BreadLabel }>(
-    {},
-  );
+  const [labelsMap, setLabelsMap] = useState<LabelsById>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(currentWeek);
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [modalOpen, setModalOpen] = useState<string | null>(null);
   const [modalRefreshKey, setModalRefreshKey] = useState(0);
-  const [editingLocation, setEditingLocation] = useState<string | null>(null);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
 
   const selectionRef = useRef(`${memberId}/${selectedYear}/${selectedWeek}`);
@@ -77,11 +74,6 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
       ? `Frist zur Auswahl für diese Woche abgelaufen (${dayjs(choosingDeadline).format("DD.MM.YYYY")})`
       : `Auswahl für diese Woche möglich bis ${dayjs(choosingDeadline).format("DD.MM.YYYY")}`
     : "";
-
-  // ISO year, not calendar year: on 2027-01-01 the ISO week is 53 of 2026.
-  const canChangePickupLocation =
-    selectedYear > currentIsoYear() ||
-    (selectedYear === currentIsoYear() && selectedWeek > currentIsoWeek());
 
   const loadData = () => {
     const requestedFor = `${memberId}/${selectedYear}/${selectedWeek}`;
@@ -104,28 +96,8 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
       .then(([labels, breadDeliveries, allBreads]) => {
         if (selectionRef.current !== requestedFor) return;
 
-        const contentsResults = allBreads.map((bread) => ({
-          breadId: bread.id,
-          contents: bread.contents ?? [],
-        }));
-        const labelMapping = labels.reduce(
-          (acc, label) => {
-            if (label.id) {
-              acc[label.id] = label;
-            }
-            return acc;
-          },
-          {} as { [labelId: string]: BreadLabel },
-        );
-        setLabelsMap(labelMapping);
-
-        const map: { [breadId: string]: BreadContent[] } = {};
-        contentsResults.forEach(({ breadId, contents }) => {
-          map[breadId!] = [...contents].sort(
-            (a, b) => Number(b.amount) - Number(a.amount),
-          );
-        });
-        setContentsMap(map);
+        setLabelsMap(indexLabelsById(labels));
+        setContentsMap(indexContentsByBreadId(allBreads));
 
         const sortedDeliveries = [...breadDeliveries].sort(
           (a, b) => (a.slotNumber || 0) - (b.slotNumber || 0),
@@ -140,11 +112,6 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
         if (selectionRef.current !== requestedFor) return;
         setLoading(false);
       });
-  };
-
-  const handlePickupLocationChanged = () => {
-    setEditingLocation(null);
-    loadData();
   };
 
   const showChoiceRefused = (message?: string) => {
@@ -234,9 +201,7 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
 
       {loading ? (
         <div className="text-center py-4">
-          <div className="spinner-border spinner-bakery-primary">
-            <span className="visually-hidden">Lädt...</span>
-          </div>
+          <BakerySpinner className="spinner-bakery-primary" />
         </div>
       ) : deliveries.length === 0 ? (
         <p className="text-muted text-center py-4 mb-0">
@@ -248,9 +213,7 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
             const isFirstSlot = index === 0;
             const selectedBread = getBreadDetails(delivery.bread || null);
             const breadLabels = selectedBread
-              ? (selectedBread.labels || [])
-                  .map((labelId) => labelsMap[labelId])
-                  .filter(Boolean)
+              ? getBreadLabels(selectedBread, labelsMap)
               : [];
             const contents = selectedBread
               ? contentsMap[selectedBread.id!] || []
@@ -383,14 +346,6 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
         </div>
       )}
 
-      <PickupLocationChangeModal
-        show={editingLocation !== null && canChangePickupLocation}
-        onHide={() => setEditingLocation(null)}
-        memberId={memberId}
-        reloadDeliveries={handlePickupLocationChanged}
-        setToastDatas={setToastDatas}
-        membersCanChangePickupLocationThemselves={true}
-      />
       <TapirToastContainer
         toastDatas={toastDatas}
         setToastDatas={setToastDatas}
