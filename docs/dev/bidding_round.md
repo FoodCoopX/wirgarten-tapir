@@ -40,7 +40,7 @@ actions and replayed by the rollback.
 
 | UI (German) | Code | Meaning |
 |---|---|---|
-| Beitragsrunde (Bietrunde) | `BiddingRound` | The yearly round in which members submit their contribution bids. |
+| Beitragsrunde | `BiddingRound` | The yearly round in which members submit their contribution bids. |
 | Zu deckendes Jahresbudget | `target_amount_per_year` | The total the season's contributions should cover, derived from the Wirtschaftsplan. It is the reference for coverage, not `reference_value * shares`. |
 | Richtwert | `reference_value` | Orientation amount per share and month, taken from `ProductPrice.price` of the contract period. Bids, minimum amounts and prices apply per share of the product; `size` does not enter the price. Read-only in the admin form; live until the average bid is locked, then frozen. See ADR 0001 E16/E17. |
 | Mindestbeitrag | `min_amount` | Lower bound per share and month. The bid validator compares the bid amount directly with `min_amount`; it may not exceed the reference value. |
@@ -51,8 +51,8 @@ actions and replayed by the rollback.
 | Durchschnittsgebot der Bietenden | `bidder_average_per_month` | Monthly amount per bid, derived from the factor; admin payload only. |
 | Automatisch verlängerte Verträge | `include_auto_renewed`, `is_auto_renewed` | Contracts that renew at the start of the growing period without a bid; they pay at least the reference value, or `reference_value × factor` when the factor is above 1. |
 
-The member-facing texts can use "Bietrunde" freely. Fixed UI labels use "Beitragsrunde" because the
-parameter keys and code use that term.
+All texts use "Beitragsrunde", see
+[Spelling and wording of German texts](glossary.md#spelling-and-wording-of-german-texts).
 
 ## Where the code lives
 
