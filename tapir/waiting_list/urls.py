@@ -36,6 +36,11 @@ urlpatterns = [
         name="waiting_list_create_entry_existing_member",
     ),
     path(
+        "join_for_renewal/<str:member_id>",
+        views.JoinWaitingListForRenewalView.as_view(),
+        name="join_for_renewal",
+    ),
+    path(
         "api/send_waiting_list_link",
         views.SendWaitingListLinkApiView.as_view(),
         name="send_waiting_list_link",

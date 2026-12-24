@@ -43,13 +43,15 @@ from tapir.subscriptions.services.subscription_price_calculator import (
 )
 from tapir.subscriptions.services.trial_period_manager import TrialPeriodManager
 from tapir.utils.services.tapir_cache import TapirCache
+from tapir.waiting_list.services.renewal_waiting_list_service import (
+    RenewalWaitingListService,
+)
 from tapir.wirgarten.constants import Permission
 from tapir.wirgarten.models import (
     CoopShareTransaction,
     GrowingPeriod,
     Member,
     Subscription,
-    WaitingListEntry,
     ProductType,
 )
 from tapir.wirgarten.parameter_keys import ParameterKeys
@@ -423,7 +425,7 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
         Renewal notice:
         - show_renewal_warning = less than 3 months before next period starts
         - add_shares_disallowed = less than 1 month
-        - renewal_status = "unknown", "renewed", "cancelled"
+        - renewal_status = "unknown", "renewed", "cancelled", "waitlist", "no_capacity"
         """
         if not get_active_subscriptions().filter(member_id=self.object.id).exists():
             return
@@ -436,13 +438,6 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             and (today + relativedelta(months=3)) >= next_growing_period.start_date
         ):
             return
-
-        context["next_available_product_types"] = [
-            p.name
-            for p in get_available_product_types(
-                next_growing_period.start_date, cache=cache
-            )
-        ]
 
         context["next_period"] = next_growing_period
         context["add_shares_disallowed"] = (
@@ -481,29 +476,37 @@ class MemberDetailView(PermissionOrSelfRequiredMixin, generic.DetailView):
             next_growing_period.start_date, cache=cache
         ).filter(member_id=self.object.id)
         has_future_subs = future_subs.exists()
-        if cancelled and not has_future_subs:
-            context["renewal_status"] = (
-                "cancelled"  # --> show cancellation confirmation
-            )
-        elif has_future_subs:
+        if has_future_subs:
             context["renewal_status"] = "renewed"  # --> show renewal confirmation
             if not future_subs.filter(
                 cancellation_ts__isnull=True
             ).exists():  # --> renewed but cancelled
                 context["show_renewal_warning"] = False
-        else:
-            has_capacity_next_growing_period = (
-                next_growing_period
-                and base_product_type.name in context["next_available_product_types"]
-            )
-            if has_capacity_next_growing_period:
-                context["renewal_status"] = "unknown"  # --> show renewal notice
-            elif WaitingListEntry.objects.filter(
-                email=self.object.email,
-            ).exists():
+        elif base_product_type not in get_available_product_types(
+            next_growing_period.start_date, cache=cache
+        ):
+            if RenewalWaitingListService.is_member_waiting_for_product_type(
+                member=self.object, product_type=base_product_type
+            ):
                 context["renewal_status"] = "waitlist"  # --> show waitlist confirmation
             else:
-                context["renewal_status"] = "no_capacity"  # --> show waitlist
+                context["renewal_status"] = "no_capacity"  # --> offer the waiting list
+                if RenewalWaitingListService.can_member_join(
+                    member=self.object, growing_period=next_growing_period, cache=cache
+                ):
+                    context["waiting_list_order"] = (
+                        RenewalWaitingListService.build_order(
+                            member=self.object,
+                            growing_period=next_growing_period,
+                            cache=cache,
+                        )
+                    )
+        elif cancelled:
+            context["renewal_status"] = (
+                "cancelled"  # --> show cancellation confirmation
+            )
+        else:
+            context["renewal_status"] = "unknown"  # --> show renewal notice
 
         context["renewal_alert"] = {
             "unknown": {
