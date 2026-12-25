@@ -2,15 +2,19 @@ import React, { useEffect, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { InfoCircle, StarFill } from "react-bootstrap-icons";
 import { BakeryApi } from "../../../api-client";
-import type {
-  BreadContent,
-  BreadLabel,
-  BreadList,
-} from "../../../api-client/models";
+import type { BreadList } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import {
+  ContentsByBreadId,
+  getBreadLabels,
+  indexContentsByBreadId,
+  indexLabelsById,
+  LabelsById,
+} from "../../utils/breadDetails";
+import { BakerySpinner } from "../BakerySpinner";
 import { SingleBreadCard } from "../cards";
 
 interface PreferredBreadsModalProps {
@@ -31,16 +35,13 @@ export const PreferredBreadsModal: React.FC<PreferredBreadsModalProps> = ({
   const bakeryApi = useApi(BakeryApi);
 
   const [breads, setBreads] = useState<BreadList[]>([]);
-  const [labelsMap, setLabelsMap] = useState<{ [labelId: string]: BreadLabel }>(
-    {},
-  );
-  const [contentsMap, setContentsMap] = useState<{
-    [breadId: string]: BreadContent[];
-  }>({});
+  const [labelsMap, setLabelsMap] = useState<LabelsById>({});
+  const [contentsMap, setContentsMap] = useState<ContentsByBreadId>({});
   const [selectedBreadIds, setSelectedBreadIds] = useState<Set<string>>(
     new Set(),
   );
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [limitReached, setLimitReached] = useState(false);
 
@@ -50,65 +51,26 @@ export const PreferredBreadsModal: React.FC<PreferredBreadsModalProps> = ({
     }
   }, [isOpen, memberId]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !saving && !loading) {
-        e.preventDefault();
-        handleSave();
-      }
-    };
-
-    if (isOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-    }
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, saving, loading, selectedBreadIds]);
-
   const loadData = () => {
     setLimitReached(false);
     setSelectedBreadIds(new Set());
+    setLoadFailed(false);
     setLoading(true);
     Promise.all([
       bakeryApi.bakeryBreadsListList({}),
       bakeryApi.bakeryPreferredBreadsList({ memberId }),
       bakeryApi.bakeryLabelsList(),
-      bakeryApi.bakeryBreadcontentsList(),
     ])
-      .then(([breadsData, preferredData, labels, contents]) => {
+      .then(([breadsData, preferredData, labels]) => {
         setBreads(breadsData.filter((b) => b.isActive !== false));
 
-        const labelMapping = labels.reduce(
-          (acc, label) => {
-            if (label.id) {
-              acc[label.id] = label;
-            }
-            return acc;
-          },
-          {} as { [labelId: string]: BreadLabel },
-        );
-        setLabelsMap(labelMapping);
-
-        const contentMapping = contents.reduce(
-          (acc, content) => {
-            const breadId = content.bread;
-            if (breadId) {
-              if (!acc[breadId]) {
-                acc[breadId] = [];
-              }
-              acc[breadId].push(content);
-            }
-            return acc;
-          },
-          {} as { [breadId: string]: BreadContent[] },
-        );
-        setContentsMap(contentMapping);
+        setLabelsMap(indexLabelsById(labels));
+        setContentsMap(indexContentsByBreadId(breadsData));
 
         setSelectedBreadIds(new Set(preferredData[0]?.breads ?? []));
       })
       .catch((error) => {
+        setLoadFailed(true);
         handleRequestError(error, "Fehler beim Laden der Brote");
       })
       .finally(() => {
@@ -169,8 +131,13 @@ export const PreferredBreadsModal: React.FC<PreferredBreadsModalProps> = ({
       <Modal.Body className="p-4">
         {loading ? (
           <div className="text-center py-5">
-            <div className="spinner-border spinner-bakery-primary" />
+            <BakerySpinner className="spinner-bakery-primary" />
             <p className="mt-2 text-muted">Lade Brote...</p>
+          </div>
+        ) : loadFailed ? (
+          <div className="alert alert-danger mb-0" role="alert">
+            Die Lieblingsbrote konnten nicht geladen werden. Bitte schließe das
+            Fenster und versuche es erneut.
           </div>
         ) : breads.length === 0 ? (
           <div
@@ -205,9 +172,7 @@ export const PreferredBreadsModal: React.FC<PreferredBreadsModalProps> = ({
             <div className="d-flex flex-wrap gap-3">
               {breads.map((bread) => {
                 const isSelected = selectedBreadIds.has(bread.id!);
-                const breadLabels = (bread.labels || [])
-                  .map((labelId) => labelsMap[labelId])
-                  .filter(Boolean);
+                const breadLabels = getBreadLabels(bread, labelsMap);
 
                 const breadContents = contentsMap[bread.id!] || [];
 
@@ -253,7 +218,7 @@ export const PreferredBreadsModal: React.FC<PreferredBreadsModalProps> = ({
           icon="save"
           onClick={handleSave}
           loading={saving}
-          disabled={loading}
+          disabled={loading || loadFailed}
         />
       </Modal.Footer>
     </Modal>

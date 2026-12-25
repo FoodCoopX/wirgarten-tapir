@@ -3,6 +3,7 @@ import { BakeryApi } from "../../../api-client";
 import type { PreferredBreadStatistics } from "../../../api-client/models";
 import { useApi } from "../../../hooks/useApi";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface PreferredBreadStatisticsCardProps {
   year: number;
@@ -52,7 +53,7 @@ export const PreferredBreadStatisticsCard: React.FC<
   if (loading) {
     return (
       <div className="text-center py-3">
-        <div className="spinner-border spinner-border-sm spinner-bakery-primary" />
+        <BakerySpinner className="spinner-border-sm spinner-bakery-primary" />
         <p className="mt-1 text-muted small">Lade Statistik...</p>
       </div>
     );

@@ -1,8 +1,8 @@
+import hashlib
 import logging
 
-from tapir.bakery.solver.dataclasses import SolverResult
+from tapir.bakery.solver.groups import inherited_min_pieces
 from tapir.bakery.solver.preferences import get_member_preferences
-from tapir.bakery.solver.solve import solve_bread_planning
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +21,9 @@ def collect_solver_input(
     )
     from tapir.bakery.services.bread_delivery_context_service import (
         BreadDeliveryContextService,
+    )
+    from tapir.bakery.services.solver_settings_service import (
+        SolverSettingsService,
     )
     from tapir.bakery.solver.dataclasses import BreadInfo, PickupLocationInfo
     from tapir.utils.services.tapir_cache import TapirCache
@@ -96,7 +99,9 @@ def collect_solver_input(
             min_pieces = (
                 specifics.min_pieces
                 if specifics and specifics.min_pieces is not None
-                else b.min_pieces
+                else inherited_min_pieces(
+                    b.min_pieces, specifics.max_pieces if specifics else None
+                )
             )
             max_pieces = (
                 specifics.max_pieces
@@ -147,9 +152,11 @@ def collect_solver_input(
     pickup_locations = []
     for location_id, location_deliveries in deliveries_by_location.items():
         fixed_demand = defaultdict(int)
+        chosen_bread_names = {}
         for d in location_deliveries:
             if d.bread_id:
                 fixed_demand[d.bread_id] += 1
+                chosen_bread_names[d.bread_id] = d.bread.name
 
         pickup_locations.append(
             PickupLocationInfo(
@@ -159,6 +166,7 @@ def collect_solver_input(
                 ).name,
                 total_deliveries=len(location_deliveries),
                 fixed_demand=dict(fixed_demand),
+                chosen_bread_names=chosen_bread_names,
             )
         )
 
@@ -175,8 +183,18 @@ def collect_solver_input(
         for loc in pickup_locations
     }
 
+    solver_settings = SolverSettingsService.get_settings(cache=tapir_cache)
     member_preferences = get_member_preferences(
-        year, delivery_week, delivery_day, cache=tapir_cache
+        year,
+        delivery_week,
+        delivery_day,
+        cache=tapir_cache,
+        extrapolation_threshold_percent=(
+            solver_settings.extrapolation_threshold_percent
+            if solver_settings.extrapolate_preferences
+            else None
+        ),
+        available_bread_ids=[bread.bread_id for bread in available_breads],
     )
 
     if member_preferences:
@@ -195,7 +213,29 @@ def collect_solver_input(
         "capacities": capacities,
         "stove_layers": stove_layers,
         "member_preferences": member_preferences,
+        "even_distribution_weight": solver_settings.even_distribution_weight,
     }
+
+
+def solver_input_fingerprint(solver_input: dict) -> str:
+    """
+    Changes when a plan computed from solver_input no longer fits: other
+    breads or limits, deliveries, direct orders or stove layers. Favourites and
+    the solver settings are left out: a plan made with other ones still holds.
+    """
+    breads = sorted(repr(bread) for bread in solver_input["available_breads"])
+    locations = sorted(
+        repr(
+            (
+                location.location_id,
+                location.total_deliveries,
+                sorted(location.fixed_demand.items()),
+            )
+        )
+        for location in solver_input["pickup_locations"]
+    )
+    content = repr((breads, locations, solver_input["stove_layers"]))
+    return hashlib.sha256(content.encode()).hexdigest()
 
 
 def save_solution_to_db(
@@ -306,67 +346,3 @@ def save_solution_to_db(
             delivery_day=delivery_day,
             cache={},
         )
-
-
-def solve_and_save(
-    year: int,
-    delivery_week: int,
-    delivery_day: int | None = None,
-    max_solutions: int = 1,
-    solution_index: int = 0,
-) -> SolverResult:
-    from tapir.bakery.solver.dataclasses import SolverDiagnostic
-
-    solver_input = collect_solver_input(year, delivery_week, delivery_day)
-    if solver_input is None:
-        return SolverResult(
-            plan=None,
-            status="no_data",
-            diagnostics=[
-                SolverDiagnostic(
-                    level="error",
-                    category="no_data",
-                    bread_name=None,
-                    location_name=None,
-                    message=(
-                        f"No solver input data found for "
-                        f"year={year}, week={delivery_week}, day={delivery_day}. "
-                        f"Check that breads are available, deliveries exist, "
-                        f"and pickup locations are configured."
-                    ),
-                )
-            ],
-        )
-
-    result = solve_bread_planning(
-        available_breads=solver_input["available_breads"],
-        pickup_locations=solver_input["pickup_locations"],
-        capacities=solver_input["capacities"],
-        stove_layers=solver_input["stove_layers"],
-        max_solutions=max_solutions,
-        solution_index=solution_index,
-        member_preferences=solver_input.get("member_preferences"),
-    )
-
-    if result.is_ok:
-        solution_dict = {
-            "bread_quantities": result.plan.bread_quantities,
-            "remaining_quantities": result.plan.remaining_quantities,
-            "stove_sessions": result.plan.stove_sessions,
-            "distribution": result.plan.distribution,
-            "diagnostics": [
-                {
-                    "level": d.level,
-                    "category": d.category,
-                    "bread_name": d.bread_name,
-                    "location_name": d.location_name,
-                    "message": d.message,
-                }
-                for d in result.diagnostics
-            ],
-        }
-        save_solution_to_db(year, delivery_week, delivery_day, solution_dict)
-
-    logger.debug(result.summary())
-
-    return result

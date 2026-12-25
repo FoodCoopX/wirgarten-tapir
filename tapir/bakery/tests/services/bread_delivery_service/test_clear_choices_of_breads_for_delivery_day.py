@@ -43,7 +43,7 @@ class TestClearChoicesOfBreadsForDeliveryDay(TapirIntegrationTest):
 
     def _clear(self, week, day):
         return BreadDeliveryService.clear_choices_of_breads_for_delivery_day(
-            [self.bread.id], 2026, week, day, cache={}
+            [self.bread.id], 2026, week, day, actor=None, cache={}
         )
 
     def test_clearChoicesOfBreadsForDeliveryDay_laterDayOfTheWeek_clearsTheChoice(

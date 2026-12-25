@@ -240,6 +240,50 @@ class TestDirectOrderLimitService(TapirIntegrationTest):
         self.assertEqual(group_limit.min_remaining, 8)
         self.assertEqual(group_limit.limit, 32)
 
+    def test_getLimitsForDay_minRestOfAnotherGroupBread_comesOffTheBreadsCapacity(self):
+        group = BreadGroupFactory.create(name="Heller Teig")
+        walnut = self._bread(name="Walnuss", group=group, max_pieces=96)
+        light = self._bread(
+            name="Helles", group=group, max_pieces=96, min_remaining_pieces=4
+        )
+
+        limits = self._limits()
+
+        self.assertEqual(limits.breads[walnut.id].total_capacity, 92)
+        self.assertEqual(limits.breads[walnut.id].limit, 92)
+        self.assertEqual(limits.breads[light.id].total_capacity, 96)
+        self.assertEqual(limits.breads[light.id].limit, 92)
+
+    def test_getLimitsForDay_dayMinimumOfAnotherGroupBread_comesOffTheBreadsCapacity(
+        self,
+    ):
+        # Min. Rest is part of the 54 baked in any case, not on top of them.
+        group = BreadGroupFactory.create(name="Heller Teig")
+        walnut = self._bread(name="Walnuss", group=group, max_pieces=96)
+        light = self._bread(
+            name="Helles", group=group, max_pieces=96, min_remaining_pieces=4
+        )
+        self._day_settings(light, min_pieces=54)
+
+        self.assertEqual(self._limits().breads[walnut.id].limit, 42)
+
+        # Orders within the minimum free nothing for the other bread.
+        for _ in range(3):
+            self._order(light)
+
+        self.assertEqual(self._limits().breads[walnut.id].limit, 42)
+
+    def test_getLimitsForDay_dayMaxAboveWhatTheGroupLeaves_usesWhatTheGroupLeaves(self):
+        group = BreadGroupFactory.create(name="Teig1")
+        bread_a = self._bread(name="Brot A", group=group, max_pieces=20)
+        self._bread(name="Brot B", group=group, max_pieces=20, min_remaining_pieces=5)
+        self._day_settings(bread_a, max_pieces=18)
+
+        limit = self._limits().breads[bread_a.id]
+
+        self.assertEqual(limit.total_capacity, 15)
+        self.assertEqual(limit.total_capacity_source, CAPACITY_SOURCE_GROUP_MAX)
+
     def test_getLimitsForDay_groupBreadWithDayMax_usesItButStillCountsTowardTheGroup(
         self,
     ):
@@ -428,6 +472,85 @@ class TestDirectOrderLimitService(TapirIntegrationTest):
 
         self.assertIsNone(limits.groups[group.id].limit)
         self.assertIsNone(limits.remaining(bread.id))
+
+    def test_getLimitsForDay_breadForOneOvenSession_limitIsWhatOneSessionHolds(self):
+        # One session has 3 layers of 12, the default of the oven setting.
+        bread = self._bread(
+            max_pieces=96,
+            pieces_per_stove_layer=[12],
+            one_batch_can_be_baked_in_more_than_one_stove=False,
+        )
+
+        limit = self._limits().breads[bread.id]
+
+        self.assertEqual(limit.limit, 36)
+        self.assertIsNone(limit.total_capacity_source)
+
+    def test_getLimitsForDay_maxBetweenTwoLayers_limitIsWhatWholeLayersReach(self):
+        bread = self._bread(max_pieces=10, pieces_per_stove_layer=[8])
+
+        self.assertEqual(self._limits().breads[bread.id].limit, 8)
+
+    def test_getLimitsForDay_maxOfWholeLayers_keepsTheMax(self):
+        bread = self._bread(max_pieces=36, pieces_per_stove_layer=[12])
+
+        limit = self._limits().breads[bread.id]
+
+        self.assertEqual(limit.limit, 36)
+        self.assertEqual(limit.total_capacity_source, CAPACITY_SOURCE_BREAD_MAX)
+
+    def test_getLimitsForDay_groupMaxBetweenTwoLayers_groupLimitIsWhatLayersReach(self):
+        group = BreadGroupFactory.create(name="Teig1")
+        layers = {"max_pieces": 30, "pieces_per_stove_layer": [12]}
+        self._bread(name="Brot A", group=group, **layers)
+        self._bread(name="Brot B", group=group, **layers)
+
+        self.assertEqual(self._limits().groups[group.id].limit, 24)
+
+    def test_remaining_groupBreadsThatShareNoLayer_countsTheOthersWholeLayers(self):
+        # Brot B's Min. Rest of 4 takes a whole layer of 10, so of the
+        # group's 40 there are 30 left for Brot A: two layers of 12.
+        group = BreadGroupFactory.create(name="Teig1")
+        bread_a = self._bread(
+            name="Brot A", group=group, max_pieces=40, pieces_per_stove_layer=[12]
+        )
+        bread_b = self._bread(
+            name="Brot B",
+            group=group,
+            max_pieces=40,
+            min_remaining_pieces=4,
+            pieces_per_stove_layer=[10],
+        )
+
+        limits = self._limits()
+        self.assertEqual(limits.breads[bread_a.id].limit, 24)
+        self.assertEqual(limits.remaining(bread_a.id), 24)
+
+        for _ in range(24):
+            self._order(bread_a)
+
+        # Only the rest of Brot B's one layer is left.
+        self.assertEqual(self._limits().remaining(bread_b.id), 6)
+
+    def test_getLimitsForDay_fixedPiecesNextToADayMaxOfZero_stillFillUpALayer(self):
+        # The fixed amount overrides the maximum: 5 + 15 are two layers of 10.
+        group = BreadGroupFactory.create()
+        layers = {"max_pieces": 20, "pieces_per_stove_layer": [10]}
+        bread = self._bread(name="Brot A", group=group, **layers)
+        other = self._bread(name="Brot B", group=group, **layers)
+        self._day_settings(other, fixed_pieces=5, max_pieces=0)
+
+        self.assertEqual(self._limits().remaining(bread.id), 15)
+
+    def test_getLimitsForDay_minRestOfABreadSetToZero_isNotHeldBack(self):
+        group = BreadGroupFactory.create(name="Teig1")
+        bread_a = self._bread(name="Brot A", group=group, max_pieces=20)
+        bread_b = self._bread(
+            name="Brot B", group=group, max_pieces=20, min_remaining_pieces=5
+        )
+        self._day_settings(bread_b, max_pieces=0)
+
+        self.assertEqual(self._limits().breads[bread_a.id].limit, 20)
 
     def test_isOfferedToMembers_fixedPiecesAllHeldBackAsMinRest_isFalse(self):
         bread = self._bread(max_pieces=20)

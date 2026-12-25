@@ -1,6 +1,10 @@
 from django.conf import settings
 from ortools.sat.python import cp_model
 
+from tapir.bakery.services.oven_capacity_service import OvenCapacityService
+from tapir.bakery.services.solver_settings_service import (
+    PREVIEW_TIME_LIMIT_SECONDS,
+)
 from tapir.bakery.solver.collector import BreadSolutionCollector
 from tapir.bakery.solver.dataclasses import (
     BakingPlanResult,
@@ -10,12 +14,14 @@ from tapir.bakery.solver.dataclasses import (
     SolverResult,
 )
 from tapir.bakery.solver.diagnostics import diagnose_infeasibility
-from tapir.bakery.solver.solver_model import build_model, extract_solution
+from tapir.bakery.solver.solver_model import (
+    EVEN_DISTRIBUTION_W,
+    build_model,
+    extract_solution,
+)
 
-# The solver preview view waits for the result inside the request.
-PREVIEW_TIME_LIMIT_SECONDS = 60
-# The second solve only evens out the spread, see _spread_evenly; it stops
-# after this, or earlier when the first one has used up the time limit.
+# The part of the time limit kept for the second solve, which only shares the
+# loaves out more evenly, see _spread_evenly. At most half of the limit.
 SPREAD_TIME_LIMIT_SECONDS = 5
 
 
@@ -23,11 +29,12 @@ def _run_solver(
     available_breads: list[BreadInfo],
     pickup_locations: list[PickupLocationInfo],
     capacities: dict[tuple[int, int], int],
-    max_sessions: int = 10,
+    max_sessions: int = OvenCapacityService.MAX_SESSIONS,
     stove_layers: int = 4,
     time_limit_seconds: int = 120,
     max_solutions: int = 10,
     member_preferences: list[dict] | None = None,
+    even_distribution_weight: int = 0,
 ) -> tuple[list[dict], list[SolverDiagnostic], str]:
     """
     status_str is one of 'optimal', 'feasible', 'infeasible', 'error',
@@ -101,7 +108,9 @@ def _run_solver(
     )
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit_seconds
+    solver.parameters.max_time_in_seconds = max(
+        time_limit_seconds - SPREAD_TIME_LIMIT_SECONDS, time_limit_seconds / 2
+    )
     solver.parameters.num_workers = 8
     # The CP-SAT search log is hundreds of lines on stdout per request.
     solver.parameters.log_search_progress = settings.DEBUG
@@ -110,9 +119,10 @@ def _run_solver(
     def make_extractor(vd):
         def extract(callback):
             sol = extract_solution(callback.value, vd)
-            # The plan's own objective; the second solve optimises the spread.
+            # The plan's own objective; the second solve optimises the
+            # deviation from an even distribution.
             sol["objective"] = callback.value(vd["main_objective"])
-            sol["spread"] = callback.value(vd["spread"])
+            sol["deviation"] = callback.value(vd["deviation"])
             return sol
 
         return extract
@@ -121,6 +131,7 @@ def _run_solver(
     solve_status = solver.solve(model, collector)
 
     if solve_status == cp_model.INFEASIBLE:
+        cause_is_known = any(d.level == "error" for d in pre_diagnostics)
         diagnostics.append(
             SolverDiagnostic(
                 level="error",
@@ -129,7 +140,14 @@ def _run_solver(
                 location_name=None,
                 message=(
                     "Der Solver bestätigt: Die Aufgabe ist nicht lösbar. "
-                    "Die möglichen Ursachen stehen in den Meldungen darüber."
+                    + (
+                        "Die möglichen Ursachen stehen in den Meldungen darüber."
+                        if cause_is_known
+                        else "Jede Einstellung für sich ist erfüllbar, alle "
+                        "zusammen sind es nicht. Meist hilft es, Min.- oder "
+                        "Max.-Angaben oder die Min. Rest zu lockern oder ein "
+                        "weiteres Brot zu aktivieren."
+                    )
                 ),
             )
         )
@@ -143,13 +161,12 @@ def _run_solver(
                 bread_name=None,
                 location_name=None,
                 message=(
-                    f"Der Solver hat unerwartet mit Status "
-                    f"{solver.status_name(solve_status)} abgebrochen."
-                    + (
-                        " Bei UNKNOWN hilft meist ein höheres Zeitlimit."
-                        if solve_status == cp_model.UNKNOWN
-                        else ""
-                    )
+                    "Innerhalb des Zeitlimits wurde kein Backplan gefunden. "
+                    "Bitte noch einmal berechnen. Hilft das nicht, weniger "
+                    "Brotsorten für den Tag aktivieren oder Vorgaben lockern."
+                    if solve_status == cp_model.UNKNOWN
+                    else "Der Backplan konnte wegen eines technischen Fehlers "
+                    f"nicht berechnet werden ({solver.status_name(solve_status)})."
                 ),
             )
         )
@@ -162,7 +179,13 @@ def _run_solver(
     solutions = []
     if spread_time >= 1:
         solutions = _spread_evenly(
-            model, v, solver, make_extractor(v), max_solutions, spread_time
+            model,
+            v,
+            solver,
+            make_extractor(v),
+            max_solutions,
+            spread_time,
+            even_distribution_weight,
         )
     if not solutions:
         solutions = collector.get_best_solutions()
@@ -170,9 +193,23 @@ def _run_solver(
     if not solutions:
         return [], diagnostics, "no_solutions"
 
-    result_status = "optimal" if solve_status == cp_model.OPTIMAL else "feasible"
+    if solve_status == cp_model.OPTIMAL:
+        return solutions, diagnostics, "optimal"
 
-    return solutions, diagnostics, result_status
+    diagnostics.append(
+        SolverDiagnostic(
+            level="info",
+            category="time_limit",
+            bread_name=None,
+            location_name=None,
+            message=(
+                "Das Zeitlimit war erreicht, bevor feststand, dass es keinen "
+                "besseren Backplan gibt. Der Plan hält alle Vorgaben ein, eine "
+                "erneute Berechnung kann aber einen besseren finden."
+            ),
+        )
+    )
+    return solutions, diagnostics, "feasible"
 
 
 def _spread_evenly(
@@ -182,23 +219,41 @@ def _spread_evenly(
     extract,
     max_solutions: int,
     time_limit_seconds: float,
+    even_distribution_weight: int,
 ) -> list[dict]:
     """
-    The second solve: keeps the first one's best objective, starts from its
-    plan and looks only for a more even spread of the loaves over the
-    stations. Together the two cannot be proven optimal in the time the
-    preview has, while the first alone is quick. Returns nothing when no plan
-    is found in time.
+    The second solve: starts from the first one's plan and looks for a
+    distribution closer to the ratio of the totals at every pickup location
+    (see the deviation in build_model). Together the two cannot be proven
+    optimal in the time the preview has, while the first alone is quick.
+    Returns nothing when no plan is found in time.
 
-    It keeps the first objective's weighted sum, not each of its terms: an
-    equally good plan can trade one term against another. It changes the
-    model in place (hints, a constraint, the objective).
+    With even_distribution_weight 0 it only chooses among equally good plans.
+    It keeps the first objective's weighted sum, not each of its terms: such a
+    plan can trade one term against another.
+
+    With a weight, 1 to 100, evenness counts against members' favourites. The
+    stove plan and how many loaves of each bread are shared out stay as they
+    are, so the weight decides only where the loaves go, never what is baked.
+
+    It changes the model in place (hints, constraints, the objective).
     """
     for index in range(len(model.proto.variables)):
         var = model.get_int_var_from_proto_index(index)
         model.add_hint(var, solver.value(var))
-    model.add(v["main_objective"] >= round(solver.objective_value))
-    model.maximize(-v["spread"])
+    if even_distribution_weight:
+        kept = [*v["layer"].values(), *v["total_baked"].values()]
+        # In a shared layer, pieces are variables of their own.
+        kept += [*v["pieces"].values(), *v["remaining"].values()]
+        for expression in kept:
+            model.add(expression == solver.value(expression))
+        model.maximize(
+            v["main_objective"]
+            - EVEN_DISTRIBUTION_W * even_distribution_weight * v["deviation"]
+        )
+    else:
+        model.add(v["main_objective"] >= round(solver.objective_value))
+        model.maximize(-v["deviation"])
 
     spread_solver = cp_model.CpSolver()
     spread_solver.parameters.max_time_in_seconds = time_limit_seconds
@@ -214,12 +269,13 @@ def solve_bread_planning(
     available_breads: list[BreadInfo],
     pickup_locations: list[PickupLocationInfo],
     capacities: dict[tuple[int, int], int],
-    max_sessions: int = 10,
+    max_sessions: int = OvenCapacityService.MAX_SESSIONS,
     stove_layers: int = 4,
     time_limit_seconds: int = 120,
     max_solutions: int = 1,
     solution_index: int = 0,
     member_preferences: list[dict] | None = None,
+    even_distribution_weight: int = 0,
 ) -> SolverResult:
     solutions, diagnostics, status_str = _run_solver(
         available_breads=available_breads,
@@ -230,6 +286,7 @@ def solve_bread_planning(
         time_limit_seconds=time_limit_seconds,
         max_solutions=max_solutions,
         member_preferences=member_preferences,
+        even_distribution_weight=even_distribution_weight,
     )
 
     if not solutions:
@@ -255,11 +312,12 @@ def solve_bread_planning_all(
     available_breads: list[BreadInfo],
     pickup_locations: list[PickupLocationInfo],
     capacities: dict[tuple[int, int], int],
-    max_sessions: int = 10,
+    max_sessions: int = OvenCapacityService.MAX_SESSIONS,
     stove_layers: int = 4,
     time_limit_seconds: int = PREVIEW_TIME_LIMIT_SECONDS,
     max_solutions: int = 10,
     member_preferences: list[dict] | None = None,
+    even_distribution_weight: int = 0,
 ) -> dict:
     solutions, diagnostics, _ = _run_solver(
         available_breads=available_breads,
@@ -270,6 +328,7 @@ def solve_bread_planning_all(
         time_limit_seconds=time_limit_seconds,
         max_solutions=max_solutions,
         member_preferences=member_preferences,
+        even_distribution_weight=even_distribution_weight,
     )
 
     diagnostics_dicts = [

@@ -14,7 +14,7 @@ from tapir.wirgarten.tests.factories import (
     MemberFactory,
     PickupLocationFactory,
 )
-from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
 @patch(
@@ -65,6 +65,36 @@ class TestDistributionListService(TapirIntegrationTest):
         self.assertEqual(result["grand_total_baked"], 0)
         self.assertEqual(result["grand_total_ordered"], 0)
         self.assertEqual(result["grand_total_extra"], 0)
+
+    def test_getDistributionList_stationWithDeliveriesSinceThePlan_isListed(
+        self, mock_kc
+    ):
+        mock_timezone(self, datetime.datetime(2026, 3, 9, 12))
+        planned = PickupLocationFactory.create(name="Hofladen")
+        new = PickupLocationFactory.create(name="Markt")
+        BreadsPerPickupLocationPerWeekFactory.create(
+            year=self.YEAR,
+            delivery_week=self.WEEK,
+            pickup_location=planned,
+            bread=self.roggenbrot,
+            count=1,
+        )
+        for pickup_location in (planned, new):
+            BreadDeliveryFactory.create(
+                year=self.YEAR,
+                delivery_week=self.WEEK,
+                subscription=self._make_subscription(),
+                pickup_location=pickup_location,
+                bread=None,
+            )
+
+        result = self._run_with_locations([planned, new])
+
+        self.assertEqual(
+            [location["name"] for location in result["locations"]],
+            ["Hofladen", "Markt"],
+        )
+        self.assertTrue(result["plan_is_outdated"])
 
     def test_withoutSolver_deliveriesWithBread_showsOrderedCounts(self, mock_kc):
         pl = PickupLocationFactory.create(name="Hofladen")

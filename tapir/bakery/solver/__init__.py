@@ -13,7 +13,7 @@ from tapir.bakery.solver.dataclasses import (
 from tapir.bakery.solver.django_integration import (
     collect_solver_input,
     save_solution_to_db,
-    solve_and_save,
+    solver_input_fingerprint,
 )
 from tapir.bakery.solver.solve import (
     solve_bread_planning,
@@ -26,7 +26,7 @@ __all__ = [
     "PickupLocationInfo",
     "collect_solver_input",
     "save_solution_to_db",
-    "solve_and_save",
     "solve_bread_planning",
     "solve_bread_planning_all",
+    "solver_input_fingerprint",
 ]

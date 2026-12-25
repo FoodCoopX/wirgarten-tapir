@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.test import override_settings
 
-from tapir.bakery.models import BreadDelivery
+from tapir.bakery.models import BreadChoiceChangedLogEntry, BreadDelivery
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
@@ -32,7 +32,7 @@ from tapir.wirgarten.tests.factories import (
     ProductTypeFactory,
     SubscriptionFactory,
 )
-from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 FROZEN_DATE = datetime.date(2026, 3, 14)  # Saturday, week 11
 
@@ -408,6 +408,72 @@ class TestEnsureBreadDeliveries(TapirIntegrationTest):
         )
         self.assertEqual(future.count(), 0)
 
+    def test_contractReplacedOnMonday_currentWeekCountsOnce(self, mock_dt, mock_kc):
+        monday = FROZEN_DATE - datetime.timedelta(days=FROZEN_DATE.weekday())
+        mock_dt.now.return_value.date.return_value = monday
+        year, week, _ = monday.isocalendar()
+        member, pl = self._create_member_with_pickup()
+        pt = self._create_weekly_product_type()
+        ended = self._create_subscription(
+            member,
+            pt,
+            monday - datetime.timedelta(weeks=4),
+            monday - datetime.timedelta(days=1),
+            quantity=1,
+        )
+        BreadDeliveryFactory.create(
+            subscription=ended,
+            year=year,
+            delivery_week=week,
+            slot_number=1,
+            pickup_location=pl,
+            bread=None,
+        )
+        replacing = self._create_subscription(
+            member, pt, monday, monday + datetime.timedelta(weeks=4), quantity=2
+        )
+
+        BreadDeliveryService.ensure_bread_deliveries_for_member(member)
+
+        self.assertEqual(
+            list(
+                BreadDelivery.objects.filter(year=year, delivery_week=week).values_list(
+                    "subscription_id", flat=True
+                )
+            ),
+            [replacing.id, replacing.id],
+        )
+
+    def test_contractEndedAfterTheDelivery_currentWeekKept(self, mock_dt, mock_kc):
+        monday = FROZEN_DATE - datetime.timedelta(days=FROZEN_DATE.weekday())
+        mock_dt.now.return_value.date.return_value = monday + datetime.timedelta(days=6)
+        year, week, _ = monday.isocalendar()
+        member, pl = self._create_member_with_pickup()
+        pt = self._create_weekly_product_type()
+        ended = self._create_subscription(
+            member,
+            pt,
+            monday - datetime.timedelta(weeks=4),
+            monday + datetime.timedelta(days=5),
+            quantity=1,
+        )
+        BreadDeliveryFactory.create(
+            subscription=ended,
+            year=year,
+            delivery_week=week,
+            slot_number=1,
+            pickup_location=pl,
+            bread=None,
+        )
+
+        BreadDeliveryService.ensure_bread_deliveries_for_member(member)
+
+        self.assertTrue(
+            BreadDelivery.objects.filter(
+                subscription=ended, year=year, delivery_week=week
+            ).exists()
+        )
+
     def test_expiredSubscription_pastDeliveriesKept(self, mock_dt, mock_kc):
         self._freeze_date(mock_dt)
         member, pl = self._create_member_with_pickup()
@@ -708,6 +774,7 @@ class TestEnsureBreadDeliveries(TapirIntegrationTest):
 
     def test_movedStation_breadNotBakedThere_isCleared(self, mock_dt, mock_kc):
         self._freeze_date(mock_dt)
+        mock_timezone(self, datetime.datetime.combine(FROZEN_DATE, datetime.time(12)))
         member, old_location = self._create_member_with_pickup()
         pt = self._create_weekly_product_type()
         sub = self._create_subscription(
@@ -723,6 +790,8 @@ class TestEnsureBreadDeliveries(TapirIntegrationTest):
 
         delivery.refresh_from_db()
         self.assertIsNone(delivery.bread)
+        # The member moved themselves, see _move_member.
+        self.assertEqual(BreadChoiceChangedLogEntry.objects.get().actor_id, member.id)
 
     def test_movedStation_breadAlsoBakedThere_isKept(self, mock_dt, mock_kc):
         self._freeze_date(mock_dt)

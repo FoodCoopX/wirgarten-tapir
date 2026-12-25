@@ -4,3 +4,6 @@ from django.apps import AppConfig
 class BakeryConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "tapir.bakery"
+
+    def ready(self):
+        import tapir.bakery.signals  # noqa: F401

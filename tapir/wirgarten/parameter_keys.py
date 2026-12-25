@@ -500,6 +500,15 @@ class ParameterKeys:
         f"{PREFIX}.bakery.members_can_choose_bread_sorts"
     )
     BAKERY_STOVE_LAYERS = f"{PREFIX}.bakery.stove_layers"
+    BAKERY_SOLVER_EXTRAPOLATE_PREFERENCES = (
+        f"{PREFIX}.bakery.solver_extrapolate_preferences"
+    )
+    BAKERY_SOLVER_EXTRAPOLATION_THRESHOLD_PERCENT = (
+        f"{PREFIX}.bakery.solver_extrapolation_threshold_percent"
+    )
+    BAKERY_SOLVER_EVEN_DISTRIBUTION_WEIGHT = (
+        f"{PREFIX}.bakery.solver_even_distribution_weight"
+    )
     MEMBER_NUMBER_PREFIX = f"{PREFIX}.member.number.prefix"
     MEMBER_NUMBER_ZERO_PAD_LENGTH = f"{PREFIX}.member.number.zero_pad_length"
     MEMBER_NUMBER_START_VALUE = f"{PREFIX}.member.number.start_value"

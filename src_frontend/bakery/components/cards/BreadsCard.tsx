@@ -10,11 +10,13 @@ import {
 } from "react-bootstrap-icons";
 import { BakeryApi } from "../../../api-client";
 import type { BreadList, BreadListRequest } from "../../../api-client/models";
+import ConfirmModal from "../../../components/ConfirmModal";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
 import { shrinkBreadPicture } from "../../utils/shrinkBreadPicture";
+import { BakerySpinner } from "../BakerySpinner";
 import { BreadContentsModal } from "../modals/BreadContentsModal";
 import { BreadModal } from "../modals/BreadModal";
 import { LabelsModal } from "../modals/LabelsModal";
@@ -38,6 +40,11 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
   const [searchTerm, setSearchTerm] = useState("");
   const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
   const [showOnlyActive, setShowOnlyActive] = useState(true);
+  // Waits for a confirmation because it would clear members' choices.
+  const [deactivation, setDeactivation] = useState<{
+    bread: BreadListRequest;
+    choiceCount: number;
+  } | null>(null);
 
   useEffect(() => {
     loadBreads();
@@ -99,7 +106,7 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
       .bakeryBreadsListPartialUpdateRaw(
         {
           id: breadId,
-          patchedBreadListRequest: {} as any,
+          patchedBreadListRequest: {},
         },
         // Drops the generated JSON Content-Type so the browser sets the multipart boundary.
         { body: formData, headers: {} },
@@ -113,6 +120,28 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
   };
 
   const handleSaveBread = (bread: BreadListRequest) => {
+    const isDeactivated =
+      editingBread && editingBread.isActive !== false && !bread.isActive;
+    if (!isDeactivated) {
+      saveBread(bread);
+      return;
+    }
+
+    bakeryApi
+      .bakeryBreadsListUpcomingChoicesRetrieve({ id: editingBread.id! })
+      .then(({ count }) => {
+        if (count > 0) {
+          setDeactivation({ bread, choiceCount: count });
+        } else {
+          saveBread(bread);
+        }
+      })
+      .catch((error) => {
+        handleRequestError(error, "Fehler beim Prüfen der Bestellungen");
+      });
+  };
+
+  const saveBread = (bread: BreadListRequest) => {
     const promise = editingBread
       ? bakeryApi.bakeryBreadsListPartialUpdate({
           id: editingBread.id!,
@@ -195,9 +224,7 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
         <div className="card-body card-body-bakery">
           {loading ? (
             <div className="text-center py-4">
-              <div className="spinner-border spinner-bakery" role="status">
-                <span className="visually-hidden">Lädt...</span>
-              </div>
+              <BakerySpinner className="spinner-bakery" />
             </div>
           ) : filteredBreads.length === 0 ? (
             <div className="text-center py-4 text-muted">
@@ -382,6 +409,37 @@ export const BreadsCard: React.FC<BreadsCardProps> = ({
           }}
         />
       )}
+
+      <ConfirmModal
+        open={deactivation !== null}
+        title="Brot deaktivieren?"
+        message={
+          deactivation && (
+            <>
+              <p>
+                {deactivation.choiceCount === 1
+                  ? "Eine kommende Bestellung"
+                  : `${deactivation.choiceCount} kommende Bestellungen`}{" "}
+                von „{deactivation.bread.name}“{" "}
+                {deactivation.choiceCount === 1 ? "wird" : "werden"}{" "}
+                zurückgesetzt.
+              </p>
+              <p className="mb-0">
+                Vor Ablauf der Frist können die Mitglieder ein anderes Brot
+                wählen. Sonst bekommen sie ein Brot aus der Verteilung.
+              </p>
+            </>
+          )
+        }
+        confirmButtonText="Deaktivieren"
+        confirmButtonVariant="primary"
+        confirmButtonIcon="block"
+        onConfirm={() => {
+          if (deactivation) saveBread(deactivation.bread);
+          setDeactivation(null);
+        }}
+        onCancel={() => setDeactivation(null)}
+      />
 
       {showContentsModal && editingBread && (
         <BreadContentsModal

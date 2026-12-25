@@ -1,12 +1,20 @@
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 
+from tapir.accounts.models import TapirUser
 from tapir.bakery.models import AvailableBreadsForDeliveryDay, BreadDelivery
+from tapir.bakery.services.bread_choice_clearing_service import (
+    BreadChoiceClearingService,
+)
 from tapir.bakery.services.bread_choice_deadline_service import (
     BreadChoiceDeadlineService,
+)
+from tapir.bakery.services.bread_choice_release_service import (
+    BreadChoiceReleaseService,
 )
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
@@ -15,8 +23,16 @@ from tapir.bakery.services.direct_order_limit_service import (
     DirectOrderLimitService,
 )
 from tapir.deliveries.services.delivery_date_calculator import DeliveryDateCalculator
+from tapir.pickup_locations.models import PickupLocationChangedLogEntry
 from tapir.utils.services.tapir_cache import TapirCache
 from tapir.wirgarten.models import GrowingPeriod, Member, Subscription
+
+
+@dataclass
+class SlotChanges:
+    to_delete: list[BreadDelivery] = field(default_factory=list)
+    to_renumber: list[BreadDelivery] = field(default_factory=list)
+    to_create: list[BreadDelivery] = field(default_factory=list)
 
 
 class BreadDeliveryService:
@@ -91,8 +107,8 @@ class BreadDeliveryService:
         stays on its day keeps its place, as existing orders do when a limit
         is lowered.
 
-        Only current and future weeks: past deliveries are a record of what was
-        handed over.
+        Only delivery days that are not over: past deliveries are a record of
+        what was handed over.
         """
         if not settings.BAKERY_ENABLED:
             return
@@ -131,6 +147,13 @@ class BreadDeliveryService:
                 delivery, cache=cache
             )
             delivery_day = delivery_days.get(pickup_location_id)
+            if (
+                delivery_day is not None
+                and BreadChoiceDeadlineService.is_delivery_day_over(
+                    delivery.year, delivery.delivery_week, delivery_day, cache=cache
+                )
+            ):
+                continue
             key = (
                 delivery.year,
                 delivery.delivery_week,
@@ -139,17 +162,9 @@ class BreadDeliveryService:
             )
             if key not in available:
                 to_clear.append(delivery)
-            elif (
-                cls._is_moved_to_another_day(
-                    delivery, delivery_day, previous_delivery_day, valid_from, cache
-                )
-                and not BreadDeliveryContextService.is_joker_taken(
-                    delivery, cache=cache
-                )
-                and not BreadChoiceDeadlineService.is_delivery_day_over(
-                    delivery.year, delivery.delivery_week, delivery_day, cache=cache
-                )
-            ):
+            elif cls._is_moved_to_another_day(
+                delivery, delivery_day, previous_delivery_day, valid_from, cache
+            ) and not BreadDeliveryContextService.is_joker_taken(delivery, cache=cache):
                 moved_by_day[
                     (delivery.year, delivery.delivery_week, delivery_day)
                 ].append(delivery)
@@ -161,10 +176,23 @@ class BreadDeliveryService:
                 )
             )
 
-        for delivery in to_clear:
-            delivery.bread = None
         if to_clear:
-            BreadDelivery.objects.bulk_update(to_clear, ["bread"])
+            BreadChoiceClearingService.clear(
+                to_clear, actor=cls._get_actor_of_last_pickup_location_change(member)
+            )
+
+    @classmethod
+    def _get_actor_of_last_pickup_location_change(
+        cls, member: Member
+    ) -> TapirUser | None:
+        """MemberPickupLocationSetter logs the change before the choices are checked."""
+        log_entry = (
+            PickupLocationChangedLogEntry.objects.filter(user=member)
+            .select_related("actor")
+            .order_by("-created_date", "-id")
+            .first()
+        )
+        return log_entry.actor if log_entry else None
 
     @classmethod
     def _is_moved_to_another_day(
@@ -259,43 +287,55 @@ class BreadDeliveryService:
         year: int,
         delivery_week: int,
         delivery_day: int,
+        actor: TapirUser | None,
         cache: dict,
     ) -> int:
         """
         For breads no longer baked on that delivery day: drops the choices
         get_choices_of_breads_for_delivery_day finds and returns how many.
-        The update checks the bread again: a member who switched to another
-        bread since the read keeps that choice.
         """
         deliveries = cls.get_choices_of_breads_for_delivery_day(
             bread_ids, year, delivery_week, delivery_day, cache=cache
         )
-        return BreadDelivery.objects.filter(
-            id__in=[delivery.id for delivery in deliveries],
-            bread_id__in=bread_ids,
-        ).update(bread=None)
+        return BreadChoiceClearingService.clear(deliveries, actor=actor)
 
     @classmethod
+    @transaction.atomic
     def _sync_deliveries(cls, member: Member, cache: dict):
-        now = datetime.now().date()
-        current_iso = now.isocalendar()
-        current_year, current_week = current_iso[0], current_iso[1]
+        """
+        Removes the slots of every contract before it adds any, so that the
+        choices of a contract that ends can move to the one replacing it.
+        """
+        today = datetime.now().date()
 
-        cls._sync_relevant_subscriptions(member, now, cache=cache)
-        cls._cleanup_expired_subscriptions(member, now, current_year, current_week)
-
-    @classmethod
-    def _sync_relevant_subscriptions(cls, member, now, cache: dict):
-        relevant_subscriptions = Subscription.objects.filter(
-            member=member,
-            end_date__gte=now,
-        ).select_related("product__type")
-
-        for subscription in relevant_subscriptions:
+        to_delete = cls._get_slots_after_the_end_of_ended_contracts(
+            member, today, cache=cache
+        )
+        to_renumber = []
+        to_create = []
+        for subscription in Subscription.objects.filter(
+            member=member, end_date__gte=today
+        ).select_related("product__type"):
             if not subscription.start_date or not subscription.end_date:
                 continue
+            changes = cls._get_slot_changes(subscription, cache=cache)
+            to_delete += changes.to_delete
+            to_renumber += changes.to_renumber
+            to_create += changes.to_create
 
-            cls._sync_subscription_deliveries(subscription, cache=cache)
+        if to_delete:
+            BreadChoiceReleaseService.release(to_delete, today=today)
+            BreadDelivery.objects.filter(
+                id__in=[delivery.id for delivery in to_delete]
+            ).delete()
+        # One statement per row, ascending: the unique constraint on
+        # (subscription, year, delivery_week, slot_number) is checked per
+        # row, so a single bulk_update could fire on an intermediate state.
+        for delivery in sorted(to_renumber, key=lambda d: d.slot_number):
+            delivery.save(update_fields=["slot_number"])
+        if to_create:
+            BreadChoiceReleaseService.take_over(to_create)
+            BreadDelivery.objects.bulk_create(to_create)
 
     @classmethod
     def _delivered_weeks_in_period(cls, subscription, cache: dict) -> list:
@@ -326,8 +366,8 @@ class BreadDeliveryService:
         return weeks
 
     @classmethod
-    def _sync_subscription_deliveries(cls, subscription, cache: dict):
-        """Brings the rows to exactly one per delivered week per slot."""
+    def _get_slot_changes(cls, subscription, cache: dict) -> SlotChanges:
+        """What brings the rows to exactly one per delivered week per slot."""
         target_quantity = subscription.quantity
 
         weeks_in_period = cls._delivered_weeks_in_period(subscription, cache=cache)
@@ -341,30 +381,32 @@ class BreadDeliveryService:
                 (delivery.year, delivery.delivery_week), []
             ).append(delivery)
 
-        to_delete = []
-        to_renumber = []
-        to_create = []
-
+        changes = SlotChanges()
         for year_week, deliveries in existing_by_week.items():
             if year_week not in valid_year_weeks:
-                to_delete.extend(deliveries)
+                changes.to_delete.extend(deliveries)
 
         for year, week in weeks_in_period:
-            existing = existing_by_week.get((year, week), [])
+            # Slots with a choice first: with fewer shares, an empty one goes.
+            existing = sorted(
+                existing_by_week.get((year, week), []),
+                key=lambda delivery: delivery.bread_id is None,
+            )
+            changes.to_delete.extend(existing[target_quantity:])
+            kept = sorted(
+                existing[:target_quantity], key=lambda delivery: delivery.slot_number
+            )
 
             # The slots must come out as exactly 1..target_quantity, with no gaps.
-            to_delete.extend(existing[target_quantity:])
-            kept = existing[:target_quantity]
-
             for slot_number, delivery in enumerate(kept, start=1):
                 if delivery.slot_number != slot_number:
                     # Renumbering rather than deleting keeps the member's bread
                     # choice.
                     delivery.slot_number = slot_number
-                    to_renumber.append(delivery)
+                    changes.to_renumber.append(delivery)
 
             for slot_number in range(len(kept) + 1, target_quantity + 1):
-                to_create.append(
+                changes.to_create.append(
                     BreadDelivery(
                         subscription=subscription,
                         year=year,
@@ -373,26 +415,34 @@ class BreadDeliveryService:
                         bread=None,
                     )
                 )
-
-        if to_delete:
-            BreadDelivery.objects.filter(
-                id__in=[delivery.id for delivery in to_delete]
-            ).delete()
-        if to_renumber:
-            # One statement per row, ascending: the unique constraint on
-            # (subscription, year, delivery_week, slot_number) is checked per
-            # row, so a single bulk_update could fire on an intermediate state.
-            for delivery in sorted(to_renumber, key=lambda d: d.slot_number):
-                delivery.save(update_fields=["slot_number"])
-        if to_create:
-            BreadDelivery.objects.bulk_create(to_create)
+        return changes
 
     @classmethod
-    def _cleanup_expired_subscriptions(cls, member, now, current_year, current_week):
-        BreadDelivery.objects.filter(
-            subscription__member=member,
-            subscription__end_date__lt=now,
-        ).filter(
-            models.Q(year__gt=current_year)
-            | models.Q(year=current_year, delivery_week__gt=current_week)
-        ).delete()
+    def _get_slots_after_the_end_of_ended_contracts(
+        cls, member: Member, today: date, cache: dict
+    ) -> list[BreadDelivery]:
+        """
+        From the current week on, an ended contract keeps only the deliveries
+        up to its end: a contract that replaces it on a Monday has slots of its
+        own for that week.
+        """
+        current_year, current_week, _ = today.isocalendar()
+        deliveries = (
+            BreadDelivery.objects.filter(
+                subscription__member=member,
+                subscription__end_date__lt=today,
+            )
+            .filter(
+                models.Q(year__gt=current_year)
+                | models.Q(year=current_year, delivery_week__gte=current_week)
+            )
+            .select_related("subscription")
+        )
+        return [
+            delivery
+            for delivery in deliveries
+            if BreadDeliveryContextService.get_reference_date(
+                delivery.year, delivery.delivery_week, cache=cache
+            )
+            > delivery.subscription.end_date
+        ]

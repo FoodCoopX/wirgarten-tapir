@@ -12,6 +12,7 @@ from rest_framework.response import Response
 
 from tapir.bakery.models import (
     Bread,
+    BreadChoiceChangedLogEntry,
     BreadContent,
     BreadDelivery,
     BreadGroup,
@@ -35,6 +36,7 @@ from tapir.bakery.serializers import (
     BreadSpecificsPerDeliveryDaySerializer,
     BreadsPerPickupLocationPerWeekSerializer,
     BreadsToBakePerWeekSerializer,
+    BreadUpcomingChoicesSerializer,
     IngredientSerializer,
     PreferredBreadsBulkUpdateSerializer,
     PreferredBreadSerializer,
@@ -47,6 +49,9 @@ from tapir.bakery.services.bread_choice_service import (
     BreadChoiceNotAllowed,
     BreadChoiceService,
 )
+from tapir.bakery.services.bread_deactivation_service import (
+    BreadDeactivationService,
+)
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
@@ -54,6 +59,7 @@ from tapir.bakery.services.bread_specifics_service import (
     BreadSpecificsService,
     BreadSpecificsUpdate,
 )
+from tapir.bakery.services.preferred_bread_service import PreferredBreadService
 from tapir.bakery.utils import (
     ISO_WEEK_MISSING_MESSAGE,
     int_query_param,
@@ -200,6 +206,34 @@ class BreadViewSet(RequestCacheMixin, ProtectedDeleteMixin, viewsets.ModelViewSe
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        summary="Count the choices that deactivating the bread would clear",
+        responses={200: BreadUpcomingChoicesSerializer},
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="upcoming-choices",
+        permission_classes=[permissions.IsAuthenticated, HasCoopManagePermission],
+    )
+    def upcoming_choices(self, request: Request, pk=None) -> Response:
+        choices = BreadDeactivationService.get_upcoming_choices(
+            self.get_object(), cache=self.tapir_cache
+        )
+        return Response(BreadUpcomingChoicesSerializer({"count": len(choices)}).data)
+
+    def perform_update(self, serializer):
+        was_active = serializer.instance.is_active
+        if not was_active or serializer.validated_data.get("is_active", True):
+            serializer.save()
+            return
+
+        # Everything else first: deactivate() saves the flag under its lock.
+        bread = serializer.save(is_active=True)
+        BreadDeactivationService.deactivate(
+            bread, actor=self.request.user, cache=self.tapir_cache
+        )
 
     def get_serializer_class(self):
         if self.action == "retrieve":
@@ -418,6 +452,7 @@ class BreadDeliveryViewSet(RequestCacheMixin, viewsets.ModelViewSet):
                 pk=kwargs["pk"],
             )
 
+            old_bread = delivery.bread
             old_bread_id = str(delivery.bread_id) if delivery.bread_id else None
             if old_bread_id != new_bread_id:
                 cache = self.tapir_cache
@@ -443,6 +478,13 @@ class BreadDeliveryViewSet(RequestCacheMixin, viewsets.ModelViewSet):
             serializer = self.get_serializer(delivery, data=request.data, partial=True)
             serializer.is_valid(raise_exception=True)
             self.perform_update(serializer)
+            if old_bread_id != new_bread_id:
+                BreadChoiceChangedLogEntry().populate_choice(
+                    delivery=delivery,
+                    old_bread=old_bread,
+                    new_bread=delivery.bread,
+                    actor=request.user,
+                ).save()
 
         # Built once the locks are released: the response reads pickup
         # locations and deadlines the choice does not depend on.
@@ -496,14 +538,15 @@ class PreferredBreadViewSet(viewsets.ReadOnlyModelViewSet):
         # DEFERRABLE INITIALLY DEFERRED, so an unknown id would survive
         # get_or_create and only fail at commit.
         check_permission_or_self(pk, request)
-        get_object_or_404(Member, id=pk)
+        member = get_object_or_404(Member, id=pk)
 
         serializer = PreferredBreadsBulkUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        breads = serializer.validated_data["breads"]
-        preferred, _ = PreferredBread.objects.get_or_create(member_id=pk)
-
-        preferred.breads.set(breads)
+        PreferredBreadService.set_preferred_breads(
+            member=member,
+            breads=serializer.validated_data["breads"],
+            actor=request.user,
+        )
         return Response(serializer.data)
 
 

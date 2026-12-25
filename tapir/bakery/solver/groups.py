@@ -32,13 +32,28 @@ def stove_groups(breads: list[BreadInfo]) -> dict[str, list[BreadInfo]]:
     }
 
 
+def required_remaining(bread: BreadInfo) -> int:
+    """
+    What has to be left over of the bread (Min. Rest). It is baked even when
+    no member gets the bread, unless the bread is set to an amount of 0.
+    """
+    if bread.fixed_pieces == 0 or bread.max_pieces == 0:
+        return 0
+    return bread.min_remaining_pieces or 0
+
+
 def can_share_a_layer(bread: BreadInfo, others: list[BreadInfo]) -> bool:
-    """Whether another of these breads allows one of its counts per layer."""
+    """
+    Whether another of these breads allows one of its counts per layer. A bread
+    set to an amount of 0 is on no layer that day.
+    """
     counts = set(bread.pieces_per_stove_layer)
     return any(
         counts & set(other.pieces_per_stove_layer)
         for other in others
         if other.bread_id != bread.bread_id
+        and other.fixed_pieces != 0
+        and other.max_pieces != 0
     )
 
 
@@ -46,7 +61,8 @@ def resolve_groups(breads: list[BreadInfo]) -> list[BreadInfo]:
     """
     A bread alone in its group on this day becomes an ungrouped one: as for
     any ungrouped bread, its settings for the day replace its own values. A
-    fixed_pieces bread keeps no min/max: the fixed amount overrides them.
+    maximum for the day also caps the bread's own minimum. A fixed_pieces
+    bread keeps no min/max: the fixed amount overrides them.
 
     A grouped bread with a fixed amount counts toward its group. It goes into
     the oven with exactly that amount when it can share a layer with another
@@ -67,16 +83,15 @@ def resolve_groups(breads: list[BreadInfo]) -> list[BreadInfo]:
             resolved.append(bread)
             continue
         own = bread.fixed_pieces is None
+        min_pieces = bread.min_pieces
+        if own and min_pieces is None:
+            min_pieces = inherited_min_pieces(bread.group_min_pieces, bread.max_pieces)
         resolved.append(
             replace(
                 bread,
                 group_id=None,
                 group_name=None,
-                min_pieces=(
-                    bread.group_min_pieces
-                    if own and bread.min_pieces is None
-                    else bread.min_pieces
-                ),
+                min_pieces=min_pieces,
                 max_pieces=(
                     bread.group_max_pieces
                     if own and bread.max_pieces is None
@@ -87,6 +102,13 @@ def resolve_groups(breads: list[BreadInfo]) -> list[BreadInfo]:
             )
         )
     return resolved
+
+
+def inherited_min_pieces(own_min: int | None, day_max: int | None) -> int | None:
+    """The bread's own minimum on a day that only sets a maximum."""
+    if own_min is None or day_max is None:
+        return own_min
+    return min(own_min, day_max)
 
 
 def group_min_pieces(members: list[BreadInfo]) -> int | None:

@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { BakeryApi } from "../../../api-client";
-import type {
-  BreadContent,
-  BreadLabel,
-  BreadList,
-} from "../../../api-client/models";
+import type { BreadList } from "../../../api-client/models";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import {
+  ContentsByBreadId,
+  getBreadLabels,
+  indexLabelsById,
+  LabelsById,
+} from "../../utils/breadDetails";
+import { BakerySpinner } from "../BakerySpinner";
 import { SingleBreadCard } from "../cards";
 
 interface BreadSelectionModalProps {
-  contentsMap: { [breadId: string]: BreadContent[] };
+  contentsMap: ContentsByBreadId;
   pickupLocationId: string;
   pickupLocationName: string;
   selectedWeek: number;
@@ -38,9 +41,7 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
 }) => {
   const bakeryApi = useApi(BakeryApi);
   const [availableBreads, setAvailableBreads] = useState<BreadList[]>([]);
-  const [labelsMap, setLabelsMap] = useState<{ [labelId: string]: BreadLabel }>(
-    {},
-  );
+  const [labelsMap, setLabelsMap] = useState<LabelsById>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -60,17 +61,7 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
       bakeryApi.bakeryLabelsList(),
     ])
       .then(([breadsWithCapacity, labels]) => {
-        const labelMapping = labels.reduce(
-          (acc, label) => {
-            if (label.id) {
-              acc[label.id] = label;
-            }
-            return acc;
-          },
-          {} as { [labelId: string]: BreadLabel },
-        );
-
-        setLabelsMap(labelMapping);
+        setLabelsMap(indexLabelsById(labels));
         setAvailableBreads(breadsWithCapacity);
       })
       .catch((error) => {
@@ -91,7 +82,7 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
       <Modal.Body className="modal-body-bakery">
         {loading ? (
           <div className="text-center py-5">
-            <div className="spinner-border spinner-bakery" />
+            <BakerySpinner className="spinner-bakery" />
             <p className="mt-2 text-muted">Lade verfügbare Brote...</p>
           </div>
         ) : (
@@ -120,9 +111,7 @@ export const BreadSelectionModal: React.FC<BreadSelectionModalProps> = ({
               <div className="d-flex flex-wrap gap-3">
                 {availableBreads.map((bread) => {
                   const contents = contentsMap[bread.id!] || [];
-                  const breadLabels = (bread.labels || [])
-                    .map((labelId) => labelsMap[labelId])
-                    .filter(Boolean);
+                  const breadLabels = getBreadLabels(bread, labelsMap);
                   const isSelected = bread.id === currentBreadId;
 
                   return (

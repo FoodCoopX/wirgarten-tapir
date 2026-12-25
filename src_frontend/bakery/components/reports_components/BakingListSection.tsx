@@ -1,12 +1,16 @@
 import React from "react";
 import { Table } from "react-bootstrap";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 import { ActionButtons } from "./ActionButtons";
+import { LoadFailedAlert } from "./LoadFailedAlert";
 import { SectionToggle } from "./SectionToggle";
 
 interface BakingListSectionProps {
   isOpen: boolean;
   onToggle: () => void;
+  isLoading: boolean;
+  loadFailed: boolean;
   allBreadNames: string[];
   breadDeliveries: Record<string, number>;
   breadBaked: Record<string, number>;
@@ -21,6 +25,8 @@ interface BakingListSectionProps {
 export const BakingListSection: React.FC<BakingListSectionProps> = ({
   isOpen,
   onToggle,
+  isLoading,
+  loadFailed,
   allBreadNames,
   breadDeliveries,
   breadBaked,
@@ -41,7 +47,14 @@ export const BakingListSection: React.FC<BakingListSectionProps> = ({
 
     {isOpen && (
       <>
-        {allBreadNames.length > 0 ? (
+        {isLoading ? (
+          <div className="text-center py-3">
+            <BakerySpinner className="spinner-border-sm spinner-bakery-primary" />
+            <p className="mt-1 text-muted small">Lade Daten...</p>
+          </div>
+        ) : loadFailed ? (
+          <LoadFailedAlert name="Brotmengen" />
+        ) : allBreadNames.length > 0 ? (
           <>
             <div className="mb-3">
               <Table responsive size="sm" style={{ fontSize: "0.8rem" }}>
@@ -70,7 +83,7 @@ export const BakingListSection: React.FC<BakingListSectionProps> = ({
                         add_circle
                       </span>
                     </th>
-                    <th className="text-end" title="Gesamt im Ofen gebacken">
+                    <th className="text-end" title="Gesamt gebacken">
                       <span
                         className="material-icons"
                         style={{ fontSize: "14px", verticalAlign: "middle" }}
@@ -140,7 +153,7 @@ export const BakingListSection: React.FC<BakingListSectionProps> = ({
                   >
                     local_fire_department
                   </span>{" "}
-                  = Gesamt im Ofen gebacken
+                  = Gesamt gebacken
                 </p>
               </div>
             </div>

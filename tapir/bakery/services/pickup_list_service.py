@@ -7,6 +7,10 @@ from tapir.bakery.models import (
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
+from tapir.bakery.services.outdated_plan_service import OutdatedPlanService
+from tapir.pickup_locations.services.pickup_location_delivery_day_service import (
+    PickupLocationDeliveryDayService,
+)
 from tapir.utils.shortcuts import get_from_cache_or_compute
 
 
@@ -54,7 +58,25 @@ class PickupListService:
             "entries": member_datas,
             "bread_totals": bread_totals,
             "grand_total": grand_total,
+            "plan_is_outdated": cls._is_plan_outdated(
+                year, week, pickup_location_id, cache
+            ),
         }
+
+    @classmethod
+    def _is_plan_outdated(
+        cls, year: int, week: int, pickup_location_id: str, cache: dict
+    ) -> bool:
+        delivery_day = PickupLocationDeliveryDayService.get_delivery_day(
+            pickup_location_id, cache=cache
+        )
+        return (
+            delivery_day is not None
+            and pickup_location_id
+            in OutdatedPlanService.get_outdated_pickup_location_ids(
+                year, week, delivery_day, cache=cache
+            )
+        )
 
     @classmethod
     def _get_assigned_bread_names(
@@ -163,12 +185,16 @@ class PickupListService:
         preferred_by_member: dict[str, set[str]],
         all_bread_names: list[str],
     ):
+        """
+        Marks the favourites of members who still get a loaf they have not
+        chosen, also a favourite they chose for another loaf.
+        """
         for member_id, member_data in members_data.items():
             member_preferences = preferred_by_member.get(member_id, set())
+            has_open_loaf = member_data.total > member_data.total_assigned
             for bread_name in all_bread_names:
-                has_delivery = member_data.bread_counts.get(bread_name, 0) > 0
                 member_data.bread_preferred[bread_name] = (
-                    bread_name in member_preferences and not has_delivery
+                    has_open_loaf and bread_name in member_preferences
                 )
 
     @classmethod

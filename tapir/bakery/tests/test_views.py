@@ -20,6 +20,7 @@ from tapir.bakery.tests.factories import (
     BreadGroupFactory,
     BreadsPerPickupLocationPerWeekFactory,
 )
+from tapir.bakery.solver import PickupLocationInfo, solver_input_fingerprint
 from tapir.bakery.views import _solver_cache_key
 from tapir.pickup_locations.tests.factories import (
     create_pickup_location_with_opening_times,
@@ -29,7 +30,7 @@ from tapir.wirgarten.tests.factories import (
     MemberFactory,
     PickupLocationFactory,
 )
-from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 YEAR = 2026
 WEEK = 11
@@ -563,7 +564,36 @@ class TestSolverPreviewView(TapirIntegrationTest):
 
     def setUp(self):
         super().setUp()
+        mock_timezone(self, datetime.datetime(2026, 3, 9, 12))
         self.url = reverse("bakery:solver-preview")
+
+    @patch("tapir.bakery.solver.collect_solver_input")
+    def test_post_dayAfterTheDelivery_returns400(self, mock_collect_solver_input):
+        mock_timezone(self, datetime.datetime(2026, 3, 13, 12))
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        response = self.client.post(
+            self.url,
+            {"year": YEAR, "delivery_week": WEEK, "delivery_day": DAY},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        mock_collect_solver_input.assert_not_called()
+
+    @patch("tapir.bakery.solver.collect_solver_input")
+    def test_post_onTheDeliveryDay_stillCalculates(self, mock_collect_solver_input):
+        mock_timezone(self, datetime.datetime(2026, 3, 12, 12))
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        mock_collect_solver_input.return_value = None
+
+        self.client.post(
+            self.url,
+            {"year": YEAR, "delivery_week": WEEK, "delivery_day": DAY},
+            format="json",
+        )
+
+        mock_collect_solver_input.assert_called_once_with(YEAR, WEEK, DAY)
 
     @patch("tapir.bakery.solver.solve_bread_planning_all")
     @patch("tapir.bakery.solver.collect_solver_input")
@@ -583,6 +613,8 @@ class TestSolverPreviewView(TapirIntegrationTest):
     @patch("tapir.bakery.solver.collect_solver_input")
     def test_post_noSolution_returns422(self, mock_collect, mock_solve):
         self.client.force_login(MemberFactory.create(is_superuser=True))
+        cache_key = _solver_cache_key(YEAR, WEEK, DAY)
+        cache.set(cache_key, {"solutions": [{}], "input_fingerprint": ""})
         mock_collect.return_value = {
             "breads": [],
             "locations": [],
@@ -597,6 +629,8 @@ class TestSolverPreviewView(TapirIntegrationTest):
         )
 
         self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
+        # The plan of an earlier run can no longer be applied.
+        self.assertIsNone(cache.get(cache_key))
 
     @patch("tapir.bakery.solver.solve_bread_planning_all")
     @patch("tapir.bakery.solver.collect_solver_input")
@@ -606,9 +640,9 @@ class TestSolverPreviewView(TapirIntegrationTest):
         bread = BreadFactory.create(name="Roggenbrot")
 
         mock_collect.return_value = {
-            "breads": [bread],
-            "locations": [],
-            "deliveries": [],
+            "available_breads": [bread],
+            "pickup_locations": [],
+            "stove_layers": 4,
         }
         mock_solve.return_value = {
             "solutions": [
@@ -617,6 +651,9 @@ class TestSolverPreviewView(TapirIntegrationTest):
                     "remaining_quantities": {bread.id: 2},
                     "stove_sessions": [[[(bread.id, 10)]]],
                     "distribution": {},
+                    "members_satisfied": 7,
+                    "members_with_preferences": 9,
+                    "deviation": 4,
                 }
             ],
             "diagnostics": [],
@@ -631,6 +668,11 @@ class TestSolverPreviewView(TapirIntegrationTest):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["total_solutions"], 1)
         self.assertEqual(len(response.data["solutions"]), 1)
+
+        self.assertEqual(
+            cache.get(_solver_cache_key(YEAR, WEEK, DAY))["preview_id"],
+            response.data["preview_id"],
+        )
 
         solution = response.data["solutions"][0]
         self.assertEqual(solution["index"], 0)
@@ -658,6 +700,7 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
 
     def setUp(self):
         super().setUp()
+        mock_timezone(self, datetime.datetime(2026, 3, 9, 12))
         self.url = reverse("bakery:solver-preview-detail")
 
     def test_get_noCache_returns404(self):
@@ -670,6 +713,7 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
                 "year": YEAR,
                 "delivery_week": WEEK,
                 "delivery_day": DAY,
+                "preview_id": "run",
                 "solution_index": 0,
             },
         )
@@ -685,14 +729,18 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
         cache_key = _solver_cache_key(YEAR, WEEK, DAY)
         cache.set(
             cache_key,
-            [
-                {
-                    "bread_quantities": {bread.id: 10},
-                    "remaining_quantities": {bread.id: 2},
-                    "stove_sessions": [[[(bread.id, 10)]]],
-                    "distribution": {(bread.id, pl.id): 8},
-                }
-            ],
+            {
+                "solutions": [
+                    {
+                        "bread_quantities": {bread.id: 10},
+                        "remaining_quantities": {bread.id: 2},
+                        "stove_sessions": [[[(bread.id, 10)]]],
+                        "distribution": {(bread.id, pl.id): 8},
+                    }
+                ],
+                "preview_id": "run",
+                "input_fingerprint": "",
+            },
             timeout=3600,
         )
 
@@ -702,6 +750,7 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
                 "year": YEAR,
                 "delivery_week": WEEK,
                 "delivery_day": DAY,
+                "preview_id": "run",
                 "solution_index": 0,
             },
         )
@@ -721,20 +770,30 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
 
         cache.set(
             _solver_cache_key(YEAR, WEEK, DAY),
-            [
-                {
-                    "bread_quantities": {hell.id: 6, saaten.id: 6},
-                    "remaining_quantities": {hell.id: 0, saaten.id: 0},
-                    "stove_sessions": [[[(hell.id, 6), (saaten.id, 6)], []]],
-                    "distribution": {},
-                }
-            ],
+            {
+                "solutions": [
+                    {
+                        "bread_quantities": {hell.id: 6, saaten.id: 6},
+                        "remaining_quantities": {hell.id: 0, saaten.id: 0},
+                        "stove_sessions": [[[(hell.id, 6), (saaten.id, 6)], []]],
+                        "distribution": {},
+                    }
+                ],
+                "preview_id": "run",
+                "input_fingerprint": "",
+            },
             timeout=3600,
         )
 
         response = self.client.get(
             self.url,
-            {"year": YEAR, "delivery_week": WEEK, "delivery_day": DAY},
+            {
+                "year": YEAR,
+                "delivery_week": WEEK,
+                "delivery_day": DAY,
+                "preview_id": "run",
+                "solution_index": 0,
+            },
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -746,7 +805,7 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
             [(1, "Dinkel hell", 6), (1, "Dinkel Saaten", 6), (2, None, 0)],
         )
 
-    def test_get_indexOutOfRange_clampedToLast(self):
+    def test_get_indexOutOfRange_returns404(self):
         self.client.force_login(MemberFactory.create(is_superuser=True))
 
         bread = BreadFactory.create(name="Roggenbrot")
@@ -754,14 +813,18 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
         cache_key = _solver_cache_key(YEAR, WEEK, DAY)
         cache.set(
             cache_key,
-            [
-                {
-                    "bread_quantities": {bread.id: 5},
-                    "remaining_quantities": {bread.id: 1},
-                    "stove_sessions": [],
-                    "distribution": {},
-                }
-            ],
+            {
+                "solutions": [
+                    {
+                        "bread_quantities": {bread.id: 5},
+                        "remaining_quantities": {bread.id: 1},
+                        "stove_sessions": [],
+                        "distribution": {},
+                    }
+                ],
+                "preview_id": "run",
+                "input_fingerprint": "",
+            },
             timeout=3600,
         )
 
@@ -771,12 +834,33 @@ class TestSolverPreviewDetailView(TapirIntegrationTest):
                 "year": YEAR,
                 "delivery_week": WEEK,
                 "delivery_day": DAY,
+                "preview_id": "run",
                 "solution_index": 99,
             },
         )
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["solution_index"], 0)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_get_dayCalculatedAgainSinceThePreview_returns404(self):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        cache.set(
+            _solver_cache_key(YEAR, WEEK, DAY),
+            {"preview_id": "newer run", "solutions": [{}], "input_fingerprint": ""},
+        )
+
+        response = self.client.get(
+            self.url,
+            {
+                "year": YEAR,
+                "delivery_week": WEEK,
+                "delivery_day": DAY,
+                "preview_id": "run",
+                "solution_index": 0,
+            },
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertIn("inzwischen neu berechnet", response.data["error"])
 
 
 @process_local_cache
@@ -787,6 +871,7 @@ class TestSolverApplyView(TapirIntegrationTest):
 
     def setUp(self):
         super().setUp()
+        mock_timezone(self, datetime.datetime(2026, 3, 9, 12))
         self.url = reverse("bakery:solver-apply")
 
     def test_post_noCache_returns404(self):
@@ -799,6 +884,7 @@ class TestSolverApplyView(TapirIntegrationTest):
                 "year": YEAR,
                 "delivery_week": WEEK,
                 "delivery_day": DAY,
+                "preview_id": "run",
                 "solution_index": 0,
             },
             format="json",
@@ -806,9 +892,119 @@ class TestSolverApplyView(TapirIntegrationTest):
 
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def _apply(self, preview_id="run", solution_index=0):
+        return self.client.post(
+            self.url,
+            {
+                "year": YEAR,
+                "delivery_week": WEEK,
+                "delivery_day": DAY,
+                "preview_id": preview_id,
+                "solution_index": solution_index,
+            },
+            format="json",
+        )
+
     @patch("tapir.bakery.solver.save_solution_to_db")
-    def test_post_withCache_appliesSolution(self, mock_save):
+    def test_post_dayCalculatedAgainSinceThePreview_returns404AndSavesNothing(
+        self, mock_save_solution_to_db
+    ):
         self.client.force_login(MemberFactory.create(is_superuser=True))
+        cache.set(
+            _solver_cache_key(YEAR, WEEK, DAY),
+            {"preview_id": "newer run", "solutions": [{}], "input_fingerprint": ""},
+        )
+
+        response = self._apply()
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        mock_save_solution_to_db.assert_not_called()
+
+    @patch("tapir.bakery.solver.save_solution_to_db")
+    def test_post_solutionDoesNotExist_returns404AndSavesNothing(
+        self, mock_save_solution_to_db
+    ):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        cache.set(
+            _solver_cache_key(YEAR, WEEK, DAY),
+            {"preview_id": "run", "solutions": [{}], "input_fingerprint": ""},
+        )
+
+        response = self._apply(solution_index=1)
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        mock_save_solution_to_db.assert_not_called()
+
+    @patch("tapir.bakery.solver.save_solution_to_db")
+    def test_post_dayAfterTheDelivery_returns400AndSavesNothing(
+        self, mock_save_solution_to_db
+    ):
+        # The delivery is on Thursday, 2026-03-12.
+        mock_timezone(self, datetime.datetime(2026, 3, 13, 12))
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        cache.set(
+            _solver_cache_key(YEAR, WEEK, DAY),
+            {"preview_id": "run", "solutions": [{}], "input_fingerprint": ""},
+        )
+
+        response = self._apply()
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        mock_save_solution_to_db.assert_not_called()
+
+    @staticmethod
+    def _solver_input(direct_orders):
+        location = PickupLocationInfo(
+            location_id="hof",
+            name="Hof",
+            total_deliveries=8,
+            fixed_demand={"roggen": direct_orders},
+        )
+        return {
+            "available_breads": [],
+            "pickup_locations": [location],
+            "stove_layers": 4,
+        }
+
+    @patch("tapir.bakery.solver.save_solution_to_db")
+    @patch("tapir.bakery.solver.collect_solver_input")
+    def test_post_directOrderSinceThePreview_returns404AndSavesNothing(
+        self, mock_collect_solver_input, mock_save_solution_to_db
+    ):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        cache.set(
+            _solver_cache_key(YEAR, WEEK, DAY),
+            {
+                "solutions": [{}],
+                "preview_id": "run",
+                "input_fingerprint": solver_input_fingerprint(
+                    self._solver_input(direct_orders=2)
+                ),
+            },
+        )
+        mock_collect_solver_input.return_value = self._solver_input(direct_orders=3)
+
+        response = self.client.post(
+            self.url,
+            {
+                "year": YEAR,
+                "delivery_week": WEEK,
+                "delivery_day": DAY,
+                "preview_id": "run",
+                "solution_index": 0,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertIn("neu berechnen", response.data["error"])
+        mock_save_solution_to_db.assert_not_called()
+
+    @patch("tapir.bakery.solver.save_solution_to_db")
+    @patch("tapir.bakery.solver.collect_solver_input")
+    def test_post_withCache_appliesSolution(self, mock_collect_solver_input, mock_save):
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+        mock_collect_solver_input.return_value = self._solver_input(direct_orders=2)
 
         bread = BreadFactory.create(name="Roggenbrot")
 
@@ -821,7 +1017,17 @@ class TestSolverApplyView(TapirIntegrationTest):
             }
         ]
         cache_key = _solver_cache_key(YEAR, WEEK, DAY)
-        cache.set(cache_key, cached_results, timeout=3600)
+        cache.set(
+            cache_key,
+            {
+                "solutions": cached_results,
+                "preview_id": "run",
+                "input_fingerprint": solver_input_fingerprint(
+                    self._solver_input(direct_orders=2)
+                ),
+            },
+            timeout=3600,
+        )
 
         response = self.client.post(
             self.url,
@@ -829,6 +1035,7 @@ class TestSolverApplyView(TapirIntegrationTest):
                 "year": YEAR,
                 "delivery_week": WEEK,
                 "delivery_day": DAY,
+                "preview_id": "run",
                 "solution_index": 0,
             },
             format="json",
@@ -846,6 +1053,7 @@ class TestSolverApplyView(TapirIntegrationTest):
                 "year": YEAR,
                 "delivery_week": WEEK,
                 "delivery_day": DAY,
+                "preview_id": "run",
                 "solution_index": 0,
             },
             format="json",
@@ -1040,6 +1248,13 @@ class TestPreferenceSatisfactionMetricsView(TapirIntegrationTest):
                 ),
                 pickup_location=pickup_location,
                 bread=bread,
+            )
+            BreadsPerPickupLocationPerWeekFactory.create(
+                year=YEAR,
+                delivery_week=WEEK,
+                pickup_location=pickup_location,
+                bread=bread,
+                count=1,
             )
 
         response = self.client.get(

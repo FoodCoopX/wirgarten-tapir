@@ -16,14 +16,22 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from tapir.bakery.models import BreadDelivery, PreferredBread
+from tapir.bakery.services.solver_settings_service import (
+    PREVIEW_TIME_LIMIT_SECONDS,
+    SolverSettings,
+    SolverSettingsService,
+)
 from tapir.bakery.solver.collector import _solution_fingerprint
 from tapir.bakery.solver.dataclasses import (
     BreadInfo,
     PickupLocationInfo,
     SolverResult,
 )
+from tapir.bakery.solver.django_integration import (
+    collect_solver_input,
+    save_solution_to_db,
+)
 from tapir.bakery.solver.solve import (
-    PREVIEW_TIME_LIMIT_SECONDS,
     solve_bread_planning,
     solve_bread_planning_all,
 )
@@ -35,6 +43,7 @@ from tapir.bakery.tests.factories import (
     BreadGroupFactory,
     BreadSpecificsPerDeliveryDayFactory,
     BreadSubscriptionFactory,
+    offer_bread_at_pickup_location,
 )
 from tapir.pickup_locations.tests.factories import (
     create_pickup_location_with_opening_times,
@@ -1172,6 +1181,44 @@ class TestCollectSolverInput(TapirIntegrationTest):
 
         self.assertIsNone(result)
 
+    def test_collectSolverInput_savedSolverSettings_extrapolatesAndPassesTheWeight(
+        self,
+    ):
+        from tapir.bakery.solver.django_integration import collect_solver_input
+
+        bread = BreadFactory.create(name="Roggen", pieces_per_stove_layer=[10])
+        loc = create_pickup_location_with_opening_times([2], name="Markt")
+        AvailableBreadsForDeliveryDayFactory.create(
+            year=2026, delivery_week=42, delivery_day=2, bread=bread
+        )
+        members = [
+            BreadDeliveryFactory.create(
+                year=2026, delivery_week=42, pickup_location=loc, bread=None
+            ).subscription.member
+            for _ in range(3)
+        ]
+        for member in members[:2]:
+            PreferredBread.objects.create(member=member).breads.set([bread])
+        SolverSettingsService.save_settings(
+            SolverSettings(
+                extrapolate_preferences=True,
+                extrapolation_threshold_percent=50,
+                even_distribution_weight=70,
+            )
+        )
+
+        result = collect_solver_input(year=2026, delivery_week=42, delivery_day=2)
+
+        self.assertEqual(result["even_distribution_weight"], 70)
+        self.assertEqual(
+            [
+                (entry["member_id"], entry["preferred_bread_ids"])
+                for entry in result["member_preferences"]
+                if entry["extrapolated"]
+            ],
+            [(members[2].id, [bread.id])],
+        )
+
     def test_collectSolverInput_withData_returnsCorrectStructure(self):
         from tapir.bakery.solver.django_integration import collect_solver_input
 
@@ -1980,6 +2027,22 @@ class TestGetMemberPreferences(TapirIntegrationTest):
             sorted([self.bread_a.id, self.bread_b.id]),
         )
 
+    def test_getMemberPreferences_memberWithTwoOpenSlots_returnsARowForEach(self):
+        from tapir.bakery.solver.preferences import get_member_preferences
+
+        member = self._member_with_unassigned_delivery([self.bread_a])
+        BreadDeliveryFactory.create(
+            year=self.YEAR,
+            delivery_week=self.WEEK,
+            subscription=BreadSubscriptionFactory.create(member=member),
+            pickup_location=self.location,
+            bread=None,
+        )
+
+        result = get_member_preferences(self.YEAR, self.WEEK, self.DAY)
+
+        self.assertEqual([row["member_id"] for row in result], [member.id, member.id])
+
     def test_membersWithoutFavourites_areLeftOut(self):
         from tapir.bakery.solver.preferences import get_member_preferences
 
@@ -2008,14 +2071,49 @@ class TestGetMemberPreferences(TapirIntegrationTest):
         )
 
 
-class TestSolveAndSave(TapirIntegrationTest):
+class TestCollectSolverInput(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
         ParameterDefinitions().import_definitions(bulk_create=True)
 
-    def test_solveAndSave_fullPipeline_savesResults(self):
+    def test_collectSolverInput_dayMaximumBelowTheBreadsMinimum_lowersTheMinimum(self):
+        location = create_pickup_location_with_opening_times([2])
+        bread = BreadFactory.create(name="Roggen", min_pieces=24, max_pieces=48)
+        offer_bread_at_pickup_location(bread, location, year=2026, delivery_week=41)
+        BreadSpecificsPerDeliveryDayFactory.create(
+            year=2026, delivery_week=41, delivery_day=2, bread=bread, max_pieces=12
+        )
+        BreadDeliveryFactory.create(
+            year=2026, delivery_week=41, pickup_location=location, bread=bread
+        )
+
+        solver_input = collect_solver_input(2026, 41, 2)
+
+        (info,) = solver_input["available_breads"]
+        self.assertEqual((info.min_pieces, info.max_pieces), (12, 12))
+        self.assertEqual(
+            solver_input["pickup_locations"][0].chosen_bread_names,
+            {bread.id: "Roggen"},
+        )
+
+
+class TestSolverPipeline(TapirIntegrationTest):
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
+    @staticmethod
+    def _solve_and_save(year, week, day):
+        """The steps of the preview and of applying its first plan."""
+        solver_output = solve_bread_planning_all(
+            **collect_solver_input(year, week, day)
+        )
+        plan = solver_output["solutions"][0]
+        save_solution_to_db(year, week, day, plan)
+        return plan
+
+    def test_solverPipeline_fullPipeline_savesResults(self):
         from tapir.bakery.models import BreadsPerPickupLocationPerWeek, StoveSession
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year = 2026
         week = 47
@@ -2036,14 +2134,10 @@ class TestSolveAndSave(TapirIntegrationTest):
                 year=year, delivery_week=week, pickup_location=loc, bread=None
             )
 
-        result = solve_and_save(year=year, delivery_week=week, delivery_day=2)
+        plan = self._solve_and_save(year, week, 2)
 
-        self.assertIsNotNone(result)
-        self.assertIsInstance(result, SolverResult)
-        self.assertEqual(result.status, "optimal")
-        self.assertIsNotNone(result.plan)
-        self.assertEqual(result.plan.total_deliveries, 5)
-        self.assertGreaterEqual(result.plan.sessions_used, 1)
+        self.assertEqual(sum(plan["distribution"].values()), 5)
+        self.assertGreaterEqual(len(plan["stove_sessions"]), 1)
 
         self.assertTrue(
             BreadsPerPickupLocationPerWeek.objects.filter(
@@ -2076,31 +2170,29 @@ class TestSolveAndSave(TapirIntegrationTest):
             )
         return bread
 
-    def test_solveAndSave_persistsWhatToBake(self):
+    def test_solverPipeline_persistsWhatToBake(self):
         from tapir.bakery.models import BreadsToBakePerWeek
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week = 2026, 46
         bread = self._minimal_week(year, week)
 
-        result = solve_and_save(year=year, delivery_week=week, delivery_day=2)
+        plan = self._solve_and_save(year, week, 2)
 
         row = BreadsToBakePerWeek.objects.get(
             year=year, delivery_week=week, bread=bread
         )
-        self.assertEqual(row.quantity, result.plan.bread_quantities[bread.id])
+        self.assertEqual(row.quantity, plan["bread_quantities"][bread.id])
 
-    def test_solveAndSave_fixedPiecesBread_appearsOnTheBakingList(self):
+    def test_solverPipeline_fixedPiecesBread_appearsOnTheBakingList(self):
         # A fixed_pieces bread occupies no stove layers.
         from tapir.bakery.services.baking_list_service import BakingListService
-        from tapir.bakery.solver.django_integration import solve_and_save
         from tapir.bakery.models import StoveSession
 
         year, week = 2026, 45
         # More than the 5 deliveries the helper creates.
         bread = self._minimal_week(year, week, fixed_pieces=10)
 
-        solve_and_save(year=year, delivery_week=week, delivery_day=2)
+        self._solve_and_save(year, week, 2)
 
         self.assertFalse(
             StoveSession.objects.filter(
@@ -2115,16 +2207,15 @@ class TestSolveAndSave(TapirIntegrationTest):
         self.assertEqual(row["baked"], 10)
         self.assertEqual(row["extra"], 5)
 
-    def test_solveAndSave_wholeWeekWithoutADeliveryDay_saves(self):
+    def test_solverPipeline_wholeWeekWithoutADeliveryDay_saves(self):
         from tapir.bakery.models import BreadsToBakePerWeek, StoveSession
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week = 2026, 44
         self._minimal_week(year, week)
 
-        result = solve_and_save(year=year, delivery_week=week, delivery_day=None)
+        plan = self._solve_and_save(year, week, None)
 
-        self.assertEqual(result.status, "optimal")
+        self.assertEqual(sum(plan["distribution"].values()), 5)
         self.assertTrue(
             StoveSession.objects.filter(
                 year=year, delivery_week=week, delivery_day__isnull=True
@@ -2134,39 +2225,30 @@ class TestSolveAndSave(TapirIntegrationTest):
             BreadsToBakePerWeek.objects.filter(year=year, delivery_week=week).exists()
         )
 
-    def test_solveAndSave_noData_returnsNone(self):
-        from tapir.bakery.solver.django_integration import solve_and_save
+    def test_solverPipeline_noData_returnsNone(self):
+        self.assertIsNone(collect_solver_input(2099, 1, 1))
 
-        result = solve_and_save(year=2099, delivery_week=1, delivery_day=1)
-
-        self.assertIsNotNone(result)
-        self.assertIsInstance(result, SolverResult)
-        self.assertEqual(result.status, "no_data")
-        self.assertIsNone(result.plan)
-
-    def test_solveAndSave_logsPreferenceSatisfactionPerLocation(self):
+    def test_solverPipeline_logsPreferenceSatisfactionPerLocation(self):
         from tapir.bakery.models import PreferenceSatisfactionLogging
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week, day = 2026, 43, 2
         self._minimal_week(year, week, day=day)
 
-        solve_and_save(year=year, delivery_week=week, delivery_day=day)
+        self._solve_and_save(year, week, day)
 
         row = PreferenceSatisfactionLogging.objects.get(year=year, delivery_week=week)
         self.assertEqual(row.delivery_day, day)
         # Nobody set favourites, so everyone is happy with whatever they get.
         self.assertEqual(row.percentage_satisfied, Decimal("100.00"))
 
-    def test_solveAndSave_runTwice_replacesTheSatisfactionLog(self):
+    def test_solverPipeline_runTwice_replacesTheSatisfactionLog(self):
         from tapir.bakery.models import PreferenceSatisfactionLogging
-        from tapir.bakery.solver.django_integration import solve_and_save
 
         year, week, day = 2026, 42, 2
         self._minimal_week(year, week, day=day)
 
-        solve_and_save(year=year, delivery_week=week, delivery_day=day)
-        solve_and_save(year=year, delivery_week=week, delivery_day=day)
+        self._solve_and_save(year, week, day)
+        self._solve_and_save(year, week, day)
 
         self.assertEqual(
             PreferenceSatisfactionLogging.objects.filter(
@@ -2485,7 +2567,7 @@ class TestGroupDiagnostics:
         shortfall = next(
             d for d in diagnostics if d.category == "deliveries_exceed_production"
         )
-        assert "Gruppe 'Teig': max gebacken=48" in shortfall.message
+        assert "Gruppe 'Teig': höchstens 48 gebacken" in shortfall.message
 
     def _with_c(self, fixed_demand, min_remaining=0):
         # C covers the deliveries the group cannot, so the overall shortfall
@@ -2549,7 +2631,7 @@ class TestGroupDiagnostics:
             for d in result.diagnostics
             if d.category == "deliveries_exceed_production"
         )
-        assert "Gruppe 'Teig': max gebacken=48" in shortfall.message
+        assert "Gruppe 'Teig': höchstens 48 gebacken" in shortfall.message
 
     def test_minimumAboveWhatWholeLayersReachUnderTheMaximum_isReported(self):
         # Layers of 12 under a maximum of 20 leave 12, below the minimum of 13.
@@ -2660,7 +2742,7 @@ class TestGroupDiagnostics:
             for d in diagnostics
             if d.category == "min_not_achievable" and d.bread_name is None
         )
-        assert "mindestens 5 Stück nach den Tageseinstellungen" in error.message
+        assert "mindestens 5 Stück nach Tageseinstellungen" in error.message
         assert "höchstens 0 Stück erreichbar" in error.message
 
     def test_exactlyFourOfOneBreadForTheDay_isNoProblemInItsGroup(self):

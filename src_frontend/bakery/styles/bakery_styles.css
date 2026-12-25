@@ -61,10 +61,6 @@
 .text-bakery-highlight {
   color: var(--bakery-highlight) !important;
 }
-.text-bakery-primary {
-  color: var(--bakery-primary) !important;
-}
-
 .text-bakery-primary-darker {
   color: var(--bakery-primary-darker) !important;
 }
@@ -77,43 +73,11 @@
   color: var(--bakery-muted-light) !important;
 }
 
-.text-bakery-icon-muted {
-  color: var(--bakery-icon-muted) !important;
-}
-
-.text-bakery-content-label {
-  color: var(--bakery-content-label) !important;
-}
-
-.text-bakery-content-text {
-  color: var(--bakery-content-text) !important;
-}
-
-.text-bakery-gold {
-  color: var(--bakery-gold) !important;
-}
-
-.text-bakery-ingredients {
-  color: var(--bakery-ingredients-green) !important;
-}
-
 /* ============================================
    BACKGROUND COLORS
    ============================================ */
 .bg-bakery-cream {
   background-color: var(--bakery-bg-cream) !important;
-}
-
-.bg-bakery-light {
-  background-color: var(--bakery-bg-light) !important;
-}
-
-.bg-bakery-lighter {
-  background-color: var(--bakery-bg-lighter) !important;
-}
-
-.bg-bakery-primary-darker {
-  background-color: var(--bakery-primary-darker) !important;
 }
 
 .bg-bakery-checked {
@@ -191,11 +155,6 @@
   color: var(--bakery-white);
 }
 
-.header-white-on-brown {
-  background-color: var(--bakery-brown-medium);
-  color: var(--bakery-white);
-}
-
 .header-bakery-ingredients {
   background-color: var(--bakery-ingredients-bg);
   color: var(--bakery-ingredients-green);
@@ -211,10 +170,6 @@
    ============================================ */
 .card-body-bakery {
   background-color: var(--bakery-bg-light);
-}
-
-.card-body-bakery-lighter {
-  background-color: var(--bakery-bg-lighter);
 }
 
 .card-body-ingredients {
@@ -362,14 +317,6 @@
   border-color: var(--bakery-primary) !important;
 }
 
-.border-bakery-cream {
-  border-color: var(--bakery-bg-cream) !important;
-}
-
-.border-bakery-gold {
-  border-color: var(--bakery-gold) !important;
-}
-
 .border-bakery-checked {
   border-color: var(--bakery-checked-border) !important;
 }
@@ -423,16 +370,6 @@
 
 .progress-bar-bakery-primary {
   background-color: var(--bakery-primary);
-}
-
-/* ============================================
-   IMAGE CONTAINERS
-   ============================================ */
-.bread-image-placeholder {
-  background-color: var(--bakery-bg-cream);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* ============================================

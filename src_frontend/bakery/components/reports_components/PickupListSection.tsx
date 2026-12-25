@@ -5,13 +5,16 @@ import type {
   PickupLocation,
 } from "../../../api-client/models";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 import { ActionButtons } from "./ActionButtons";
+import { LoadFailedAlert } from "./LoadFailedAlert";
 import { SectionToggle } from "./SectionToggle";
 
 interface PickupListSectionProps {
   isOpen: boolean;
   onToggle: () => void;
   isLoading: boolean;
+  loadFailed: boolean;
   hasPreview: boolean;
   dayPickupLocations: PickupLocation[];
   selectedLocation: string;
@@ -28,6 +31,7 @@ export const PickupListSection: React.FC<PickupListSectionProps> = ({
   isOpen,
   onToggle,
   isLoading,
+  loadFailed,
   hasPreview,
   dayPickupLocations,
   selectedLocation,
@@ -89,9 +93,11 @@ export const PickupListSection: React.FC<PickupListSectionProps> = ({
 
         {isLoading ? (
           <div className="text-center py-3">
-            <div className="spinner-border spinner-border-sm spinner-bakery-primary" />
+            <BakerySpinner className="spinner-border-sm spinner-bakery-primary" />
             <p className="mt-1 text-muted small">Lade Abholliste...</p>
           </div>
+        ) : loadFailed ? (
+          <LoadFailedAlert name="Abhollisten" />
         ) : selectedLocation && pickupListData?.entries?.length ? (
           <>
             <Table
@@ -181,12 +187,7 @@ export const PickupListSection: React.FC<PickupListSectionProps> = ({
                   <td />
                   {pickupListData.breadNames.map((name) => (
                     <td key={name} className="text-center">
-                      {(
-                        pickupListData.breadTotals as unknown as Record<
-                          string,
-                          number
-                        >
-                      )[name] || 0}
+                      {pickupListData.breadTotals[name] || 0}
                     </td>
                   ))}
                 </tr>
@@ -204,7 +205,9 @@ export const PickupListSection: React.FC<PickupListSectionProps> = ({
                   height: "14px",
                 }}
               />
-              <span className="text-muted">= als Lieblingsbrot angegeben</span>
+              <span className="text-muted">
+                = Lieblingsbrot, noch ein Brot frei wählbar
+              </span>
             </div>
           </>
         ) : selectedLocation ? (

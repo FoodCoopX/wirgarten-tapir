@@ -12,6 +12,7 @@ import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface BreadModalProps {
   bread: BreadList | null;
@@ -35,9 +36,9 @@ export const BreadModal: React.FC<BreadModalProps> = ({
     labels: [] as string[],
     piecesPerStoveLayer: [],
     oneBatchCanBeBakedInMoreThanOneStove: false,
-    minPieces: undefined,
-    maxPieces: undefined,
-    minRemainingPieces: undefined,
+    minPieces: null,
+    maxPieces: null,
+    minRemainingPieces: null,
     maxDirectOrderPercent: 100,
     group: null,
   });
@@ -51,17 +52,13 @@ export const BreadModal: React.FC<BreadModalProps> = ({
     loadLabels();
     loadGroups();
     if (bread) {
-      const labelIds = (bread.labels || []).map((label) =>
-        typeof label === "object" ? (label as any).id : label,
-      );
-
       setFormData({
         name: bread.name,
         description: bread.description || "",
         ingredientsText: bread.ingredientsText || "",
         weight: Number(bread.weight),
         isActive: bread.isActive,
-        labels: labelIds,
+        labels: bread.labels || [],
         piecesPerStoveLayer: bread.piecesPerStoveLayer || [],
         oneBatchCanBeBakedInMoreThanOneStove:
           bread.oneBatchCanBeBakedInMoreThanOneStove || false,
@@ -246,12 +243,7 @@ export const BreadModal: React.FC<BreadModalProps> = ({
 
             {loading ? (
               <div className="text-center py-3">
-                <div
-                  className="spinner-border spinner-border-sm spinner-bakery"
-                  role="status"
-                >
-                  <span className="visually-hidden">Lädt...</span>
-                </div>
+                <BakerySpinner className="spinner-border-sm spinner-bakery" />
               </div>
             ) : (
               <>
@@ -462,13 +454,14 @@ export const BreadModal: React.FC<BreadModalProps> = ({
                       type="number"
                       className="form-control form-control-sm"
                       id="minPieces"
-                      value={formData.minPieces || ""}
+                      value={formData.minPieces ?? ""}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
+                          // null clears the stored value, undefined keeps it.
                           minPieces: e.target.value
                             ? Number.parseInt(e.target.value)
-                            : undefined,
+                            : null,
                         })
                       }
                       min="0"
@@ -494,13 +487,14 @@ export const BreadModal: React.FC<BreadModalProps> = ({
                       type="number"
                       className="form-control form-control-sm"
                       id="maxPieces"
-                      value={formData.maxPieces || ""}
+                      value={formData.maxPieces ?? ""}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
+                          // null clears the stored value, undefined keeps it.
                           maxPieces: e.target.value
                             ? Number.parseInt(e.target.value)
-                            : undefined,
+                            : null,
                         })
                       }
                       min="0"
@@ -526,13 +520,14 @@ export const BreadModal: React.FC<BreadModalProps> = ({
                       type="number"
                       className="form-control form-control-sm"
                       id="minRemainingPieces"
-                      value={formData.minRemainingPieces || ""}
+                      value={formData.minRemainingPieces ?? ""}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
+                          // null clears the stored value, undefined keeps it.
                           minRemainingPieces: e.target.value
                             ? Number.parseInt(e.target.value)
-                            : undefined,
+                            : null,
                         })
                       }
                       min="0"

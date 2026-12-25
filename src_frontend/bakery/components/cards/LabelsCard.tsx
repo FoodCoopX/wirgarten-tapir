@@ -13,6 +13,7 @@ import type { BreadLabel, BreadLabelRequest } from "../../../api-client/models";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 export const LabelsCard: React.FC = () => {
   const bakeryApi = useApi(BakeryApi);
@@ -153,9 +154,7 @@ export const LabelsCard: React.FC = () => {
 
         {loading ? (
           <div className="text-center py-4">
-            <div className="spinner-border white-on-green" role="status">
-              <span className="visually-hidden">Lädt...</span>
-            </div>
+            <BakerySpinner className="white-on-green" />
           </div>
         ) : labels.length === 0 ? (
           <div className="text-center py-4 text-muted">

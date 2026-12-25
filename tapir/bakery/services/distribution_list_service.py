@@ -4,6 +4,7 @@ from tapir.bakery.models import BreadsPerPickupLocationPerWeek
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
+from tapir.bakery.services.outdated_plan_service import OutdatedPlanService
 from tapir.pickup_locations.models import PickupLocation
 from tapir.pickup_locations.services.pickup_location_delivery_day_service import (
     PickupLocationDeliveryDayService,
@@ -67,7 +68,7 @@ class DistributionListService:
                 )
 
             all_location_ids = sorted(
-                baked_by_location.keys() | ordered_by_location.keys(),
+                baked_by_location.keys() | total_deliveries_by_location.keys(),
                 key=lambda location_id: location_names_by_id.get(location_id, ""),
             )
             all_bread_names = sorted(
@@ -172,6 +173,9 @@ class DistributionListService:
 
         return {
             "has_solver_results": has_solver_results,
+            "plan_is_outdated": OutdatedPlanService.is_plan_outdated(
+                year, week, day, cache=cache
+            ),
             "locations": locations,
             "bread_names": all_bread_names,
             "bread_totals": bread_totals,

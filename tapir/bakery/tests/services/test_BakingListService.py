@@ -60,6 +60,27 @@ class TestBakingListService(TapirIntegrationTest):
         self.assertEqual(result["total_extra"], 0)
         self.assertEqual(result["stove_sessions"], [])
 
+    def test_getBakingList_fixedAmountOnNoLayer_isListedOutsideTheOvenPlan(
+        self, mock_kc
+    ):
+        self._plan_to_bake(self.roggenbrot, quantity=10)
+        BreadsToBakePerWeekFactory.create(
+            year=self.YEAR,
+            delivery_week=self.WEEK,
+            delivery_day=self.DAY,
+            bread=self.dinkelkruste,
+            quantity=5,
+        )
+
+        result = BakingListService.get_baking_list(
+            year=self.YEAR, week=self.WEEK, day=self.DAY
+        )
+
+        self.assertEqual(
+            result["baked_outside_oven_plan"],
+            [{"name": "Dinkelkruste", "quantity": 5}],
+        )
+
     def test_getBakingList_deliveriesOnly_showsDeliveriesAndZeroBaked(self, mock_kc):
         pl = PickupLocationFactory.create()
 

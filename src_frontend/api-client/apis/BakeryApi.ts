@@ -27,6 +27,7 @@ import type {
   BreadSpecificsPerDeliveryDay,
   BreadSpecificsPerDeliveryDayBulkUpdateRequest,
   BreadSpecificsPerDeliveryDayRequest,
+  BreadUpcomingChoices,
   BreadsPerPickupLocationPerWeek,
   BreadsToBakePerWeek,
   CopyWeekSettingsRequestRequest,
@@ -54,6 +55,8 @@ import type {
   SolverPreviewDetailResponse,
   SolverPreviewRequestRequest,
   SolverPreviewResponse,
+  SolverSettings,
+  SolverSettingsRequest,
   StoveSession,
   ToggleBreadRequestRequest,
   ToggleBreadResponse,
@@ -74,6 +77,7 @@ import {
   BreadSpecificsPerDeliveryDayBulkUpdateRequestToJSON,
   BreadSpecificsPerDeliveryDayFromJSON,
   BreadSpecificsPerDeliveryDayRequestToJSON,
+  BreadUpcomingChoicesFromJSON,
   BreadsPerPickupLocationPerWeekFromJSON,
   BreadsToBakePerWeekFromJSON,
   CopyWeekSettingsRequestRequestToJSON,
@@ -101,6 +105,8 @@ import {
   SolverPreviewDetailResponseFromJSON,
   SolverPreviewRequestRequestToJSON,
   SolverPreviewResponseFromJSON,
+  SolverSettingsFromJSON,
+  SolverSettingsRequestToJSON,
   StoveSessionFromJSON,
   ToggleBreadRequestRequestToJSON,
   ToggleBreadResponseFromJSON,
@@ -119,8 +125,13 @@ export interface BakeryApiBakerySolverPreviewCreateRequest {
 export interface BakeryApiBakerySolverPreviewDetailRetrieveRequest {
   deliveryDay?: number;
   deliveryWeek: number;
+  previewId: string;
   solutionIndex?: number;
   year: number;
+}
+
+export interface BakeryApiBakerySolverSettingsUpdateRequest {
+  solverSettingsRequest: SolverSettingsRequest;
 }
 
 export interface BakeryApiCopyWeekSettingsCreateRequest {
@@ -294,6 +305,10 @@ export interface BakeryBreadsListRetrieveRequest {
   id: string;
 }
 
+export interface BakeryBreadsListUpcomingChoicesRetrieveRequest {
+  id: string;
+}
+
 export interface BakeryBreadsListUpdateRequest {
   id: string;
   breadListRequest: BreadListRequest;
@@ -371,6 +386,8 @@ export interface BakeryLabelsUpdateRequest {
 export interface BakeryMetricsSatisfactionRetrieveRequest {
   deliveryDay?: number;
   deliveryWeek: number;
+  previewId?: string;
+  solutionIndex?: number;
   year: number;
 }
 
@@ -559,6 +576,13 @@ export class BakeryApi extends runtime.BaseAPI {
       );
     }
 
+    if (requestParameters["previewId"] == null) {
+      throw new runtime.RequiredError(
+        "previewId",
+        'Required parameter "previewId" was null or undefined when calling bakeryApiBakerySolverPreviewDetailRetrieve().',
+      );
+    }
+
     if (requestParameters["year"] == null) {
       throw new runtime.RequiredError(
         "year",
@@ -574,6 +598,10 @@ export class BakeryApi extends runtime.BaseAPI {
 
     if (requestParameters["deliveryWeek"] != null) {
       queryParameters["delivery_week"] = requestParameters["deliveryWeek"];
+    }
+
+    if (requestParameters["previewId"] != null) {
+      queryParameters["preview_id"] = requestParameters["previewId"];
     }
 
     if (requestParameters["solutionIndex"] != null) {
@@ -624,6 +652,126 @@ export class BakeryApi extends runtime.BaseAPI {
     initOverrides?: RequestInit | runtime.InitOverrideFunction,
   ): Promise<SolverPreviewDetailResponse> {
     const response = await this.bakeryApiBakerySolverPreviewDetailRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * How the solver shares the breads out over the pickup locations, and how long a preview runs at most.
+   * Get the solver settings
+   */
+  async bakeryApiBakerySolverSettingsRetrieveRaw(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<SolverSettings>> {
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bakery/api/bakery/solver/settings/`,
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      SolverSettingsFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * How the solver shares the breads out over the pickup locations, and how long a preview runs at most.
+   * Get the solver settings
+   */
+  async bakeryApiBakerySolverSettingsRetrieve(
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<SolverSettings> {
+    const response =
+      await this.bakeryApiBakerySolverSettingsRetrieveRaw(initOverrides);
+    return await response.value();
+  }
+
+  /**
+   * They apply from the next solver run on.
+   * Save the solver settings
+   */
+  async bakeryApiBakerySolverSettingsUpdateRaw(
+    requestParameters: BakeryApiBakerySolverSettingsUpdateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<SolverSettings>> {
+    if (requestParameters["solverSettingsRequest"] == null) {
+      throw new runtime.RequiredError(
+        "solverSettingsRequest",
+        'Required parameter "solverSettingsRequest" was null or undefined when calling bakeryApiBakerySolverSettingsUpdate().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    headerParameters["Content-Type"] = "application/json";
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bakery/api/bakery/solver/settings/`,
+        method: "PUT",
+        headers: headerParameters,
+        query: queryParameters,
+        body: SolverSettingsRequestToJSON(
+          requestParameters["solverSettingsRequest"],
+        ),
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      SolverSettingsFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * They apply from the next solver run on.
+   * Save the solver settings
+   */
+  async bakeryApiBakerySolverSettingsUpdate(
+    requestParameters: BakeryApiBakerySolverSettingsUpdateRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<SolverSettings> {
+    const response = await this.bakeryApiBakerySolverSettingsUpdateRaw(
       requestParameters,
       initOverrides,
     );
@@ -3182,6 +3330,72 @@ export class BakeryApi extends runtime.BaseAPI {
 
   /**
    * One TapirCache for the whole request, shared with the serializer.
+   * Count the choices that deactivating the bread would clear
+   */
+  async bakeryBreadsListUpcomingChoicesRetrieveRaw(
+    requestParameters: BakeryBreadsListUpcomingChoicesRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<runtime.ApiResponse<BreadUpcomingChoices>> {
+    if (requestParameters["id"] == null) {
+      throw new runtime.RequiredError(
+        "id",
+        'Required parameter "id" was null or undefined when calling bakeryBreadsListUpcomingChoicesRetrieve().',
+      );
+    }
+
+    const queryParameters: any = {};
+
+    const headerParameters: runtime.HTTPHeaders = {};
+
+    if (this.configuration && this.configuration.apiKey) {
+      headerParameters["Authorization"] =
+        await this.configuration.apiKey("Authorization"); // tokenAuth authentication
+    }
+
+    if (
+      this.configuration &&
+      (this.configuration.username !== undefined ||
+        this.configuration.password !== undefined)
+    ) {
+      headerParameters["Authorization"] =
+        "Basic " +
+        btoa(this.configuration.username + ":" + this.configuration.password);
+    }
+    const response = await this.request(
+      {
+        path: `/bakery/breads-list/{id}/upcoming-choices/`.replace(
+          `{${"id"}}`,
+          encodeURIComponent(String(requestParameters["id"])),
+        ),
+        method: "GET",
+        headers: headerParameters,
+        query: queryParameters,
+      },
+      initOverrides,
+    );
+
+    return new runtime.JSONApiResponse(response, (jsonValue) =>
+      BreadUpcomingChoicesFromJSON(jsonValue),
+    );
+  }
+
+  /**
+   * One TapirCache for the whole request, shared with the serializer.
+   * Count the choices that deactivating the bread would clear
+   */
+  async bakeryBreadsListUpcomingChoicesRetrieve(
+    requestParameters: BakeryBreadsListUpcomingChoicesRetrieveRequest,
+    initOverrides?: RequestInit | runtime.InitOverrideFunction,
+  ): Promise<BreadUpcomingChoices> {
+    const response = await this.bakeryBreadsListUpcomingChoicesRetrieveRaw(
+      requestParameters,
+      initOverrides,
+    );
+    return await response.value();
+  }
+
+  /**
+   * One TapirCache for the whole request, shared with the serializer.
    */
   async bakeryBreadsListUpdateRaw(
     requestParameters: BakeryBreadsListUpdateRequest,
@@ -4272,7 +4486,7 @@ export class BakeryApi extends runtime.BaseAPI {
   }
 
   /**
-   * Calculate preference satisfaction metrics for a given week. Simulates pickup: members choose their first available favorite bread.
+   * How many members get a bread they want from the saved baking plan, or from a solution of a solver preview. Days without a plan are left out.
    */
   async bakeryMetricsSatisfactionRetrieveRaw(
     requestParameters: BakeryMetricsSatisfactionRetrieveRequest,
@@ -4300,6 +4514,14 @@ export class BakeryApi extends runtime.BaseAPI {
 
     if (requestParameters["deliveryWeek"] != null) {
       queryParameters["delivery_week"] = requestParameters["deliveryWeek"];
+    }
+
+    if (requestParameters["previewId"] != null) {
+      queryParameters["preview_id"] = requestParameters["previewId"];
+    }
+
+    if (requestParameters["solutionIndex"] != null) {
+      queryParameters["solution_index"] = requestParameters["solutionIndex"];
     }
 
     if (requestParameters["year"] != null) {
@@ -4338,7 +4560,7 @@ export class BakeryApi extends runtime.BaseAPI {
   }
 
   /**
-   * Calculate preference satisfaction metrics for a given week. Simulates pickup: members choose their first available favorite bread.
+   * How many members get a bread they want from the saved baking plan, or from a solution of a solver preview. Days without a plan are left out.
    */
   async bakeryMetricsSatisfactionRetrieve(
     requestParameters: BakeryMetricsSatisfactionRetrieveRequest,

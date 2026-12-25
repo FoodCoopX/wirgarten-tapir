@@ -354,3 +354,18 @@ class TestBreadMailTokenService(TapirIntegrationTest):
             + self._expected_bread(name="Dinkelkruste"),
             BreadMailTokenService.breads_next_week(recipient=member, cache={}),
         )
+
+    def test_breadsThisWeek_noBakedBreadOfferedToMembers_saysSo(self):
+        pickup_location = self._create_pickup_location(delivery_day=1)
+        member = self._create_member_with_bread_delivery(
+            pickup_location=pickup_location
+        )
+        bread = self._bake(name="Cafébrot", delivery_day=1)
+        bread.max_pieces = 10
+        bread.min_remaining_pieces = 10
+        bread.save()
+
+        self.assertEqual(
+            "Keine Brotsorten zur Auswahl",
+            BreadMailTokenService.breads_this_week(recipient=member, cache={}),
+        )

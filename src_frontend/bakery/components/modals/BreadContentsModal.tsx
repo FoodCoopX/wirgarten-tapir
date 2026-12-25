@@ -12,6 +12,7 @@ import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface BreadContentsModalProps {
   bread: BreadList;
@@ -99,12 +100,7 @@ export const BreadContentsModal: React.FC<BreadContentsModalProps> = ({
       <Modal.Body>
         {loading ? (
           <div className="text-center py-4">
-            <div
-              className="spinner-border text-bakery-primary-dark"
-              role="status"
-            >
-              <span className="visually-hidden">Lädt...</span>
-            </div>
+            <BakerySpinner />
           </div>
         ) : (
           <>

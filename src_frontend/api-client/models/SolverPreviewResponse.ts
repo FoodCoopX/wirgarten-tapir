@@ -30,6 +30,12 @@ import {
  */
 export interface SolverPreviewResponse {
   /**
+   * Names this run when its solutions are read or applied.
+   * @type {string}
+   * @memberof SolverPreviewResponse
+   */
+  previewId: string;
+  /**
    *
    * @type {number}
    * @memberof SolverPreviewResponse
@@ -55,6 +61,7 @@ export interface SolverPreviewResponse {
 export function instanceOfSolverPreviewResponse(
   value: object,
 ): value is SolverPreviewResponse {
+  if (!("previewId" in value) || value["previewId"] === undefined) return false;
   if (!("totalSolutions" in value) || value["totalSolutions"] === undefined)
     return false;
   if (!("solutions" in value) || value["solutions"] === undefined) return false;
@@ -75,6 +82,7 @@ export function SolverPreviewResponseFromJSONTyped(
     return json;
   }
   return {
+    previewId: json["preview_id"],
     totalSolutions: json["total_solutions"],
     solutions: (json["solutions"] as Array<any>).map(
       SolverPreviewSolutionSummaryFromJSON,
@@ -99,6 +107,7 @@ export function SolverPreviewResponseToJSONTyped(
   }
 
   return {
+    preview_id: value["previewId"],
     total_solutions: value["totalSolutions"],
     solutions: (value["solutions"] as Array<any>).map(
       SolverPreviewSolutionSummaryToJSON,

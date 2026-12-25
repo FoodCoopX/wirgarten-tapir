@@ -12,7 +12,7 @@ from tapir.pickup_locations.tests.factories import (
     create_pickup_location_with_opening_times,
 )
 from tapir.wirgarten.parameters import ParameterDefinitions
-from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 
 @override_settings(BAKERY_ENABLED=True)
@@ -113,3 +113,21 @@ class TestClearBreadsUnavailableAtPickupLocation(TapirIntegrationTest):
         self._recheck(mover, valid_from=datetime.date(self.FUTURE_YEAR, 6, 1))
 
         self.assertEqual(mover.bread_id, bread.id)
+
+    def test_clearBreadsUnavailableAtPickupLocation_deliveredEarlierThisWeek_keepsTheChoice(
+        self,
+    ):
+        delivery = self._choice(BreadFactory.create(name="Dort nicht gebacken"))
+        delivery_date = datetime.date.fromisocalendar(
+            self.FUTURE_YEAR, self.WEEK, self.DAY + 1
+        )
+        mock_timezone(
+            self,
+            datetime.datetime.combine(
+                delivery_date + datetime.timedelta(days=1), datetime.time(12)
+            ),
+        )
+
+        self._recheck(delivery)
+
+        self.assertIsNotNone(delivery.bread_id)

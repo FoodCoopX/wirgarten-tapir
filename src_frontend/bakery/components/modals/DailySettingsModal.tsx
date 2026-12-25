@@ -2,14 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Modal, Table } from "react-bootstrap";
 import { ArrowRepeat, InfoCircle } from "react-bootstrap-icons";
 import { BakeryApi } from "../../../api-client";
-import type {
-  BreadList,
-  BreadSpecificsPerDeliveryDay,
-} from "../../../api-client/models";
+import type { BreadList } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface DailySettingsModalProps {
   year: number;
@@ -17,6 +15,8 @@ interface DailySettingsModalProps {
   day: number;
   dayLabel: string;
   activeBreads: BreadList[];
+  // While the breads of the week are loading or being replaced.
+  disabled: boolean;
 }
 
 interface SpecificsData {
@@ -27,6 +27,13 @@ interface SpecificsData {
     fixedPieces: string;
   };
 }
+
+const NO_VALUES: SpecificsData[string] = {
+  minPieces: "",
+  maxPieces: "",
+  minRemainingPieces: "",
+  fixedPieces: "",
+};
 
 const FIELDS = [
   {
@@ -42,7 +49,7 @@ const FIELDS = [
   {
     key: "minRemainingPieces" as const,
     label: "Min. Rest",
-    help: "Direkte Bestellungen von Cafés etc.",
+    help: "Direkte Bestellungen von Cafés etc. (wird immer gebacken, auch wenn kein Mitglied das Brot bekommt)",
   },
   {
     key: "fixedPieces" as const,
@@ -57,11 +64,13 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
   day,
   dayLabel,
   activeBreads,
+  disabled,
 }) => {
   const bakeryApi = useApi(BakeryApi);
 
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [specifics, setSpecifics] = useState<SpecificsData>({});
   const [initialSpecifics, setInitialSpecifics] = useState<SpecificsData>({});
@@ -72,25 +81,25 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     }
   }, [show, year, week, day]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !saving) {
-        e.preventDefault();
-        handleSaveAndClose();
-      }
-    };
+  const cannotSave = loading || loadFailed || saving;
 
-    if (show) {
-      window.addEventListener("keydown", handleKeyDown);
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Only in a field: on a button, Enter presses that button.
+    if (
+      e.key === "Enter" &&
+      e.target instanceof HTMLInputElement &&
+      !cannotSave
+    ) {
+      e.preventDefault();
+      handleSaveAndClose();
     }
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [show, saving, specifics, initialSpecifics]);
+  };
 
   const loadData = () => {
     setLoading(true);
+    setLoadFailed(false);
+    setSpecifics({});
+    setInitialSpecifics({});
     bakeryApi
       .bakeryBreadSpecificsList({
         year,
@@ -99,19 +108,14 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
       })
       .then((existing) => {
         const initial: SpecificsData = {};
-        activeBreads.forEach((bread) => {
-          const entry = existing.find(
-            (e: BreadSpecificsPerDeliveryDay) => e.bread === bread.id,
-          );
-          initial[bread.id!] = {
-            minPieces: entry?.minPieces != null ? String(entry.minPieces) : "",
-            maxPieces: entry?.maxPieces != null ? String(entry.maxPieces) : "",
-            minRemainingPieces:
-              entry?.minRemainingPieces != null
-                ? String(entry.minRemainingPieces)
-                : "",
-            fixedPieces:
-              entry?.fixedPieces != null ? String(entry.fixedPieces) : "",
+        // Every saved row, not only those of the breads shown now: a bread
+        // that appears later must not be saved without its values.
+        existing.forEach((entry) => {
+          initial[entry.bread] = {
+            minPieces: String(entry.minPieces ?? ""),
+            maxPieces: String(entry.maxPieces ?? ""),
+            minRemainingPieces: String(entry.minRemainingPieces ?? ""),
+            fixedPieces: String(entry.fixedPieces ?? ""),
           };
         });
 
@@ -119,6 +123,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         setInitialSpecifics(structuredClone(initial));
       })
       .catch((error) => {
+        setLoadFailed(true);
         handleRequestError(error, "Fehler beim Laden der Tageseinstellungen");
       })
       .finally(() => {
@@ -186,12 +191,13 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     value: string,
   ) => {
     const sanitized = value.trim();
-    if (sanitized !== "" && Number.isNaN(Number(sanitized))) return;
+    // Whole numbers only, as the API expects.
+    if (!/^\d*$/.test(sanitized)) return;
 
     setSpecifics((prev) => ({
       ...prev,
       [breadId]: {
-        ...prev[breadId],
+        ...(prev[breadId] ?? NO_VALUES),
         [field]: sanitized,
       },
     }));
@@ -209,12 +215,12 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     }> = [];
 
     Object.entries(specifics).forEach(([breadId, values]) => {
-      const initial = initialSpecifics[breadId];
+      const initial = initialSpecifics[breadId] ?? NO_VALUES;
       const changed =
-        values.minPieces !== initial?.minPieces ||
-        values.maxPieces !== initial?.maxPieces ||
-        values.minRemainingPieces !== initial?.minRemainingPieces ||
-        values.fixedPieces !== initial?.fixedPieces;
+        values.minPieces !== initial.minPieces ||
+        values.maxPieces !== initial.maxPieces ||
+        values.minRemainingPieces !== initial.minRemainingPieces ||
+        values.fixedPieces !== initial.fixedPieces;
 
       if (changed) {
         updates.push({
@@ -269,12 +275,16 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         icon="settings"
         text="Tageseinstellungen"
         onClick={() => setShow(true)}
+        disabled={disabled}
         style={{ border: "1px solid rgba(255,255,255,0.4)" }}
       />
 
       <Modal
         show={show}
-        onHide={() => setShow(false)}
+        onHide={() => {
+          if (!saving) setShow(false);
+        }}
+        onKeyDown={handleKeyDown}
         size={activeBreads.length > 6 ? undefined : "xl"}
         centered
         scrollable
@@ -303,8 +313,13 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         <Modal.Body className="p-3">
           {loading ? (
             <div className="text-center py-5">
-              <div className="spinner-border spinner-bakery-primary" />
+              <BakerySpinner className="spinner-bakery-primary" />
               <p className="mt-2 text-muted">Lade Daten...</p>
+            </div>
+          ) : loadFailed ? (
+            <div className="alert alert-danger mb-0" role="alert">
+              Die Tageseinstellungen konnten nicht geladen werden. Bitte
+              schließe das Fenster und versuche es erneut.
             </div>
           ) : activeBreads.length === 0 ? (
             <div
@@ -425,6 +440,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
             icon="save"
             onClick={handleSaveAndClose}
             loading={saving}
+            disabled={loading || loadFailed}
           />
         </Modal.Footer>
       </Modal>

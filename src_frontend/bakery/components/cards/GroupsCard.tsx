@@ -5,6 +5,7 @@ import type { BreadGroup } from "../../../api-client/models";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface GroupsCardProps {
   breadsVersion: number;
@@ -139,9 +140,7 @@ export const GroupsCard: React.FC<GroupsCardProps> = ({
 
         {loading ? (
           <div className="text-center py-4">
-            <div className="spinner-border spinner-bakery" role="status">
-              <span className="visually-hidden">Lädt...</span>
-            </div>
+            <BakerySpinner className="spinner-bakery" />
           </div>
         ) : groups.length === 0 ? (
           <div className="text-center py-3 text-muted">

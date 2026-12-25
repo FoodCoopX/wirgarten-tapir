@@ -4,17 +4,21 @@ import type { PreferenceSatisfactionResponse } from "../../../api-client/models"
 import { useApi } from "../../../hooks/useApi";
 import { onEnterOrSpace } from "../../../utils/onEnterOrSpace";
 import "../../styles/bakery_styles.css";
+import { BakerySpinner } from "../BakerySpinner";
 
 interface MetricsCardProps {
   year: number;
   week: number;
   deliveryDay: number;
+  // The solution on screen; the saved plan without it.
+  preview?: { previewId: string; solutionIndex: number };
 }
 
 export const MetricsCard: React.FC<MetricsCardProps> = ({
   year,
   week,
   deliveryDay,
+  preview,
 }) => {
   const [data, setData] = useState<PreferenceSatisfactionResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -24,15 +28,22 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
   );
   const bakeryApi = useApi(BakeryApi);
 
-  const selectionRef = useRef(`${year}/${week}/${deliveryDay}`);
+  const selection = [
+    year,
+    week,
+    deliveryDay,
+    preview?.previewId,
+    preview?.solutionIndex,
+  ].join("/");
+  const selectionRef = useRef(selection);
 
   useEffect(() => {
-    selectionRef.current = `${year}/${week}/${deliveryDay}`;
+    selectionRef.current = selection;
     loadMetrics();
-  }, [year, week, deliveryDay]);
+  }, [selection]);
 
   const loadMetrics = () => {
-    const requestedFor = `${year}/${week}/${deliveryDay}`;
+    const requestedFor = selection;
     setLoading(true);
     setError(null);
 
@@ -41,6 +52,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
         year,
         deliveryWeek: week,
         deliveryDay,
+        ...preview,
       })
       .then((response) => {
         if (selectionRef.current !== requestedFor) return;
@@ -49,7 +61,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
       .catch((err) => {
         if (selectionRef.current !== requestedFor) return;
         console.error("Failed to load metrics:", err);
-        setError("Fehler beim Laden der Metriken");
+        setError("Die Zufriedenheit konnte nicht geladen werden.");
       })
       .finally(() => {
         if (selectionRef.current !== requestedFor) return;
@@ -72,12 +84,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
   if (loading) {
     return (
       <div className="text-center py-3">
-        <div
-          className="spinner-border spinner-border-sm text-primary"
-          role="status"
-        >
-          <span className="visually-hidden">Lädt...</span>
-        </div>
+        <BakerySpinner className="spinner-border-sm text-primary" />
       </div>
     );
   }
@@ -108,7 +115,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
           >
             info
           </span>{" "}
-          Keine Metriken verfügbar. Bitte erst Backplan erstellen.
+          Für diesen Tag gibt es keine Lieferungen an Mitglieder.
         </small>
       </div>
     );
@@ -169,7 +176,7 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
                     fontSize: "0.7rem",
                     fontWeight: "bold",
                   }}
-                  title={`${metric.noMatch} kein Match (${noMatchPercentage}%)`}
+                  title={`${metric.noMatch} ohne gewünschtes Brot (${noMatchPercentage}%)`}
                 >
                   {Number(noMatchPercentage) > 15 && `${noMatchPercentage}%`}
                 </div>
@@ -220,8 +227,8 @@ export const MetricsCard: React.FC<MetricsCardProps> = ({
                     >
                       warning
                     </span>{" "}
-                    <strong>{metric.noMatch}</strong> Lieferungen ohne passendes
-                    Favoritenbrot
+                    <strong>{metric.noMatch}</strong> Lieferungen ohne
+                    gewünschtes Brot
                   </span>
                 </div>
               )}
