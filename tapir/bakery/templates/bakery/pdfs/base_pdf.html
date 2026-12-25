@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
   <head>
     <meta charset="utf-8">
     <style>
@@ -141,7 +141,6 @@
       }
       .stove-layer:last-child { border-bottom: none; }
       .stove-label { color: #6c757d; width: 70px; }
-      .stove-empty { font-style: italic; color: #6c757d; }
       .stove-qty { color: #8B4513; font-weight: bold; }
 
       .info-box {
@@ -149,6 +148,31 @@
         border-left: 3px solid #D4A574;
         padding: 2mm 4mm;
         color: #5a3e1b;
+      }
+
+      .outdated-plan {
+        border-left-color: #dc3545;
+        margin-bottom: 5mm;
+      }
+
+      /* Tables with a column per bread: every column keeps its width, long
+         names wrap, so nothing runs off the page. */
+      .bread-table {
+        table-layout: fixed;
+        page-break-inside: auto;
+      }
+      .bread-table th, .bread-table td {
+        padding: 1.5mm 1mm;
+        overflow-wrap: anywhere;
+      }
+      .bread-table thead th {
+        white-space: normal;
+        hyphens: auto;
+        font-size: 8pt;
+      }
+      .bread-table .sub-header {
+        font-size: 6pt;
+        font-weight: normal;
       }
 
       .legend {

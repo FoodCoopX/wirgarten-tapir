@@ -43,6 +43,12 @@ export interface PickupListForLocation {
    */
   grandTotal: number;
   /**
+   * The location's loaves in the saved baking plan no longer match its deliveries and direct orders.
+   * @type {boolean}
+   * @memberof PickupListForLocation
+   */
+  planIsOutdated: boolean;
+  /**
    *
    * @type {Array<PickupListEntry>}
    * @memberof PickupListForLocation
@@ -68,6 +74,8 @@ export function instanceOfPickupListForLocation(
     return false;
   if (!("grandTotal" in value) || value["grandTotal"] === undefined)
     return false;
+  if (!("planIsOutdated" in value) || value["planIsOutdated"] === undefined)
+    return false;
   if (!("entries" in value) || value["entries"] === undefined) return false;
   if (!("pickupLocationId" in value) || value["pickupLocationId"] === undefined)
     return false;
@@ -91,6 +99,7 @@ export function PickupListForLocationFromJSONTyped(
     breadNames: json["bread_names"],
     breadTotals: json["bread_totals"],
     grandTotal: json["grand_total"],
+    planIsOutdated: json["plan_is_outdated"],
     entries: (json["entries"] as Array<any>).map(PickupListEntryFromJSON),
     pickupLocationId: json["pickup_location_id"],
   };
@@ -112,6 +121,7 @@ export function PickupListForLocationToJSONTyped(
     bread_names: value["breadNames"],
     bread_totals: value["breadTotals"],
     grand_total: value["grandTotal"],
+    plan_is_outdated: value["planIsOutdated"],
     entries: (value["entries"] as Array<any>).map(PickupListEntryToJSON),
     pickup_location_id: value["pickupLocationId"],
   };

@@ -336,8 +336,8 @@ def build_model(
             == sum(bread_at_location[b_id, loc.location_id] for b_id in bread_ids)
         )
 
-    # C14: One loaf per satisfied slot, the same rule
-    #      PreferenceSatisfactionService applies when it simulates the pickup.
+    # C14: One loaf per satisfied slot. PreferenceSatisfactionService counts a
+    #      saved plan by the same rule.
     for i, mp, valid_breads in valid_member_prefs:
         model.add(
             sum(member_gets_bread[i, b_id] for b_id in valid_breads)
@@ -479,10 +479,12 @@ def build_model(
             if not mp.get("extrapolated")
         },
         "valid_member_prefs": valid_member_prefs,
+        # Also the slots none of whose favourites is baked: their wish is unmet.
         "total_member_prefs": sum(
             1
-            for i, mp, valid_breads in valid_member_prefs
+            for mp in member_preferences
             if not mp.get("extrapolated")
+            and any(loc.location_id == mp["location_id"] for loc in pickup_locations)
         ),
         "main_objective": main_objective,
         "deviation": total_deviation,
@@ -519,6 +521,14 @@ def extract_solution(value_fn, v: dict) -> dict:
                     if qty > 0:
                         breads_on_layer.append((b_id, qty))
             session_layers.append(breads_on_layer)
+        # The solver's order is arbitrary: layers with the same bread belong
+        # together, empty ones at the end.
+        session_layers.sort(
+            key=lambda breads: (
+                not breads,
+                [(bread_map[b_id].name, qty) for b_id, qty in breads],
+            )
+        )
         stove_sessions.append(session_layers)
 
     distribution: dict[tuple[int, int], int] = {}

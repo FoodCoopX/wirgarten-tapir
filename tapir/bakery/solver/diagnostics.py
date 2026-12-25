@@ -65,9 +65,8 @@ def diagnose_infeasibility(
                     bread_name=b.name,
                     location_name=None,
                     message=(
-                        f"Brot '{b.name}' hat keine Stückzahlen pro Ofenlage "
-                        f"(pieces_per_stove_layer ist leer). "
-                        f"Bitte in der Brotkonfiguration hinterlegen."
+                        f"Brot '{b.name}': „Stücke pro Etage“ ist nicht "
+                        f"angegeben. Bitte bei der Brotsorte eintragen."
                     ),
                 )
             )
@@ -81,7 +80,7 @@ def diagnose_infeasibility(
                 category="no_valid_breads",
                 bread_name=None,
                 location_name=None,
-                message="Kein Brot hat gültige Ofenlagen-Konfiguration.",
+                message="Bei keinem Brot ist „Stücke pro Etage“ angegeben.",
             )
         )
         return diagnostics
@@ -113,22 +112,8 @@ def diagnose_infeasibility(
                         bread_name=b.name,
                         location_name=None,
                         message=(
-                            f"Brot '{b.name}': min_pieces ({b.min_pieces}) > "
-                            f"max_pieces ({b.max_pieces}). Das ist widersprüchlich."
-                        ),
-                    )
-                )
-            # For a grouped bread a fixed amount would do just the same.
-            elif b.min_pieces == b.max_pieces and b.bread_id not in grouped_ids:
-                diagnostics.append(
-                    SolverDiagnostic(
-                        level="info",
-                        category="min_max",
-                        bread_name=b.name,
-                        location_name=None,
-                        message=(
-                            f"Brot '{b.name}': min_pieces == max_pieces == {b.min_pieces}. "
-                            f"Consider using fixed_pieces instead."
+                            f"Brot '{b.name}': Min. Stück ({b.min_pieces}) ist "
+                            f"größer als Max. Stück ({b.max_pieces})."
                         ),
                     )
                 )
@@ -225,7 +210,8 @@ def diagnose_infeasibility(
                 )
 
     for b in valid_breads:
-        if b.fixed_pieces is not None:
+        # A maximum of 0 is how a bread is taken out for the day.
+        if b.fixed_pieces is not None or b.max_pieces == 0:
             continue
         members = group_of.get(b.bread_id)
         if members and _can_share_in_oven(b, members):
@@ -244,7 +230,7 @@ def diagnose_infeasibility(
             )
         else:
             max_pieces = b.max_pieces
-            limit = f"max_pieces={max_pieces} ist kleiner"
+            limit = f"Max. Stück ({max_pieces}) ist kleiner"
         if max_pieces is None:
             continue
         smallest_layer = min(b.pieces_per_stove_layer)
@@ -268,7 +254,11 @@ def diagnose_infeasibility(
         for bread_id, demand in loc.fixed_demand.items():
             cap = capacities.get((bread_id, loc.location_id), 0)
             bread_obj = bread_map.get(bread_id, None)
-            bname = bread_obj.name if bread_obj else f"ID={bread_id}"
+            bname = (
+                bread_obj.name
+                if bread_obj
+                else loc.chosen_bread_names.get(bread_id, "Unbekanntes Brot")
+            )
 
             # A bread not baked that day is not in the model at all, so its
             # choices cannot overflow anything; the warning below reports them.
@@ -436,63 +426,43 @@ def diagnose_infeasibility(
                     )
                 )
             continue
-        achievable = _get_achievable_quantities(b, max_sessions, stove_layers)
-        if not achievable:
-            diagnostics.append(
-                SolverDiagnostic(
-                    level="error",
-                    category="min_not_achievable",
-                    bread_name=b.name,
-                    location_name=None,
-                    message=(
-                        f"Brot '{b.name}': min_pieces={b.min_pieces}, aber keine "
-                        f"Stückzahl ist mit den Ofenlagen erreichbar."
-                    ),
-                )
-            )
+        # A minimum above the maximum is already reported above.
+        if b.max_pieces is not None and b.min_pieces > b.max_pieces:
             continue
-        if b.min_pieces > max(achievable):
-            diagnostics.append(
-                SolverDiagnostic(
-                    level="error",
-                    category="min_not_achievable",
-                    bread_name=b.name,
-                    location_name=None,
-                    message=(
-                        f"Brot '{b.name}': min_pieces={b.min_pieces}, aber max. "
-                        f"erreichbar sind {max(achievable)} Stück "
-                        f"(bei {max_sessions} Ofengängen à {stove_layers} Lagen)."
-                    ),
-                )
-            )
-        valid_at_or_above_min = [q for q in achievable if q >= b.min_pieces]
-        if not valid_at_or_above_min:
-            diagnostics.append(
-                SolverDiagnostic(
-                    level="warning",
-                    category="min_gap",
-                    bread_name=b.name,
-                    location_name=None,
-                    message=(
-                        f"Brot '{b.name}': min_pieces={b.min_pieces}, aber die "
-                        f"nächst-erreichbaren Mengen sind {sorted(achievable)}. "
-                        f"Keine davon ist ≥ {b.min_pieces}."
-                    ),
-                )
-            )
-
-    max_stove_capacity = (
-        max_sessions
-        * stove_layers
-        * max(
+        most = reach(b)
+        if most >= b.min_pieces:
+            continue
+        next_amount = min(
             (
-                max(b.pieces_per_stove_layer)
-                for b in valid_breads
-                if b.fixed_pieces is None
+                q
+                for q in _get_achievable_quantities(b, max_sessions, stove_layers)
+                if q >= b.min_pieces
             ),
-            default=0,
+            default=None,
         )
-    )
+        if next_amount is None:
+            message = (
+                f"Brot '{b.name}': Min. Stück ist {b.min_pieces}, aber in den "
+                f"Ofen passen höchstens {most} Stück."
+            )
+        else:
+            amounts = " oder ".join(str(q) for q in (most, next_amount) if q)
+            message = (
+                f"Brot '{b.name}': keine Menge von {b.min_pieces} (Min. Stück) "
+                f"bis {b.max_pieces} (Max. Stück) ergibt ganze Ofenlagen. "
+                f"Backbar wären {amounts} Stück."
+            )
+        diagnostics.append(
+            SolverDiagnostic(
+                level="error",
+                category="min_not_achievable",
+                bread_name=b.name,
+                location_name=None,
+                message=message,
+            )
+        )
+
+    max_stove_capacity = _max_stove_capacity(valid_breads, max_sessions, stove_layers)
     total_min_required = (
         sum(
             _day_min(b)
@@ -572,12 +542,13 @@ def diagnose_infeasibility(
         max_deliverable = max(0, max_baked - remaining)
         total_max_deliverable += max_deliverable
         bread_max_details.append(
-            f"{name}: max gebacken={max_baked}, min Rest={remaining}, max lieferbar={max_deliverable}"
+            f"{name}: höchstens {max_baked} gebacken, davon {remaining} Min. Rest, "
+            f"also {max_deliverable} lieferbar"
         )
 
     if total_deliveries > total_max_deliverable:
         detail_str = "\n  ".join(bread_max_details)
-        remedies = ["max_pieces erhöhen", "min_remaining_pieces senken"]
+        remedies = ["Max. Stück erhöhen", "Min. Rest senken"]
         if splitting_would_help:
             remedies.append("Backen über mehrere Ofengänge erlauben")
         diagnostics.append(
@@ -664,13 +635,34 @@ def diagnose_infeasibility(
                     location_name=None,
                     message=(
                         f"Brot '{b.name}' darf nicht über mehrere Ofengänge verteilt werden, "
-                        f"aber min_pieces={b.min_pieces} > max pro Ofengang={max_per_session} "
-                        f"({stove_layers} Lagen × {max(b.pieces_per_stove_layer)} Stück)."
+                        f"und in einen passen höchstens {max_per_session} Stück "
+                        f"({stove_layers} Lagen × {max(b.pieces_per_stove_layer)}). "
+                        f"Min. Stück ist aber {b.min_pieces}."
                     ),
                 )
             )
 
     return diagnostics
+
+
+def _max_stove_capacity(
+    breads: list[BreadInfo], max_sessions: int, stove_layers: int
+) -> int:
+    """
+    An upper bound on what the oven holds: the breads with the largest counts
+    per layer first, each on no more layers than its sessions have.
+    """
+    layers_left = max_sessions * stove_layers
+    capacity = 0
+    in_oven = [b for b in breads if b.fixed_pieces is None]
+    for bread in sorted(
+        in_oven, key=lambda b: max(b.pieces_per_stove_layer), reverse=True
+    ):
+        sessions = min(max_sessions, 2 if bread.can_span_sessions else 1)
+        layers = min(layers_left, sessions * stove_layers)
+        capacity += layers * max(bread.pieces_per_stove_layer)
+        layers_left -= layers
+    return capacity
 
 
 def _max_baked(bread: BreadInfo, max_sessions: int, stove_layers: int) -> int:

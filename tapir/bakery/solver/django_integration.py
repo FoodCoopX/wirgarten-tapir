@@ -1,6 +1,7 @@
 import hashlib
 import logging
 
+from tapir.bakery.solver.groups import inherited_min_pieces
 from tapir.bakery.solver.preferences import get_member_preferences
 
 logger = logging.getLogger(__name__)
@@ -98,7 +99,9 @@ def collect_solver_input(
             min_pieces = (
                 specifics.min_pieces
                 if specifics and specifics.min_pieces is not None
-                else b.min_pieces
+                else inherited_min_pieces(
+                    b.min_pieces, specifics.max_pieces if specifics else None
+                )
             )
             max_pieces = (
                 specifics.max_pieces
@@ -149,9 +152,11 @@ def collect_solver_input(
     pickup_locations = []
     for location_id, location_deliveries in deliveries_by_location.items():
         fixed_demand = defaultdict(int)
+        chosen_bread_names = {}
         for d in location_deliveries:
             if d.bread_id:
                 fixed_demand[d.bread_id] += 1
+                chosen_bread_names[d.bread_id] = d.bread.name
 
         pickup_locations.append(
             PickupLocationInfo(
@@ -161,6 +166,7 @@ def collect_solver_input(
                 ).name,
                 total_deliveries=len(location_deliveries),
                 fixed_demand=dict(fixed_demand),
+                chosen_bread_names=chosen_bread_names,
             )
         )
 

@@ -9,7 +9,7 @@ import TapirButton from "../../../components/TapirButton";
 import "../../styles/bakery_styles.css";
 
 interface CompactBreadCardProps {
-  bread: BreadList;
+  bread: Pick<BreadList, "name"> & Partial<BreadList>;
   contents?: BreadContent[];
   labels?: BreadLabel[];
   onEdit?: () => void;

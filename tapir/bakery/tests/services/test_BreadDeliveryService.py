@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.test import override_settings
 
-from tapir.bakery.models import BreadDelivery
+from tapir.bakery.models import BreadChoiceChangedLogEntry, BreadDelivery
 from tapir.bakery.services.bread_delivery_context_service import (
     BreadDeliveryContextService,
 )
@@ -32,7 +32,7 @@ from tapir.wirgarten.tests.factories import (
     ProductTypeFactory,
     SubscriptionFactory,
 )
-from tapir.wirgarten.tests.test_utils import TapirIntegrationTest
+from tapir.wirgarten.tests.test_utils import TapirIntegrationTest, mock_timezone
 
 FROZEN_DATE = datetime.date(2026, 3, 14)  # Saturday, week 11
 
@@ -774,6 +774,7 @@ class TestEnsureBreadDeliveries(TapirIntegrationTest):
 
     def test_movedStation_breadNotBakedThere_isCleared(self, mock_dt, mock_kc):
         self._freeze_date(mock_dt)
+        mock_timezone(self, datetime.datetime.combine(FROZEN_DATE, datetime.time(12)))
         member, old_location = self._create_member_with_pickup()
         pt = self._create_weekly_product_type()
         sub = self._create_subscription(
@@ -789,6 +790,8 @@ class TestEnsureBreadDeliveries(TapirIntegrationTest):
 
         delivery.refresh_from_db()
         self.assertIsNone(delivery.bread)
+        # The member moved themselves, see _move_member.
+        self.assertEqual(BreadChoiceChangedLogEntry.objects.get().actor_id, member.id)
 
     def test_movedStation_breadAlsoBakedThere_isKept(self, mock_dt, mock_kc):
         self._freeze_date(mock_dt)

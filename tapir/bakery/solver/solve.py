@@ -161,13 +161,12 @@ def _run_solver(
                 bread_name=None,
                 location_name=None,
                 message=(
-                    f"Der Solver hat unerwartet mit Status "
-                    f"{solver.status_name(solve_status)} abgebrochen."
-                    + (
-                        " Bei UNKNOWN hilft meist ein höheres Zeitlimit."
-                        if solve_status == cp_model.UNKNOWN
-                        else ""
-                    )
+                    "Innerhalb des Zeitlimits wurde kein Backplan gefunden. "
+                    "Bitte noch einmal berechnen. Hilft das nicht, weniger "
+                    "Brotsorten für den Tag aktivieren oder Vorgaben lockern."
+                    if solve_status == cp_model.UNKNOWN
+                    else "Der Backplan konnte wegen eines technischen Fehlers "
+                    f"nicht berechnet werden ({solver.status_name(solve_status)})."
                 ),
             )
         )

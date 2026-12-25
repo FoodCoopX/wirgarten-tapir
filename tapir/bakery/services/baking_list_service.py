@@ -1,3 +1,4 @@
+from collections import Counter
 from typing import Any
 
 from django.db.models import Q
@@ -7,6 +8,7 @@ from tapir.bakery.models import (
     BreadsToBakePerWeek,
     StoveSession,
 )
+from tapir.bakery.services.outdated_plan_service import OutdatedPlanService
 from tapir.pickup_locations.services.pickup_location_delivery_day_service import (
     PickupLocationDeliveryDayService,
 )
@@ -53,6 +55,11 @@ class BakingListService:
             name = bc.bread.name if bc.bread else "Unbekannt"
             bread_map.setdefault(name, {"deliveries": 0, "baked": 0})
             bread_map[name]["deliveries"] += bc.count
+
+        baked_in_oven = Counter()
+        for stove_session in stove_sessions:
+            if stove_session.bread:
+                baked_in_oven[stove_session.bread.name] += stove_session.quantity
 
         to_bake = BakingListService._rows_for_day(
             BreadsToBakePerWeek.objects.filter(
@@ -104,4 +111,13 @@ class BakingListService:
             "total_baked": total_baked,
             "total_extra": total_baked - total_deliveries,
             "stove_sessions": sorted_sessions,
+            # Breads with a fixed amount that share no layer.
+            "baked_outside_oven_plan": [
+                {"name": bread["name"], "quantity": quantity}
+                for bread in breads
+                if (quantity := bread["baked"] - baked_in_oven[bread["name"]]) > 0
+            ],
+            "plan_is_outdated": OutdatedPlanService.is_plan_outdated(
+                year, week, day, cache={}
+            ),
         }

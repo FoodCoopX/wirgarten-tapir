@@ -41,6 +41,7 @@ from tapir.bakery.utils import (
 from tapir.pickup_locations.services.pickup_location_delivery_day_service import (
     PickupLocationDeliveryDayService,
 )
+from tapir.wirgarten.constants import Permission
 
 # A plausibility limit, not a column limit: a station gets loaves in the
 # hundreds, so anything above this is a typo rather than an order.
@@ -350,6 +351,20 @@ class BreadDeliverySerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.BooleanField())
     def get_can_still_choose(self, obj) -> bool:
+        # The members' deadline does not bind staff, see
+        # BreadDeliveryViewSet.partial_update.
+        request = self.context.get("request")
+        if request and request.user.has_perm(Permission.Accounts.MANAGE):
+            delivery_day = self.get_delivery_day(obj)
+            return (
+                delivery_day is None
+                or not BreadChoiceDeadlineService.is_delivery_day_over(
+                    obj.year,
+                    obj.delivery_week,
+                    delivery_day,
+                    cache=self.context["cache"],
+                )
+            )
         return BreadChoiceDeadlineService.can_still_choose(
             year=obj.year,
             delivery_week=obj.delivery_week,
@@ -499,6 +514,12 @@ class PickupListResponseSerializer(serializers.Serializer):
     bread_names = serializers.ListField(child=serializers.CharField())
     bread_totals = serializers.DictField(child=serializers.IntegerField())
     grand_total = serializers.IntegerField()
+    plan_is_outdated = serializers.BooleanField(
+        help_text=(
+            "The location's loaves in the saved baking plan no longer match its "
+            "deliveries and direct orders."
+        )
+    )
     entries = PickupListEntrySerializer(many=True)
 
 
@@ -567,10 +588,19 @@ class SolverSettingsSerializer(serializers.Serializer):
     )
 
 
-class SolverPreviewRequestSerializer(serializers.Serializer):
+class SolverDaySerializer(serializers.Serializer):
     year = serializers.IntegerField()
-    delivery_week = serializers.IntegerField()
-    delivery_day = serializers.IntegerField(required=False, allow_null=True)
+    delivery_week = serializers.IntegerField(min_value=1, max_value=53)
+    delivery_day = serializers.IntegerField(
+        required=False, allow_null=True, min_value=0, max_value=6
+    )
+
+    def validate(self, data):
+        validate_iso_week(data, "year", "delivery_week")
+        return data
+
+
+class SolverPreviewRequestSerializer(SolverDaySerializer):
     max_solutions = serializers.IntegerField(default=5, required=False, min_value=1)
 
 
@@ -591,12 +621,18 @@ class SolverPreviewSolutionSummarySerializer(serializers.Serializer):
         help_text="Open slots that get one of their member's favourites"
     )
     members_with_preferences = serializers.IntegerField(
-        help_text="Open slots whose member has a favourite that is baked"
+        help_text="Open slots whose member has favourites, baked or not"
+    )
+    deviation = serializers.IntegerField(
+        help_text="Loaves away from an even distribution over the pickup locations"
     )
     quantities = SolverPreviewBreadQuantitySerializer(many=True)
 
 
 class SolverPreviewResponseSerializer(serializers.Serializer):
+    preview_id = serializers.CharField(
+        help_text="Names this run when its solutions are read or applied."
+    )
     total_solutions = serializers.IntegerField()
     solutions = SolverPreviewSolutionSummarySerializer(many=True)
     diagnostics = SolverDiagnosticSerializer(many=True, required=False, default=list)
@@ -630,11 +666,9 @@ class SolverPreviewDetailResponseSerializer(serializers.Serializer):
     distribution = SolverPreviewDetailDistributionSerializer(many=True)
 
 
-class SolverApplyRequestSerializer(serializers.Serializer):
-    year = serializers.IntegerField()
-    delivery_week = serializers.IntegerField()
-    delivery_day = serializers.IntegerField(required=False, allow_null=True)
-    solution_index = serializers.IntegerField(default=0)
+class SolverApplyRequestSerializer(SolverDaySerializer):
+    preview_id = serializers.CharField()
+    solution_index = serializers.IntegerField()
 
 
 class SolverApplyResponseSerializer(serializers.Serializer):

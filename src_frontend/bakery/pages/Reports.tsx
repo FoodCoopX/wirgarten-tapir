@@ -22,6 +22,7 @@ import {
   PickupListSection,
   SectionToggle,
 } from "../components/reports_components";
+import { LoadFailedAlert } from "../components/reports_components/LoadFailedAlert";
 import type { StoveSessionGrouped } from "../components/reports_components/OvenPlanSection";
 import "../styles/bakery_styles.css";
 import {
@@ -41,6 +42,23 @@ interface BreadCount {
   pickupLocationName: string;
   count: number;
 }
+
+interface DayPreview {
+  previewId: string;
+  detail: SolverPreviewDetailResponse;
+}
+
+const withoutEmptyLayers = (
+  sessions: StoveSessionGrouped[],
+): StoveSessionGrouped[] =>
+  sessions
+    .map((session) => ({
+      ...session,
+      layers: session.layers.filter(
+        (layer) => layer.breadName && layer.quantity > 0,
+      ),
+    }))
+    .filter((session) => session.layers.length > 0);
 
 export const Reports: React.FC = () => {
   const bakeryApi = useApi(BakeryApi);
@@ -64,9 +82,9 @@ export const Reports: React.FC = () => {
   const [breadsToBakeByDay, setBreadsToBakeByDay] = useState<
     Record<number, Record<string, number>>
   >({});
-  const [previewByDay, setPreviewByDay] = useState<
-    Record<number, SolverPreviewDetailResponse>
-  >({});
+  const [previewByDay, setPreviewByDay] = useState<Record<number, DayPreview>>(
+    {},
+  );
   const [pickupListByDayByLocation, setPickupListByDayByLocation] = useState<
     Record<number, Record<string, PickupListForLocation>>
   >({});
@@ -80,6 +98,11 @@ export const Reports: React.FC = () => {
     [],
   );
   const [ovenPlanFailedDays, setOvenPlanFailedDays] = useState<number[]>([]);
+  const [breadsToBakeFailedDays, setBreadsToBakeFailedDays] = useState<
+    number[]
+  >([]);
+  const [breadCountsFailed, setBreadCountsFailed] = useState(false);
+  const [planLoading, setPlanLoading] = useState(false);
   // Reloads the satisfaction of a plan once another one is saved.
   const [appliedPlans, setAppliedPlans] = useState(0);
   const [checkedByDay, setCheckedByDay] = useState<
@@ -98,21 +121,31 @@ export const Reports: React.FC = () => {
     allPickupLocations.filter((pl) => pl.deliveryDay === day);
   const getDateForDay = (day: number) => formatDeliveryDate(year, week, day);
 
-  const handlePreviewDetail = (
-    day: number,
-    detail: SolverPreviewDetailResponse,
-  ) => {
-    setPreviewByDay((prev) => ({ ...prev, [day]: detail }));
+  const handlePreviewDetail = (day: number, preview: DayPreview) => {
+    setPreviewByDay((prev) => ({ ...prev, [day]: preview }));
   };
 
+  const closePreview = (day: number) =>
+    setPreviewByDay(({ [day]: _closed, ...otherDays }) => otherDays);
+
   const handleApplied = (day: number) => {
-    const requestedFor = `${year}/${week}`;
-    // Keep the preview until the applied plan has loaded, otherwise the old plan flashes up.
-    void loadSolverResults().then(() => {
-      if (isStale(requestedFor)) return;
-      setPreviewByDay(({ [day]: _applied, ...otherDays }) => otherDays);
-    });
-    loadAllPickupLists();
+    appliedPreviewsRef.current.push(previewByDay[day]);
+    // Keep the preview until the applied plan has loaded, otherwise the old
+    // plan flashes up. Another solution opened meanwhile stays on screen.
+    void Promise.all([loadSolverResults(), loadAllPickupLists()]).then(
+      (areLatest) => {
+        if (!areLatest.every(Boolean)) return;
+        const applied = appliedPreviewsRef.current;
+        appliedPreviewsRef.current = [];
+        setPreviewByDay((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).filter(
+              ([, preview]) => !applied.includes(preview),
+            ),
+          ),
+        );
+      },
+    );
     setAppliedPlans((count) => count + 1);
   };
 
@@ -128,9 +161,12 @@ export const Reports: React.FC = () => {
     }));
   };
 
-  const selectionRef = useRef(`${year}/${week}`);
-  const isStale = (requestedFor: string) =>
-    selectionRef.current !== requestedFor;
+  // Only the latest load counts: another week was selected since, or another
+  // plan applied.
+  const planLoadRef = useRef(0);
+  const pickupListsLoadRef = useRef(0);
+  // Applied, but shown until the saved plan has loaded.
+  const appliedPreviewsRef = useRef<DayPreview[]>([]);
 
   useEffect(() => {
     loadInitialData();
@@ -144,7 +180,7 @@ export const Reports: React.FC = () => {
 
   useEffect(() => {
     if (!initialDataLoaded) return;
-    selectionRef.current = `${year}/${week}`;
+    appliedPreviewsRef.current = [];
     setPreviewByDay({});
     setBreadCountsByDay({});
     setStoveSessionsByDay({});
@@ -152,10 +188,12 @@ export const Reports: React.FC = () => {
     setPickupListByDayByLocation({});
     setPickupListFailedDays([]);
     setOvenPlanFailedDays([]);
+    setBreadsToBakeFailedDays([]);
+    setBreadCountsFailed(false);
     setSelectedPickupLocationByDay({});
     setCheckedByDay({});
     void loadSolverResults();
-    loadAllPickupLists();
+    void loadAllPickupLists();
   }, [year, week, initialDataLoaded, deliveryDays, allPickupLocations]);
 
   const loadInitialData = () => {
@@ -177,14 +215,17 @@ export const Reports: React.FC = () => {
       });
   };
 
-  const loadSolverResults = () => {
+  const loadSolverResults = (): Promise<boolean> => {
     if (deliveryDays.length === 0 || allPickupLocations.length === 0)
-      return Promise.resolve();
-    const requestedFor = `${year}/${week}`;
-    const sessionsLoaded = bakeryApi
+      return Promise.resolve(true);
+    const load = ++planLoadRef.current;
+    const isLatest = () => planLoadRef.current === load;
+    setPlanLoading(true);
+
+    const breadCountsLoaded = bakeryApi
       .bakeryBreadsPerPickupLocationPerWeekList({ year, deliveryWeek: week })
       .then((allBreadCounts) => {
-        if (isStale(requestedFor)) return;
+        if (!isLatest()) return;
         const countsByDay: Record<number, BreadCount[]> = {};
         for (const entry of allBreadCounts) {
           const pl = allPickupLocations.find(
@@ -201,64 +242,60 @@ export const Reports: React.FC = () => {
           });
         }
         setBreadCountsByDay(countsByDay);
-
-        return Promise.all(
-          deliveryDays.map((day) =>
-            bakeryApi
-              .bakeryStoveSessionsList({
-                year,
-                deliveryWeek: week,
-                deliveryDay: day,
-              })
-              .then((sessions) => {
-                const grouped: Record<number, StoveSessionGrouped> = {};
-                for (const s of sessions) {
-                  grouped[s.sessionNumber] ??= {
-                    session: s.sessionNumber,
-                    layers: [],
-                  };
-                  grouped[s.sessionNumber].layers.push({
-                    layer: s.layerNumber,
-                    breadName: s.breadName || null,
-                    quantity: s.quantity!,
-                  });
-                }
-                const sorted = Object.values(grouped).sort(
-                  (a, b) => a.session - b.session,
-                );
-                for (const s of sorted) {
-                  s.layers.sort((a, b) => a.layer - b.layer);
-                }
-                return { day, sessions: sorted, failed: false };
-              })
-              .catch((error) => {
-                console.error(error);
-                return {
-                  day,
-                  sessions: [] as StoveSessionGrouped[],
-                  failed: true,
-                };
-              }),
-          ),
-        );
-      })
-      .then((sessionResults) => {
-        if (isStale(requestedFor)) return;
-        if (sessionResults) {
-          const sessionsByDay: Record<number, StoveSessionGrouped[]> = {};
-          sessionResults.forEach(({ day, sessions }) => {
-            if (sessions.length > 0) sessionsByDay[day] = sessions;
-          });
-          setStoveSessionsByDay(sessionsByDay);
-          setOvenPlanFailedDays(
-            sessionResults.filter((r) => r.failed).map((r) => r.day),
-          );
-        }
+        setBreadCountsFailed(false);
       })
       .catch((error) => {
-        if (isStale(requestedFor)) return;
-        handleRequestError(error, "Fehler beim Laden der Backplanung");
+        if (!isLatest()) return;
+        console.error(error);
+        setBreadCountsByDay({});
+        setBreadCountsFailed(true);
       });
+
+    const sessionsLoaded = Promise.all(
+      deliveryDays.map((day) =>
+        bakeryApi
+          .bakeryStoveSessionsList({
+            year,
+            deliveryWeek: week,
+            deliveryDay: day,
+          })
+          .then((sessions) => {
+            const grouped: Record<number, StoveSessionGrouped> = {};
+            for (const s of sessions) {
+              grouped[s.sessionNumber] ??= {
+                session: s.sessionNumber,
+                layers: [],
+              };
+              grouped[s.sessionNumber].layers.push({
+                layer: s.layerNumber,
+                breadName: s.breadName || null,
+                quantity: s.quantity!,
+              });
+            }
+            const sorted = Object.values(grouped).sort(
+              (a, b) => a.session - b.session,
+            );
+            for (const s of sorted) {
+              s.layers.sort((a, b) => a.layer - b.layer);
+            }
+            return { day, sessions: sorted, failed: false };
+          })
+          .catch((error) => {
+            console.error(error);
+            return {
+              day,
+              sessions: [] as StoveSessionGrouped[],
+              failed: true,
+            };
+          }),
+      ),
+    ).then((results) => {
+      if (!isLatest()) return;
+      setStoveSessionsByDay(
+        Object.fromEntries(results.map((r) => [r.day, r.sessions])),
+      );
+      setOvenPlanFailedDays(results.filter((r) => r.failed).map((r) => r.day));
+    });
 
     const breadsToBakeLoaded = Promise.all(
       deliveryDays.map((day) =>
@@ -274,32 +311,44 @@ export const Reports: React.FC = () => {
               quantities[row.breadName] =
                 (quantities[row.breadName] || 0) + row.quantity;
             }
-            return { day, quantities };
+            return { day, quantities, failed: false };
+          })
+          .catch((error) => {
+            console.error(error);
+            return {
+              day,
+              quantities: {} as Record<string, number>,
+              failed: true,
+            };
           }),
       ),
-    )
-      .then((results) => {
-        if (isStale(requestedFor)) return;
-        const byDay: Record<number, Record<string, number>> = {};
-        results.forEach(({ day, quantities }) => {
-          byDay[day] = quantities;
-        });
-        setBreadsToBakeByDay(byDay);
-      })
-      .catch((error) => {
-        if (isStale(requestedFor)) return;
-        handleRequestError(error, "Fehler beim Laden der Backplanung");
-      });
+    ).then((results) => {
+      if (!isLatest()) return;
+      setBreadsToBakeByDay(
+        Object.fromEntries(results.map((r) => [r.day, r.quantities])),
+      );
+      setBreadsToBakeFailedDays(
+        results.filter((r) => r.failed).map((r) => r.day),
+      );
+    });
 
-    return Promise.all([sessionsLoaded, breadsToBakeLoaded]);
+    return Promise.all([
+      breadCountsLoaded,
+      sessionsLoaded,
+      breadsToBakeLoaded,
+    ]).then(() => {
+      if (isLatest()) setPlanLoading(false);
+      return isLatest();
+    });
   };
 
-  const loadAllPickupLists = () => {
-    const requestedFor = `${year}/${week}`;
+  const loadAllPickupLists = (): Promise<boolean> => {
+    const load = ++pickupListsLoadRef.current;
+    const isLatest = () => pickupListsLoadRef.current === load;
     setPickupListLoadingByDay(
       deliveryDays.reduce((acc, day) => ({ ...acc, [day]: true }), {}),
     );
-    Promise.all(
+    return Promise.all(
       deliveryDays.map((day) => {
         const stationIds = getPickupLocationsForDay(day).map((pl) => pl.id!);
         if (stationIds.length === 0)
@@ -317,7 +366,7 @@ export const Reports: React.FC = () => {
           });
       }),
     ).then((allResults) => {
-      if (isStale(requestedFor)) return;
+      if (!isLatest()) return false;
       const data: Record<number, Record<string, PickupListForLocation>> = {};
       for (const { day, lists } of allResults) {
         data[day] ??= {};
@@ -332,11 +381,12 @@ export const Reports: React.FC = () => {
       setPickupListLoadingByDay(
         deliveryDays.reduce((acc, day) => ({ ...acc, [day]: false }), {}),
       );
+      return true;
     });
   };
 
   const computeDayData = (day: number) => {
-    const preview = previewByDay[day];
+    const preview = previewByDay[day]?.detail;
     const dayCounts = breadCountsByDay[day] || [];
     const daySessions = stoveSessionsByDay[day] || [];
     const dayBreadsToBake = breadsToBakeByDay[day] || {};
@@ -367,16 +417,45 @@ export const Reports: React.FC = () => {
     );
     const totalBaked = Object.values(breadBaked).reduce((s, c) => s + c, 0);
 
-    const displaySessions: StoveSessionGrouped[] = preview
-      ? preview.stoveSessions.map((s) => ({
-          session: s.session,
-          layers: s.layers.map((l) => ({
-            layer: l.layer,
-            breadName: l.breadName || null,
-            quantity: l.quantity,
-          })),
-        }))
-      : daySessions;
+    const displaySessions = withoutEmptyLayers(
+      preview
+        ? preview.stoveSessions.map((s) => ({
+            session: s.session,
+            layers: s.layers.map((l) => ({
+              layer: l.layer,
+              breadName: l.breadName || null,
+              quantity: l.quantity,
+            })),
+          }))
+        : daySessions,
+    );
+
+    const onLayers: Record<string, number> = {};
+    displaySessions
+      .flatMap((session) => session.layers)
+      .forEach((layer) => {
+        const name = layer.breadName!;
+        onLayers[name] = (onLayers[name] || 0) + layer.quantity;
+      });
+    // Fixed amounts are baked without a place in the oven plan.
+    const bakedOutsideOvenPlan = Object.entries(breadBaked)
+      .map(([name, baked]) => ({
+        name,
+        quantity: baked - (onLayers[name] || 0),
+      }))
+      .filter(({ quantity }) => quantity > 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    const outdatedLocationNames = preview
+      ? []
+      : Object.entries(pickupListByDayByLocation[day] || {})
+          .filter(([, list]) => list.planIsOutdated)
+          .map(
+            ([locationId]) =>
+              allPickupLocations.find((pl) => pl.id === locationId)?.name ??
+              locationId,
+          )
+          .sort((a, b) => a.localeCompare(b));
 
     const locationBreads: Record<
       string,
@@ -468,8 +547,9 @@ export const Reports: React.FC = () => {
 
     return {
       preview,
-      dayCounts,
-      daySessions,
+      hasPlan: hasSolverResults || totalBaked > 0,
+      bakedOutsideOvenPlan,
+      outdatedLocationNames,
       breadDeliveries,
       breadBaked,
       allBreadNames,
@@ -520,7 +600,13 @@ export const Reports: React.FC = () => {
           deliveryDays.map((day) => {
             const d = computeDayData(day);
             const selectedLocation = selectedPickupLocationByDay[day] || "";
-            const hasPreview = !!d.preview;
+            const preview = previewByDay[day];
+            const hasPreview = !!preview;
+            // A preview is complete without the saved plan.
+            const isPlanLoading = !hasPreview && planLoading;
+            const planFailed =
+              !hasPreview &&
+              (breadCountsFailed || breadsToBakeFailedDays.includes(day));
 
             return (
               <div key={day} className="col-lg-4 mb-4">
@@ -543,20 +629,42 @@ export const Reports: React.FC = () => {
                       deliveryWeek={week}
                       deliveryDay={day}
                       timeLimitSeconds={solverSettings?.timeLimitSeconds}
-                      hasSavedPlan={
-                        d.daySessions.length > 0 || d.dayCounts.length > 0
+                      hasSavedPlan={!hasPreview && d.hasPlan}
+                      onPreviewDetail={(detail, previewId) =>
+                        handlePreviewDetail(day, { previewId, detail })
                       }
-                      onPreviewDetail={(detail) =>
-                        handlePreviewDetail(day, detail)
-                      }
+                      onPreviewClosed={() => closePreview(day)}
                       onApplied={() => handleApplied(day)}
                     />
                   </div>
 
                   <div className="card-body">
+                    {hasPreview && (
+                      <div
+                        className="alert alert-warning py-2 px-2 small"
+                        role="status"
+                      >
+                        <strong>Vorschau, noch nicht gespeichert.</strong> Unten
+                        steht Lösung {preview.detail.solutionIndex + 1}, nur die
+                        Abholliste zeigt noch den gespeicherten Stand.
+                      </div>
+                    )}
+                    {d.outdatedLocationNames.length > 0 && (
+                      <div
+                        className="alert alert-warning py-2 px-2 small"
+                        role="status"
+                      >
+                        <strong>Der Backplan ist veraltet.</strong> Seit der
+                        Berechnung haben sich Lieferungen oder Brotwahlen
+                        geändert: {d.outdatedLocationNames.join(", ")}. Bitte
+                        neu berechnen.
+                      </div>
+                    )}
                     <BakingListSection
                       isOpen={isSectionOpen(`baking-list-${day}`)}
                       onToggle={() => toggleSection(`baking-list-${day}`)}
+                      isLoading={isPlanLoading}
+                      loadFailed={planFailed}
                       allBreadNames={d.allBreadNames}
                       breadDeliveries={d.breadDeliveries}
                       breadBaked={d.breadBaked}
@@ -572,8 +680,10 @@ export const Reports: React.FC = () => {
                     <DistributionListSection
                       isOpen={isSectionOpen(`distribution-list-${day}`)}
                       onToggle={() => toggleSection(`distribution-list-${day}`)}
-                      isLoading={pickupListLoadingByDay[day] || false}
-                      loadFailed={pickupListFailedDays.includes(day)}
+                      isLoading={isPlanLoading || pickupListLoadingByDay[day]}
+                      loadFailed={
+                        planFailed || pickupListFailedDays.includes(day)
+                      }
                       hasPreview={hasPreview}
                       hasSolverResults={d.hasSolverResults}
                       locationBreads={d.locationBreads}
@@ -624,9 +734,24 @@ export const Reports: React.FC = () => {
                         Wie gut entspricht der Backplan den Mitgliederwünschen?
                       </p>
                       {isSectionOpen(`metrics-${day}`) &&
-                        (d.displaySessions.length > 0 ? (
+                        (isPlanLoading ? (
+                          <div className="text-center py-3">
+                            <BakerySpinner className="spinner-border-sm spinner-bakery-primary" />
+                            <p className="mt-1 text-muted small">
+                              Lade Daten...
+                            </p>
+                          </div>
+                        ) : planFailed ? (
+                          <LoadFailedAlert name="Daten des Backplans" />
+                        ) : d.hasPlan ? (
                           <MetricsCard
                             key={appliedPlans}
+                            preview={
+                              preview && {
+                                previewId: preview.previewId,
+                                solutionIndex: preview.detail.solutionIndex,
+                              }
+                            }
                             year={year}
                             week={week}
                             deliveryDay={day}
@@ -642,10 +767,13 @@ export const Reports: React.FC = () => {
                     <OvenPlanSection
                       isOpen={isSectionOpen(`oven-plan-${day}`)}
                       onToggle={() => toggleSection(`oven-plan-${day}`)}
+                      isLoading={isPlanLoading}
                       loadFailed={
-                        !hasPreview && ovenPlanFailedDays.includes(day)
+                        planFailed ||
+                        (!hasPreview && ovenPlanFailedDays.includes(day))
                       }
                       displaySessions={d.displaySessions}
+                      bakedOutsideOvenPlan={d.bakedOutsideOvenPlan}
                     />
                   </div>
                 </div>

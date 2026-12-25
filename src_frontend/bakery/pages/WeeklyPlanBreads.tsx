@@ -524,6 +524,7 @@ export const WeeklyPlanBreads: React.FC = () => {
                     activeBreads={allBreads.filter(
                       (bread) => dayConfig.breads[bread.id!] === true,
                     )}
+                    disabled={loading || copyingWeek}
                   />
                 </div>
               </div>

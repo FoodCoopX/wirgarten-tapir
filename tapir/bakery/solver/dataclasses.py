@@ -30,6 +30,8 @@ class PickupLocationInfo:
     total_deliveries: int
     # Fixed demand: bread_id -> count (from members who chose specific breads)
     fixed_demand: dict[int, int] = field(default_factory=dict)
+    # The names of these breads, for messages about one not baked that day.
+    chosen_bread_names: dict[int, str] = field(default_factory=dict)
 
 
 @dataclass

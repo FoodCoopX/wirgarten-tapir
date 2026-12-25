@@ -68,7 +68,7 @@ export const DistributionListSection: React.FC<
               <p className="mt-1 text-muted small">Lade Daten...</p>
             </div>
           ) : loadFailed ? (
-            <LoadFailedAlert name="Bestellungen" />
+            <LoadFailedAlert name="Brotmengen je Abholstation" />
           ) : Object.keys(locationBreads).length > 0 ? (
             <>
               {!hasSolverResults && (
@@ -83,20 +83,6 @@ export const DistributionListSection: React.FC<
                     info
                   </span>{" "}
                   Basierend auf Mitgliederbestellungen (noch kein Backplan)
-                </div>
-              )}
-              {hasPreview && (
-                <div
-                  className="alert alert-warning alert-sm mb-2"
-                  style={{ fontSize: "0.75rem", padding: "0.5rem" }}
-                >
-                  <span
-                    className="material-icons"
-                    style={{ fontSize: "14px", verticalAlign: "middle" }}
-                  >
-                    preview
-                  </span>{" "}
-                  Vorschau – noch nicht gespeichert
                 </div>
               )}
               <Table
@@ -192,7 +178,7 @@ export const DistributionListSection: React.FC<
                                 fontWeight: "normal",
                                 padding: "2px",
                               }}
-                              title="Differenz"
+                              title="Für Mitglieder ohne feste Wahl"
                             >
                               +/-
                             </th>
@@ -203,13 +189,13 @@ export const DistributionListSection: React.FC<
                                 fontWeight: "normal",
                                 padding: "2px",
                               }}
-                              title="Gesamt"
+                              title="Lieferung an die Station"
                             >
                               <span
                                 className="material-icons"
                                 style={{ fontSize: "10px" }}
                               >
-                                local_fire_department
+                                local_shipping
                               </span>
                             </th>
                           </React.Fragment>
@@ -237,7 +223,7 @@ export const DistributionListSection: React.FC<
                             fontWeight: "normal",
                             padding: "2px",
                           }}
-                          title="Differenz"
+                          title="Für Mitglieder ohne feste Wahl"
                         >
                           +/-
                         </th>
@@ -248,13 +234,13 @@ export const DistributionListSection: React.FC<
                             fontWeight: "normal",
                             padding: "2px",
                           }}
-                          title="Gesamt"
+                          title="Lieferung an die Station"
                         >
                           <span
                             className="material-icons"
                             style={{ fontSize: "10px" }}
                           >
-                            local_fire_department
+                            local_shipping
                           </span>
                         </th>
                       </>
@@ -521,15 +507,16 @@ export const DistributionListSection: React.FC<
                       = Bestellt &nbsp;|&nbsp;
                       <span className="text-bakery-success">+</span>
                       {"/"}
-                      <span className="text-bakery-danger">-</span> = Differenz
-                      &nbsp;|{" "}
+                      <span className="text-bakery-danger">-</span> = für
+                      Mitglieder ohne feste Wahl (Minus: es fehlen bestellte
+                      Brote) &nbsp;|{" "}
                       <span
                         className="material-icons"
                         style={{ fontSize: "10px", verticalAlign: "middle" }}
                       >
-                        local_fire_department
+                        local_shipping
                       </span>{" "}
-                      = Gebacken (lt. Backplan)
+                      = Lieferung an die Station
                     </>
                   ) : (
                     <>

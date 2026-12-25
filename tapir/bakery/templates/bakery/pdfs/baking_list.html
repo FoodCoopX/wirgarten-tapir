@@ -2,6 +2,8 @@
 
 {% block content %}
 
+  {% include "bakery/pdfs/_outdated_plan_notice.html" %}
+
   {% if breads %}
     <div class="section-title">Backmengen</div>
     <table>
@@ -38,13 +40,13 @@
     <div class="legend" style="margin-top: 12px; margin-bottom: 20px;">
       Verteilung = Zuweisung zu Verteilstationen &nbsp;&nbsp;|&nbsp;&nbsp;
       Extra = Reserve / Verkauf &nbsp;&nbsp;|&nbsp;&nbsp;
-      Backen = Gesamt im Ofen
+      Backen = Gesamt gebacken
     </div>
   {% else %}
     <div class="no-data">Noch kein Backplan berechnet.</div>
   {% endif %}
 
-  {% if stove_sessions %}
+  {% if stove_sessions or baked_outside_oven_plan %}
     <div class="section-title">Ofenplan</div>
     {% for session in stove_sessions %}
       <div class="stove-card">
@@ -55,16 +57,18 @@
           <div class="stove-layer">
             <span class="stove-label">Etage {{ layer_group.grouper }}:</span>
             {% for layer in layer_group.list %}
-              {% if layer.bread_name %}
-                <span>{{ layer.bread_name }} <span class="stove-qty">&times;{{ layer.quantity }}</span></span>{% if not forloop.last %} + {% endif %}
-              {% else %}
-                <span class="stove-empty">leer</span>
-              {% endif %}
+              <span>{{ layer.bread_name }} <span class="stove-qty">&times;{{ layer.quantity }}</span></span>{% if not forloop.last %} + {% endif %}
             {% endfor %}
           </div>
         {% endfor %}
       </div>
     {% endfor %}
+    {% if baked_outside_oven_plan %}
+      <div class="info-box">
+        Nicht im Ofenplan (Fixe Stück):
+        {% for bread in baked_outside_oven_plan %}{{ bread.name }} <span class="stove-qty">&times;{{ bread.quantity }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+      </div>
+    {% endif %}
   {% endif %}
 
 {% endblock %}

@@ -43,6 +43,7 @@ from tapir.bakery.tests.factories import (
     BreadGroupFactory,
     BreadSpecificsPerDeliveryDayFactory,
     BreadSubscriptionFactory,
+    offer_bread_at_pickup_location,
 )
 from tapir.pickup_locations.tests.factories import (
     create_pickup_location_with_opening_times,
@@ -2070,6 +2071,32 @@ class TestGetMemberPreferences(TapirIntegrationTest):
         )
 
 
+class TestCollectSolverInput(TapirIntegrationTest):
+    @classmethod
+    def setUpTestData(cls):
+        ParameterDefinitions().import_definitions(bulk_create=True)
+
+    def test_collectSolverInput_dayMaximumBelowTheBreadsMinimum_lowersTheMinimum(self):
+        location = create_pickup_location_with_opening_times([2])
+        bread = BreadFactory.create(name="Roggen", min_pieces=24, max_pieces=48)
+        offer_bread_at_pickup_location(bread, location, year=2026, delivery_week=41)
+        BreadSpecificsPerDeliveryDayFactory.create(
+            year=2026, delivery_week=41, delivery_day=2, bread=bread, max_pieces=12
+        )
+        BreadDeliveryFactory.create(
+            year=2026, delivery_week=41, pickup_location=location, bread=bread
+        )
+
+        solver_input = collect_solver_input(2026, 41, 2)
+
+        (info,) = solver_input["available_breads"]
+        self.assertEqual((info.min_pieces, info.max_pieces), (12, 12))
+        self.assertEqual(
+            solver_input["pickup_locations"][0].chosen_bread_names,
+            {bread.id: "Roggen"},
+        )
+
+
 class TestSolverPipeline(TapirIntegrationTest):
     @classmethod
     def setUpTestData(cls):
@@ -2540,7 +2567,7 @@ class TestGroupDiagnostics:
         shortfall = next(
             d for d in diagnostics if d.category == "deliveries_exceed_production"
         )
-        assert "Gruppe 'Teig': max gebacken=48" in shortfall.message
+        assert "Gruppe 'Teig': höchstens 48 gebacken" in shortfall.message
 
     def _with_c(self, fixed_demand, min_remaining=0):
         # C covers the deliveries the group cannot, so the overall shortfall
@@ -2604,7 +2631,7 @@ class TestGroupDiagnostics:
             for d in result.diagnostics
             if d.category == "deliveries_exceed_production"
         )
-        assert "Gruppe 'Teig': max gebacken=48" in shortfall.message
+        assert "Gruppe 'Teig': höchstens 48 gebacken" in shortfall.message
 
     def test_minimumAboveWhatWholeLayersReachUnderTheMaximum_isReported(self):
         # Layers of 12 under a maximum of 20 leave 12, below the minimum of 13.

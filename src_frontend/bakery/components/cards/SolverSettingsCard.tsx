@@ -142,6 +142,11 @@ export const SolverSettingsCard: React.FC<SolverSettingsCardProps> = ({
                 loading={saving}
                 size="sm"
               />
+              {changed && (
+                <span className="text-danger">
+                  Noch nicht gespeichert, gilt nicht für die Berechnung.
+                </span>
+              )}
               {saved && !changed && (
                 <span className="text-muted">
                   Gilt ab der nächsten Berechnung.

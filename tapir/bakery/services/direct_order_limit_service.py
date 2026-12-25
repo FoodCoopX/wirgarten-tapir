@@ -377,17 +377,29 @@ class DirectOrderLimitService:
         if flexible and None not in amounts.values():
             # As in the solver, a fixed amount goes into the oven only if it
             # can share a layer there.
-            fixed_in_oven = [
+            # A fixed amount overrides the day's maximum.
+            baked = [
                 bread
                 for bread in members
-                if fixed.get(bread.id) and cls._can_share_a_layer(bread, members)
+                if fixed.get(
+                    bread.id,
+                    cls._day_max_pieces(specifics_by_bread_id.get(bread.id)),
+                )
+                != 0
+            ]
+            fixed_in_oven = [
+                bread
+                for bread in baked
+                if bread.id in fixed and cls._can_share_a_layer(bread, baked)
             ]
             in_oven = flexible + fixed_in_oven
             pieces_fixed_in_oven = sum(fixed[bread.id] for bread in fixed_in_oven)
             room = total + pieces_fixed_in_oven if total is not None else None
             for bread in flexible:
                 day_max = cls._day_max_pieces(specifics_by_bread_id.get(bread.id))
-                if cls._can_share_a_layer(bread, in_oven):
+                if cls._can_share_a_layer(
+                    bread, [other for other in in_oven if other in baked]
+                ):
                     most = OvenCapacityService.round_down(room, amounts[bread.id])
                     most_in_oven[bread.id] = cls._smaller(most, day_max)
                 else:

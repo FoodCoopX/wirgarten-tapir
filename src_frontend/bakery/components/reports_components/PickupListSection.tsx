@@ -205,7 +205,9 @@ export const PickupListSection: React.FC<PickupListSectionProps> = ({
                   height: "14px",
                 }}
               />
-              <span className="text-muted">= als Lieblingsbrot angegeben</span>
+              <span className="text-muted">
+                = Lieblingsbrot, noch ein Brot frei wählbar
+              </span>
             </div>
           </>
         ) : selectedLocation ? (

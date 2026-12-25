@@ -71,6 +71,7 @@ def _is_good_alternative(sol: dict, best: dict) -> bool:
 
 
 def _solution_fingerprint(sol: dict) -> str:
+    """The order of the sessions, and of the layers in one, makes no difference."""
     parts = []
     for sess in sol.get("stove_sessions", []):
         layer_parts = []
@@ -81,7 +82,7 @@ def _solution_fingerprint(sol: dict) -> str:
                 layer_parts.append(
                     "+".join(f"{b_id}:{qty}" for b_id, qty in sorted(breads_on_layer))
                 )
-        parts.append("|".join(layer_parts))
+        parts.append("|".join(sorted(layer_parts)))
     stove_fp = "||".join(sorted(parts))
 
     dist = sol.get("distribution", {})

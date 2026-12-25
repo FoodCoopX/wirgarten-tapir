@@ -125,6 +125,7 @@ export interface BakeryApiBakerySolverPreviewCreateRequest {
 export interface BakeryApiBakerySolverPreviewDetailRetrieveRequest {
   deliveryDay?: number;
   deliveryWeek: number;
+  previewId: string;
   solutionIndex?: number;
   year: number;
 }
@@ -385,6 +386,8 @@ export interface BakeryLabelsUpdateRequest {
 export interface BakeryMetricsSatisfactionRetrieveRequest {
   deliveryDay?: number;
   deliveryWeek: number;
+  previewId?: string;
+  solutionIndex?: number;
   year: number;
 }
 
@@ -573,6 +576,13 @@ export class BakeryApi extends runtime.BaseAPI {
       );
     }
 
+    if (requestParameters["previewId"] == null) {
+      throw new runtime.RequiredError(
+        "previewId",
+        'Required parameter "previewId" was null or undefined when calling bakeryApiBakerySolverPreviewDetailRetrieve().',
+      );
+    }
+
     if (requestParameters["year"] == null) {
       throw new runtime.RequiredError(
         "year",
@@ -588,6 +598,10 @@ export class BakeryApi extends runtime.BaseAPI {
 
     if (requestParameters["deliveryWeek"] != null) {
       queryParameters["delivery_week"] = requestParameters["deliveryWeek"];
+    }
+
+    if (requestParameters["previewId"] != null) {
+      queryParameters["preview_id"] = requestParameters["previewId"];
     }
 
     if (requestParameters["solutionIndex"] != null) {
@@ -4472,7 +4486,7 @@ export class BakeryApi extends runtime.BaseAPI {
   }
 
   /**
-   * Calculate preference satisfaction metrics for a given week. Simulates pickup: members choose their first available favorite bread.
+   * How many members get a bread they want from the saved baking plan, or from a solution of a solver preview. Days without a plan are left out.
    */
   async bakeryMetricsSatisfactionRetrieveRaw(
     requestParameters: BakeryMetricsSatisfactionRetrieveRequest,
@@ -4500,6 +4514,14 @@ export class BakeryApi extends runtime.BaseAPI {
 
     if (requestParameters["deliveryWeek"] != null) {
       queryParameters["delivery_week"] = requestParameters["deliveryWeek"];
+    }
+
+    if (requestParameters["previewId"] != null) {
+      queryParameters["preview_id"] = requestParameters["previewId"];
+    }
+
+    if (requestParameters["solutionIndex"] != null) {
+      queryParameters["solution_index"] = requestParameters["solutionIndex"];
     }
 
     if (requestParameters["year"] != null) {
@@ -4538,7 +4560,7 @@ export class BakeryApi extends runtime.BaseAPI {
   }
 
   /**
-   * Calculate preference satisfaction metrics for a given week. Simulates pickup: members choose their first available favorite bread.
+   * How many members get a bread they want from the saved baking plan, or from a solution of a solver preview. Days without a plan are left out.
    */
   async bakeryMetricsSatisfactionRetrieve(
     requestParameters: BakeryMetricsSatisfactionRetrieveRequest,

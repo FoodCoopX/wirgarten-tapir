@@ -205,7 +205,7 @@ class TestPickupListService(TapirIntegrationTest):
         self, mock_kc
     ):
         member, subscription = self._create_member_with_subscription()
-        self._create_delivery(subscription, bread=self.roggenbrot)
+        self._create_delivery(subscription, bread=None)
 
         pref = PreferredBreadFactory.create(member=member)
         pref.breads.add(self.dinkelkruste)
@@ -225,7 +225,6 @@ class TestPickupListService(TapirIntegrationTest):
 
         entry = result["entries"][0]
         self.assertTrue(entry.bread_preferred["Dinkelkruste"])
-        self.assertFalse(entry.bread_preferred["Roggenbrot"])
 
     def test_getPickupList_preferredBreadIsDelivered_breadPreferredIsFalse(
         self, mock_kc
@@ -268,9 +267,7 @@ class TestPickupListService(TapirIntegrationTest):
         self.assertFalse(entry.bread_preferred["Roggenbrot"])
         self.assertFalse(entry.bread_preferred["Dinkelkruste"])
 
-    def test_getPickupList_memberPrefersMultipleBreads_onlyUndeliveredShowAsPreferred(
-        self, mock_kc
-    ):
+    def test_getPickupList_everyLoafChosen_noFavouriteIsMarked(self, mock_kc):
         member, subscription = self._create_member_with_subscription()
         vollkornbrot = BreadFactory.create(name="Vollkornbrot")
         self._create_delivery(subscription, bread=self.roggenbrot)
@@ -299,8 +296,26 @@ class TestPickupListService(TapirIntegrationTest):
 
         entry = result["entries"][0]
         self.assertFalse(entry.bread_preferred["Roggenbrot"])
-        self.assertTrue(entry.bread_preferred["Dinkelkruste"])
-        self.assertTrue(entry.bread_preferred["Vollkornbrot"])
+        self.assertFalse(entry.bread_preferred["Dinkelkruste"])
+        self.assertFalse(entry.bread_preferred["Vollkornbrot"])
+
+    def test_getPickupList_favouriteChosenForOneOfTwoLoaves_staysMarkedForTheOther(
+        self, mock_kc
+    ):
+        member, subscription = self._create_member_with_subscription()
+        self._create_delivery(subscription, bread=self.roggenbrot)
+        self._create_delivery(subscription, bread=None)
+        PreferredBreadFactory.create(member=member).breads.add(self.roggenbrot)
+
+        result = PickupListService.get_pickup_list(
+            year=self.YEAR,
+            week=self.WEEK,
+            pickup_location_id=self.pickup_location.id,
+        )
+
+        entry = result["entries"][0]
+        self.assertEqual(entry.bread_counts["Roggenbrot"], 1)
+        self.assertTrue(entry.bread_preferred["Roggenbrot"])
 
     def test_getPickupList_breadNamesIncludeAssignedAndDelivered(self, mock_kc):
         _member, subscription = self._create_member_with_subscription()

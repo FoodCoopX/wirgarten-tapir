@@ -38,10 +38,16 @@ export interface SolverApplyRequestRequest {
   deliveryDay?: number | null;
   /**
    *
+   * @type {string}
+   * @memberof SolverApplyRequestRequest
+   */
+  previewId: string;
+  /**
+   *
    * @type {number}
    * @memberof SolverApplyRequestRequest
    */
-  solutionIndex?: number;
+  solutionIndex: number;
 }
 
 /**
@@ -52,6 +58,9 @@ export function instanceOfSolverApplyRequestRequest(
 ): value is SolverApplyRequestRequest {
   if (!("year" in value) || value["year"] === undefined) return false;
   if (!("deliveryWeek" in value) || value["deliveryWeek"] === undefined)
+    return false;
+  if (!("previewId" in value) || value["previewId"] === undefined) return false;
+  if (!("solutionIndex" in value) || value["solutionIndex"] === undefined)
     return false;
   return true;
 }
@@ -74,8 +83,8 @@ export function SolverApplyRequestRequestFromJSONTyped(
     deliveryWeek: json["delivery_week"],
     deliveryDay:
       json["delivery_day"] == null ? undefined : json["delivery_day"],
-    solutionIndex:
-      json["solution_index"] == null ? undefined : json["solution_index"],
+    previewId: json["preview_id"],
+    solutionIndex: json["solution_index"],
   };
 }
 
@@ -97,6 +106,7 @@ export function SolverApplyRequestRequestToJSONTyped(
     year: value["year"],
     delivery_week: value["deliveryWeek"],
     delivery_day: value["deliveryDay"],
+    preview_id: value["previewId"],
     solution_index: value["solutionIndex"],
   };
 }

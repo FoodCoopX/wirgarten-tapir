@@ -2,10 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, Table } from "react-bootstrap";
 import { ArrowRepeat, InfoCircle } from "react-bootstrap-icons";
 import { BakeryApi } from "../../../api-client";
-import type {
-  BreadList,
-  BreadSpecificsPerDeliveryDay,
-} from "../../../api-client/models";
+import type { BreadList } from "../../../api-client/models";
 import TapirButton from "../../../components/TapirButton";
 import { useApi } from "../../../hooks/useApi";
 import { handleRequestError } from "../../../utils/handleRequestError";
@@ -18,6 +15,8 @@ interface DailySettingsModalProps {
   day: number;
   dayLabel: string;
   activeBreads: BreadList[];
+  // While the breads of the week are loading or being replaced.
+  disabled: boolean;
 }
 
 interface SpecificsData {
@@ -28,6 +27,13 @@ interface SpecificsData {
     fixedPieces: string;
   };
 }
+
+const NO_VALUES: SpecificsData[string] = {
+  minPieces: "",
+  maxPieces: "",
+  minRemainingPieces: "",
+  fixedPieces: "",
+};
 
 const FIELDS = [
   {
@@ -58,6 +64,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
   day,
   dayLabel,
   activeBreads,
+  disabled,
 }) => {
   const bakeryApi = useApi(BakeryApi);
 
@@ -101,19 +108,14 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
       })
       .then((existing) => {
         const initial: SpecificsData = {};
-        activeBreads.forEach((bread) => {
-          const entry = existing.find(
-            (e: BreadSpecificsPerDeliveryDay) => e.bread === bread.id,
-          );
-          initial[bread.id!] = {
-            minPieces: entry?.minPieces != null ? String(entry.minPieces) : "",
-            maxPieces: entry?.maxPieces != null ? String(entry.maxPieces) : "",
-            minRemainingPieces:
-              entry?.minRemainingPieces != null
-                ? String(entry.minRemainingPieces)
-                : "",
-            fixedPieces:
-              entry?.fixedPieces != null ? String(entry.fixedPieces) : "",
+        // Every saved row, not only those of the breads shown now: a bread
+        // that appears later must not be saved without its values.
+        existing.forEach((entry) => {
+          initial[entry.bread] = {
+            minPieces: String(entry.minPieces ?? ""),
+            maxPieces: String(entry.maxPieces ?? ""),
+            minRemainingPieces: String(entry.minRemainingPieces ?? ""),
+            fixedPieces: String(entry.fixedPieces ?? ""),
           };
         });
 
@@ -195,7 +197,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     setSpecifics((prev) => ({
       ...prev,
       [breadId]: {
-        ...prev[breadId],
+        ...(prev[breadId] ?? NO_VALUES),
         [field]: sanitized,
       },
     }));
@@ -213,12 +215,12 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
     }> = [];
 
     Object.entries(specifics).forEach(([breadId, values]) => {
-      const initial = initialSpecifics[breadId];
+      const initial = initialSpecifics[breadId] ?? NO_VALUES;
       const changed =
-        values.minPieces !== initial?.minPieces ||
-        values.maxPieces !== initial?.maxPieces ||
-        values.minRemainingPieces !== initial?.minRemainingPieces ||
-        values.fixedPieces !== initial?.fixedPieces;
+        values.minPieces !== initial.minPieces ||
+        values.maxPieces !== initial.maxPieces ||
+        values.minRemainingPieces !== initial.minRemainingPieces ||
+        values.fixedPieces !== initial.fixedPieces;
 
       if (changed) {
         updates.push({
@@ -273,6 +275,7 @@ export const DailySettingsModal: React.FC<DailySettingsModalProps> = ({
         icon="settings"
         text="Tageseinstellungen"
         onClick={() => setShow(true)}
+        disabled={disabled}
         style={{ border: "1px solid rgba(255,255,255,0.4)" }}
       />
 

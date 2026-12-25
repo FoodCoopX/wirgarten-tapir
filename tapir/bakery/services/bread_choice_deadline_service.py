@@ -52,6 +52,18 @@ class BreadChoiceDeadlineService:
         ) <= get_today(cache=cache)
 
     @classmethod
+    def is_delivery_day_past(
+        cls, year: int, delivery_week: int, delivery_day: int, cache: dict
+    ) -> bool:
+        """
+        From the day after on, the saved plan is the record of what was baked.
+        On the day itself it can still be corrected.
+        """
+        return cls.get_date_of_delivery_day(
+            year, delivery_week, delivery_day
+        ) < get_today(cache=cache)
+
+    @classmethod
     def get_deadline(
         cls, year: int, delivery_week: int, pickup_location_id, cache: dict
     ) -> datetime.date | None:

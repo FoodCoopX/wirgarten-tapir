@@ -30,10 +30,7 @@ class BreadChoiceClearingService:
         ]
         for delivery in to_clear:
             BreadChoiceChangedLogEntry().populate_choice(
-                delivery=delivery,
-                old_bread=delivery.bread,
-                new_bread=None,
-                actor=actor,
+                delivery=delivery, old_bread=delivery.bread, new_bread=None, actor=actor
             ).save()
         BreadDelivery.objects.filter(
             id__in=[delivery.id for delivery in to_clear]

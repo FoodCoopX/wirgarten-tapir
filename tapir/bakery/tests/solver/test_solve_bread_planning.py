@@ -219,3 +219,19 @@ class TestSolveBreadPlanning(SimpleTestCase):
         self.assertIsNotNone(result.plan)
         self.assertEqual(result.status, "feasible")
         self.assertIn("time_limit", [d.category for d in result.diagnostics])
+
+    def test_solveBreadPlanning_severalBreadsInASession_groupsTheirLayers(self):
+        result = solve_bread_planning(
+            available_breads=[
+                oven_bread("Dinkel", min_pieces=20),
+                oven_bread("Roggen", min_pieces=20),
+            ],
+            pickup_locations=[location("Markt", 40)],
+            capacities={("Dinkel", "Markt"): 40, ("Roggen", "Markt"): 40},
+            time_limit_seconds=10,
+        )
+
+        (session,) = result.plan.stove_sessions
+        names = [layer[0][0] for layer in session]
+        self.assertEqual(names, sorted(names))
+        self.assertEqual(len(names), 4)

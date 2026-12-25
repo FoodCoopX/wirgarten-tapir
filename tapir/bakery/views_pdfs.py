@@ -133,6 +133,7 @@ def pickup_lists_all_pdf(request, year: int, week: int, day: int):
                     "entries": data["entries"],
                     "bread_totals": data["bread_totals"],
                     "grand_total": data["grand_total"],
+                    "plan_is_outdated": data["plan_is_outdated"],
                 }
             )
 

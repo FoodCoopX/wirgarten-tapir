@@ -5,18 +5,6 @@
   size: A4 landscape;
   }
 
-  table {
-  table-layout: fixed;
-  width: 100%;
-  }
-
-  .bread-col-header {
-  white-space: nowrap;
-  font-size: 8pt;
-  text-align: center;
-  overflow: visible;
-  }
-
   .bread-col-data {
   text-align: center;
   }
@@ -33,7 +21,7 @@
 
       </div>
 
-      {% with bread_names=item.bread_names entries=item.entries bread_totals=item.bread_totals grand_total=item.grand_total %}
+      {% with bread_names=item.bread_names entries=item.entries bread_totals=item.bread_totals grand_total=item.grand_total plan_is_outdated=item.plan_is_outdated %}
         {% include "bakery/pdfs/_pickup_list_table.html" %}
       {% endwith %}
     </div>

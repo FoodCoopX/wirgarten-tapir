@@ -14,6 +14,8 @@
 
 {% block content %}
 
+  {% include "bakery/pdfs/_outdated_plan_notice.html" %}
+
   {% if not has_solver_results %}
     <div class="info-box" style="margin-bottom: 20px;">
       Basierend auf Mitgliederbestellungen (noch kein Backplan berechnet)
@@ -22,117 +24,137 @@
 
   {% if locations %}
 
-    <table>
-      <thead>
-        <tr>
-          <th rowspan="2" style="vertical-align: bottom;">Abholstation</th>
-          {% if has_solver_results %}
-            {% for bread_name in bread_names %}
-              <th colspan="3" class="text-center bread-separator" style="border-bottom: none;">{{ bread_name }}</th>
-            {% endfor %}
-            <th colspan="3" class="text-center bread-separator" style="border-bottom: none;">Gesamt</th>
-          {% else %}
-            {% if bread_names %}
-              {% for bread_name in bread_names %}
-                <th class="text-center bread-separator" style="border-bottom: none;">{{ bread_name }}</th>
+    {% if has_solver_results %}
+      {% for block in bread_names|in_blocks_of:6 %}
+        <table class="bread-table">
+          <colgroup>
+            <col style="width: 16%;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="2">Abholstation</th>
+              {% for bread_name in block %}
+                <th colspan="3" class="bread-separator">{{ bread_name }}</th>
               {% endfor %}
-            {% endif %}
-            <th colspan="3" class="text-center bread-separator" style="border-bottom: none;">Gesamt</th>
-          {% endif %}
-        </tr>
-        <tr>
-          {% if has_solver_results %}
-            {% for bread_name in bread_names %}
-              <th class="text-center bread-separator" style="font-size: 0.6em; font-weight: normal;">Best.</th>
-              <th class="text-center" style="font-size: 0.6em; font-weight: normal;">+/-</th>
-              <th class="text-center" style="font-size: 0.6em; font-weight: normal;">Ges.</th>
-            {% endfor %}
-            <th class="text-center bread-separator" style="font-size: 0.6em; font-weight: normal;">Best.</th>
-            <th class="text-center" style="font-size: 0.6em; font-weight: normal;">+/-</th>
-            <th class="text-center" style="font-size: 0.6em; font-weight: normal;">Ges.</th>
-          {% else %}
-            {% if bread_names %}
-              {% for bread_name in bread_names %}
-                <th class="text-center bread-separator" style="font-size: 0.6em; font-weight: normal;">Best.</th>
+              {% if forloop.last %}<th colspan="3" class="bread-separator">Gesamt</th>{% endif %}
+            </tr>
+            <tr>
+              {% for bread_name in block %}
+                <th class="sub-header bread-separator">Best.</th>
+                <th class="sub-header">+/-</th>
+                <th class="sub-header">Lief.</th>
               {% endfor %}
-            {% endif %}
-            <th class="text-center bread-separator" style="font-size: 0.6em; font-weight: normal;">Best.</th>
-            <th class="text-center" style="font-size: 0.6em; font-weight: normal;">offen</th>
-            <th class="text-center" style="font-size: 0.6em; font-weight: normal;">Ges.</th>
-          {% endif %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for loc in locations %}
-          <tr>
-            <td>{{ loc.name }}</td>
-            {% if has_solver_results %}
-              {% for bread_name in bread_names %}
-                {% with bread_data=loc.breads|get_item:bread_name %}
-                  <td class="text-center bread-separator">{{ bread_data.ordered|default:"—" }}</td>
-                  <td class="text-center {% if bread_data.extra > 0 %}green{% elif bread_data.extra < 0 %}red{% else %}grey{% endif %}">
-                    {% if bread_data.extra > 0 %}+{{ bread_data.extra }}{% elif bread_data %}{{ bread_data.extra }}{% else %}—{% endif %}
-                  </td>
-                  <td class="text-center brown">{{ bread_data.baked|default:"—" }}</td>
+              {% if forloop.last %}
+                <th class="sub-header bread-separator">Best.</th>
+                <th class="sub-header">+/-</th>
+                <th class="sub-header">Lief.</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for loc in locations %}
+              <tr>
+                <td>{{ loc.name }}</td>
+                {% for bread_name in block %}
+                  {% with bread_data=loc.breads|get_item:bread_name %}
+                    <td class="text-center bread-separator">{{ bread_data.ordered|default:"—" }}</td>
+                    {% if bread_data %}
+                      <td class="text-center {% if bread_data.extra > 0 %}green{% elif bread_data.extra < 0 %}red{% else %}grey{% endif %}">{% if bread_data.extra > 0 %}+{% endif %}{{ bread_data.extra }}</td>
+                    {% else %}
+                      <td class="text-center grey">—</td>
+                    {% endif %}
+                    <td class="text-center brown">{{ bread_data.baked|default:"—" }}</td>
+                  {% endwith %}
+                {% endfor %}
+                {% if forloop.parentloop.last %}
+                  <td class="text-center bread-separator">{{ loc.total_ordered }}</td>
+                  <td class="text-center {% if loc.total_extra > 0 %}green{% elif loc.total_extra < 0 %}red{% else %}{% endif %}">{% if loc.total_extra > 0 %}+{% endif %}{{ loc.total_extra }}</td>
+                  <td class="text-center brown">{{ loc.total_baked }}</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+            <tr class="total-row">
+              <td>Gesamt</td>
+              {% for bread_name in block %}
+                {% with bt=bread_totals|get_item:bread_name %}
+                  <td class="text-center bread-separator">{{ bt.ordered }}</td>
+                  <td class="text-center {% if bt.extra > 0 %}green{% elif bt.extra < 0 %}red{% else %}{% endif %}">{% if bt.extra > 0 %}+{% endif %}{{ bt.extra }}</td>
+                  <td class="text-center">{{ bt.baked }}</td>
                 {% endwith %}
               {% endfor %}
-              <td class="text-center bread-separator">{{ loc.total_ordered }}</td>
-              <td class="text-center {% if loc.total_extra > 0 %}green{% elif loc.total_extra < 0 %}red{% endif %}">
-                {% if loc.total_extra > 0 %}+{{ loc.total_extra }}{% else %}{{ loc.total_extra }}{% endif %}
-              </td>
-              <td class="text-center brown">{{ loc.total_baked }}</td>
-            {% else %}
-              {% if bread_names %}
-                {% for bread_name in bread_names %}
+              {% if forloop.last %}
+                <td class="text-center bread-separator">{{ grand_total_ordered }}</td>
+                <td class="text-center {% if grand_total_extra > 0 %}green{% elif grand_total_extra < 0 %}red{% else %}{% endif %}">{% if grand_total_extra > 0 %}+{% endif %}{{ grand_total_extra }}</td>
+                <td class="text-center">{{ grand_total_baked }}</td>
+              {% endif %}
+            </tr>
+          </tbody>
+        </table>
+      {% endfor %}
+
+      <div class="legend" style="margin-top: 4mm;">
+        Best. = von Mitgliedern fest gewählt &nbsp;|&nbsp;
+        +/- = für Mitglieder ohne feste Wahl (rot: es fehlen Brote) &nbsp;|&nbsp;
+        Lief. = Lieferung an die Station lt. Backplan
+      </div>
+    {% else %}
+      {% for block in bread_names|in_blocks_of:12 %}
+        <table class="bread-table">
+          <colgroup>
+            <col style="width: 16%;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="2">Abholstation</th>
+              {% for bread_name in block %}
+                <th class="bread-separator">{{ bread_name }}</th>
+              {% endfor %}
+              {% if forloop.last %}<th colspan="3" class="bread-separator">Gesamt</th>{% endif %}
+            </tr>
+            <tr>
+              {% for bread_name in block %}
+                <th class="sub-header bread-separator">Best.</th>
+              {% endfor %}
+              {% if forloop.last %}
+                <th class="sub-header bread-separator">Best.</th>
+                <th class="sub-header">offen</th>
+                <th class="sub-header">Ges.</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for loc in locations %}
+              <tr>
+                <td>{{ loc.name }}</td>
+                {% for bread_name in block %}
                   {% with bread_data=loc.breads|get_item:bread_name %}
                     <td class="text-center bread-separator">{{ bread_data.ordered|default:"—" }}</td>
                   {% endwith %}
                 {% endfor %}
-              {% endif %}
-              <td class="text-center bread-separator">{{ loc.total_ordered }}</td>
-              <td class="text-center {% if loc.total_extra > 0 %}red{% else %}grey{% endif %}">
-                {{ loc.total_extra }}
-              </td>
-              <td class="text-center brown">{{ loc.total_baked }}</td>
-            {% endif %}
-          </tr>
-        {% endfor %}
-        <tr class="total-row">
-          <td>Gesamt</td>
-          {% if has_solver_results %}
-            {% for bread_name in bread_names %}
-              {% with bt=bread_totals|get_item:bread_name %}
-                <td class="text-center bread-separator">{{ bt.ordered|default:"0" }}</td>
-                <td class="text-center {% if bt.extra > 0 %}green{% elif bt.extra < 0 %}red{% endif %}">
-                  {% if bt.extra > 0 %}+{{ bt.extra }}{% else %}{{ bt.extra|default:"0" }}{% endif %}
-                </td>
-                <td class="text-center">{{ bt.baked|default:"0" }}</td>
-              {% endwith %}
+                {% if forloop.parentloop.last %}
+                  <td class="text-center bread-separator">{{ loc.total_ordered }}</td>
+                  <td class="text-center {% if loc.total_extra > 0 %}red{% else %}grey{% endif %}">{{ loc.total_extra }}</td>
+                  <td class="text-center brown">{{ loc.total_baked }}</td>
+                {% endif %}
+              </tr>
             {% endfor %}
-            <td class="text-center bread-separator">{{ grand_total_ordered }}</td>
-            <td class="text-center {% if grand_total_extra > 0 %}green{% elif grand_total_extra < 0 %}red{% endif %}">
-              {% if grand_total_extra > 0 %}+{{ grand_total_extra }}{% else %}{{ grand_total_extra }}{% endif %}
-            </td>
-            <td class="text-center">{{ grand_total_baked }}</td>
-          {% else %}
-            {% if bread_names %}
-              {% for bread_name in bread_names %}
+            <tr class="total-row">
+              <td>Gesamt</td>
+              {% for bread_name in block %}
                 {% with bt=bread_totals|get_item:bread_name %}
-                  <td class="text-center bread-separator">{{ bt.ordered|default:"0" }}</td>
+                  <td class="text-center bread-separator">{{ bt.ordered }}</td>
                 {% endwith %}
               {% endfor %}
-            {% endif %}
-            <td class="text-center bread-separator">{{ grand_total_ordered }}</td>
-            <td class="text-center {% if grand_total_extra > 0 %}red{% else %}grey{% endif %}">
-              {{ grand_total_extra }}
-            </td>
-            <td class="text-center">{{ grand_total_baked }}</td>
-          {% endif %}
-        </tr>
-      </tbody>
-    </table>
+              {% if forloop.last %}
+                <td class="text-center bread-separator">{{ grand_total_ordered }}</td>
+                <td class="text-center {% if grand_total_extra > 0 %}red{% else %}grey{% endif %}">{{ grand_total_extra }}</td>
+                <td class="text-center">{{ grand_total_baked }}</td>
+              {% endif %}
+            </tr>
+          </tbody>
+        </table>
+      {% endfor %}
 
-    {% if not has_solver_results %}
       <div class="legend" style="margin-top: 4mm;">
         Best. = direkt gewählte Brotsorten &nbsp;|&nbsp;
         offen = noch nicht gewählt &nbsp;|&nbsp;

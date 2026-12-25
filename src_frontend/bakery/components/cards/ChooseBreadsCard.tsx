@@ -69,11 +69,23 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
   const isAfterBreadDeadline = firstDelivery
     ? !firstDelivery.canStillChoose
     : false;
-  const breadDeadlineMessage = choosingDeadline
-    ? isAfterBreadDeadline
-      ? `Frist zur Auswahl für diese Woche abgelaufen (${dayjs(choosingDeadline).format("DD.MM.YYYY")})`
-      : `Auswahl für diese Woche möglich bis ${dayjs(choosingDeadline).format("DD.MM.YYYY")}`
-    : "";
+  // Staff can choose for a member until the delivery day.
+  const isStaffChoosingLate =
+    !isAfterBreadDeadline &&
+    choosingDeadline !== null &&
+    dayjs().isAfter(dayjs(choosingDeadline), "day");
+  const getDeadlineMessage = () => {
+    if (!choosingDeadline) return "";
+    const deadline = dayjs(choosingDeadline).format("DD.MM.YYYY");
+    if (isAfterBreadDeadline) {
+      return `Frist zur Auswahl für diese Woche abgelaufen (${deadline})`;
+    }
+    if (isStaffChoosingLate) {
+      return `Die Frist für das Mitglied ist abgelaufen (${deadline}), die Verwaltung kann die Auswahl noch ändern.`;
+    }
+    return `Auswahl für diese Woche möglich bis ${deadline}`;
+  };
+  const breadDeadlineMessage = getDeadlineMessage();
 
   const loadData = () => {
     const requestedFor = `${memberId}/${selectedYear}/${selectedWeek}`;
@@ -211,12 +223,18 @@ export const ChooseBreadsCard: React.FC<ChooseBreadsCardProps> = ({
         <div className="row g-3" style={{ marginTop: "0.5rem" }}>
           {deliveries.map((delivery, index) => {
             const isFirstSlot = index === 0;
-            const selectedBread = getBreadDetails(delivery.bread || null);
-            const breadLabels = selectedBread
-              ? getBreadLabels(selectedBread, labelsMap)
+            const activeBread = getBreadDetails(delivery.bread || null);
+            // A bread deactivated since is no longer in the list.
+            const selectedBread =
+              activeBread ??
+              (delivery.bread
+                ? { name: delivery.breadName || "Unbekanntes Brot" }
+                : null);
+            const breadLabels = activeBread
+              ? getBreadLabels(activeBread, labelsMap)
               : [];
-            const contents = selectedBread
-              ? contentsMap[selectedBread.id!] || []
+            const contents = activeBread
+              ? contentsMap[activeBread.id!] || []
               : [];
 
             return (

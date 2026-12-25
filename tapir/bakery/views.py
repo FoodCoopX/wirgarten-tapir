@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import asdict
 
 from django.core.cache import cache
@@ -64,7 +65,7 @@ from tapir.bakery.services.solver_settings_service import (
 )
 from tapir.bakery.services.weekly_plan_service import WeeklyPlanService
 from tapir.bakery.services.weekly_plan_validator import WeeklyPlanValidator
-from tapir.bakery.utils import parse_week_params
+from tapir.bakery.utils import int_query_param, parse_week_params
 from tapir.generic_exports.permissions import HasCoopManagePermission
 from tapir.pickup_locations.services.pickup_location_delivery_day_service import (
     PickupLocationDeliveryDayService,
@@ -272,8 +273,54 @@ def _bread_names(bread_ids) -> dict:
 
 def _solver_cache_key(year, delivery_week, delivery_day) -> str:
     # The version changes with the shape of the entry, so that one cached in an
-    # old shape is not read. v3: a dict of solutions and input_fingerprint.
-    return f"solver_solutions_v3_{year}_{delivery_week}_{delivery_day}"
+    # old shape is not read. v4: a dict of preview_id, solutions and
+    # input_fingerprint.
+    return f"solver_solutions_v4_{year}_{delivery_week}_{delivery_day}"
+
+
+class PreviewNotFound(Exception):
+    """The message is shown to the user."""
+
+
+def _get_cached_preview(
+    year, delivery_week, delivery_day, preview_id: str | None, solution_index: int
+) -> dict:
+    """
+    The cached run, checked to be the one the user is looking at: another
+    run for the same day replaces it, also someone else's.
+    """
+    cached = cache.get(_solver_cache_key(year, delivery_week, delivery_day))
+    if not cached:
+        raise PreviewNotFound(
+            "Die Vorschau ist abgelaufen. Bitte den Backplan neu berechnen."
+        )
+    if cached["preview_id"] != preview_id:
+        raise PreviewNotFound(
+            "Der Backplan für diesen Tag wurde inzwischen neu berechnet. Bitte "
+            "noch einmal berechnen, um die aktuellen Lösungen zu sehen."
+        )
+    if not 0 <= solution_index < len(cached["solutions"]):
+        raise PreviewNotFound(
+            "Diese Lösung gibt es nicht. Bitte den Backplan neu berechnen."
+        )
+    return cached
+
+
+def _refuse_past_day(year, delivery_week, delivery_day) -> Response | None:
+    # A whole-week plan replaces that of every day, so its first day counts.
+    if not BreadChoiceDeadlineService.is_delivery_day_past(
+        year, delivery_week, delivery_day or 0, cache={}
+    ):
+        return None
+    return Response(
+        {
+            "error": (
+                "Der Liefertag ist vorbei. Sein Backplan bleibt als Nachweis "
+                "erhalten und kann nicht mehr geändert werden."
+            )
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
 
 
 class SolverPreviewView(APIView):
@@ -317,6 +364,10 @@ class SolverPreviewView(APIView):
         delivery_day = data.get("delivery_day")
         max_solutions = min(data.get("max_solutions", 5), 20)
 
+        refusal = _refuse_past_day(year, delivery_week, delivery_day)
+        if refusal is not None:
+            return refusal
+
         # A run without a result must not leave an earlier one to be applied.
         cache_key = _solver_cache_key(year, delivery_week, delivery_day)
         cache.delete(cache_key)
@@ -348,9 +399,11 @@ class SolverPreviewView(APIView):
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
 
+        preview_id = uuid.uuid4().hex
         cache.set(
             cache_key,
             {
+                "preview_id": preview_id,
                 "solutions": results,
                 "input_fingerprint": solver_input_fingerprint(solver_input),
             },
@@ -386,11 +439,13 @@ class SolverPreviewView(APIView):
                     "sessions_used": len(result["stove_sessions"]),
                     "members_satisfied": result["members_satisfied"],
                     "members_with_preferences": result["members_with_preferences"],
+                    "deviation": result["deviation"],
                     "quantities": quantities,
                 }
             )
 
         response_data = {
+            "preview_id": preview_id,
             "total_solutions": len(results),
             "solutions": summaries,
             "diagnostics": all_diagnostics,
@@ -472,6 +527,12 @@ class SolverPreviewDetailView(APIView):
                 name="delivery_day", type=OpenApiTypes.INT, required=False
             ),
             OpenApiParameter(
+                name="preview_id",
+                type=OpenApiTypes.STR,
+                required=True,
+                description="The solver run the solution belongs to.",
+            ),
+            OpenApiParameter(
                 name="solution_index", type=OpenApiTypes.INT, required=False
             ),
         ],
@@ -496,17 +557,18 @@ class SolverPreviewDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        cache_key = _solver_cache_key(year, delivery_week, delivery_day)
-        cached = cache.get(cache_key)
-
-        if not cached:
-            return Response(
-                {"error": "Keine gecachten Lösungen. Bitte Solver neu starten."},
-                status=status.HTTP_404_NOT_FOUND,
+        try:
+            cached = _get_cached_preview(
+                year,
+                delivery_week,
+                delivery_day,
+                request.query_params.get("preview_id"),
+                solution_index,
             )
+        except PreviewNotFound as error:
+            return Response({"error": str(error)}, status=status.HTTP_404_NOT_FOUND)
 
         results = cached["solutions"]
-        solution_index = max(0, min(solution_index, len(results) - 1))
         result = results[solution_index]
 
         all_bread_ids: set = set(result["bread_quantities"].keys())
@@ -597,6 +659,7 @@ class SolverApplyView(APIView):
         request=SolverApplyRequestSerializer,
         responses={
             200: SolverApplyResponseSerializer,
+            400: SolverErrorSerializer,
             404: SolverErrorSerializer,
         },
         tags=["bakery"],
@@ -621,23 +684,25 @@ class SolverApplyView(APIView):
         year = data["year"]
         delivery_week = data["delivery_week"]
         delivery_day = data.get("delivery_day")
-        solution_index = data.get("solution_index", 0)
+        solution_index = data["solution_index"]
 
-        cache_key = _solver_cache_key(year, delivery_week, delivery_day)
-        cached = cache.get(cache_key)
+        refusal = _refuse_past_day(year, delivery_week, delivery_day)
+        if refusal is not None:
+            return refusal
 
-        if not cached:
-            return Response(
-                {"error": "Keine gecachten Lösungen. Bitte Solver neu starten."},
-                status=status.HTTP_404_NOT_FOUND,
+        try:
+            cached = _get_cached_preview(
+                year, delivery_week, delivery_day, data["preview_id"], solution_index
             )
+        except PreviewNotFound as error:
+            return Response({"error": str(error)}, status=status.HTTP_404_NOT_FOUND)
 
         solver_input = collect_solver_input(year, delivery_week, delivery_day)
         if (
             solver_input is None
             or solver_input_fingerprint(solver_input) != cached["input_fingerprint"]
         ):
-            cache.delete(cache_key)
+            cache.delete(_solver_cache_key(year, delivery_week, delivery_day))
             return Response(
                 {
                     "error": (
@@ -650,7 +715,6 @@ class SolverApplyView(APIView):
             )
 
         results = cached["solutions"]
-        solution_index = max(0, min(solution_index, len(results) - 1))
         chosen = results[solution_index]
 
         save_solution_to_db(year, delivery_week, delivery_day, chosen)
@@ -675,10 +739,21 @@ class PreferenceSatisfactionMetricsView(APIView):
             OpenApiParameter(name="year", type=int, required=True),
             OpenApiParameter(name="delivery_week", type=int, required=True),
             OpenApiParameter(name="delivery_day", type=int, required=False),
+            OpenApiParameter(
+                name="preview_id",
+                type=str,
+                required=False,
+                description="For a solution of this solver run instead of the saved plan.",
+            ),
+            OpenApiParameter(name="solution_index", type=int, required=False),
         ],
-        responses={200: PreferenceSatisfactionResponseSerializer},
-        description="Calculate preference satisfaction metrics for a given week. "
-        "Simulates pickup: members choose their first available favorite bread.",
+        responses={
+            200: PreferenceSatisfactionResponseSerializer,
+            404: SolverErrorSerializer,
+        },
+        description="How many members get a bread they want from the saved baking "
+        "plan, or from a solution of a solver preview. Days without a plan are "
+        "left out.",
     )
     def get(self, request: Request) -> Response:
         result = parse_week_params(request.query_params)
@@ -687,12 +762,25 @@ class PreferenceSatisfactionMetricsView(APIView):
 
         year, delivery_week, delivery_day = result
 
+        distribution = None
+        preview_id = request.query_params.get("preview_id")
+        if preview_id:
+            solution_index = int_query_param(request, "solution_index") or 0
+            try:
+                cached = _get_cached_preview(
+                    year, delivery_week, delivery_day, preview_id, solution_index
+                )
+            except PreviewNotFound as error:
+                return Response({"error": str(error)}, status=status.HTTP_404_NOT_FOUND)
+            distribution = cached["solutions"][solution_index]["distribution"]
+
         return Response(
             PreferenceSatisfactionService.get_metrics(
                 year=year,
                 delivery_week=delivery_week,
                 delivery_day=delivery_day,
                 cache={},
+                distribution=distribution,
             )
         )
 

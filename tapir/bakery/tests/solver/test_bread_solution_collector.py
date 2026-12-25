@@ -39,3 +39,11 @@ class TestBreadSolutionCollector(SimpleTestCase):
         best = self._plan(-20_000_000)
 
         self.assertEqual(self._get_best([best, self._plan(-20_000_000)]), [best])
+
+    def test_getBestSolutions_sameLayersInAnotherOrder_offersThePlanOnce(self):
+        best = self._plan(-20_000_000)
+        best["stove_sessions"] = [[[("rye", 100)], [("spelt", 100)]]]
+        same = self._plan(-20_000_000)
+        same["stove_sessions"] = [[[("spelt", 100)], [("rye", 100)]]]
+
+        self.assertEqual(self._get_best([best, same]), [best])

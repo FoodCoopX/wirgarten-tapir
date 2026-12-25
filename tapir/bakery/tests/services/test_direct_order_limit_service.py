@@ -532,6 +532,16 @@ class TestDirectOrderLimitService(TapirIntegrationTest):
         # Only the rest of Brot B's one layer is left.
         self.assertEqual(self._limits().remaining(bread_b.id), 6)
 
+    def test_getLimitsForDay_fixedPiecesNextToADayMaxOfZero_stillFillUpALayer(self):
+        # The fixed amount overrides the maximum: 5 + 15 are two layers of 10.
+        group = BreadGroupFactory.create()
+        layers = {"max_pieces": 20, "pieces_per_stove_layer": [10]}
+        bread = self._bread(name="Brot A", group=group, **layers)
+        other = self._bread(name="Brot B", group=group, **layers)
+        self._day_settings(other, fixed_pieces=5, max_pieces=0)
+
+        self.assertEqual(self._limits().remaining(bread.id), 15)
+
     def test_getLimitsForDay_minRestOfABreadSetToZero_isNotHeldBack(self):
         group = BreadGroupFactory.create(name="Teig1")
         bread_a = self._bread(name="Brot A", group=group, max_pieces=20)

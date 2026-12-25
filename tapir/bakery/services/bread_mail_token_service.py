@@ -33,6 +33,7 @@ from tapir.wirgarten.utils import format_date, get_today
 class BreadMailTokenService:
     NOT_APPLICABLE = "Keine Angabe"
     BREADS_NOT_SET_YET = "Brote noch nicht festgelegt"
+    NO_BREADS_OFFERED = "Keine Brotsorten zur Auswahl"
     PICTURE_WIDTH = 160
 
     @classmethod
@@ -99,6 +100,8 @@ class BreadMailTokenService:
             cache=cache,
         )
         breads = [bread for bread in breads if limits.is_offered_to_members(bread.id)]
+        if not breads:
+            return cls.NO_BREADS_OFFERED
 
         delivery_date = week_to_monday(year, delivery_week) + datetime.timedelta(
             days=delivery_day

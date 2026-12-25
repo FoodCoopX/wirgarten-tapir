@@ -717,6 +717,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SolverApplyResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverError'
+          description: ''
         '404':
           content:
             application/json:
@@ -780,6 +786,12 @@ paths:
         name: delivery_week
         schema:
           type: integer
+        required: true
+      - in: query
+        name: preview_id
+        schema:
+          type: string
+        description: The solver run the solution belongs to.
         required: true
       - in: query
         name: solution_index
@@ -2477,8 +2489,8 @@ paths:
   /bakery/metrics/satisfaction/:
     get:
       operationId: bakery_metrics_satisfaction_retrieve
-      description: 'Calculate preference satisfaction metrics for a given week. Simulates
-        pickup: members choose their first available favorite bread.'
+      description: How many members get a bread they want from the saved baking plan,
+        or from a solution of a solver preview. Days without a plan are left out.
       parameters:
       - in: query
         name: delivery_day
@@ -2489,6 +2501,15 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: preview_id
+        schema:
+          type: string
+        description: For a solution of this solver run instead of the saved plan.
+      - in: query
+        name: solution_index
+        schema:
+          type: integer
       - in: query
         name: year
         schema:
@@ -2506,6 +2527,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PreferenceSatisfactionResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverError'
           description: ''
   /bakery/pickup-list/:
     get:
@@ -20402,6 +20429,10 @@ components:
             type: integer
         grand_total:
           type: integer
+        plan_is_outdated:
+          type: boolean
+          description: The location's loaves in the saved baking plan no longer match
+            its deliveries and direct orders.
         entries:
           type: array
           items:
@@ -20414,6 +20445,7 @@ components:
       - entries
       - grand_total
       - pickup_location_id
+      - plan_is_outdated
     PickupListsResponse:
       type: object
       description: Several stations of one week in a single response.
@@ -22892,14 +22924,22 @@ components:
           type: integer
         delivery_week:
           type: integer
+          maximum: 53
+          minimum: 1
         delivery_day:
           type: integer
+          maximum: 6
+          minimum: 0
           nullable: true
+        preview_id:
+          type: string
+          minLength: 1
         solution_index:
           type: integer
-          default: 0
       required:
       - delivery_week
+      - preview_id
+      - solution_index
       - year
     SolverApplyResponse:
       type: object
@@ -23043,8 +23083,12 @@ components:
           type: integer
         delivery_week:
           type: integer
+          maximum: 53
+          minimum: 1
         delivery_day:
           type: integer
+          maximum: 6
+          minimum: 0
           nullable: true
         max_solutions:
           type: integer
@@ -23056,6 +23100,9 @@ components:
     SolverPreviewResponse:
       type: object
       properties:
+        preview_id:
+          type: string
+          description: Names this run when its solutions are read or applied.
         total_solutions:
           type: integer
         solutions:
@@ -23067,6 +23114,7 @@ components:
           items:
             $ref: '#/components/schemas/SolverDiagnostic'
       required:
+      - preview_id
       - solutions
       - total_solutions
     SolverPreviewSolutionSummary:
@@ -23085,12 +23133,16 @@ components:
           description: Open slots that get one of their member's favourites
         members_with_preferences:
           type: integer
-          description: Open slots whose member has a favourite that is baked
+          description: Open slots whose member has favourites, baked or not
+        deviation:
+          type: integer
+          description: Loaves away from an even distribution over the pickup locations
         quantities:
           type: array
           items:
             $ref: '#/components/schemas/SolverPreviewBreadQuantity'
       required:
+      - deviation
       - index
       - members_satisfied
       - members_with_preferences
