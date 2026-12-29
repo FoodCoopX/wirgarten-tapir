@@ -12,6 +12,7 @@ interface SubscriptionCardProps {
   subscriptions: PublicSubscription[];
   productType: PublicProductType;
   bestellWizardUrl: string;
+  membersCanReduceSize: boolean;
   showContractEdit: boolean;
   contactEmail: string;
   adminVersion: boolean;
@@ -24,6 +25,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   subscriptions,
   productType,
   bestellWizardUrl,
+  membersCanReduceSize,
   showContractEdit,
   contactEmail,
   adminVersion,
@@ -38,9 +40,9 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
     if (adminVersion) {
       return (
         <p className={"mb-0"}>
-          Beachte: Das Mitglied kann seine Vertragskonstellation ändern, solange
-          sie insgesamt nicht kleiner wird als die bisherige. Nur du als Admin
-          kannst die Anteile insgesamt reduzieren.
+          {membersCanReduceSize
+            ? "Das Mitglied kann seine Vertragskonstellation selbst ändern und seine Anteile dabei auch reduzieren."
+            : "Beachte: Das Mitglied kann seine Vertragskonstellation ändern, solange sie insgesamt nicht kleiner wird als die bisherige. Nur du als Admin kannst die Anteile insgesamt reduzieren."}
         </p>
       );
     }
@@ -49,11 +51,18 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
     );
     return (
       <p className={"mb-0"}>
-        Beachte: Du kannst deine Vertragskonstellation ändern, solange sie
-        insgesamt nicht kleiner wird als deine bisherige. Du kannst zum Beispiel
-        einen größeren Anteil gegen mehrere kleinere tauschen, wenn sie zusammen
-        mindestens gleich groß sind. Möchtest du deine Anteile insgesamt
-        reduzieren, wende dich bitte an die Verwaltung ({contactEmailLink}).
+        {membersCanReduceSize ? (
+          "Du kannst deine Vertragskonstellation selbst ändern und deine Anteile dabei auch reduzieren. Gib im Bestellformular immer an, wie viele Anteile du insgesamt haben möchtest."
+        ) : (
+          <>
+            Beachte: Du kannst deine Vertragskonstellation ändern, solange sie
+            insgesamt nicht kleiner wird als deine bisherige. Du kannst zum
+            Beispiel einen größeren Anteil gegen mehrere kleinere tauschen, wenn
+            sie zusammen mindestens gleich groß sind. Möchtest du deine Anteile
+            insgesamt reduzieren, wende dich bitte an die Verwaltung (
+            {contactEmailLink}).
+          </>
+        )}
       </p>
     );
   }

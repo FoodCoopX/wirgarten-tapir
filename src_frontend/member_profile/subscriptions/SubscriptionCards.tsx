@@ -32,6 +32,7 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
   const [loading, setLoading] = useState(true);
   const [toastDatas, setToastDatas] = useState<ToastData[]>([]);
   const [bestellWizardUrlTemplate, setBestellWizardUrlTemplate] = useState("");
+  const [membersCanReduceSize, setMembersCanReduceSize] = useState(false);
   const [
     isSupportingMemberAtNextContractStart,
     setIsSupportingMemberAtNextContractStart,
@@ -53,6 +54,7 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
         setProductTypes(sortProductTypes(response.productTypes));
         setSubscriptions(response.subscriptions);
         setBestellWizardUrlTemplate(response.bestellWizardUrlTemplate);
+        setMembersCanReduceSize(response.membersCanReduceSize);
         setIsSupportingMemberAtNextContractStart(
           response.isSupportingMemberAtNextContractStart,
         );
@@ -87,6 +89,7 @@ const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
               "product_type_id",
               productType.id!,
             )}
+            membersCanReduceSize={membersCanReduceSize}
             showContractEdit={showContractEdit}
             contactEmail={contactEmail}
             adminVersion={adminVersion}

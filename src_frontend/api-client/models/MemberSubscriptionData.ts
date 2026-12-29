@@ -52,6 +52,12 @@ export interface MemberSubscriptionData {
    * @type {boolean}
    * @memberof MemberSubscriptionData
    */
+  membersCanReduceSize: boolean;
+  /**
+   *
+   * @type {boolean}
+   * @memberof MemberSubscriptionData
+   */
   isSupportingMemberAtNextContractStart: boolean;
   /**
    *
@@ -80,6 +86,11 @@ export function instanceOfMemberSubscriptionData(
   if (
     !("bestellWizardUrlTemplate" in value) ||
     value["bestellWizardUrlTemplate"] === undefined
+  )
+    return false;
+  if (
+    !("membersCanReduceSize" in value) ||
+    value["membersCanReduceSize"] === undefined
   )
     return false;
   if (
@@ -121,6 +132,7 @@ export function MemberSubscriptionDataFromJSONTyped(
       PublicSubscriptionFromJSON,
     ),
     bestellWizardUrlTemplate: json["bestell_wizard_url_template"],
+    membersCanReduceSize: json["members_can_reduce_size"],
     isSupportingMemberAtNextContractStart:
       json["is_supporting_member_at_next_contract_start"],
     nextContractStartDate: json["next_contract_start_date"],
@@ -151,6 +163,7 @@ export function MemberSubscriptionDataToJSONTyped(
       PublicSubscriptionToJSON,
     ),
     bestell_wizard_url_template: value["bestellWizardUrlTemplate"],
+    members_can_reduce_size: value["membersCanReduceSize"],
     is_supporting_member_at_next_contract_start:
       value["isSupportingMemberAtNextContractStart"],
     next_contract_start_date: value["nextContractStartDate"],

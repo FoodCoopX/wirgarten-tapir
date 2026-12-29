@@ -18366,6 +18366,8 @@ components:
         bestell_wizard_url_template:
           type: string
           format: uri
+        members_can_reduce_size:
+          type: boolean
         is_supporting_member_at_next_contract_start:
           type: boolean
         next_contract_start_date:
@@ -18379,6 +18381,7 @@ components:
       required:
       - bestell_wizard_url_template
       - is_supporting_member_at_next_contract_start
+      - members_can_reduce_size
       - next_contract_start_date
       - next_non_supporting_membership_start_date
       - product_types
