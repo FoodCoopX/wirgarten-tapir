@@ -93,6 +93,9 @@ class GetMemberSubscriptionDataApiView(APIView):
             "subscriptions": subscriptions,
             "product_types": TapirCache.get_all_product_types(cache=cache),
             "bestell_wizard_url_template": bestell_wizard_url_template,
+            "members_can_reduce_size": SubscriptionUpdateViewValidator.may_member_reduce_size(
+                logged_in_user_is_admin=False, cache=cache
+            ),
             "is_supporting_member_at_next_contract_start": is_supporting_member_at_next_contract_start,
             "next_contract_start_date": next_contract_start_date,
             "next_non_supporting_membership_start_date": next_non_supporting_membership_start_date,

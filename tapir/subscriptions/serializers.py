@@ -206,6 +206,7 @@ class MemberSubscriptionDataSerializer(serializers.Serializer):
     product_types = PublicProductTypeSerializer(many=True)
     subscriptions = PublicSubscriptionSerializer(many=True)
     bestell_wizard_url_template = serializers.URLField()
+    members_can_reduce_size = serializers.BooleanField()
     is_supporting_member_at_next_contract_start = serializers.BooleanField()
     next_contract_start_date = serializers.DateField(allow_null=True)
     next_non_supporting_membership_start_date = serializers.DateField(allow_null=True)

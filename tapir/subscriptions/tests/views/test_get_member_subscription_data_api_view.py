@@ -1,6 +1,7 @@
 import datetime
 from unittest.mock import Mock, patch
 
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
@@ -74,6 +75,30 @@ class TestGetMemberSubscriptionDataApiView(TapirIntegrationTest):
         response = self.client.get(url)
 
         self.assertStatusCode(response, status.HTTP_403_FORBIDDEN)
+
+    @override_settings(BAKERY_ENABLED=True)
+    def test_get_reducingIsEnabled_membersCanReduceSizeIsTrue(self):
+        self._set_parameter(ParameterKeys.BAKERY_MEMBERS_CAN_REDUCE_BREAD_SHARES, True)
+        self.client.force_login(self.target_member)
+
+        self.assertTrue(self._get_members_can_reduce_size())
+
+    @override_settings(BAKERY_ENABLED=True)
+    def test_get_reducingIsDisabledAndLoggedInAsAdmin_membersCanReduceSizeIsFalse(
+        self,
+    ):
+        self._set_parameter(ParameterKeys.BAKERY_MEMBERS_CAN_REDUCE_BREAD_SHARES, False)
+        self.client.force_login(MemberFactory.create(is_superuser=True))
+
+        self.assertFalse(self._get_members_can_reduce_size())
+
+    def _get_members_can_reduce_size(self) -> bool:
+        response = self.client.get(
+            reverse("subscriptions:member_subscription_data")
+            + f"?member_id={self.target_member.id}"
+        )
+        self.assertStatusCode(response, status.HTTP_200_OK)
+        return response.json()["members_can_reduce_size"]
 
     def assert_returns_correct_data(self):
         url = reverse("subscriptions:member_subscription_data")
